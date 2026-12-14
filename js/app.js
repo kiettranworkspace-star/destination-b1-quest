@@ -61,6 +61,7 @@ function createDefaultState() {
     errors: structuredClone(SEEDED_ERRORS),
     unitNotes: {}, // { [unitId]: string }
     workbookDrafts: {}, // { [unitId]: { [key]: value } }
+    workbookScores: {}, // { [unitId]: { score, total, pct } }
     workbookCustomRows: {}, // { [unitId]: [{ num, ans, ok }] }
     pdfOffset: 0,
     pdfZoom: 1.15
@@ -98,7 +99,8 @@ const ui = {
   pdfRightTab: 'exercises', // 'exercises' | 'notes' | 'capture'
   pdfMeta: null,
   pdfTotalPages: 0,
-  workbookGraded: {}, // { [unitId]: { score, total, details } }
+  workbookGraded: {}, // { [unitId]: { score, total, pct, details } }
+  wbHintsShown: {}, // { 'u10:A1': true }
   // Errors
   errorFilter: 'all'
 };
@@ -1102,9 +1104,19 @@ function renderMatchGame() {
 /* ============================================================================
    TAB 4: 42 UNITS ROADMAP & INTERACTIVE LESSONS
    ============================================================================ */
+function countWorkbookQuestions(id) {
+  const wb = WORKBOOK_EXERCISES[id];
+  if (!wb) return 0;
+  return wb.parts.reduce((sum, p) => sum + p.items.length, 0);
+}
+
 function renderCurriculum() {
   const lesson = INTERACTIVE_LESSONS[ui.activeLessonId] || INTERACTIVE_LESSONS.u10;
-  const lessonIds = Object.keys(INTERACTIVE_LESSONS);
+  const allUnitItems = CURRICULUM.filter(c => c.id.startsWith('u'));
+  const curLessonIdx = allUnitItems.findIndex(u => u.id === lesson.id);
+  const prevUnit = curLessonIdx > 0 ? allUnitItems[curLessonIdx - 1] : null;
+  const nextUnit = curLessonIdx >= 0 && curLessonIdx + 1 < allUnitItems.length ? allUnitItems[curLessonIdx + 1] : null;
+  const wbCount = countWorkbookQuestions(lesson.id);
 
   const filteredRoadmap = CURRICULUM.filter(item => {
     if (ui.roadmapFilter === 'm1' && item.month !== 1) return false;
@@ -1120,21 +1132,21 @@ function renderCurriculum() {
 
   return `
     <div class="stack-lg fade-in">
-      <!-- Interactive Lesson Card -->
+      <!-- Interactive Lesson Card (ALL 42 Units) -->
       <section class="card stack-md">
         <div class="toolbar-row">
-          <div>
-            <span class="badge badge-indigo" style="margin-bottom:6px;">⚡ BÀI HỌC TƯƠNG TÁC</span>
+          <div style="flex:1;min-width:240px;">
+            <span class="badge badge-indigo" style="margin-bottom:6px;">⚡ BÀI HỌC TƯƠNG TÁC · ĐẦY ĐỦ 42/42 UNITS</span>
             <h2 style="margin:0;font-size:22px;font-weight:900;">${escapeHtml(lesson.heading)}</h2>
             <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">${escapeHtml(lesson.subtitle)}</div>
           </div>
 
-          <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            ${lessonIds.map(id => `
-              <button type="button" class="btn-3d ${ui.activeLessonId === id ? 'btn-indigo' : 'btn-white'} btn-sm" data-lesson-id="${id}">
-                ${INTERACTIVE_LESSONS[id].tabLabel}
-              </button>
-            `).join('')}
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            ${prevUnit ? `<button type="button" class="btn-3d btn-white btn-sm" data-lesson-id="${prevUnit.id}" title="${escapeHtml(prevUnit.code)}">← ${escapeHtml(prevUnit.code)}</button>` : ''}
+            <select id="lesson-unit-select" class="select-field" style="max-width:250px;">
+              ${allUnitItems.map(u => `<option value="${u.id}" ${u.id === lesson.id ? 'selected' : ''}>${escapeHtml(u.code)} — ${escapeHtml(u.title)}</option>`).join('')}
+            </select>
+            ${nextUnit ? `<button type="button" class="btn-3d btn-white btn-sm" data-lesson-id="${nextUnit.id}" title="${escapeHtml(nextUnit.code)}">${escapeHtml(nextUnit.code)} →</button>` : ''}
           </div>
         </div>
 
@@ -1145,6 +1157,15 @@ function renderCurriculum() {
               <div style="font-size:13px;line-height:1.55;color:var(--text-primary);">${escapeHtml(c.body)}</div>
             </div>
           `).join('')}
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:var(--green-soft);border:2px solid var(--green);">
+          <div style="font-weight:800;font-size:13.5px;color:var(--green-text);">
+            ✍️ Sẵn sàng thực hành? ${escapeHtml(lesson.tabLabel)} có <strong>${wbCount} câu bài tập tự chấm</strong> kèm giải thích chi tiết từng câu!
+          </div>
+          <button type="button" class="btn-3d btn-green btn-sm" data-goto-tab="pdfstudy" data-goto-pdf="${lesson.id}">
+            Làm bài tập ${escapeHtml(lesson.tabLabel)} (${wbCount} câu) →
+          </button>
         </div>
 
         <!-- 3-Question Instant Self-Check Quiz -->
@@ -1190,7 +1211,7 @@ function renderCurriculum() {
         <div class="toolbar-row">
           <div>
             <h2 style="margin:0;font-size:20px;font-weight:900;">🗺️ Bản đồ trọn bộ Destination B1 (42 Units + 14 Reviews + 2 Tests)</h2>
-            <div style="font-size:12.5px;color:var(--text-muted);">Tick vào ô sau khi học xong từng bài để nhận +25 XP và cập nhật vòng tiến độ</div>
+            <div style="font-size:12.5px;color:var(--text-muted);">100% các bài đều có bài tập điền đáp án & chấm tự động chi tiết (724 câu)</div>
           </div>
 
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
@@ -1209,6 +1230,8 @@ function renderCurriculum() {
           ${filteredRoadmap.map(item => {
             const done = state.completedUnits.includes(item.id);
             const isCurrent = state.currentUnitId === item.id;
+            const savedScore = (state.workbookScores || {})[item.id];
+            const qCount = countWorkbookQuestions(item.id);
             const typeBadge = item.type === 'Grammar' ? 'badge-indigo'
               : item.type === 'Vocabulary' ? 'badge-green'
               : item.type === 'Progress Test' ? 'badge-rose' : 'badge-amber';
@@ -1224,6 +1247,7 @@ function renderCurriculum() {
                       <span class="badge ${typeBadge}">${escapeHtml(item.type)}</span>
                       <span class="badge badge-slate">${escapeHtml(item.week)}</span>
                       ${isCurrent ? '<span class="badge badge-sky">📍 Đang học</span>' : ''}
+                      ${savedScore ? `<span class="badge ${savedScore.pct >= 80 ? 'badge-green' : 'badge-amber'}">🏆 ${savedScore.score}/${savedScore.total} (${savedScore.pct}%)</span>` : ''}
                     </div>
                     <div style="font-size:13px;color:var(--text-secondary);margin-top:2px;">${escapeHtml(item.title)}</div>
                   </div>
@@ -1231,10 +1255,10 @@ function renderCurriculum() {
 
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                   ${INTERACTIVE_LESSONS[item.id] ? `
-                    <button type="button" class="btn-3d btn-indigo btn-sm" data-lesson-jump="${item.id}">Xem bài học</button>
+                    <button type="button" class="btn-3d btn-indigo btn-sm" data-lesson-jump="${item.id}">Lý thuyết</button>
                   ` : ''}
-                  <button type="button" class="btn-3d btn-white btn-sm" data-goto-tab="pdfstudy" data-goto-pdf="${item.id}">
-                    📖 Tr. ${item.page}
+                  <button type="button" class="btn-3d btn-green btn-sm" data-goto-tab="pdfstudy" data-goto-pdf="${item.id}">
+                    ✍️ Làm bài (${qCount} câu) · Tr. ${item.page}
                   </button>
                 </div>
               </div>
@@ -1277,9 +1301,13 @@ function renderPdfStudy() {
               <input id="pdf-upload-input" type="file" accept="application/pdf" class="sr-only">
             </label>
 
-            <select id="pdf-unit-select" class="select-field" style="flex:1;min-width:240px;max-width:460px;">
-              <optgroup label="Toàn bộ 42 Units, 14 Reviews & 2 Progress Tests">
-                ${CURRICULUM.map(c => `<option value="${c.id}" ${c.id === item.id ? 'selected' : ''}>${escapeHtml(c.code)} (Tr. ${c.page}) — ${escapeHtml(c.title)}</option>`).join('')}
+            <select id="pdf-unit-select" class="select-field" style="flex:1;min-width:240px;max-width:480px;">
+              <optgroup label="Toàn bộ 42 Units, 14 Reviews & 2 Progress Tests (100% có bài tự chấm)">
+                ${CURRICULUM.map(c => {
+                  const sc = (state.workbookScores || {})[c.id];
+                  const mark = sc ? ` [${sc.score}/${sc.total}]` : '';
+                  return `<option value="${c.id}" ${c.id === item.id ? 'selected' : ''}>${escapeHtml(c.code)} (Tr. ${c.page})${mark} — ${escapeHtml(c.title)}</option>`;
+                }).join('')}
               </optgroup>
               <optgroup label="Phụ lục & Đáp án cuối sách">
                 ${REFERENCE_APPENDIX.map(r => `<option value="${r.id}" ${r.id === item.id ? 'selected' : ''}>${escapeHtml(r.code)} — ${escapeHtml(r.title)}</option>`).join('')}
@@ -1331,28 +1359,50 @@ function renderPdfStudy() {
               <span>Trang sách ${bookPage} → PDF #${targetPdfPage}${ui.pdfTotalPages ? ` / ${ui.pdfTotalPages}` : ''}</span>
             </div>
           ` : `
-            <div class="pdf-canvas-box">
-              <div style="max-width:460px;text-align:center;" class="stack-md">
-                <div style="font-size:48px;">📚</div>
-                <h3 style="margin:0;font-size:20px;font-weight:900;">${escapeHtml(item.code)}: ${escapeHtml(item.title)}</h3>
-                <p style="margin:0;font-size:13.5px;color:var(--text-secondary);">
-                  Trang sách gốc: <strong>Tr. ${item.page}${item.pages > 1 ? `–${item.page + item.pages - 1}` : ''}</strong>
-                  ${item.answerPage ? ` · Đáp án cuối sách: <strong>Tr. ${item.answerPage}</strong>` : ''}.
-                </p>
-                <div style="padding:14px;border-radius:16px;background:var(--surface);border:2px solid var(--border);text-align:left;font-size:13px;">
-                  <div style="font-weight:900;margin-bottom:6px;color:var(--indigo-text);">🔒 An toàn & 100% Offline trên máy bạn</div>
-                  Bạn chỉ cần chọn file <code>Destination B1.pdf</code> từ máy tính <strong>1 lần duy nhất</strong>. Trình duyệt sẽ lưu vào <strong>IndexedDB</strong> cục bộ để lần sau mở đúng ngay trang ${item.page} mà không cần tải lại hay đăng nhập!
+            <div class="pdf-canvas-box" style="align-items:stretch;justify-content:flex-start;">
+              <div class="stack-md" style="width:100%;">
+                ${INTERACTIVE_LESSONS[item.id] ? `
+                  <div style="text-align:left;" class="stack-md">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                      <span class="badge badge-indigo">📘 TÓM TẮT LÝ THUYẾT ${escapeHtml(item.code.toUpperCase())}</span>
+                      <span style="font-size:12px;color:var(--text-muted);font-weight:700;">Trang sách: Tr. ${item.page}–${item.page + (item.pages || 3) - 1}${item.answerPage ? ` · Đáp án Tr. ${item.answerPage}` : ''}</span>
+                    </div>
+                    <div class="stack-md" style="gap:10px;">
+                      ${INTERACTIVE_LESSONS[item.id].cards.map(c => `
+                        <div class="lesson-box tone-${c.tone}" style="padding:12px 14px;">
+                          <div style="font-weight:900;font-size:13.5px;margin-bottom:3px;">${escapeHtml(c.title)}</div>
+                          <div style="font-size:12.5px;line-height:1.55;">${escapeHtml(c.body)}</div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : `
+                  <div style="text-align:center;padding:12px 6px;" class="stack-md">
+                    <div style="font-size:44px;">📚</div>
+                    <h3 style="margin:0;font-size:19px;font-weight:900;">${escapeHtml(item.code)}: ${escapeHtml(item.title)}</h3>
+                    <p style="margin:0;font-size:13px;color:var(--text-secondary);">
+                      Trang sách gốc: <strong>Tr. ${item.page}${item.pages > 1 ? `–${item.page + item.pages - 1}` : ''}</strong>
+                      ${item.answerPage ? ` · Đáp án cuối sách: <strong>Tr. ${item.answerPage}</strong>` : ''}.
+                    </p>
+                  </div>
+                `}
+
+                <div style="padding:14px;border-radius:16px;background:var(--surface);border:2px solid var(--border);text-align:left;font-size:12.5px;" class="stack-md">
+                  <div>
+                    <div style="font-weight:900;margin-bottom:4px;color:var(--indigo-text);">📂 Muốn xem kèm trang sách scan PDF?</div>
+                    Chọn file <code>Destination B1.pdf</code> trên máy bạn <strong>1 lần duy nhất</strong> (lưu cục bộ trong IndexedDB, 100% offline).
+                  </div>
+                  <label class="btn-3d btn-white btn-sm" style="cursor:pointer;width:fit-content;">
+                    <i data-lucide="folder-open" width="16" height="16"></i> Chọn file Destination B1.pdf từ máy
+                    <input id="pdf-upload-input-2" type="file" accept="application/pdf" class="sr-only">
+                  </label>
                 </div>
-                <label class="btn-3d btn-green btn-lg" style="cursor:pointer;">
-                  <i data-lucide="folder-open" width="18" height="18"></i> Chọn file Destination B1.pdf từ máy
-                  <input id="pdf-upload-input-2" type="file" accept="application/pdf" class="sr-only">
-                </label>
 
                 ${unitVocab.length > 0 ? `
                   <div style="text-align:left;padding:12px 14px;border-radius:16px;background:var(--amber-soft);border:1.5px solid rgba(255,200,0,0.45);">
                     <div style="font-weight:900;font-size:12.5px;color:var(--amber-text);margin-bottom:6px;">✨ ${unitVocab.length} từ trọng tâm thuộc ${escapeHtml(item.code)}:</div>
                     <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                      ${unitVocab.slice(0, 12).map(v => `<span class="badge badge-indigo" style="cursor:pointer;" data-speak="${escapeHtml(v.word)}" title="Nhấn để nghe">${escapeHtml(v.word)}</span>`).join('')}
+                      ${unitVocab.slice(0, 14).map(v => `<span class="badge badge-indigo" style="cursor:pointer;" data-speak="${escapeHtml(v.word)}" title="Nhấn để nghe">${escapeHtml(v.word)}</span>`).join('')}
                     </div>
                   </div>
                 ` : ''}
@@ -1390,6 +1440,12 @@ function renderPdfStudy() {
   `;
 }
 
+function buildWbHintText(ans) {
+  const words = String(ans || '').trim().split(/\s+/);
+  const masked = words.map(w => (w.length <= 1 ? w : w[0] + '_'.repeat(Math.max(1, w.length - 1)))).join(' ');
+  return `${masked} (${words.length} từ)`;
+}
+
 function renderWorkbookPanel(item) {
   const wb = WORKBOOK_EXERCISES[item.id];
   const curIdx = CURRICULUM.findIndex(c => c.id === item.id);
@@ -1398,35 +1454,87 @@ function renderWorkbookPanel(item) {
   if (wb) {
     const draft = state.workbookDrafts[item.id] || {};
     const grade = ui.workbookGraded[item.id] || null;
+    const savedBest = (state.workbookScores || {})[item.id] || null;
+    const totalCount = wb.parts.reduce((s, p) => s + p.items.length, 0);
+    const filledCount = wb.parts.reduce((s, p) => s + p.items.filter(ex => (draft[ex.num] || '').trim()).length, 0);
 
     return `
       <div class="stack-md">
-        <div style="font-size:12.5px;color:var(--text-secondary);font-weight:700;">
-          ${escapeHtml(wb.intro)} · Nhấn <kbd style="padding:1px 5px;border:1px solid var(--border-strong);border-radius:5px;">Enter</kbd> để nhảy nhanh sang câu tiếp theo.
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="font-size:12.5px;color:var(--text-secondary);font-weight:700;flex:1;min-width:200px;">
+            ${escapeHtml(wb.intro)} · Nhấn <kbd style="padding:1px 5px;border:1px solid var(--border-strong);border-radius:5px;">Enter</kbd> sang câu tiếp · <kbd style="padding:1px 5px;border:1px solid var(--border-strong);border-radius:5px;">Ctrl+Enter</kbd> chấm bài.
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <span class="badge badge-indigo" id="wb-filled-badge">Đã điền ${filledCount}/${totalCount}</span>
+            ${savedBest ? `<span class="badge ${savedBest.pct >= 80 ? 'badge-green' : 'badge-amber'}">🏆 Cao nhất: ${savedBest.score}/${savedBest.total} (${savedBest.pct}%)</span>` : ''}
+          </div>
         </div>
 
         ${grade ? `
-          <div class="animate-pop" style="padding:12px 14px;border-radius:16px;background:${grade.pct >= 80 ? 'var(--green-soft)' : 'var(--amber-soft)'};border:2px solid ${grade.pct >= 80 ? 'var(--green)' : 'var(--amber)'};font-weight:900;font-size:14px;">
-            📊 Kết quả: ${grade.score} / ${grade.total} câu đúng (${grade.pct}%) ${grade.pct >= 80 ? '— Xuất sắc! 🎉' : '— Xem lại câu đỏ & thử lại nhé!'}
+          <div class="animate-pop" style="padding:13px 15px;border-radius:16px;background:${grade.pct >= 80 ? 'var(--green-soft)' : 'var(--amber-soft)'};border:2px solid ${grade.pct >= 80 ? 'var(--green)' : 'var(--amber)'};display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+            <div style="font-weight:900;font-size:14px;">
+              📊 Kết quả: ${grade.score} / ${grade.total} câu đúng (${grade.pct}%) ${grade.pct >= 80 ? '— Xuất sắc! (+30 XP) 🎉' : '— Xem giải thích chi tiết bên dưới & sửa lại câu đỏ nhé!'}
+            </div>
+            ${grade.score < grade.total ? `<span class="badge badge-rose">${grade.total - grade.score} câu cần ôn lại</span>` : '<span class="badge badge-green">100% Hoàn hảo!</span>'}
           </div>
         ` : ''}
 
-        <div class="stack-md" style="max-height:430px;overflow-y:auto;padding-right:4px;">
+        <div class="stack-md" style="max-height:560px;overflow-y:auto;padding-right:6px;">
           ${wb.parts.map(part => `
-            <div class="stack-md" style="gap:8px;">
-              <div style="font-weight:900;font-size:13px;color:var(--indigo-text);padding-top:4px;">${escapeHtml(part.title)}</div>
+            <div class="stack-md" style="gap:9px;">
+              <div class="wb-part-header">
+                <span>${escapeHtml(part.title)}</span>
+                <span style="font-size:11.5px;opacity:0.85;">${part.items.length} câu</span>
+              </div>
               ${part.items.map(ex => {
                 const val = draft[ex.num] || '';
                 const res = grade ? grade.details[ex.num] : null;
+                const hintKey = `${item.id}:${ex.num}`;
+                const hintVisible = !!ui.wbHintsShown[hintKey];
+                const altAnswers = ex.answers.slice(1, 3).filter(a => normalizeAnswer(a) !== normalizeAnswer(ex.answers[0]));
                 return `
                   <div class="wb-input-row ${res ? (res.ok ? 'correct' : 'wrong') : ''}">
-                    <label style="font-size:12.5px;font-weight:700;color:var(--text-primary);">
-                      <span class="badge badge-indigo" style="margin-right:5px;">${ex.num}</span>
-                      ${escapeHtml(ex.prompt)}
-                    </label>
+                    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                      <label style="font-size:13px;font-weight:700;color:var(--text-primary);line-height:1.45;">
+                        <span class="badge ${res ? (res.ok ? 'badge-green' : 'badge-rose') : 'badge-indigo'}" style="margin-right:6px;">${ex.num}</span>
+                        ${escapeHtml(ex.prompt)}
+                      </label>
+                      ${!res ? `
+                        <button type="button" class="btn-3d btn-white btn-sm" style="padding:3px 8px;font-size:11px;flex-shrink:0;" data-wb-hint="${hintKey}" title="Xem gợi ý chữ cái đầu">
+                          💡 Gợi ý
+                        </button>
+                      ` : ''}
+                    </div>
+
+                    ${hintVisible && !res ? `
+                      <div><span class="wb-hint-chip">Gợi ý: ${escapeHtml(buildWbHintText(ex.answers[0]))}</span></div>
+                    ` : ''}
+
                     <input type="text" class="input-field wb-field" data-wb-unit="${item.id}" data-wb-num="${ex.num}"
                       placeholder="Nhập đáp án..." value="${escapeHtml(val)}" autocomplete="off">
-                    ${res && !res.ok ? `<div style="font-size:12px;font-weight:800;color:var(--rose-text);">✓ Đáp án chuẩn: ${escapeHtml(ex.answers[0])}</div>` : ''}
+
+                    ${res ? `
+                      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;">
+                        ${res.ok ? `
+                          <div style="font-size:12.5px;font-weight:900;color:var(--green-text);">✓ Chính xác!</div>
+                        ` : `
+                          <div style="font-size:12.5px;font-weight:900;color:var(--rose-text);">
+                            ✗ Đáp án chuẩn: <span style="text-decoration:underline;">${escapeHtml(ex.answers[0])}</span>${altAnswers.length ? ` <span style="font-weight:700;opacity:0.85;">(hoặc: ${escapeHtml(altAnswers.join(' / '))})</span>` : ''}
+                          </div>
+                        `}
+                        ${!res.ok ? `
+                          <button type="button" class="btn-3d btn-white btn-sm" style="padding:3px 9px;font-size:11px;"
+                            data-log-wb-error="${item.id}" data-log-wb-num="${ex.num}">
+                            📝 Lưu Sổ lỗi
+                          </button>
+                        ` : ''}
+                      </div>
+                      ${ex.explain ? `
+                        <div class="wb-explain">
+                          💡 <strong>Giải thích:</strong> ${escapeHtml(ex.explain)}
+                        </div>
+                      ` : ''}
+                    ` : ''}
                   </div>
                 `;
               }).join('')}
@@ -1434,8 +1542,8 @@ function renderWorkbookPanel(item) {
           `).join('')}
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:6px;border-top:2px solid var(--border);">
-          <button type="button" class="btn-3d btn-green btn-sm" data-grade-wb="${item.id}">✓ Chấm đáp án toàn bài</button>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:2px solid var(--border);">
+          <button type="button" class="btn-3d btn-green btn-sm" data-grade-wb="${item.id}">✓ Chấm đáp án toàn bài (${totalCount} câu)</button>
           <button type="button" class="btn-3d btn-white btn-sm" data-reset-wb="${item.id}">🔄 Làm lại</button>
           ${nextItem ? `<button type="button" class="btn-3d btn-indigo btn-sm" style="margin-left:auto;" data-goto-pdf-direct="${nextItem.id}">Qua ${escapeHtml(nextItem.code)} →</button>` : ''}
         </div>
@@ -1685,8 +1793,63 @@ function normalizeAnswer(str) {
   return String(str || '')
     .trim()
     .toLowerCase()
-    .replace(/[’‘]/g, "'")
+    .replace(/[’‘`]/g, "'")
+    .replace(/[.!?]+$/g, '')
     .replace(/\s+/g, ' ');
+}
+
+function expandContractions(norm) {
+  const pairs = [
+    [/\bcan't\b/g, 'cannot'],
+    [/\bcan not\b/g, 'cannot'],
+    [/\bwon't\b/g, 'will not'],
+    [/\bshan't\b/g, 'shall not'],
+    [/\bdon't\b/g, 'do not'],
+    [/\bdoesn't\b/g, 'does not'],
+    [/\bdidn't\b/g, 'did not'],
+    [/\bisn't\b/g, 'is not'],
+    [/\baren't\b/g, 'are not'],
+    [/\bwasn't\b/g, 'was not'],
+    [/\bweren't\b/g, 'were not'],
+    [/\bhaven't\b/g, 'have not'],
+    [/\bhasn't\b/g, 'has not'],
+    [/\bhadn't\b/g, 'had not'],
+    [/\bcouldn't\b/g, 'could not'],
+    [/\bshouldn't\b/g, 'should not'],
+    [/\bwouldn't\b/g, 'would not'],
+    [/\bmustn't\b/g, 'must not'],
+    [/\bmightn't\b/g, 'might not'],
+    [/\bneedn't\b/g, 'need not'],
+    [/\bi'm\b/g, 'i am'],
+    [/\byou're\b/g, 'you are'],
+    [/\bwe're\b/g, 'we are'],
+    [/\bthey're\b/g, 'they are'],
+    [/\bi've\b/g, 'i have'],
+    [/\byou've\b/g, 'you have'],
+    [/\bwe've\b/g, 'we have'],
+    [/\bthey've\b/g, 'they have'],
+    [/\bi'll\b/g, 'i will'],
+    [/\byou'll\b/g, 'you will'],
+    [/\bhe'll\b/g, 'he will'],
+    [/\bshe'll\b/g, 'she will'],
+    [/\bit'll\b/g, 'it will'],
+    [/\bwe'll\b/g, 'we will'],
+    [/\bthey'll\b/g, 'they will'],
+    [/\bthere's\b/g, 'there is']
+  ];
+  let out = norm;
+  for (const [re, rep] of pairs) out = out.replace(re, rep);
+  return out;
+}
+
+function isWorkbookAnswerCorrect(rawUserVal, answers) {
+  const normUser = normalizeAnswer(rawUserVal);
+  if (!normUser) return false;
+  const expUser = expandContractions(normUser);
+  return answers.some(a => {
+    const normAns = normalizeAnswer(a);
+    return normAns === normUser || expandContractions(normAns) === expUser;
+  });
 }
 
 function checkWriteAnswer(val, item) {
@@ -2206,36 +2369,53 @@ document.addEventListener('click', async e => {
     return;
   }
 
+  // Workbook Hint Toggle & Log Wrong Workbook Item to Error Notebook
+  const wbHintBtn = target.closest('[data-wb-hint]');
+  if (wbHintBtn) {
+    const hk = wbHintBtn.dataset.wbHint;
+    ui.wbHintsShown[hk] = !ui.wbHintsShown[hk];
+    playSound('click', state.soundEnabled);
+    render();
+    return;
+  }
+
+  const logWbErrBtn = target.closest('[data-log-wb-error]');
+  if (logWbErrBtn) {
+    const uid = logWbErrBtn.dataset.logWbError;
+    const num = logWbErrBtn.dataset.logWbNum;
+    const studyItem = findStudyItem(uid);
+    const wb = WORKBOOK_EXERCISES[uid];
+    let ex = null;
+    if (wb) {
+      for (const p of wb.parts) {
+        const found = p.items.find(i => i.num === num);
+        if (found) { ex = found; break; }
+      }
+    }
+    if (ex) {
+      const userTyped = ((state.workbookDrafts[uid] || {})[num] || '').trim() || '(bỏ trống)';
+      state.errors.unshift({
+        id: `err-${Date.now()}`,
+        unit: `${studyItem.code} · Câu ${num}`,
+        wrong: userTyped,
+        correct: ex.answers[0],
+        note: ex.explain || ex.prompt,
+        resolved: false
+      });
+      saveState();
+      playSound('click', state.soundEnabled);
+      showToast(`📝 Đã lưu câu ${num} (${studyItem.code}) vào Sổ lỗi!`);
+      renderNav();
+      refreshIcons();
+    }
+    return;
+  }
+
   // Workbook Grading
   const gradeBtn = target.closest('[data-grade-wb]');
   if (gradeBtn) {
     const uid = gradeBtn.dataset.gradeWb;
-    const wb = WORKBOOK_EXERCISES[uid];
-    if (wb) {
-      const draft = state.workbookDrafts[uid] || {};
-      let score = 0;
-      let total = 0;
-      const details = {};
-      wb.parts.forEach(p => {
-        p.items.forEach(ex => {
-          total++;
-          const userVal = normalizeAnswer(draft[ex.num] || '');
-          const ok = ex.answers.some(a => normalizeAnswer(a) === userVal);
-          if (ok) score++;
-          details[ex.num] = { ok };
-        });
-      });
-      const pct = Math.round((score / Math.max(1, total)) * 100);
-      ui.workbookGraded[uid] = { score, total, pct, details };
-      if (pct >= 80) {
-        playSound('levelup', state.soundEnabled);
-        launchConfetti();
-        awardXp(30, gradeBtn);
-      } else {
-        playSound('correct', state.soundEnabled);
-      }
-      render();
-    }
+    gradeWorkbookUnit(uid, gradeBtn);
     return;
   }
 
@@ -2244,6 +2424,9 @@ document.addEventListener('click', async e => {
     const uid = resetWbBtn.dataset.resetWb;
     state.workbookDrafts[uid] = {};
     delete ui.workbookGraded[uid];
+    Object.keys(ui.wbHintsShown).forEach(k => {
+      if (k.startsWith(uid + ':')) delete ui.wbHintsShown[k];
+    });
     saveState();
     playSound('click', state.soundEnabled);
     render();
@@ -2388,6 +2571,13 @@ document.addEventListener('change', async e => {
     return;
   }
 
+  if (t.id === 'lesson-unit-select') {
+    ui.activeLessonId = t.value;
+    playSound('click', state.soundEnabled);
+    render();
+    return;
+  }
+
   if (t.id === 'pdf-unit-select') {
     ui.pdfItemId = t.value;
     ui.pdfPageOffsetInUnit = 0;
@@ -2466,6 +2656,13 @@ document.addEventListener('input', e => {
     if (!state.workbookDrafts[uid]) state.workbookDrafts[uid] = {};
     state.workbookDrafts[uid][t.dataset.wbNum] = t.value;
     saveState();
+    const badge = document.getElementById('wb-filled-badge');
+    const wb = WORKBOOK_EXERCISES[uid];
+    if (badge && wb) {
+      const total = wb.parts.reduce((s, p) => s + p.items.length, 0);
+      const filled = wb.parts.reduce((s, p) => s + p.items.filter(ex => (state.workbookDrafts[uid][ex.num] || '').trim()).length, 0);
+      badge.textContent = `Đã điền ${filled}/${total}`;
+    }
     return;
   }
 
@@ -2609,9 +2806,14 @@ document.addEventListener('keydown', e => {
   const activeTag = document.activeElement?.tagName;
   const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
 
-  // Enter-to-next-field inside workbook exercises
+  // Enter-to-next-field & Ctrl+Enter-to-grade inside workbook exercises
   if (e.key === 'Enter' && document.activeElement?.classList.contains('wb-field')) {
     e.preventDefault();
+    if (e.ctrlKey || e.metaKey) {
+      const uid = document.activeElement.dataset.wbUnit;
+      if (uid) gradeWorkbookUnit(uid, document.activeElement);
+      return;
+    }
     const fields = Array.from(document.querySelectorAll('.wb-field'));
     const idx = fields.indexOf(document.activeElement);
     if (idx >= 0 && idx + 1 < fields.length) {
@@ -2651,6 +2853,41 @@ document.addEventListener('keydown', e => {
     }
   }
 });
+
+function gradeWorkbookUnit(uid, anchorEl = null) {
+  const wb = WORKBOOK_EXERCISES[uid];
+  if (!wb) return;
+  const draft = state.workbookDrafts[uid] || {};
+  let score = 0;
+  let total = 0;
+  const details = {};
+  wb.parts.forEach(p => {
+    p.items.forEach(ex => {
+      total++;
+      const ok = isWorkbookAnswerCorrect(draft[ex.num] || '', ex.answers);
+      if (ok) score++;
+      details[ex.num] = { ok };
+    });
+  });
+  const pct = Math.round((score / Math.max(1, total)) * 100);
+  ui.workbookGraded[uid] = { score, total, pct, details };
+
+  if (!state.workbookScores) state.workbookScores = {};
+  const prevBest = state.workbookScores[uid];
+  if (!prevBest || pct >= prevBest.pct) {
+    state.workbookScores[uid] = { score, total, pct };
+    saveState();
+  }
+
+  if (pct >= 80) {
+    playSound('levelup', state.soundEnabled);
+    launchConfetti();
+    awardXp(30, anchorEl);
+  } else {
+    playSound('correct', state.soundEnabled);
+  }
+  render();
+}
 
 // Bootstrap App
 async function init() {

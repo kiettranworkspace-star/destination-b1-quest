@@ -1153,13 +1153,14 @@ button, input, select, textarea {
 }
 
 .wb-input-row {
-  padding: 12px;
-  border-radius: 14px;
+  padding: 13px 14px;
+  border-radius: 16px;
   border: 2px solid var(--border);
   background: var(--surface-subtle);
   display: flex;
   flex-direction: column;
   gap: 8px;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 .wb-input-row.correct {
@@ -1170,6 +1171,44 @@ button, input, select, textarea {
 .wb-input-row.wrong {
   border-color: var(--rose);
   background: var(--rose-soft);
+}
+
+.wb-part-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--indigo-soft);
+  color: var(--indigo-text);
+  font-weight: 900;
+  font-size: 13px;
+}
+
+.wb-explain {
+  font-size: 12.5px;
+  line-height: 1.5;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+
+[data-theme="dark"] .wb-explain {
+  background: rgba(15, 23, 42, 0.52);
+}
+
+.wb-hint-chip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--sky-text);
+  background: var(--sky-soft);
+  padding: 4px 10px;
+  border-radius: 9px;
+  display: inline-block;
 }
 
 /* ============================================================================

@@ -12,8 +12,8 @@
   - 🎯 **Trắc nghiệm** (Combo streak + lưu nhanh câu sai vào Sổ lỗi)
   - ⌨️ **Gõ đáp án** (Gợi ý từng chữ cái + kiểm tra chính tả)
   - 🧩 **Nối cặp nhanh** (Tính giờ 6 cặp + thưởng XP)
-- **🗺️ Lộ trình 90 ngày (42 Units + 14 Reviews + 2 Progress Tests):** Có bài học tương tác kèm kiểm tra nhanh 3 câu cho các Unit trọng điểm (Unit 1, 2, 6, 10, 11, 12) và bản đồ theo dõi tiến độ theo Tháng 1 / 2 / 3.
-- **📖 Sách PDF Offline & Bài tập tự chấm:** Hỗ trợ nạp file `Destination B1.pdf` cá nhân **1 lần duy nhất** (lưu cục bộ trong IndexedDB để mở đúng trang sách khi học offline), chỉnh độ lệch trang, bài tập điền đáp án tự chấm, Ghi chú theo từng Unit và Bắt từ nhanh.
+- **🗺️ Lộ trình 90 ngày (42 Units + 14 Reviews + 2 Progress Tests):** Đầy đủ **42/42 bài học tương tác** kèm 3 câu kiểm tra nhanh tại chỗ và bản đồ theo dõi tiến độ theo Tháng 1 / 2 / 3.
+- **📖 Sách PDF Offline & 724 câu Bài tập tự chấm chi tiết:** **100% cả 42 Units + 14 Reviews + 2 Progress Tests (58 mục)** đều có bài tập điền đáp án tự chấm chia theo Part A/B/C, gợi ý chữ cái đầu, giải thích tiếng Việt chi tiết từng câu, nút lưu nhanh câu sai vào Sổ lỗi và hỗ trợ nạp file `Destination B1.pdf` cá nhân lưu offline bằng IndexedDB.
 - **🛡️ Sổ lỗi & Sao lưu JSON:** Quản lý lỗi sai, đánh dấu đã nhớ (+10 XP) và Xuất / Nhập JSON chuyển thiết bị dễ dàng.
 - **🌙 Giao diện tối ưu Desktop & Mobile:** Nút 3D phản hồi, hiệu ứng âm thanh Web Audio API, thanh điều hướng dưới màn hình trên điện thoại và chế độ Sáng / Tối (Dark Mode).
 
