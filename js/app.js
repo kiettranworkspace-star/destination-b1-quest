@@ -5,11 +5,13 @@ import { CURRICULUM, REFERENCE_APPENDIX, INTERACTIVE_LESSONS, BOOK_KEYS } from '
 import { THEORY_REAL_EXAMPLES, getBookPageMeta } from './book-pages.js';
 import { ALL_COMM_LESSONS } from './data-comm-all.js';
 import { DAILY_PLAN, getDayById } from './daily-plan.js';
+import { IDIOMS_100, IDIOM_CATEGORIES } from './data-idioms.js?v=20261215h';
+import { getHeroCharacterSvg, getSceneBadgeSvg } from './illustrations.js?v=20261215h';
 import {
   isSpeechRecSupported, startVoiceCapture, stopVoiceCapture,
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation
-} from './ai-coach.js?v=20261215g';
+} from './ai-coach.js?v=20261215h';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 
@@ -19,6 +21,7 @@ const NAV_ITEMS = [
   { id: 'path', label: 'Lộ trình ngày', short: 'Lộ trình', icon: 'map' },
   { id: 'pdfstudy', label: 'Học trang sách', short: 'Trang sách', icon: 'book-open' },
   { id: 'comm', label: 'Giao tiếp', short: 'Giao tiếp', icon: 'message-circle' },
+  { id: 'idioms', label: 'Thành ngữ (100)', short: 'Thành ngữ', icon: 'sparkles' },
   { id: 'flashcards', label: 'Từ vựng (65)', short: 'Từ vựng', icon: 'layers' },
   { id: 'practice', label: 'Mini-Game', short: 'Game', icon: 'gamepad-2' },
   { id: 'errors', label: 'Sổ lỗi', short: 'Sổ lỗi', icon: 'bookmark-check' }
@@ -61,6 +64,7 @@ function createDefaultState() {
     theme: 'light',
     completedDays: [], // ['day-1', 'day-2', ...]
     completedComm: [], // ['comm-1', ...]
+    savedIdiomIds: [], // ['id-001', ...]
     vocabStatus: {},
     customVocab: [],
     vocabOverrides: {}, // { [id]: { word, pos, ipa, meaning, example, tip } }
@@ -98,6 +102,10 @@ const ui = {
   activeCommId: null, // null = grid list, 'comm-1' = lesson detail
   commQuizAnswers: {},
   aiSessions: {}, // { [commId]: { started, turnIdx, messages: [], listening, interimText, evaluating, finished, showKeyConfig } }
+  // 100 Idioms Reference (Optional)
+  idiomLevel: 'all', // 'all' | 'easy' | 'medium' | 'hard' | 'saved'
+  idiomCategory: 'all',
+  idiomSearch: '',
   // Flashcards
   fcView: 'cards',
   fcBatch: 'all',
@@ -566,17 +574,20 @@ function renderDailyPath() {
                 ▶ Bắt đầu Ngày ${curDay.day}
               </button>
               <button type="button" class="btn-3d btn-amber" data-tab="comm">
-                🗣️ Chuyên mục Giao tiếp AI (48)
+                🗣️ Giao tiếp AI (48)
               </button>
               <button type="button" class="btn-3d btn-sky" data-tab="pdfstudy">
-                📖 Mở trang sách PDF (256 tr.)
+                📖 Trang sách (256 tr.)
+              </button>
+              <button type="button" class="btn-3d btn-white" data-tab="idioms">
+                ✨ 100 Thành ngữ
               </button>
             </div>
           </div>
 
           <div class="mascot-stage">
-            <div class="mascot-avatar" id="owl-mascot-btn" title="Nhấn vào cú để đổi câu động viên!">
-              ${owlSvgMarkup()}
+            <div class="mascot-avatar" id="owl-mascot-btn" title="Nhấn vào cú Bino để đổi câu động viên!">
+              ${getHeroCharacterSvg('bino')}
             </div>
             <div class="mascot-bubble" id="owl-bubble-text">${OWL_QUOTES[ui.owlQuoteIdx]}</div>
           </div>
@@ -715,6 +726,20 @@ function renderDailyPath() {
 /* ============================================================================
    TAB 2: PAGE-BY-PAGE SMART BOOK STUDIO (ALL 256 PAGES — CASE 1, CASE 2, CASE 3)
    ============================================================================ */
+function renderTabHeroBanner({ character, theme, eyebrow, title, desc, extraHtml = '' }) {
+  return `
+    <section class="tab-hero-banner theme-${theme}">
+      <div class="tab-hero-content">
+        <div class="tab-hero-eyebrow">${eyebrow}</div>
+        <h2 class="tab-hero-title">${title}</h2>
+        <p class="tab-hero-desc">${desc}</p>
+        ${extraHtml}
+      </div>
+      <div class="tab-hero-visual">${getHeroCharacterSvg(character)}</div>
+    </section>
+  `;
+}
+
 function renderPdfStudy() {
   const pageNum = Math.max(1, Math.min(256, ui.currentPage || 6));
   ui.currentPage = pageNum;
@@ -734,6 +759,17 @@ function renderPdfStudy() {
 
   return `
     <div class="stack-lg fade-in">
+      ${renderTabHeroBanner({
+        character: 'luna',
+        theme: 'indigo',
+        eyebrow: '📖 PHÒNG HỌC SÁCH 256 TRANG · LUNA ĐỒNG HÀNH',
+        title: `Trang ${pageNum} / 256 — ${escapeHtml(meta.unit ? meta.unit.code + ': ' + meta.unit.title : meta.title)}`,
+        desc: meta.kind === 'theory'
+          ? 'Trang Lý thuyết: Luna đã tóm tắt ngữ pháp tiếng Việt + ví dụ thực tế dễ hiểu ngay bên cạnh trang sách.'
+          : meta.kind === 'exercise'
+            ? 'Trang Bài tập số hóa: Đối chiếu sách PDF, điền đáp án (lưu ý viết HOA đại từ "I" trong tiếng Anh) rồi bấm Chấm!'
+            : 'Trang mục lục / tham khảo / đáp án: Hiển thị toàn màn hình để bạn đọc và tra cứu thoải mái.'
+      })}
       <!-- Active Daily Study Banner (if studying a Day from the 111-Day Path) -->
       ${isDayOfThisPage ? `
         <section class="card card-compact" style="border-color:var(--indigo);background:var(--indigo-soft);">
@@ -1050,13 +1086,14 @@ function renderExercisePagePanel(unit, pageNum) {
                           data-log-bk-error="${unit.id}" data-log-bk-part="${part.letter}" data-log-bk-q="${it.q}">📝 Lưu lỗi</button>
                       ` : ''}
                     </div>
-                    <input type="text" class="input-field wb-field bk-field" style="padding:7px 9px;font-size:13px;"
+                    <input type="text" class="input-field wb-field bk-field en-text" style="padding:7px 9px;font-size:13px;"
                       data-bk-unit="${unit.id}" data-bk-key="${key}" data-bk-page="${pageNum}"
                       placeholder="Câu ${escapeHtml(it.q)}..." value="${escapeHtml(val)}" autocomplete="off">
                     ${res ? (res.ok
                       ? `<div style="font-size:11.5px;font-weight:900;color:var(--green-text);">✓ Đúng!</div>`
-                      : `<div style="font-size:11.5px;font-weight:900;color:var(--rose-text);line-height:1.35;">✗ Sửa: <span style="text-decoration:underline;">${escapeHtml(it.answer)}</span></div>`
+                      : `<div style="font-size:11.5px;font-weight:900;color:var(--rose-text);line-height:1.35;">✗ Sửa: <span class="en-text" style="text-decoration:underline;">${escapeHtml(it.answer)}</span></div>`
                     ) : ''}
+                    ${res?.iCaseWarn ? `<div class="i-case-warn">⚠️ Chữ "I" (tôi) tiếng Anh luôn viết HOA (khác "i" ngắn tiếng Việt)!</div>` : ''}
                   </div>
                 `;
               }).join('')}
@@ -1144,12 +1181,16 @@ function renderComm() {
 
   return `
     <div class="stack-lg fade-in">
+      ${renderTabHeroBanner({
+        character: 'max',
+        theme: 'sky',
+        eyebrow: '🎙️ COACH MAX · GIỌNG NAM ANH-MỸ & GEMINI AI THẬT',
+        title: 'Tiếng Anh Giao Tiếp Hằng Ngày & Văn Phòng',
+        desc: `${ALL_COMM_LESSONS.length} tình huống thực chiến (${dailyCount} Đời sống + ${officeCount} Văn phòng) · Đã hoàn thành ${doneCount}/${ALL_COMM_LESSONS.length} chủ đề. Luyện Shadowing & đối thoại trực tiếp với AI!`
+      })}
       <section class="card card-compact stack-md">
         <div class="toolbar-row">
-          <div>
-            <h2 style="margin:0;font-size:21px;font-weight:900;">🗣️ Tiếng Anh Giao Tiếp Hằng Ngày & Văn Phòng Cơ Bản</h2>
-            <div style="font-size:13px;color:var(--text-muted);">${ALL_COMM_LESSONS.length} chủ đề thực chiến (12 từ vựng · 8 mẫu câu · 6 lượt thoại · 🎙️ AI luyện nói & chấm phát âm/từ vựng/ngữ pháp) · Xong ${doneCount}/${ALL_COMM_LESSONS.length}</div>
-          </div>
+          <div style="font-weight:900;font-size:15px;">🔎 Lọc & Tìm chủ đề giao tiếp</div>
           <div class="segmented">
             <button type="button" class="seg-btn ${ui.commFilter === 'all' ? 'active' : ''}" data-comm-filter="all">Tất cả (${ALL_COMM_LESSONS.length})</button>
             <button type="button" class="seg-btn ${ui.commFilter === 'daily' ? 'active' : ''}" data-comm-filter="daily">🏠 Hằng ngày (${dailyCount})</button>
@@ -1166,17 +1207,19 @@ function renderComm() {
           return `
             <div class="comm-card ${isDone ? 'done' : ''}" data-open-comm="${c.id}">
               <div>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;">
-                  <span class="badge ${c.category === 'office' ? 'badge-sky' : 'badge-amber'}">
-                    ${c.category === 'office' ? '💼 Văn phòng' : '🏠 Hằng ngày'}
-                  </span>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px;">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="scene-badge">${getSceneBadgeSvg(c.category === 'office' ? 'office' : 'daily')}</span>
+                    <span class="badge ${c.category === 'office' ? 'badge-sky' : 'badge-amber'}">
+                      ${c.category === 'office' ? '💼 Văn phòng' : '🏠 Hằng ngày'}
+                    </span>
+                  </div>
                   <div style="display:flex;gap:5px;">
                     ${linkedDay ? `<span class="badge badge-slate">Ngày ${linkedDay.day}</span>` : '<span class="badge badge-indigo">Mở rộng</span>'}
                     ${isDone ? '<span class="badge badge-green">✓ Xong</span>' : ''}
                   </div>
                 </div>
-                <div style="font-size:24px;margin-bottom:4px;">${c.icon}</div>
-                <div style="font-weight:900;font-size:15.5px;line-height:1.3;margin-bottom:4px;">${escapeHtml(c.title)}</div>
+                <div style="font-weight:900;font-size:15.5px;line-height:1.3;margin-bottom:4px;">${c.icon} ${escapeHtml(c.title)}</div>
                 <div style="font-size:12.5px;color:var(--text-secondary);">${escapeHtml(c.subtitle)}</div>
               </div>
               <div style="font-size:12px;font-weight:800;color:var(--indigo-text);padding-top:6px;border-top:1px solid var(--border);">
@@ -1186,6 +1229,121 @@ function renderComm() {
           `;
         }).join('')}
       </div>
+    </div>
+  `;
+}
+
+/* ============================================================================
+   TAB EXTRA (OPTIONAL): 100 THÀNH NGỮ TIẾNG ANH (DỄ → TRUNG BÌNH → NÂNG CAO)
+   ============================================================================ */
+function renderIdioms() {
+  const savedSet = new Set(state.savedIdiomIds || []);
+  const easyCount = IDIOMS_100.filter(i => i.level === 'easy').length;
+  const medCount = IDIOMS_100.filter(i => i.level === 'medium').length;
+  const hardCount = IDIOMS_100.filter(i => i.level === 'hard').length;
+
+  const list = IDIOMS_100.filter(item => {
+    if (ui.idiomLevel === 'saved') {
+      if (!savedSet.has(item.id)) return false;
+    } else if (ui.idiomLevel !== 'all' && item.level !== ui.idiomLevel) {
+      return false;
+    }
+    if (ui.idiomCategory !== 'all' && item.category !== ui.idiomCategory) return false;
+    if (ui.idiomSearch.trim()) {
+      const q = ui.idiomSearch.trim().toLowerCase();
+      if (!`${item.idiom} ${item.meaning} ${item.literal} ${item.example} ${item.exampleVi}`.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+
+  const levelMeta = {
+    easy: { label: '🟢 Dễ (A2–B1)', cls: 'badge-green' },
+    medium: { label: '🟡 Trung bình (B1)', cls: 'badge-amber' },
+    hard: { label: '🔴 Nâng cao (B1+–B2)', cls: 'badge-rose' }
+  };
+
+  return `
+    <div class="stack-lg fade-in">
+      ${renderTabHeroBanner({
+        character: 'sage',
+        theme: 'violet',
+        eyebrow: '✨ KHO THAM KHẢO THÊM · KHÔNG BẮT BUỘC · CÚ SAGE HƯỚNG DẪN',
+        title: `100 Thành Ngữ Tiếng Anh Thông Dụng (Dễ → Khó)`,
+        desc: `Mục tham khảo mở rộng giúp bạn hiểu người bản xứ nói tự nhiên hơn! Có nghĩa đen thú vị, nghĩa bóng chuẩn, ví dụ giọng Nam Anh-Mỹ & nút ⭐ lưu câu yêu thích (${savedSet.size} đã lưu).`
+      })}
+
+      <section class="card card-compact stack-md">
+        <div class="toolbar-row">
+          <div class="segmented" style="flex-wrap:wrap;">
+            <button type="button" class="seg-btn ${ui.idiomLevel === 'all' ? 'active' : ''}" data-idiom-level="all">Tất cả (${IDIOMS_100.length})</button>
+            <button type="button" class="seg-btn ${ui.idiomLevel === 'easy' ? 'active' : ''}" data-idiom-level="easy">🟢 Dễ (${easyCount})</button>
+            <button type="button" class="seg-btn ${ui.idiomLevel === 'medium' ? 'active' : ''}" data-idiom-level="medium">🟡 Trung bình (${medCount})</button>
+            <button type="button" class="seg-btn ${ui.idiomLevel === 'hard' ? 'active' : ''}" data-idiom-level="hard">🔴 Nâng cao (${hardCount})</button>
+            <button type="button" class="seg-btn ${ui.idiomLevel === 'saved' ? 'active' : ''}" data-idiom-level="saved">⭐ Đã lưu (${savedSet.size})</button>
+          </div>
+          <span class="badge badge-indigo">Hiển thị ${list.length} / ${IDIOMS_100.length} câu</span>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button type="button" class="btn-3d ${ui.idiomCategory === 'all' ? 'btn-indigo' : 'btn-white'} btn-sm" style="padding:5px 11px;font-size:12px;" data-idiom-cat="all">📚 Mọi chủ đề</button>
+          ${IDIOM_CATEGORIES.map(cat => `
+            <button type="button" class="btn-3d ${ui.idiomCategory === cat.id ? 'btn-indigo' : 'btn-white'} btn-sm" style="padding:5px 11px;font-size:12px;" data-idiom-cat="${cat.id}">${cat.icon} ${escapeHtml(cat.label)}</button>
+          `).join('')}
+        </div>
+
+        <input id="idiom-search-input" class="input-field" style="width:100%;" placeholder="🔎 Tìm thành ngữ tiếng Anh hoặc nghĩa tiếng Việt (VD: piece of cake, dễ, công sở, tiền, thời gian...)" value="${escapeHtml(ui.idiomSearch)}">
+      </section>
+
+      ${list.length === 0 ? `
+        <div class="card" style="text-align:center;padding:42px 20px;">
+          <div style="font-size:36px;margin-bottom:8px;">🦉</div>
+          <h3 style="margin:0 0 8px;">Chưa có thành ngữ nào khớp bộ lọc!</h3>
+          <button type="button" class="btn-3d btn-indigo btn-sm" data-idiom-level="all" data-idiom-cat="all">Xem lại tất cả 100 thành ngữ</button>
+        </div>
+      ` : `
+        <div class="idiom-grid">
+          ${list.map((item, idx) => {
+            const isSaved = savedSet.has(item.id);
+            const lm = levelMeta[item.level] || levelMeta.easy;
+            const catObj = IDIOM_CATEGORIES.find(c => c.id === item.category);
+            return `
+              <article class="idiom-card ${isSaved ? 'is-saved' : ''}">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                    <span class="scene-badge" style="width:38px;height:38px;">${getSceneBadgeSvg(item.category)}</span>
+                    <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                      <span class="badge ${lm.cls}">${lm.label}</span>
+                      ${catObj ? `<span class="badge badge-slate">${catObj.icon} ${escapeHtml(catObj.label)}</span>` : ''}
+                    </div>
+                  </div>
+                  <button type="button" class="icon-btn" style="width:34px;height:34px;color:${isSaved ? '#d97706' : 'var(--text-muted)'};border-color:${isSaved ? 'var(--amber-dark)' : 'var(--border)'};" data-toggle-idiom="${item.id}" title="${isSaved ? 'Bỏ lưu' : 'Lưu thành ngữ yêu thích'}">
+                    ${isSaved ? '⭐' : '☆'}
+                  </button>
+                </div>
+
+                <div>
+                  <div class="idiom-title"><span style="color:var(--text-muted);font-size:13px;font-weight:800;">#${idx + 1}</span> ${escapeHtml(item.idiom)}</div>
+                  <div class="idiom-literal">Nghĩa đen: "${escapeHtml(item.literal)}"</div>
+                </div>
+
+                <div class="idiom-meaning">💡 Nghĩa bóng: ${escapeHtml(item.meaning)}</div>
+
+                <div class="idiom-example-box">
+                  <div class="idiom-example-en">"${escapeHtml(item.example)}"</div>
+                  <div class="idiom-example-vi">→ ${escapeHtml(item.exampleVi)}</div>
+                </div>
+
+                <div class="idiom-tip">✨ ${escapeHtml(item.tip)}</div>
+
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px;">
+                  <button type="button" class="btn-3d btn-sky btn-sm" style="flex:1;" data-speak="${escapeHtml(item.idiom + '. ' + item.example)}">🔊 Nghe mẫu</button>
+                  <button type="button" class="btn-3d btn-amber btn-sm" data-shadow="${escapeHtml(item.example)}">🔁 Shadow</button>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      `}
     </div>
   `;
 }
@@ -1516,6 +1674,13 @@ function renderFlashcards() {
 
   return `
     <div class="stack-lg fade-in">
+      ${renderTabHeroBanner({
+        character: 'flashy',
+        theme: 'amber',
+        eyebrow: '⭐ FLASHY · THẺ LẬT DỌC ÊM MẮT KHÔNG GIẬT',
+        title: `Kho Từ Vựng Trọng Tâm (${allVocab.length} từ)`,
+        desc: 'Lật thẻ dọc mượt mà, nghe phát âm Nam Anh-Mỹ, tự thêm từ mới, chỉnh sửa nếu gõ nhầm hoặc xóa hẳn các từ đã thuộc lòng!'
+      })}
       <section class="card card-compact">
         <div class="toolbar-row">
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
@@ -1718,6 +1883,13 @@ function renderPractice() {
 
   return `
     <div class="stack-lg fade-in">
+      ${renderTabHeroBanner({
+        character: 'spark',
+        theme: 'violet',
+        eyebrow: '⚡ SPARK · ĐẤU TRƯỜNG PHẢN XẠ MINI-GAME',
+        title: 'Luyện Phản Xạ Từ Vựng Qua 3 Trò Chơi',
+        desc: 'Chọn Trắc nghiệm, Gõ đáp án hoặc Nối cặp nhanh để ghi điểm XP, giữ chuỗi combo và nhớ từ siêu lâu!'
+      })}
       <section class="card card-compact">
         <div class="toolbar-row">
           <div class="segmented">
@@ -1820,7 +1992,15 @@ function renderErrors() {
   const list = state.errors.filter(e => ui.errorFilter === 'open' ? !e.resolved : ui.errorFilter === 'resolved' ? e.resolved : true);
 
   return `
-    <div class="errors-grid fade-in">
+    <div class="stack-lg fade-in">
+      ${renderTabHeroBanner({
+        character: 'docfix',
+        theme: 'rose',
+        eyebrow: '🔍 DOC FIX · BÁC SĨ SỬA LỖI & SAO LƯU TIẾN ĐỘ',
+        title: `Sổ Tay Lỗi Sai (${unresolvedCount} lỗi đang chờ vá)`,
+        desc: 'Ghi lại mọi lỗi hay nhầm (ngữ pháp, giới từ, chia thì, phân biệt chữ I tiếng Anh...) để không bao giờ lặp lại lần hai!'
+      })}
+      <div class="errors-grid">
       <section class="card stack-md">
         <h2 style="margin:0;font-size:18px;font-weight:900;">📝 Ghi lỗi sai mới</h2>
         <form id="add-error-form" class="stack-md" style="gap:9px;">
@@ -1865,6 +2045,7 @@ function renderErrors() {
           `).join('')}
         </div>
       </section>
+      </div>
     </div>
   `;
 }
@@ -1935,6 +2116,14 @@ function matchBookAnswer(rawUserVal, canonicalKey) {
   return candidates.has(normUser) || candidates.has(expUser);
 }
 
+function hasLowercaseEnglishPronounI(rawUserVal, canonicalKey) {
+  const raw = String(rawUserVal || '');
+  const key = String(canonicalKey || '');
+  const keyHasCapI = /\bI(?:'(?:m|ve|ll|d))?\b/.test(key);
+  const userHasLowerI = /\bi(?:'(?:m|ve|ll|d))?\b/.test(raw);
+  return keyHasCapI && userHasLowerI;
+}
+
 function gradeExercisePage(unitId, pageNum, anchorEl = null) {
   const bk = BOOK_KEYS[unitId];
   if (!bk) return;
@@ -1947,9 +2136,11 @@ function gradeExercisePage(unitId, pageNum, anchorEl = null) {
     p.items.forEach(it => {
       total++;
       const key = `${p.letter}:${it.q}`;
-      const ok = matchBookAnswer(draft[key] || '', it.answer);
+      const rawVal = draft[key] || '';
+      const iCaseWarn = hasLowercaseEnglishPronounI(rawVal, it.answer);
+      const ok = matchBookAnswer(rawVal, it.answer) && !iCaseWarn;
       if (ok) score++;
-      details[key] = { ok };
+      details[key] = { ok, iCaseWarn };
     });
   });
 
@@ -1988,6 +2179,7 @@ function render() {
   if (ui.tab === 'path') root.innerHTML = renderDailyPath();
   else if (ui.tab === 'pdfstudy') root.innerHTML = renderPdfStudy();
   else if (ui.tab === 'comm') root.innerHTML = renderComm();
+  else if (ui.tab === 'idioms') root.innerHTML = renderIdioms();
   else if (ui.tab === 'flashcards') root.innerHTML = renderFlashcards();
   else if (ui.tab === 'practice') root.innerHTML = renderPractice();
   else if (ui.tab === 'errors') root.innerHTML = renderErrors();
@@ -2277,6 +2469,34 @@ document.addEventListener('click', async e => {
   // Communication Section Interactions
   const commFilterBtn = target.closest('[data-comm-filter]');
   if (commFilterBtn) { ui.commFilter = commFilterBtn.dataset.commFilter; playSound('click', state.soundEnabled); render(); return; }
+
+  // 100 Idioms Reference Interactions
+  const idiomLevelBtn = target.closest('[data-idiom-level]');
+  if (idiomLevelBtn) {
+    ui.idiomLevel = idiomLevelBtn.dataset.idiomLevel;
+    if (idiomLevelBtn.dataset.idiomCat) ui.idiomCategory = idiomLevelBtn.dataset.idiomCat;
+    playSound('click', state.soundEnabled);
+    render();
+    return;
+  }
+  const idiomCatBtn = target.closest('[data-idiom-cat]');
+  if (idiomCatBtn) { ui.idiomCategory = idiomCatBtn.dataset.idiomCat; playSound('click', state.soundEnabled); render(); return; }
+  const toggleIdiomBtn = target.closest('[data-toggle-idiom]');
+  if (toggleIdiomBtn) {
+    const iid = toggleIdiomBtn.dataset.toggleIdiom;
+    if (!state.savedIdiomIds) state.savedIdiomIds = [];
+    if (state.savedIdiomIds.includes(iid)) {
+      state.savedIdiomIds = state.savedIdiomIds.filter(x => x !== iid);
+      showToast('Đã bỏ lưu thành ngữ.');
+    } else {
+      state.savedIdiomIds.push(iid);
+      playSound('correct', state.soundEnabled);
+      showToast('⭐ Đã lưu thành ngữ vào mục yêu thích!');
+    }
+    saveState();
+    render();
+    return;
+  }
 
   const openCommBtn = target.closest('[data-open-comm]');
   if (openCommBtn) { ui.activeCommId = openCommBtn.dataset.openComm; playSound('click', state.soundEnabled); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -2600,6 +2820,11 @@ document.addEventListener('input', e => {
   if (t.id === 'comm-search-input') {
     ui.commSearch = t.value; const p = t.selectionStart; render();
     const inp = document.getElementById('comm-search-input'); if (inp) { inp.focus(); inp.setSelectionRange(p, p); }
+    return;
+  }
+  if (t.id === 'idiom-search-input') {
+    ui.idiomSearch = t.value; const p = t.selectionStart; render();
+    const inp = document.getElementById('idiom-search-input'); if (inp) { inp.focus(); inp.setSelectionRange(p, p); }
     return;
   }
   if (t.id === 'fc-search-input') {

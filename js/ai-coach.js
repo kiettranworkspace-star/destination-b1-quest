@@ -384,8 +384,9 @@ STRICT RULES (VIOLATION = FAILURE):
      * Give honest low scores (e.g. scoreVocab 2-4/10 if off-topic; do NOT give 7-9/10 for an irrelevant reply!).
      * In "good": ONLY mention what is genuinely true (e.g. if the sentence is grammatically valid, say "Câu ngắn đúng cấu trúc cơ bản, nhưng đang trả lời lạc đề so với câu hỏi vừa rồi.").
      * In "aiEn": React like a REAL human who noticed the off-topic reply (e.g., gently chuckle/acknowledge what they said, then naturally steer back to your actual question!).
-2. ZERO PHONETICS HALLUCINATION:
+2. ZERO PHONETICS HALLUCINATION & STRICT "I" vs "i" DISTINCTION:
    - NEVER invent sounds or letters that do NOT exist in a word (e.g. NEVER say "twenty" has a "th" sound!).
+   - STRICTLY distinguish English pronoun/letter "I" (ALWAYS capitalized "I", pronounced /aɪ/ as a pronoun, or short /ɪ/ vs long /iː/ in words) from Vietnamese "i ngắn" (/i/). If the learner writes lowercase "i" for the English pronoun "I" (e.g., "i am", "i'm"), point out in "grammar" that English pronoun "I" MUST always be capitalized (khác chữ "i" ngắn trong tiếng Việt). Never confuse English "I" with Vietnamese "i" ngắn.
    - Double-check every American English (en-US) IPA transcription and sound tip against real English spelling & pronunciation (e.g. twenty = /ˈtwɛn.ti/ or /ˈtwɛn.i/, years = /jɪrz/ ending in /z/).
    - ${viaMic
      ? `The learner SPOKE via mic (clarity ${Math.round((confidence || 0.85) * 100)}%). Coach them on 1-2 real American English sounds/stress/linking from words in their reply or the better version.`
