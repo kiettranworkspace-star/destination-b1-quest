@@ -1076,7 +1076,7 @@ function renderPdfStudy() {
                 <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Đưa về 100%">100%</button>
               </div>
             </div>
-            <div class="pdf-canvas-box has-pdf">
+            <div class="pdf-canvas-box has-pdf" data-scroll-preserve="pdf-canvas-box">
               <canvas id="pdf-render-canvas"></canvas>
             </div>
           ` : `
@@ -1283,7 +1283,7 @@ function renderTheoryPagePanel(unit, pageNum) {
   const nextExPage = pageNum + 1;
 
   return `
-    <div class="stack-md" style="max-height:640px;overflow-y:auto;padding-right:6px;">
+    <div class="stack-md" data-scroll-preserve="theory-panel" style="max-height:640px;overflow-y:auto;padding-right:6px;">
       <!-- Grammar / Vocab Explanation Cards -->
       ${lesson ? `
         <div class="stack-md" style="gap:10px;">
@@ -1382,7 +1382,7 @@ function renderExercisePagePanel(unit, pageNum) {
         </div>
       ` : ''}
 
-      <div class="stack-md" style="max-height:520px;overflow-y:auto;padding-right:6px;">
+      <div class="stack-md" data-scroll-preserve="exercise-panel" style="max-height:520px;overflow-y:auto;padding-right:6px;">
         ${partsOnPage.map(part => `
           <div class="stack-md" style="gap:8px;">
             <div class="wb-part-header">
@@ -2589,15 +2589,34 @@ function gradeExercisePage(unitId, pageNum, anchorEl = null) {
 /* ============================================================================
    RENDER & EVENT DELEGATION
    ============================================================================ */
-function render() {
+let lastRenderedTab = null;
+
+function render({ scrollToTop = false } = {}) {
   stopActiveArcadeGame();
+  const root = document.getElementById('app-root');
+  if (!root) return;
+
+  const isSameTab = lastRenderedTab === ui.tab;
+  const shouldPreserve = !scrollToTop && isSameTab;
+
+  // Capture exact window & inner container scroll positions BEFORE replacing DOM
+  const prevWinX = window.scrollX;
+  const prevWinY = window.scrollY;
+  const prevHeight = shouldPreserve ? root.offsetHeight : 0;
+  const innerScrollMap = new Map();
+  if (shouldPreserve) {
+    root.querySelectorAll('[data-scroll-preserve]').forEach(el => {
+      innerScrollMap.set(el.dataset.scrollPreserve, { top: el.scrollTop, left: el.scrollLeft });
+    });
+    const aiFeed = document.getElementById('ai-chat-feed');
+    if (aiFeed) innerScrollMap.set('__ai-chat-feed__', { top: aiFeed.scrollTop, left: aiFeed.scrollLeft });
+    if (prevHeight > 0) root.style.minHeight = `${prevHeight}px`;
+  }
+
   renderNav();
   updateHeaderStats();
   applyTheme();
   updateSoundBtn();
-
-  const root = document.getElementById('app-root');
-  if (!root) return;
 
   if (ui.tab === 'path') root.innerHTML = renderDailyPath();
   else if (ui.tab === 'pdfstudy') root.innerHTML = renderPdfStudy();
@@ -2607,8 +2626,27 @@ function render() {
   else if (ui.tab === 'practice') root.innerHTML = renderPractice();
   else if (ui.tab === 'errors') root.innerHTML = renderErrors();
 
+  // Prevent whole-page fade-in flash when updating in-place on the same tab
+  if (shouldPreserve) {
+    root.querySelectorAll('.fade-in').forEach(el => el.classList.remove('fade-in'));
+  }
+
+  lastRenderedTab = ui.tab;
   refreshIcons();
-  if (ui.tab === 'pdfstudy' && ui.pdfMeta) renderCurrentPdfCanvas();
+
+  if (ui.tab === 'pdfstudy' && ui.pdfMeta) {
+    renderCurrentPdfCanvas().then(() => {
+      if (shouldPreserve && innerScrollMap.has('pdf-canvas-box')) {
+        const box = root.querySelector('[data-scroll-preserve="pdf-canvas-box"]');
+        const pos = innerScrollMap.get('pdf-canvas-box');
+        if (box && pos) { box.scrollTop = pos.top; box.scrollLeft = pos.left; }
+      }
+      if (shouldPreserve) {
+        window.scrollTo({ left: prevWinX, top: prevWinY, behavior: 'instant' });
+      }
+    });
+  }
+
   if (ui.tab === 'practice') {
     const stage = document.getElementById('arcade-game-stage');
     if (stage) {
@@ -2624,8 +2662,28 @@ function render() {
       else if (ui.practiceMode === 'memory') mountMemoryFlip(commonOpts);
     } else if (ui.practiceMode === 'write') {
       const inp = document.getElementById('write-answer-input');
-      if (inp && !inp.disabled) inp.focus();
+      if (inp && !inp.disabled) inp.focus({ preventScroll: true });
     }
+  }
+
+  if (shouldPreserve) {
+    // Restore inner scroll positions & lock window scroll immediately
+    innerScrollMap.forEach((pos, key) => {
+      const el = key === '__ai-chat-feed__'
+        ? document.getElementById('ai-chat-feed')
+        : root.querySelector(`[data-scroll-preserve="${key}"]`);
+      if (el) { el.scrollTop = pos.top; el.scrollLeft = pos.left; }
+    });
+    window.scrollTo({ left: prevWinX, top: prevWinY, behavior: 'instant' });
+    requestAnimationFrame(() => {
+      window.scrollTo({ left: prevWinX, top: prevWinY, behavior: 'instant' });
+      root.style.minHeight = '';
+    });
+  } else if (scrollToTop) {
+    root.style.minHeight = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    root.style.minHeight = '';
   }
 }
 
@@ -2797,7 +2855,6 @@ document.addEventListener('click', async e => {
     ui.studySubTab = 'main';
     playSound('click', state.soundEnabled);
     render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
   if (target.closest('#page-prev-btn')) {
@@ -3299,17 +3356,17 @@ document.addEventListener('input', e => {
   if (t.id === 'dash-name-input') { state.userName = t.value; saveState(); return; }
   if (t.id === 'comm-search-input') {
     ui.commSearch = t.value; const p = t.selectionStart; render();
-    const inp = document.getElementById('comm-search-input'); if (inp) { inp.focus(); inp.setSelectionRange(p, p); }
+    const inp = document.getElementById('comm-search-input'); if (inp) { inp.focus({ preventScroll: true }); inp.setSelectionRange(p, p); }
     return;
   }
   if (t.id === 'idiom-search-input') {
     ui.idiomSearch = t.value; const p = t.selectionStart; render();
-    const inp = document.getElementById('idiom-search-input'); if (inp) { inp.focus(); inp.setSelectionRange(p, p); }
+    const inp = document.getElementById('idiom-search-input'); if (inp) { inp.focus({ preventScroll: true }); inp.setSelectionRange(p, p); }
     return;
   }
   if (t.id === 'fc-search-input') {
     ui.fcSearch = t.value; const p = t.selectionStart; render();
-    const inp = document.getElementById('fc-search-input'); if (inp) { inp.focus(); inp.setSelectionRange(p, p); }
+    const inp = document.getElementById('fc-search-input'); if (inp) { inp.focus({ preventScroll: true }); inp.setSelectionRange(p, p); }
     return;
   }
   if (t.dataset.bkUnit) {
