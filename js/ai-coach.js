@@ -3,7 +3,7 @@
 
 const GEMINI_KEY_STORAGE = 'destination_b1_gemini_api_key';
 const GEMINI_MODEL_STORAGE = 'destination_b1_gemini_model';
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
 export function getSavedGeminiKey() {
   try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (_) { return ''; }
@@ -122,53 +122,108 @@ async function callGeminiJson(promptText, apiKey, model) {
   return JSON.parse(cleaned);
 }
 
-const MODEL_PRIORITY = [
-  'gemini-2.5-flash',
-  'gemini-2.5-flash-lite',
-  'gemini-2.0-flash',
-  'gemini-2.0-flash-lite',
-  'gemini-1.5-flash',
-  'gemini-2.5-pro',
-  'gemini-1.5-pro'
-];
+const EXCLUDED_MODEL_RE = /embedding|imagen|veo|aqa|tts|audio|image|robotics|computer-use|deep-research|learnlm|gemma|bison|gecko|banana|lyria|thinking-exp/i;
+
+function rankGeminiModels(modelNames) {
+  const unique = [...new Set(modelNames.filter(n => /^gemini-/i.test(n) && !EXCLUDED_MODEL_RE.test(n)))];
+  const score = name => {
+    const lower = name.toLowerCase();
+    let s = 0;
+    const verMatch = lower.match(/^gemini-(\d+(?:\.\d+)?)/);
+    if (verMatch) {
+      s += parseFloat(verMatch[1]) * 1000;
+    } else if (lower.includes('-latest')) {
+      s += 3400;
+    }
+    if (lower.includes('flash-lite')) s += 260;
+    else if (lower.includes('flash')) s += 300;
+    else if (lower.includes('pro')) s += 150;
+
+    if (lower.includes('preview')) s -= 60;
+    if (lower.includes('exp')) s -= 90;
+    if (/-\d{2,4}(?:-\d{2,4})?$/.test(lower)) s -= 40;
+    return s;
+  };
+  return unique.sort((a, b) => score(b) - score(a));
+}
+
+function extractSuggestedModel(errMsg) {
+  const m = String(errMsg || '').match(/(?:use|try|switch to)\s+(?:models\/)?(gemini-[a-z0-9.\-]+)/i);
+  return m ? m[1].replace(/[.,;:]+$/, '') : null;
+}
+
+function isInvalidKeyError(errMsg) {
+  return /API[_\s-]*key.*invalid|API_KEY_INVALID|invalid api key|PERMISSION_DENIED.*key/i.test(String(errMsg || ''));
+}
+
+function isModelAvailabilityError(errMsg) {
+  return /no longer available|not found|not supported|deprecated|is not enabled|404/i.test(String(errMsg || ''));
+}
 
 export async function resolveAndTestGeminiKey(apiKey) {
   const cleanKey = String(apiKey || '').trim();
   if (!cleanKey) throw new Error('Vui lòng dán Gemini API Key trước.');
 
-  let chosenModel = DEFAULT_MODEL;
-  try {
-    const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cleanKey)}`);
-    if (!listRes.ok) {
-      let errDetail = `HTTP ${listRes.status}`;
-      try { errDetail = (await listRes.json())?.error?.message || errDetail; } catch (_) {}
-      throw new Error(errDetail);
-    }
-    const listData = await listRes.json();
-    const usable = (listData?.models || [])
-      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-      .map(m => String(m.name || '').replace(/^models\//, ''));
+  const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cleanKey)}`);
+  if (!listRes.ok) {
+    let errDetail = `HTTP ${listRes.status}`;
+    try { errDetail = (await listRes.json())?.error?.message || errDetail; } catch (_) {}
+    throw new Error(errDetail);
+  }
+  const listData = await listRes.json();
+  const usable = (listData?.models || [])
+    .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+    .map(m => String(m.name || '').replace(/^models\//, ''));
 
-    const matched = MODEL_PRIORITY.find(p => usable.includes(p))
-      || usable.find(name => /gemini.*flash/i.test(name))
-      || usable.find(name => /gemini/i.test(name));
-    if (matched) chosenModel = matched;
-  } catch (err) {
-    throw err;
+  const queue = rankGeminiModels(usable);
+  if (!queue.length) queue.push(DEFAULT_MODEL);
+
+  const tried = new Set();
+  let lastErr = null;
+  const MAX_TRIES = 8;
+
+  while (queue.length > 0 && tried.size < MAX_TRIES) {
+    const candidate = queue.shift();
+    if (!candidate || tried.has(candidate)) continue;
+    tried.add(candidate);
+
+    try {
+      const ping = await callGeminiJson(
+        'Return ONLY valid JSON: {"ok": true}',
+        cleanKey,
+        candidate
+      );
+      if (ping?.ok) return candidate;
+    } catch (err) {
+      lastErr = err;
+      const msg = err?.message || '';
+      if (isInvalidKeyError(msg)) throw err;
+      const suggested = extractSuggestedModel(msg);
+      if (suggested && !tried.has(suggested)) {
+        queue.unshift(suggested);
+      }
+    }
   }
 
-  const ping = await callGeminiJson(
-    'Return ONLY valid JSON: {"ok": true}',
-    cleanKey,
-    chosenModel
-  );
-  if (!ping?.ok) throw new Error('Không nhận được phản hồi hợp lệ từ Gemini.');
-  return chosenModel;
+  throw lastErr || new Error('Không tìm thấy model Gemini khả dụng cho API Key này.');
+}
+
+async function callGeminiWithAutoFallback(promptText, apiKey) {
+  let model = getSavedGeminiModel();
+  try {
+    return await callGeminiJson(promptText, apiKey, model);
+  } catch (err) {
+    if (isModelAvailabilityError(err?.message)) {
+      const newModel = await resolveAndTestGeminiKey(apiKey);
+      saveGeminiModel(newModel);
+      return await callGeminiJson(promptText, apiKey, newModel);
+    }
+    throw err;
+  }
 }
 
 export async function startGeminiConversation(lesson) {
   const apiKey = getSavedGeminiKey();
-  const model = getSavedGeminiModel();
   if (!apiKey) throw new Error('Chưa nhập Gemini API Key.');
 
   const roleDesc = lesson.aiScenario?.role || (lesson.category === 'office'
@@ -192,12 +247,11 @@ Return ONLY valid JSON:
   "hint": "Gợi ý ngắn bằng tiếng Việt + 1 cụm từ tiếng Anh để học viên dễ mở lời"
 }`;
 
-  return callGeminiJson(prompt, apiKey, model);
+  return callGeminiWithAutoFallback(prompt, apiKey);
 }
 
 export async function continueGeminiConversation({ lesson, history, userText, confidence, viaMic, turnNumber, maxTurns }) {
   const apiKey = getSavedGeminiKey();
-  const model = getSavedGeminiModel();
   if (!apiKey) throw new Error('Chưa nhập Gemini API Key.');
 
   const roleDesc = lesson.aiScenario?.role || 'Friendly American English speaker & tutor';
@@ -249,5 +303,5 @@ Return ONLY valid JSON:
   "sessionSummary": "${isFinalTurn ? 'Nhận xét tổng kết chân thực cả phiên hội thoại: điểm mạnh nhất + 2 thói quen nên luyện thêm bằng tiếng Việt' : ''}"
 }`;
 
-  return callGeminiJson(prompt, apiKey, model);
+  return callGeminiWithAutoFallback(prompt, apiKey);
 }
