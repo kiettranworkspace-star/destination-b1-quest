@@ -3,65 +3,127 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Destination B1 Quest — Học Tiếng Anh Tự Do</title>
-  <meta name="description" content="Ứng dụng học Destination B1 công khai không cần đăng nhập: 65 từ vựng trọng tâm SRS, 3 Mini-Game, lộ trình 42 Units trong 90 ngày, trình đọc PDF offline & Sổ lỗi.">
-  <meta property="og:title" content="Destination B1 Quest — Học Tiếng Anh Tự Do">
-  <meta property="og:description" content="Chinh phục trọn bộ Destination B1 trong 90 ngày — Mở là học ngay, không cần đăng nhập, lưu tiến độ tự động.">
+  <title>HiNo English — Học Tiếng Anh Thông Minh & Tự Nhiên</title>
+  <meta name="description" content="HiNo English — Nền tảng học tiếng Anh miễn phí không cần đăng nhập: Lộ trình 111 ngày, 256 trang sách PDF, 48 bài Giao tiếp AI, 100 Thành ngữ, Lật thẻ & 3 Game thực tế.">
+  <meta property="og:title" content="HiNo English — Học Tiếng Anh Thông Minh & Tự Nhiên">
+  <meta property="og:description" content="HiNo English — Mỗi ngày 15 phút chinh phục giao tiếp & ngữ pháp tiếng Anh tự nhiên.">
   <meta property="og:type" content="website">
 
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2358CC02'/%3E%3Ctext x='32' y='43' font-family='Arial,sans-serif' font-weight='900' font-size='28' fill='white' text-anchor='middle'%3EB1%3C/text%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2358CC02'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-weight='900' font-size='24' fill='white' text-anchor='middle'%3EHiNo%3C/text%3E%3C/svg%3E">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/styles.css?v=20261215u">
+  <link rel="stylesheet" href="css/styles.css?v=20261215v">
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
-  <!-- Sticky Top Navigation Header -->
-  <header class="top-header">
-    <div class="header-inner">
-      <a href="#dashboard" id="brand-home-btn" class="brand-wrap">
-        <div class="brand-logo">B1</div>
-        <div style="min-width:0;">
-          <div class="brand-title">Destination B1 Quest</div>
-          <div class="brand-sub">Lộ trình 111 ngày · 256 trang · 48 Giao tiếp AI · 100 Thành ngữ</div>
+  <!-- Unified Color-Morphing Hero Header (HiNo English) -->
+  <header id="hino-unified-header" class="top-header hino-unified-header" data-tab-theme="path">
+    <div class="header-inner hino-header-inner">
+      <a href="#dashboard" id="brand-home-btn" class="brand-wrap hino-brand-wrap">
+        <!-- Large 2D Anime Chibi Mascot Logo -->
+        <div class="hino-chibi-logo" aria-hidden="true">
+          <svg viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="hino-bg" x1="0" y1="0" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FEF9C3"/>
+                <stop offset="55%" stop-color="#FFE4E6"/>
+                <stop offset="100%" stop-color="#E0F2FE"/>
+              </linearGradient>
+              <linearGradient id="hino-hood" x1="16" y1="14" x2="80" y2="82" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#65D614"/>
+                <stop offset="100%" stop-color="#3F9E00"/>
+              </linearGradient>
+              <linearGradient id="hino-hair" x1="28" y1="24" x2="68" y2="56" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#4338CA"/>
+                <stop offset="100%" stop-color="#1E1B4B"/>
+              </linearGradient>
+            </defs>
+            <rect width="96" height="96" rx="26" fill="url(#hino-bg)"/>
+            <!-- Sparkles -->
+            <path d="M14 18l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2z" fill="#F59E0B"/>
+            <path d="M82 14l1.8 4 4 1.8-4 1.8-1.8 4-1.8-4-4-1.8 4-1.8z" fill="#EC4899"/>
+            <!-- Chibi Owl-Hoodie Ears -->
+            <path d="M22 30L28 11L42 24Z" fill="url(#hino-hood)" stroke="#1E293B" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M74 30L68 11L54 24Z" fill="url(#hino-hood)" stroke="#1E293B" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M26 26L29.5 16L37 23Z" fill="#FEF08A"/>
+            <path d="M70 26L66.5 16L59 23Z" fill="#FEF08A"/>
+            <!-- Chibi Hoodie Outer -->
+            <ellipse cx="48" cy="52" rx="31" ry="30" fill="url(#hino-hood)" stroke="#1E293B" stroke-width="2.8"/>
+            <!-- Cute Chibi Shoulders -->
+            <path d="M24 85c4-11 13-16 24-16s20 5 24 16H24z" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M40 71l8 9 8-9" fill="#FF4B4B" stroke="#1E293B" stroke-width="2" stroke-linejoin="round"/>
+            <!-- Anime Face -->
+            <ellipse cx="48" cy="54" rx="22" ry="20" fill="#FFE7D6" stroke="#1E293B" stroke-width="2.4"/>
+            <!-- Anime Bangs -->
+            <path d="M26 48c2-14 12-20 22-20s20 6 22 20c-5-5-9-7-13-4-4-6-10-6-14-1-4-5-11-3-17 5z" fill="url(#hino-hair)" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round"/>
+            <!-- Star Hairpin -->
+            <path d="M62 36l2 3.8 4.2.6-3 2.9.7 4.2-3.9-2-3.8 2 .7-4.2-3-2.9 4.2-.6z" fill="#FFC800" stroke="#92400E" stroke-width="1.2"/>
+            <!-- Big Glossy 2D Anime Eyes -->
+            <ellipse cx="38" cy="55" rx="5.5" ry="6.6" fill="#1E1B4B"/>
+            <ellipse cx="58" cy="55" rx="5.5" ry="6.6" fill="#1E1B4B"/>
+            <ellipse cx="38" cy="57.5" rx="3.4" ry="2.6" fill="#6366F1"/>
+            <ellipse cx="58" cy="57.5" rx="3.4" ry="2.6" fill="#6366F1"/>
+            <circle cx="36" cy="52.5" r="2.2" fill="#FFFFFF"/>
+            <circle cx="56" cy="52.5" r="2.2" fill="#FFFFFF"/>
+            <circle cx="40" cy="57" r="1.1" fill="#FFFFFF"/>
+            <circle cx="60" cy="57" r="1.1" fill="#FFFFFF"/>
+            <!-- Cute Rosy Anime Blush -->
+            <ellipse cx="31" cy="61.5" rx="4.2" ry="2.2" fill="#FB7185" opacity="0.65"/>
+            <ellipse cx="65" cy="61.5" rx="4.2" ry="2.2" fill="#FB7185" opacity="0.65"/>
+            <!-- Happy Chibi Cat-Smile -->
+            <path d="M44 63.5c1.8 2.2 3.2 2.2 4 0 .8 2.2 2.2 2.2 4 0" stroke="#9F1239" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <div class="hino-brand-copy">
+          <div class="hino-eyebrow">
+            <span class="hino-live-dot"></span>
+            <span>HINO ENGLISH · AI & GAMIFIED STUDIO</span>
+          </div>
+          <div class="hino-title-row">
+            <span class="hino-brand-title">HiNo <span class="hino-accent-word">English</span></span>
+          </div>
+          <div class="hino-motto">
+            Mỗi ngày <strong>15 phút</strong> — <strong>Tự tin giao tiếp</strong> & làm chủ tiếng Anh thật tự nhiên ✨
+          </div>
         </div>
       </a>
 
-      <div class="header-stats">
-        <button id="header-save-progress-btn" class="btn-3d btn-green btn-sm header-prog-btn" type="button" title="Lưu tiến độ học & tải file sao lưu">
+      <div class="header-stats hino-header-stats">
+        <button id="header-save-progress-btn" class="hino-glass-btn btn-save" type="button" title="Lưu tiến độ học & tải file sao lưu">
           <i data-lucide="download" width="15" height="15"></i>
           <span class="prog-btn-label">Lưu tiến độ</span>
         </button>
-        <button id="header-add-progress-btn" class="btn-3d btn-sky btn-sm header-prog-btn" type="button" title="Tải file tiến độ lên để cập nhật quá trình học">
+        <button id="header-add-progress-btn" class="hino-glass-btn btn-add" type="button" title="Tải file tiến độ lên để cập nhật quá trình học">
           <i data-lucide="upload" width="15" height="15"></i>
           <span class="prog-btn-label">Add tiến độ</span>
         </button>
-        <div class="stat-pill stat-streak" id="header-streak-pill" title="Chuỗi ngày học liên tiếp">
+        <div class="hino-stat-pill" id="header-streak-pill" title="Chuỗi ngày học liên tiếp">
           <span>🔥</span>
           <span id="header-streak-val">1 ngày</span>
         </div>
-        <div class="stat-pill stat-xp" id="header-xp-pill" title="Tổng điểm kinh nghiệm XP">
+        <div class="hino-stat-pill" id="header-xp-pill" title="Tổng điểm kinh nghiệm XP">
           <span>⚡</span>
           <span id="header-xp-val">0 XP</span>
         </div>
-        <button id="speed-toggle-btn" class="btn-3d btn-white btn-sm header-prog-btn" type="button" title="Giọng Nam Anh-Mỹ (en-US) — Bấm đổi tốc độ luyện Shadowing">
+        <button id="speed-toggle-btn" class="hino-glass-btn" type="button" title="Giọng Nam Anh-Mỹ (en-US) — Bấm đổi tốc độ luyện Shadowing">
           <span>🇺🇸</span>
           <span id="speed-val-label">0.92x</span>
         </button>
-        <button id="sound-toggle-btn" class="icon-btn" type="button" title="Bật / Tắt âm thanh hiệu ứng" aria-label="Âm thanh">
+        <button id="sound-toggle-btn" class="hino-icon-btn" type="button" title="Bật / Tắt âm thanh hiệu ứng" aria-label="Âm thanh">
           <i data-lucide="volume-2" width="18" height="18"></i>
         </button>
-        <button id="theme-toggle-btn" class="icon-btn" type="button" title="Chuyển chế độ Sáng / Tối" aria-label="Chế độ Sáng Tối">
+        <button id="theme-toggle-btn" class="hino-icon-btn" type="button" title="Chuyển chế độ Sáng / Tối" aria-label="Chế độ Sáng Tối">
           <i data-lucide="moon" width="18" height="18"></i>
         </button>
       </div>
     </div>
 
-    <!-- Desktop Navigation Bar -->
-    <nav class="desktop-nav" aria-label="Điều hướng chính">
+    <!-- Integrated Desktop Navigation Bar (inside Unified Header) -->
+    <nav class="desktop-nav hino-desktop-nav" aria-label="Điều hướng chính">
       <div class="desktop-nav-inner" id="desktop-nav-tabs"></div>
     </nav>
   </header>
@@ -176,6 +238,6 @@
   <!-- Toast Container -->
   <div id="toast-root"></div>
 
-  <script type="module" src="js/app.js?v=20261215u"></script></script></script>
+  <script type="module" src="js/app.js?v=20261215v"></script></script></script>
 </body>
 </html>

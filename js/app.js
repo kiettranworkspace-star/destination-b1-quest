@@ -655,6 +655,8 @@ function updateHeaderStats() {
 }
 
 function renderNav() {
+  const headerEl = document.getElementById('hino-unified-header');
+  if (headerEl) headerEl.setAttribute('data-tab-theme', ui.tab || 'path');
   const unresolvedErrors = state.errors.filter(e => !e.resolved).length;
   const desktop = document.getElementById('desktop-nav-tabs');
   const mobile = document.getElementById('mobile-nav-tabs');
@@ -1011,18 +1013,9 @@ function renderDailyPath() {
 /* ============================================================================
    TAB 2: PAGE-BY-PAGE SMART BOOK STUDIO (ALL 256 PAGES — CASE 1, CASE 2, CASE 3)
    ============================================================================ */
-function renderTabHeroBanner({ character, theme, eyebrow, title, desc, extraHtml = '' }) {
-  return `
-    <section class="tab-hero-banner theme-${theme}">
-      <div class="tab-hero-content">
-        <div class="tab-hero-eyebrow">${eyebrow}</div>
-        <h2 class="tab-hero-title">${title}</h2>
-        <p class="tab-hero-desc">${desc}</p>
-        ${extraHtml}
-      </div>
-      <div class="tab-hero-visual">${getHeroCharacterSvg(character)}</div>
-    </section>
-  `;
+function renderTabHeroBanner() {
+  // Unified into the persistent color-morphing #hino-unified-header so switching tabs never jumps!
+  return '';
 }
 
 function renderPdfStudy() {
