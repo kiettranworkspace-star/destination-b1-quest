@@ -2789,17 +2789,20 @@ main,
 
 
 /* ============================================================================
-   HiNo English — Unified Color-Morphing Hero Header + Large 2D Anime Chibi Logo
-   Zero layout jump across tabs; only the rich signature gradient morphs!
+   HiNo English — Flagship 1/4-Viewport Unified Color-Morphing Hero Header
+   Zero layout jump across tabs; bold 2D Anime Chibi centerpiece!
    ============================================================================ */
 .hino-unified-header {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 40;
-  border-bottom: 1.5px solid rgba(255, 255, 255, 0.25) !important;
+  min-height: 24vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.28) !important;
   color: #ffffff;
-  background: linear-gradient(135deg, #2e7d00 0%, #46a302 52%, #65a30d 100%) !important;
-  box-shadow: 0 12px 30px -12px rgba(15, 23, 42, 0.28);
+  background: linear-gradient(135deg, #256f00 0%, #46a302 52%, #65a30d 100%) !important;
+  box-shadow: 0 16px 38px -14px rgba(15, 23, 42, 0.34);
   transition: background 0.55s ease, box-shadow 0.4s ease;
   overflow: hidden;
 }
@@ -2808,8 +2811,9 @@ main,
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.22), transparent 42%),
-              radial-gradient(circle at 12% 85%, rgba(255, 255, 255, 0.14), transparent 38%);
+  background: radial-gradient(circle at 86% 20%, rgba(255, 255, 255, 0.28), transparent 44%),
+              radial-gradient(circle at 10% 82%, rgba(255, 255, 255, 0.16), transparent 42%),
+              radial-gradient(circle at 50% -20%, rgba(254, 240, 138, 0.18), transparent 50%);
   pointer-events: none;
 }
 
@@ -2846,28 +2850,32 @@ main,
 .hino-header-inner {
   position: relative;
   z-index: 1;
-  padding: 12px 16px 10px !important;
-  gap: 14px;
+  width: 100%;
+  flex: 1;
+  padding: 26px 20px 22px !important;
+  gap: 20px;
+  align-items: center;
 }
 
 .hino-brand-wrap {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 20px;
   text-decoration: none;
   color: #ffffff;
   min-width: 0;
 }
 
 .hino-chibi-logo {
-  width: 64px;
-  height: 64px;
+  width: 112px;
+  height: 112px;
   flex-shrink: 0;
-  border-radius: 20px;
-  padding: 3px;
+  border-radius: 30px;
+  padding: 5px;
   background: rgba(255, 255, 255, 0.28);
-  border: 2px solid rgba(255, 255, 255, 0.55);
-  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.32);
+  border: 3px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 14px 30px -8px rgba(15, 23, 42, 0.36), 0 0 28px rgba(254, 240, 138, 0.24);
+  animation: charFloat 4s ease-in-out infinite;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -2879,43 +2887,48 @@ main,
   width: 100%;
   height: 100%;
   display: block;
-  border-radius: 16px;
+  border-radius: 24px;
 }
 
 .hino-brand-copy {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
 }
 
 .hino-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 10.5px;
+  align-self: flex-start;
+  gap: 7px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  font-size: 11.5px;
   font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.88);
+  color: #ffffff;
 }
 
 .hino-live-dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 999px;
   background: #fde047;
-  box-shadow: 0 0 8px #fde047;
+  box-shadow: 0 0 10px #fde047;
 }
 
 .hino-brand-title {
   font-family: 'Nunito', 'Be Vietnam Pro', sans-serif;
-  font-size: clamp(22px, 2.4vw, 28px);
+  font-size: clamp(32px, 4vw, 46px);
   font-weight: 900;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
   color: #ffffff;
-  text-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
+  text-shadow: 0 4px 16px rgba(15, 23, 42, 0.26);
 }
 
 .hino-accent-word {
@@ -2923,21 +2936,24 @@ main,
 }
 
 .hino-motto {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
-  line-height: 1.35;
+  font-size: clamp(13.5px, 1.3vw, 15.5px);
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.95);
+  line-height: 1.4;
 }
 
 .hino-motto strong {
   color: #fef08a;
   font-weight: 900;
+  text-decoration: underline;
+  text-decoration-color: rgba(254, 240, 138, 0.55);
+  text-underline-offset: 3px;
 }
 
 .hino-header-stats {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -2947,18 +2963,18 @@ main,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  height: 36px;
-  border-radius: 12px;
-  border: 1.5px solid rgba(255, 255, 255, 0.32);
-  background: rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  gap: 6px;
+  height: 40px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   color: #ffffff;
   font-family: 'Be Vietnam Pro', sans-serif;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 800;
-  padding: 0 11px;
+  padding: 0 13px;
   cursor: pointer;
   transition: transform 0.15s ease, background 0.15s ease;
 }
@@ -2968,38 +2984,42 @@ main,
 }
 
 .hino-icon-btn {
-  width: 36px;
+  width: 40px;
   padding: 0;
 }
 
 .hino-glass-btn:hover,
 .hino-icon-btn:hover {
-  background: rgba(255, 255, 255, 0.3);
-  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.32);
+  transform: translateY(-2px);
 }
 
 .hino-glass-btn.btn-save {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.95);
   color: var(--hino-active-text, #2e7d00);
   border-color: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.22);
 }
 
 /* Integrated Desktop Navigation Inside Unified Header */
 .hino-desktop-nav {
   position: relative;
   z-index: 1;
-  background: rgba(15, 23, 42, 0.14) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.2) !important;
+  background: rgba(15, 23, 42, 0.16) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.22) !important;
   backdrop-filter: none !important;
+  padding: 2px 0;
 }
 
 .hino-desktop-nav .nav-tab {
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.92);
   border-color: transparent;
+  padding: 9px 14px;
+  font-size: 14px;
 }
 
 .hino-desktop-nav .nav-tab:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.2);
   color: #ffffff;
 }
 
@@ -3007,30 +3027,36 @@ main,
   background: #ffffff;
   color: var(--hino-active-text, #2e7d00);
   border-color: #ffffff;
-  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.28);
+  box-shadow: 0 5px 14px -4px rgba(15, 23, 42, 0.3);
 }
 
 @media (max-width: 767px) {
+  .hino-unified-header {
+    min-height: 20vh;
+  }
+  .hino-header-inner {
+    padding: 16px 14px 14px !important;
+  }
   .hino-chibi-logo {
-    width: 50px;
-    height: 50px;
-    border-radius: 16px;
+    width: 72px;
+    height: 72px;
+    border-radius: 22px;
   }
   .hino-motto {
-    display: none;
+    font-size: 12px;
   }
   .hino-glass-btn {
-    padding: 0 8px;
-    height: 32px;
+    padding: 0 9px;
+    height: 34px;
     font-size: 11.5px;
   }
   .hino-icon-btn {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
   }
   .hino-stat-pill {
-    height: 32px;
-    padding: 0 8px;
+    height: 34px;
+    padding: 0 9px;
     font-size: 11.5px;
   }
 }
