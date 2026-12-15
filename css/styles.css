@@ -2351,3 +2351,288 @@ button, input, select, textarea {
   background: rgba(15, 23, 42, 0.38);
   border-color: rgba(255, 255, 255, 0.07);
 }
+
+
+/* ============================================================================
+   Living World: Ambient Floating Decor + Peeking Bino Companion + Daily Quests
+   ============================================================================ */
+.ambient-living-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(48px);
+  opacity: 0.24;
+  animation: orbDrift 18s ease-in-out infinite;
+}
+
+.ambient-orb.orb-1 {
+  width: 280px;
+  height: 280px;
+  top: 10%;
+  left: -90px;
+  background: #58cc02;
+}
+
+.ambient-orb.orb-2 {
+  width: 300px;
+  height: 300px;
+  bottom: 8%;
+  right: -100px;
+  background: #6366f1;
+  animation-delay: -6s;
+}
+
+.ambient-orb.orb-3 {
+  width: 220px;
+  height: 220px;
+  top: 52%;
+  right: 6%;
+  background: #38bdf8;
+  opacity: 0.16;
+  animation-delay: -11s;
+}
+
+@keyframes orbDrift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(18px, -24px) scale(1.08); }
+}
+
+.ambient-float-icon {
+  position: absolute;
+  font-size: 16px;
+  opacity: 0.22;
+  animation: floatDrift 9s ease-in-out infinite;
+}
+
+.ambient-float-icon.fi-1 { top: 22%; left: 2.5%; color: #f59e0b; }
+.ambient-float-icon.fi-2 { top: 64%; left: 1.8%; color: #6366f1; animation-delay: -3s; }
+.ambient-float-icon.fi-3 { top: 30%; right: 2.2%; color: #10b981; animation-delay: -5s; }
+.ambient-float-icon.fi-4 { top: 72%; right: 2.5%; color: #0ea5e9; animation-delay: -7s; }
+
+@keyframes floatDrift {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-16px) rotate(12deg); }
+}
+
+/* Corner Peeking Bino Companion */
+.peeking-bino-dock {
+  position: fixed;
+  right: 14px;
+  bottom: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 767px) {
+  .peeking-bino-dock {
+    bottom: 64px;
+    right: 8px;
+  }
+}
+
+.peeking-bino-dock.is-tucked {
+  transform: translateY(58px);
+}
+
+.peeking-bino-wrap {
+  position: relative;
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-end;
+}
+
+.peeking-bino-btn {
+  width: 82px;
+  height: 76px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transform-origin: bottom center;
+  animation: binoPeekIdle 4.8s ease-in-out infinite;
+  filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.22));
+}
+
+.peeking-bino-btn:hover {
+  transform: translateY(-6px) scale(1.06);
+}
+
+.peeking-bino-btn.bino-hop {
+  animation: binoHop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.peeking-bino-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.peeking-bino-mini-btn {
+  position: absolute;
+  top: -4px;
+  left: -8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+  z-index: 2;
+  opacity: 0.85;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.peeking-bino-mini-btn:hover {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+@keyframes binoPeekIdle {
+  0%, 100% { transform: translateY(4px) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(-2deg); }
+}
+
+@keyframes binoHop {
+  0% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-18px) scale(1.1, 0.94); }
+  75% { transform: translateY(-4px) scale(0.96, 1.04); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.peeking-bino-bubble {
+  pointer-events: auto;
+  max-width: 240px;
+  padding: 10px 13px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 2px solid var(--green);
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.25);
+}
+
+.peeking-bino-bubble.hidden {
+  display: none;
+}
+
+.peeking-bino-bubble.bubble-pop {
+  animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Daily Quests & Mystery Treasure Chest */
+.daily-quest-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .daily-quest-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.quest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  border: 2px solid var(--border);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.quest-row.done {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green-text);
+}
+
+.chest-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(255, 200, 0, 0.16), rgba(99, 102, 241, 0.14));
+  border: 2px dashed var(--amber-dark);
+  min-width: 195px;
+  text-align: center;
+}
+
+.chest-icon-btn {
+  font-size: 46px;
+  line-height: 1;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.18s ease;
+}
+
+.chest-icon-btn.ready {
+  animation: chestWobble 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 12px rgba(255, 200, 0, 0.75));
+}
+
+@keyframes chestWobble {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-10deg) scale(1.08); }
+  40% { transform: rotate(10deg) scale(1.08); }
+  60% { transform: rotate(-6deg) scale(1.04); }
+  80% { transform: rotate(4deg) scale(1.02); }
+}
+
+.sticker-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1.5px dashed var(--border);
+}
+
+.sticker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  border: 1.5px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  opacity: 0.55;
+}
+
+.sticker-pill.unlocked {
+  opacity: 1;
+  background: var(--amber-soft);
+  border-color: var(--amber-dark);
+  color: var(--amber-text);
+  box-shadow: 0 2px 6px rgba(217, 155, 0, 0.2);
+}

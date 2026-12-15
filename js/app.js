@@ -15,6 +15,7 @@ import {
 } from './ai-coach.js?v=20261215p';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js';
 import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215p';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS } from './living-world.js?v=20261215t';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
@@ -76,7 +77,11 @@ function createDefaultState() {
     bookDrafts: {}, // { [unitId]: { 'A:1': value } }
     pageScores: {}, // { [pageNum]: { score, total, pct } }
     pdfOffset: 0,
-    pdfZoom: 1.15
+    pdfZoom: 1.15,
+    todayVocabActions: 0,
+    todayStudyActions: 0,
+    chestClaimedDate: '',
+    unlockedStickers: []
   };
 }
 
@@ -139,6 +144,8 @@ function loadState() {
       const diff = Math.round((now - prev) / 86400000);
       merged.streak = diff === 1 ? (merged.streak || 1) + 1 : 1;
       merged.dailyXp = 0;
+      merged.todayVocabActions = 0;
+      merged.todayStudyActions = 0;
       merged.lastActiveDate = today;
     }
     return merged;
@@ -579,10 +586,15 @@ function awardXp(amount, anchorEl = null) {
   const prevRank = getRankInfo(state.xp).current.title;
   state.xp += amount;
   state.dailyXp = (state.dailyXp || 0) + amount;
+  state.todayStudyActions = (state.todayStudyActions || 0) + 1;
+  if (ui.tab === 'flashcards' || amount === 10) {
+    state.todayVocabActions = (state.todayVocabActions || 0) + 1;
+  }
   state.lastActiveDate = todayKey();
   saveState();
   updateHeaderStats();
   spawnXpBubble(amount, anchorEl);
+  if (amount >= 15) cheerBino();
 
   const newRank = getRankInfo(state.xp).current.title;
   if (newRank !== prevRank) {
@@ -719,6 +731,73 @@ function ringSvg(percent, color) {
 /* ============================================================================
    TAB 1: DUOLINGO 111-DAY WINDING LEARNING PATH (LỘ TRÌNH NGÀY)
    ============================================================================ */
+function renderDailyQuestsCard() {
+  const today = todayKey();
+  const xpNow = state.dailyXp || 0;
+  const vocabNow = state.todayVocabActions || 0;
+  const studyNow = state.todayStudyActions || 0;
+
+  const q1Done = xpNow >= 30;
+  const q2Done = vocabNow >= 3;
+  const q3Done = studyNow >= 1;
+  const questsDone = [q1Done, q2Done, q3Done].filter(Boolean).length;
+  const claimedToday = state.chestClaimedDate === today;
+  const canClaim = questsDone >= 1 && !claimedToday;
+  const unlocked = new Set(state.unlockedStickers || []);
+
+  return `
+    <section class="card stack-md">
+      <div class="toolbar-row">
+        <div>
+          <h2 style="margin:0;font-size:18px;font-weight:900;">🎯 Nhiệm vụ hôm nay & Rương Kho Báu (${questsDone}/3)</h2>
+          <div style="font-size:12.5px;color:var(--text-muted);">Hoàn thành ít nhất 1 nhiệm vụ bất kỳ để mở Rương nhận <strong>+50 XP</strong> & sưu tầm <strong>Huy hiệu độc quyền</strong>!</div>
+        </div>
+        <span class="badge ${claimedToday ? 'badge-green' : canClaim ? 'badge-amber' : 'badge-indigo'}">
+          ${claimedToday ? '✓ Đã mở rương hôm nay' : canClaim ? '🎁 Rương đã sẵn sàng!' : '🔥 Đang tiến hành'}
+        </span>
+      </div>
+
+      <div class="daily-quest-grid">
+        <div class="stack-md" style="gap:8px;">
+          <div class="quest-row ${q1Done ? 'done' : ''}">
+            <span>⚡ Kiếm 30 XP hôm nay</span>
+            <span class="badge ${q1Done ? 'badge-green' : 'badge-slate'}">${Math.min(xpNow, 30)}/30 XP ${q1Done ? '✓' : ''}</span>
+          </div>
+          <div class="quest-row ${q2Done ? 'done' : ''}">
+            <span>🃏 Ôn thẻ hoặc bắt thêm 3 từ mới</span>
+            <span class="badge ${q2Done ? 'badge-green' : 'badge-slate'}">${Math.min(vocabNow, 3)}/3 từ ${q2Done ? '✓' : ''}</span>
+          </div>
+          <div class="quest-row ${q3Done ? 'done' : ''}">
+            <span>🎮 Làm 1 bài tập / giao tiếp / chơi 1 ván Game</span>
+            <span class="badge ${q3Done ? 'badge-green' : 'badge-slate'}">${Math.min(studyNow, 1)}/1 lượt ${q3Done ? '✓' : ''}</span>
+          </div>
+        </div>
+
+        <div class="chest-box">
+          <button type="button" id="claim-daily-chest-btn" class="chest-icon-btn ${canClaim ? 'ready' : ''}" ${!canClaim ? 'disabled' : ''} title="${claimedToday ? 'Đã mở rương hôm nay!' : canClaim ? 'Bấm để mở Rương Kho Báu!' : 'Hoàn thành 1 nhiệm vụ để mở khóa rương'}">
+            ${claimedToday ? '📭' : '🎁'}
+          </button>
+          <div style="font-weight:900;font-size:13.5px;color:var(--text-primary);">
+            ${claimedToday ? 'Đã nhận quà hôm nay!' : canClaim ? 'Bấm mở Rương (+50 XP)!' : 'Rương Kho Báu Ngày'}
+          </div>
+          <div style="font-size:11.5px;color:var(--text-muted);">
+            ${claimedToday ? 'Quay lại ngày mai săn huy hiệu tiếp!' : canClaim ? 'Mở khóa thêm 1 Huy hiệu mới ✨' : 'Xong 1 nhiệm vụ là mở được ngay'}
+          </div>
+        </div>
+      </div>
+
+      <div class="sticker-shelf">
+        <span style="font-size:12px;font-weight:900;color:var(--text-secondary);align-self:center;margin-right:4px;">🏅 Bộ sưu tập (${unlocked.size}/${COLLECTIBLE_STICKERS.length}):</span>
+        ${COLLECTIBLE_STICKERS.map(st => `
+          <span class="sticker-pill ${unlocked.has(st.id) ? 'unlocked' : ''}" title="${escapeHtml(st.desc)}">
+            ${unlocked.has(st.id) ? st.icon : '🔒'} ${escapeHtml(st.name)}
+          </span>
+        `).join('')}
+      </div>
+    </section>
+  `;
+}
+
 function renderDailyPath() {
   const curDay = getCurrentDayObj();
   const rank = getRankInfo(state.xp);
@@ -840,6 +919,9 @@ function renderDailyPath() {
           </div>
         </div>
       </section>
+
+      <!-- Daily Quests, Mystery Treasure Chest & Collectible Sticker Showcase -->
+      ${renderDailyQuestsCard()}
 
       <!-- Path Filter Bar -->
       <section class="card card-compact">
@@ -2829,6 +2911,21 @@ document.addEventListener('click', async e => {
     refreshIcons();
     return;
   }
+  if (target.closest('#claim-daily-chest-btn')) {
+    const today = todayKey();
+    if (state.chestClaimedDate === today) return;
+    state.chestClaimedDate = today;
+    if (!state.unlockedStickers) state.unlockedStickers = [];
+    const nextSticker = COLLECTIBLE_STICKERS.find(s => !state.unlockedStickers.includes(s.id)) || COLLECTIBLE_STICKERS[0];
+    if (!state.unlockedStickers.includes(nextSticker.id)) state.unlockedStickers.push(nextSticker.id);
+    saveState();
+    awardXp(50, target.closest('#claim-daily-chest-btn'));
+    celebrateChestUnlock(nextSticker, state.soundEnabled);
+    showToast(`🎁 Mở rương thành công! +50 XP & Huy hiệu ${nextSticker.icon} ${nextSticker.name}!`);
+    render();
+    return;
+  }
+
   if (target.closest('#owl-mascot-btn')) {
     ui.owlQuoteIdx = (ui.owlQuoteIdx + 1) % OWL_QUOTES.length;
     playSound('correct', state.soundEnabled);
@@ -3732,6 +3829,7 @@ document.addEventListener('drop', async e => {
 async function init() {
   ui.pdfMeta = await getPdfMeta();
   render();
+  mountLivingWorld({ isSoundEnabled: () => state.soundEnabled });
   detectDeviceIp();
 }
 
