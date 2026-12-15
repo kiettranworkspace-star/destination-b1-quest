@@ -9,7 +9,7 @@ import {
   isSpeechRecSupported, startVoiceCapture, stopVoiceCapture,
   evaluateUserTurn, getSavedGeminiKey, saveGeminiKey
 } from './ai-coach.js';
-import { playSound, speakEnglish, spawnXpBubble, launchConfetti } from './sound-fx.js';
+import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
@@ -55,7 +55,8 @@ function createDefaultState() {
     streak: 1,
     lastActiveDate: todayKey(),
     soundEnabled: true,
-    accent: 'en-GB',
+    accent: 'en-US',
+    speechRate: 0.92,
     theme: 'light',
     completedDays: [], // ['day-1', 'day-2', ...]
     completedComm: [], // ['comm-1', ...]
@@ -413,11 +414,14 @@ function applyTheme() {
 
 function updateSoundBtn() {
   const btn = document.getElementById('sound-toggle-btn');
-  if (!btn) return;
-  btn.innerHTML = state.soundEnabled
-    ? '<i data-lucide="volume-2" width="18" height="18"></i>'
-    : '<i data-lucide="volume-x" width="18" height="18"></i>';
-  btn.style.opacity = state.soundEnabled ? '1' : '0.6';
+  if (btn) {
+    btn.innerHTML = state.soundEnabled
+      ? '<i data-lucide="volume-2" width="18" height="18"></i>'
+      : '<i data-lucide="volume-x" width="18" height="18"></i>';
+    btn.style.opacity = state.soundEnabled ? '1' : '0.6';
+  }
+  const sp = document.getElementById('speed-val-label');
+  if (sp) sp.textContent = `${state.speechRate || 0.92}x`;
 }
 
 function updateHeaderStats() {
@@ -1271,7 +1275,10 @@ function renderAiCoachSection(lesson) {
                   <div><strong style="color:var(--rose-text);">📐 Ngữ pháp:</strong> ${escapeHtml(fb.grammar)}</div>
                   <div style="padding:8px 10px;border-radius:11px;background:var(--indigo-soft);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                     <div><strong>✨ Câu chuẩn tự nhiên hơn:</strong> "${escapeHtml(fb.betterVersion)}"</div>
-                    <button type="button" class="btn-3d btn-sky btn-sm" style="padding:3px 9px;font-size:11px;" data-speak="${escapeHtml(fb.betterVersion)}">🔊 Nghe mẫu</button>
+                    <div style="display:flex;gap:5px;">
+                      <button type="button" class="btn-3d btn-sky btn-sm" style="padding:3px 9px;font-size:11px;" data-speak="${escapeHtml(fb.betterVersion)}">🔊 Nghe mẫu</button>
+                      <button type="button" class="btn-3d btn-amber btn-sm" style="padding:3px 9px;font-size:11px;" data-shadow="${escapeHtml(fb.betterVersion)}">🔁 Shadow</button>
+                    </div>
                   </div>
                 </div>
               ` : ''}
@@ -1376,7 +1383,10 @@ function renderCommDetail(lesson) {
                   <div style="font-size:13.5px;color:var(--indigo-text);font-weight:700;margin-top:2px;">→ ${escapeHtml(p.vi)}</div>
                   <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">💡 ${escapeHtml(p.note)}</div>
                 </div>
-                <button type="button" class="btn-3d btn-sky btn-sm" style="flex-shrink:0;" data-speak="${escapeHtml(p.en.replace(/\[.*?\]/g, 'something'))}">🔊 Nghe</button>
+                <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;">
+                  <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(p.en)}">🔊 Nghe</button>
+                  <button type="button" class="btn-3d btn-amber btn-sm" data-shadow="${escapeHtml(p.en)}" title="Nghe chuẩn → dừng 2s cho bạn nhại lại → nghe chậm">🔁 Shadow</button>
+                </div>
               </div>
             `).join('')}
           </div>
@@ -1393,9 +1403,12 @@ function renderCommDetail(lesson) {
                   <div style="font-weight:800;font-size:14px;">${escapeHtml(turn.en)}</div>
                   <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">${escapeHtml(turn.vi)}</div>
                 </div>
-                <button type="button" class="icon-btn" style="width:32px;height:32px;" data-speak="${escapeHtml(turn.en)}" title="Nghe câu thoại">
-                  <i data-lucide="volume-2" width="15" height="15"></i>
-                </button>
+                <div style="display:flex;gap:5px;flex-shrink:0;">
+                  <button type="button" class="icon-btn" style="width:32px;height:32px;" data-speak="${escapeHtml(turn.en)}" title="Nghe giọng Nam Anh-Mỹ">
+                    <i data-lucide="volume-2" width="15" height="15"></i>
+                  </button>
+                  <button type="button" class="btn-3d btn-amber btn-sm" style="padding:4px 8px;font-size:11px;" data-shadow="${escapeHtml(turn.en)}" title="Luyện Shadowing câu thoại này">🔁</button>
+                </div>
               </div>
             `).join('')}
           </div>
@@ -1494,7 +1507,7 @@ function renderFlashcards() {
             </select>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-            <button type="button" id="accent-toggle-btn" class="btn-3d btn-white btn-sm">${state.accent === 'en-GB' ? '🇬🇧 Anh-Anh' : '🇺🇸 Anh-Mỹ'}</button>
+            <span class="badge badge-sky" style="padding:7px 11px;">🇺🇸 Giọng Nam Anh-Mỹ · ${state.speechRate || 0.92}x</span>
             <button type="button" id="fc-shuffle-btn" class="btn-3d btn-amber btn-sm"><i data-lucide="shuffle" width="15" height="15"></i> Trộn thẻ</button>
             <button type="button" id="open-add-word-btn" class="btn-3d btn-green btn-sm"><i data-lucide="plus" width="15" height="15"></i> Thêm từ mới</button>
             ${(state.deletedVocabIds || []).length > 0 ? `<button type="button" id="restore-deleted-vocab-btn" class="btn-3d btn-white btn-sm" title="Khôi phục các từ đã xóa khỏi ôn tập">♻️ Khôi phục (${state.deletedVocabIds.length})</button>` : ''}
@@ -2095,10 +2108,29 @@ document.addEventListener('click', async e => {
     return;
   }
 
+  if (target.closest('#speed-toggle-btn')) {
+    const speeds = [0.78, 0.92, 1.05];
+    const curIdx = speeds.indexOf(Number(state.speechRate) || 0.92);
+    state.speechRate = speeds[(curIdx + 1) % speeds.length];
+    saveState();
+    updateSoundBtn();
+    playSound('click', state.soundEnabled);
+    showToast(`🇺🇸 Giọng Nam Anh-Mỹ · Tốc độ Shadowing: ${state.speechRate}x`);
+    if (ui.tab === 'flashcards') render();
+    return;
+  }
+
   const speakBtn = target.closest('[data-speak]');
   if (speakBtn) {
     e.stopPropagation();
-    speakEnglish(speakBtn.dataset.speak, state.accent);
+    speakEnglish(speakBtn.dataset.speak, state.speechRate || 0.92);
+    return;
+  }
+
+  const shadowBtn = target.closest('[data-shadow]');
+  if (shadowBtn) {
+    e.stopPropagation();
+    speakShadowing(shadowBtn.dataset.shadow, state.speechRate || 0.92, msg => showToast(msg));
     return;
   }
 
@@ -2272,7 +2304,7 @@ document.addEventListener('click', async e => {
       sess.finished = false;
       sess.messages = [{ role: 'ai', turn: 1, en: first.ai, vi: first.vi, hint: first.hint }];
       render();
-      if (state.soundEnabled) speakEnglish(first.ai, state.accent);
+      if (state.soundEnabled) speakEnglish(first.ai, state.speechRate || 0.92);
       document.getElementById('ai-chat-feed')?.scrollTo({ top: 99999, behavior: 'smooth' });
     }
     return;
@@ -2290,7 +2322,7 @@ document.addEventListener('click', async e => {
       sess.started = true;
       sess.messages = [{ role: 'ai', turn: 1, en: first.ai, vi: first.vi, hint: first.hint }];
       render();
-      if (state.soundEnabled) speakEnglish(first.ai, state.accent);
+      if (state.soundEnabled) speakEnglish(first.ai, state.speechRate || 0.92);
     }
     return;
   }
@@ -2329,7 +2361,7 @@ document.addEventListener('click', async e => {
     sess.interimText = '';
     render();
     startVoiceCapture({
-      lang: state.accent === 'en-GB' ? 'en-GB' : 'en-US',
+      lang: 'en-US',
       onInterim: txt => {
         sess.interimText = txt;
         const box = document.getElementById('ai-coach-section');
@@ -2649,7 +2681,7 @@ async function handleAiUserReply(commId, userText, confidence, viaMic) {
     sess.messages.push({ role: 'ai', turn: curIdx + 2, en: aiText, vi: nextTurn.vi, hint: nextTurn.hint });
     playSound('correct', state.soundEnabled);
     render();
-    if (state.soundEnabled) speakEnglish(aiText, state.accent);
+    if (state.soundEnabled) speakEnglish(aiText, state.speechRate || 0.92);
   } else {
     sess.finished = true;
     playSound('levelup', state.soundEnabled);
@@ -2699,7 +2731,7 @@ document.addEventListener('keydown', e => {
       ui.fcFlipped = false;
       render();
     } else if (e.key.toLowerCase() === 's') {
-      speakEnglish(card.word, state.accent);
+      speakEnglish(card.word, state.speechRate || 0.92);
     }
   }
 });
