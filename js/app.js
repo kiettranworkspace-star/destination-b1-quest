@@ -1179,6 +1179,103 @@ function renderPdfStudy() {
   `;
 }
 
+function splitOutsideParens(str, splitChars) {
+  const out = [];
+  let cur = '';
+  let depth = 0;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === '(') depth++;
+    else if (ch === ')' && depth > 0) depth--;
+    if (depth === 0 && splitChars.includes(ch)) {
+      if (cur.trim()) out.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+function splitSentencesOutsideParens(str) {
+  const out = [];
+  let cur = '';
+  let depth = 0;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === '(') depth++;
+    else if (ch === ')' && depth > 0) depth--;
+    const next = str[i + 1] || '';
+    const isSentenceEnd = depth === 0 && (
+      ch === ';' ||
+      ch === '·' ||
+      (ch === '.' && (next === ' ' || next === ''))
+    );
+    if (isSentenceEnd) {
+      if (ch === '.') cur += ch;
+      if (cur.trim()) out.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+function renderTheoryCardBody(title, body) {
+  const cleanBody = String(body || '').trim();
+  if (!cleanBody) return '';
+
+  const isVocabListTitle = /vocabulary|phrasal|prepositional|pattern|word formation|collocation|từ vựng|cụm động từ|giới từ|cấu tạo từ/i.test(String(title || ''));
+  const commaParts = splitOutsideParens(cleanBody.replace(/\.$/, ''), [',', ';']);
+  const looksLikeVocabList = isVocabListTitle || (
+    commaParts.length >= 3 &&
+    commaParts.filter(p => /^[A-Za-z'/\-\s+]+(?:\([^)]+\))?$/.test(p)).length >= Math.ceil(commaParts.length * 0.6)
+  );
+
+  if (looksLikeVocabList && commaParts.length >= 2) {
+    return `
+      <div class="theory-row-list">
+        ${commaParts.map(raw => {
+          const item = raw.replace(/\.$/, '').trim();
+          const m = item.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+          const term = m ? m[1].trim() : item;
+          const meaning = m ? m[2].trim() : '';
+          const speakText = term.replace(/\b(sb|sth)\b/gi, '').replace(/\+\s*V-ing|\+\s*to V/gi, '').trim();
+          return `
+            <div class="theory-item-row">
+              <div class="theory-item-main">
+                <span style="color:var(--indigo);font-weight:900;">•</span>
+                <span class="theory-item-term en-text">${escapeHtml(term)}</span>
+                ${meaning ? `<span class="theory-item-meaning">— ${escapeHtml(meaning)}</span>` : ''}
+              </div>
+              ${/[A-Za-z]{2,}/.test(speakText) ? `<button type="button" class="icon-btn" style="width:26px;height:26px;border-radius:8px;flex-shrink:0;" data-speak="${escapeHtml(speakText)}" title="Nghe phát âm">🔊</button>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  const lines = splitSentencesOutsideParens(cleanBody);
+  if (lines.length >= 2) {
+    return `
+      <div class="theory-row-list">
+        ${lines.map(line => `
+          <div class="theory-bullet-row">
+            <span style="color:var(--indigo);font-weight:900;flex-shrink:0;">▸</span>
+            <span>${escapeHtml(line)}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  return `<div style="font-size:13px;line-height:1.55;">${escapeHtml(cleanBody)}</div>`;
+}
+
 // CASE 1: THEORY PAGE — Vietnamese Grammar/Vocab Explanation + Practical Real-Life Examples + Quick 3Q Check
 function renderTheoryPagePanel(unit, pageNum) {
   const lesson = INTERACTIVE_LESSONS[unit.id];
@@ -1193,8 +1290,8 @@ function renderTheoryPagePanel(unit, pageNum) {
           <div style="font-weight:900;font-size:14px;color:var(--indigo-text);">📚 Giải thích trọng tâm bằng tiếng Việt</div>
           ${lesson.cards.map(c => `
             <div class="lesson-box tone-${c.tone}" style="padding:12px 14px;">
-              <div style="font-weight:900;font-size:13.5px;margin-bottom:3px;">${escapeHtml(c.title)}</div>
-              <div style="font-size:13px;line-height:1.55;">${escapeHtml(c.body)}</div>
+              <div style="font-weight:900;font-size:13.5px;margin-bottom:4px;">${escapeHtml(c.title)}</div>
+              ${renderTheoryCardBody(c.title, c.body)}
             </div>
           `).join('')}
         </div>

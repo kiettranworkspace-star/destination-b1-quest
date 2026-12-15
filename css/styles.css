@@ -2287,3 +2287,67 @@ button, input, select, textarea {
   color: var(--green-text);
   box-shadow: 0 4px 0 var(--green-dark);
 }
+
+
+/* ============================================================================
+   Clean Line-by-Line Theory Cards (Vocab / Phrasal Verbs / Patterns / Watch out!)
+   ============================================================================ */
+.theory-row-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.theory-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+[data-theme="dark"] .theory-item-row {
+  background: rgba(15, 23, 42, 0.45);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.theory-item-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.theory-item-term {
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.theory-item-meaning {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.theory-bullet-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+[data-theme="dark"] .theory-bullet-row {
+  background: rgba(15, 23, 42, 0.38);
+  border-color: rgba(255, 255, 255, 0.07);
+}
