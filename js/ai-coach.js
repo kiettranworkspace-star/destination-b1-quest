@@ -107,22 +107,55 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
   }
 }
 
-async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 25000, maxOutputTokens } = {}) {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const generationConfig = {
-    responseMimeType: 'application/json',
-    temperature: 0.7
-  };
-  if (maxOutputTokens) generationConfig.maxOutputTokens = maxOutputTokens;
+let disableThinkingMode = 'budget0'; // 'budget0' | 'minimal' | 'none'
 
-  const res = await fetchWithTimeout(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 18000, maxOutputTokens = 700 } = {}) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const buildBody = mode => {
+    const generationConfig = {
+      responseMimeType: 'application/json',
+      temperature: 0.65,
+      maxOutputTokens
+    };
+    if (mode === 'budget0') {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    } else if (mode === 'minimal') {
+      generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+    }
+    return JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: promptText }] }],
       generationConfig
-    })
+    });
+  };
+
+  let res = await fetchWithTimeout(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: buildBody(disableThinkingMode)
   }, timeoutMs);
+
+  if (!res.ok && res.status === 400 && disableThinkingMode !== 'none') {
+    let errText = '';
+    try { errText = (await res.clone().json())?.error?.message || ''; } catch (_) {}
+    if (/thinking/i.test(errText)) {
+      const nextMode = disableThinkingMode === 'budget0' ? 'minimal' : 'none';
+      disableThinkingMode = nextMode;
+      res = await fetchWithTimeout(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: buildBody(nextMode)
+      }, timeoutMs);
+      if (!res.ok && res.status === 400 && nextMode === 'minimal') {
+        disableThinkingMode = 'none';
+        res = await fetchWithTimeout(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: buildBody('none')
+        }, timeoutMs);
+      }
+    }
+  }
 
   if (!res.ok) {
     let errDetail = `HTTP ${res.status}`;
@@ -253,15 +286,15 @@ export async function resolveAndTestGeminiKey(apiKey, onStatus) {
   throw lastErr || new Error('Không tìm thấy model Gemini khả dụng cho API Key này.');
 }
 
-async function callGeminiWithAutoFallback(promptText, apiKey) {
+async function callGeminiWithAutoFallback(promptText, apiKey, opts = {}) {
   let model = getSavedGeminiModel();
   try {
-    return await callGeminiJson(promptText, apiKey, model);
+    return await callGeminiJson(promptText, apiKey, model, opts);
   } catch (err) {
     if (isModelAvailabilityError(err?.message)) {
       const newModel = await resolveAndTestGeminiKey(apiKey);
       saveGeminiModel(newModel);
-      return await callGeminiJson(promptText, apiKey, newModel);
+      return await callGeminiJson(promptText, apiKey, newModel, opts);
     }
     throw err;
   }
@@ -292,7 +325,7 @@ Return ONLY valid JSON:
   "hint": "Gợi ý ngắn bằng tiếng Việt + 1 cụm từ tiếng Anh để học viên dễ mở lời"
 }`;
 
-  return callGeminiWithAutoFallback(prompt, apiKey);
+  return callGeminiWithAutoFallback(prompt, apiKey, { timeoutMs: 15000, maxOutputTokens: 240 });
 }
 
 export async function continueGeminiConversation({ lesson, history, userText, confidence, viaMic, turnNumber, maxTurns }) {
@@ -348,5 +381,5 @@ Return ONLY valid JSON:
   "sessionSummary": "${isFinalTurn ? 'Nhận xét tổng kết chân thực cả phiên hội thoại: điểm mạnh nhất + 2 thói quen nên luyện thêm bằng tiếng Việt' : ''}"
 }`;
 
-  return callGeminiWithAutoFallback(prompt, apiKey);
+  return callGeminiWithAutoFallback(prompt, apiKey, { timeoutMs: 20000, maxOutputTokens: 680 });
 }
