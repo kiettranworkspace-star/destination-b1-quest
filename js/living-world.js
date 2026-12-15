@@ -33,7 +33,12 @@ const BINO_CHEERS = [
 ];
 
 let hideBubbleTimer = null;
-let autoPeekTimer = null;
+let wanderTimer = null;
+let isBinoHovered = false;
+let isBinoTucked = false;
+let currentCornerIdx = 0;
+
+const CORNERS = ['pos-br', 'pos-bl', 'pos-rm', 'pos-lm'];
 
 function buildCornerBinoSvg() {
   return `
@@ -68,30 +73,60 @@ function buildCornerBinoSvg() {
   `;
 }
 
+function scheduleNextCornerHop(dock, stayMs = 6800) {
+  if (wanderTimer) clearTimeout(wanderTimer);
+  wanderTimer = setTimeout(() => {
+    if (!dock || isBinoTucked) return;
+    const bubble = dock.querySelector('#peeking-bino-bubble');
+    const bubbleVisible = bubble && !bubble.classList.contains('hidden');
+    if (isBinoHovered || bubbleVisible) {
+      // Wait gently until user finishes hovering/reading bubble
+      scheduleNextCornerHop(dock, 3200);
+      return;
+    }
+
+    // 1. Duck back into the current edge
+    dock.classList.add('is-hiding');
+
+    // 2. While hidden, switch to the next corner & pop head back out!
+    wanderTimer = setTimeout(() => {
+      if (!dock || isBinoTucked) return;
+      dock.classList.remove(...CORNERS);
+      currentCornerIdx = (currentCornerIdx + 1) % CORNERS.length;
+      dock.classList.add(CORNERS[currentCornerIdx]);
+
+      // Brief pause behind the new edge before peeking out
+      wanderTimer = setTimeout(() => {
+        if (!dock || isBinoTucked) return;
+        dock.classList.remove('is-hiding');
+        scheduleNextCornerHop(dock, 6500 + Math.floor(Math.random() * 2500));
+      }, 900);
+    }, 620);
+  }, stayMs);
+}
+
 export function mountLivingWorld({ isSoundEnabled }) {
-  // 1. Ambient soft floating background elements (strictly non-interactive, z-index 0)
+  // 1. Liquid Glass ultra-frosted ambient background (strictly non-interactive, z-index 0)
   if (!document.getElementById('ambient-living-bg')) {
     const bg = document.createElement('div');
     bg.id = 'ambient-living-bg';
     bg.className = 'ambient-living-bg';
     bg.setAttribute('aria-hidden', 'true');
     bg.innerHTML = `
-      <span class="ambient-orb orb-1"></span>
-      <span class="ambient-orb orb-2"></span>
-      <span class="ambient-orb orb-3"></span>
-      <span class="ambient-float-icon fi-1">✨</span>
-      <span class="ambient-float-icon fi-2">★</span>
-      <span class="ambient-float-icon fi-3">✦</span>
-      <span class="ambient-float-icon fi-4">⚡</span>
+      <span class="liquid-blob blob-1"></span>
+      <span class="liquid-blob blob-2"></span>
+      <span class="liquid-blob blob-3"></span>
+      <span class="liquid-blob blob-4"></span>
+      <div class="liquid-glass-veil"></div>
     `;
     document.body.prepend(bg);
   }
 
-  // 2. Peeking Bino Companion at bottom-right corner (never blocks content)
+  // 2. Bigger Peeking Bino Companion hopping smoothly across corners
   if (!document.getElementById('peeking-bino-dock')) {
     const dock = document.createElement('div');
     dock.id = 'peeking-bino-dock';
-    dock.className = 'peeking-bino-dock';
+    dock.className = `peeking-bino-dock ${CORNERS[0]} is-hiding`;
     dock.innerHTML = `
       <div id="peeking-bino-bubble" class="peeking-bino-bubble hidden"></div>
       <div class="peeking-bino-wrap">
@@ -107,38 +142,50 @@ export function mountLivingWorld({ isSoundEnabled }) {
     const binoBtn = dock.querySelector('#peeking-bino-btn');
     const toggleBtn = dock.querySelector('#peeking-bino-toggle');
 
+    dock.addEventListener('mouseenter', () => { isBinoHovered = true; });
+    dock.addEventListener('mouseleave', () => { isBinoHovered = false; });
+
     binoBtn?.addEventListener('click', () => {
-      dock.classList.remove('is-tucked');
+      isBinoTucked = false;
+      dock.classList.remove('is-tucked', 'is-hiding');
       if (toggleBtn) toggleBtn.textContent = '🙈';
       binoBtn.classList.remove('bino-hop');
       void binoBtn.offsetWidth;
       binoBtn.classList.add('bino-hop');
       playSound('click', isSoundEnabled());
-      showBinoSpeech(BINO_CHATS[chatIdx % BINO_CHATS.length], 4800);
+      showBinoSpeech(BINO_CHATS[chatIdx % BINO_CHATS.length], 4500);
       chatIdx++;
+      scheduleNextCornerHop(dock, 7500);
     });
 
     toggleBtn?.addEventListener('click', e => {
       e.stopPropagation();
-      const tucked = dock.classList.toggle('is-tucked');
-      toggleBtn.textContent = tucked ? '🦉' : '🙈';
-      if (tucked) hideBinoSpeech();
+      isBinoTucked = dock.classList.toggle('is-tucked');
+      toggleBtn.textContent = isBinoTucked ? '🦉' : '🙈';
+      if (isBinoTucked) {
+        hideBinoSpeech();
+        if (wanderTimer) clearTimeout(wanderTimer);
+      } else {
+        dock.classList.remove('is-hiding');
+        scheduleNextCornerHop(dock, 6500);
+      }
     });
 
-    // Gentle friendly greeting 2.5s after page open
-    autoPeekTimer = setTimeout(() => {
-      if (!dock.classList.contains('is-tucked')) {
-        const hour = new Date().getHours();
-        const greet = hour < 11
-          ? 'Chào buổi sáng! ☀️ Làm nóng 5 phút cùng Bino nhé!'
-          : hour < 14
-            ? 'Nghỉ trưa nhẹ nhàng làm vài thẻ từ vựng nào! 🌤️'
-            : hour < 18
-              ? 'Buổi chiều năng lượng! Bấm vào mình nếu cần tiếp lửa nhé 🔥'
-              : 'Buổi tối vui vẻ! Giữ vững chuỗi Streak hôm nay nha 🌙✨';
-        showBinoSpeech(greet, 5200);
-      }
-    }, 2500);
+    // Peek out smoothly 1.2s after load with a friendly greeting, then begin corner-hopping
+    setTimeout(() => {
+      if (isBinoTucked) return;
+      dock.classList.remove('is-hiding');
+      const hour = new Date().getHours();
+      const greet = hour < 11
+        ? 'Chào buổi sáng! ☀️ Làm nóng 5 phút cùng Bino nhé!'
+        : hour < 14
+          ? 'Nghỉ trưa nhẹ nhàng làm vài thẻ từ vựng nào! 🌤️'
+          : hour < 18
+            ? 'Buổi chiều năng lượng! Bấm vào mình nếu cần tiếp lửa nhé 🔥'
+            : 'Buổi tối vui vẻ! Giữ vững chuỗi Streak hôm nay nha 🌙✨';
+      showBinoSpeech(greet, 4600);
+      scheduleNextCornerHop(dock, 7200);
+    }, 1200);
   }
 }
 
@@ -167,6 +214,7 @@ export function cheerBino(customText = '') {
   const dock = document.getElementById('peeking-bino-dock');
   const binoBtn = document.getElementById('peeking-bino-btn');
   if (!dock || dock.classList.contains('is-tucked')) return;
+  dock.classList.remove('is-hiding');
   if (binoBtn) {
     binoBtn.classList.remove('bino-hop');
     void binoBtn.offsetWidth;
@@ -174,6 +222,7 @@ export function cheerBino(customText = '') {
   }
   const msg = customText || BINO_CHEERS[Math.floor(Math.random() * BINO_CHEERS.length)];
   showBinoSpeech(msg, 3200);
+  scheduleNextCornerHop(dock, 6500);
 }
 
 export function celebrateChestUnlock(sticker, isSoundEnabled) {
