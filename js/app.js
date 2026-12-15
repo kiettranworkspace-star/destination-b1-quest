@@ -1952,50 +1952,85 @@ function renderFlashcards() {
   `;
 }
 
+function renderFlashcardInnerHtml(card) {
+  const st = getVocabStatus(card.id);
+  return `
+    <div class="flashcard-inner ${ui.fcFlipped ? 'flipped' : ''}">
+      <div class="flashcard-face">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <span class="badge badge-indigo">#${card.id} · ${escapeHtml(card.pos)}</span>
+            ${card.fixed ? '<span class="badge badge-rose">✓ Đã sửa lỗi Quizlet</span>' : ''}
+          </div>
+          ${statusBadgeHtml(st)}
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0;">
+          <div class="fc-word en-text">${escapeHtml(card.word)}</div>
+          ${card.ipa ? `<div class="fc-ipa">${escapeHtml(card.ipa)}</div>` : ''}
+          <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(card.word)}"><i data-lucide="volume-2" width="16" height="16"></i> Nghe phát âm</button>
+        </div>
+        <div style="text-align:center;font-size:13px;font-weight:700;color:var(--text-muted);">👆 Chạm vào thẻ để lật xem nghĩa & mẹo nhớ</div>
+      </div>
+      <div class="flashcard-face flashcard-back">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span class="badge badge-indigo en-text">${escapeHtml(card.word)} (${escapeHtml(card.pos)})</span>
+          <button type="button" class="btn-3d btn-white btn-sm" data-speak="${escapeHtml(card.example || card.word)}"><i data-lucide="volume-2" width="15" height="15"></i> Nghe ví dụ</button>
+        </div>
+        <div style="text-align:center;margin:8px 0;">
+          <div style="font-size:25px;font-weight:900;">${escapeHtml(card.meaning)}</div>
+          ${card.example ? `<div class="en-text" style="margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1.5px solid var(--border);font-size:13.5px;font-style:italic;color:var(--text-secondary);">"${escapeHtml(card.example)}"</div>` : ''}
+        </div>
+        <div class="stack-md" style="gap:8px;">
+          ${card.tip ? `<div style="padding:10px 14px;border-radius:14px;background:var(--amber-soft);color:var(--amber-text);font-size:12.5px;font-weight:700;">💡 ${escapeHtml(card.tip)}</div>` : ''}
+          ${card.fixNote ? `<div style="padding:10px 14px;border-radius:14px;background:var(--rose-soft);color:var(--rose-text);font-size:12px;font-weight:700;">🛠️ ${escapeHtml(card.fixNote)}</div>` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function updateFlashcardInPlace(direction = 'next') {
+  const list = getFilteredVocab();
+  if (!list.length) { render(); return; }
+  if (ui.fcIndex >= list.length) ui.fcIndex = 0;
+  const card = list[ui.fcIndex];
+  const zone = document.getElementById('flashcard-flip-zone');
+  if (!zone) { render(); return; }
+
+  const pct = Math.round(((ui.fcIndex + 1) / list.length) * 100);
+  const counterEl = document.getElementById('fc-counter-label');
+  if (counterEl) counterEl.innerHTML = `Thẻ <strong>${ui.fcIndex + 1} / ${list.length}</strong> · ${escapeHtml(card.unit || 'Tự thêm')}`;
+  const progEl = document.getElementById('fc-progress-fill');
+  if (progEl) progEl.style.width = `${pct}%`;
+
+  zone.innerHTML = renderFlashcardInnerHtml(card);
+  zone.classList.remove('fc-slide-next', 'fc-slide-prev');
+  void zone.offsetWidth;
+  zone.classList.add(direction === 'prev' ? 'fc-slide-prev' : 'fc-slide-next');
+
+  document.querySelectorAll('[data-srs-rate]').forEach(btn => { btn.dataset.cardId = String(card.id); });
+  const editBtn = document.getElementById('fc-edit-current-btn');
+  if (editBtn) editBtn.dataset.editWord = String(card.id);
+  const delBtn = document.getElementById('fc-delete-current-btn');
+  if (delBtn) delBtn.dataset.deleteWord = String(card.id);
+
+  updateHeaderStats();
+  refreshIcons();
+}
+
 function renderFlashcardStage(card, total, pct) {
   if (!card) {
     return `<div class="card" style="text-align:center;padding:44px 20px;"><h3 style="margin:0 0 12px;">Không có thẻ nào khớp bộ lọc!</h3><button type="button" id="fc-reset-filter-btn" class="btn-3d btn-indigo btn-sm">Xem tất cả từ</button></div>`;
   }
-  const st = getVocabStatus(card.id);
   return `
     <div class="flashcard-stage stack-md">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;font-weight:800;color:var(--text-secondary);">
-        <span>Thẻ <strong>${ui.fcIndex + 1} / ${total}</strong> · ${escapeHtml(card.unit || 'Tự thêm')}</span>
-        <span style="font-size:12px;color:var(--text-muted);">Space: lật · 1/2/3: đánh giá · S: nghe</span>
+        <span id="fc-counter-label">Thẻ <strong>${ui.fcIndex + 1} / ${total}</strong> · ${escapeHtml(card.unit || 'Tự thêm')}</span>
+        <span style="font-size:12px;color:var(--text-muted);">Space: lật · ←/→: chuyển thẻ · 1/2/3: đánh giá · S: nghe</span>
       </div>
-      <div class="progress-track" style="height:10px;background:var(--border);"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="progress-track" style="height:10px;background:var(--border);"><div id="fc-progress-fill" class="progress-fill" style="width:${pct}%"></div></div>
       <div class="perspective-scene" id="flashcard-flip-zone">
-        <div class="flashcard-inner ${ui.fcFlipped ? 'flipped' : ''}">
-          <div class="flashcard-face">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <span class="badge badge-indigo">#${card.id} · ${escapeHtml(card.pos)}</span>
-                ${card.fixed ? '<span class="badge badge-rose">✓ Đã sửa lỗi Quizlet</span>' : ''}
-              </div>
-              ${statusBadgeHtml(st)}
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0;">
-              <div class="fc-word">${escapeHtml(card.word)}</div>
-              ${card.ipa ? `<div class="fc-ipa">${escapeHtml(card.ipa)}</div>` : ''}
-              <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(card.word)}"><i data-lucide="volume-2" width="16" height="16"></i> Nghe phát âm</button>
-            </div>
-            <div style="text-align:center;font-size:13px;font-weight:700;color:var(--text-muted);">👆 Chạm vào thẻ để lật xem nghĩa & mẹo nhớ</div>
-          </div>
-          <div class="flashcard-face flashcard-back">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <span class="badge badge-indigo">${escapeHtml(card.word)} (${escapeHtml(card.pos)})</span>
-              <button type="button" class="btn-3d btn-white btn-sm" data-speak="${escapeHtml(card.example || card.word)}"><i data-lucide="volume-2" width="15" height="15"></i> Nghe ví dụ</button>
-            </div>
-            <div style="text-align:center;margin:8px 0;">
-              <div style="font-size:25px;font-weight:900;">${escapeHtml(card.meaning)}</div>
-              ${card.example ? `<div style="margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1.5px solid var(--border);font-size:13.5px;font-style:italic;color:var(--text-secondary);">"${escapeHtml(card.example)}"</div>` : ''}
-            </div>
-            <div class="stack-md" style="gap:8px;">
-              ${card.tip ? `<div style="padding:10px 14px;border-radius:14px;background:var(--amber-soft);color:var(--amber-text);font-size:12.5px;font-weight:700;">💡 ${escapeHtml(card.tip)}</div>` : ''}
-              ${card.fixNote ? `<div style="padding:10px 14px;border-radius:14px;background:var(--rose-soft);color:var(--rose-text);font-size:12px;font-weight:700;">🛠️ ${escapeHtml(card.fixNote)}</div>` : ''}
-            </div>
-          </div>
-        </div>
+        ${renderFlashcardInnerHtml(card)}
       </div>
       <div class="srs-grid">
         <button type="button" class="btn-3d btn-rose" data-srs-rate="new" data-card-id="${card.id}">1 · Chưa thuộc</button>
@@ -2005,8 +2040,8 @@ function renderFlashcardStage(card, total, pct) {
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <button type="button" id="fc-prev-btn" class="btn-3d btn-white btn-sm">← Thẻ trước</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn-3d btn-white btn-sm" data-edit-word="${card.id}">✏️ Sửa từ</button>
-          <button type="button" class="btn-3d btn-white btn-sm" style="color:var(--rose-text);" data-delete-word="${card.id}" title="Đã thuộc và không muốn ôn lại từ này nữa">🗑️ Xóa khỏi ôn</button>
+          <button type="button" id="fc-edit-current-btn" class="btn-3d btn-white btn-sm" data-edit-word="${card.id}">✏️ Sửa từ</button>
+          <button type="button" id="fc-delete-current-btn" class="btn-3d btn-white btn-sm" style="color:var(--rose-text);" data-delete-word="${card.id}" title="Đã thuộc và không muốn ôn lại từ này nữa">🗑️ Xóa khỏi ôn</button>
         </div>
         <button type="button" id="fc-next-btn" class="btn-3d btn-white btn-sm">Thẻ sau →</button>
       </div>
@@ -2949,7 +2984,7 @@ document.addEventListener('click', async e => {
   const fcViewBtn = target.closest('[data-fc-view]');
   if (fcViewBtn) { ui.fcView = fcViewBtn.dataset.fcView; render(); return; }
   if (target.closest('#accent-toggle-btn')) { state.accent = state.accent === 'en-GB' ? 'en-US' : 'en-GB'; saveState(); render(); return; }
-  if (target.closest('#fc-shuffle-btn')) { ui.fcOrderIds = shuffleArr(getAllVocab().map(v => v.id)); ui.fcIndex = 0; ui.fcFlipped = false; render(); return; }
+  if (target.closest('#fc-shuffle-btn')) { ui.fcOrderIds = shuffleArr(getAllVocab().map(v => v.id)); ui.fcIndex = 0; ui.fcFlipped = false; if (ui.fcView === 'cards') updateFlashcardInPlace('next'); else render(); return; }
   if (target.closest('#fc-reset-filter-btn')) { ui.fcBatch = 'all'; ui.fcStatus = 'all'; ui.fcSearch = ''; ui.fcIndex = 0; render(); return; }
   if (target.closest('#flashcard-flip-zone')) {
     // Zero-flicker direct DOM vertical flip ONLY — NEVER re-render the page!
@@ -2967,11 +3002,11 @@ document.addEventListener('click', async e => {
     ui.fcFlipped = false;
     const list = getFilteredVocab();
     if (list.length) ui.fcIndex = (ui.fcIndex + 1) % list.length;
-    render();
+    updateFlashcardInPlace('next');
     return;
   }
-  if (target.closest('#fc-prev-btn')) { const l = getFilteredVocab(); if (l.length) { ui.fcIndex = (ui.fcIndex - 1 + l.length) % l.length; ui.fcFlipped = false; render(); } return; }
-  if (target.closest('#fc-next-btn')) { const l = getFilteredVocab(); if (l.length) { ui.fcIndex = (ui.fcIndex + 1) % l.length; ui.fcFlipped = false; render(); } return; }
+  if (target.closest('#fc-prev-btn')) { const l = getFilteredVocab(); if (l.length) { ui.fcIndex = (ui.fcIndex - 1 + l.length) % l.length; ui.fcFlipped = false; playSound('click', state.soundEnabled); updateFlashcardInPlace('prev'); } return; }
+  if (target.closest('#fc-next-btn')) { const l = getFilteredVocab(); if (l.length) { ui.fcIndex = (ui.fcIndex + 1) % l.length; ui.fcFlipped = false; playSound('click', state.soundEnabled); updateFlashcardInPlace('next'); } return; }
   const cycBtn = target.closest('[data-cycle-status]');
   if (cycBtn) { const id = Number(cycBtn.dataset.cycleStatus), c = getVocabStatus(id); state.vocabStatus[id] = c === 'new' ? 'learning' : c === 'learning' ? 'mastered' : 'new'; saveState(); render(); return; }
   if (target.closest('#open-add-word-btn')) { openWordModal(null); return; }
@@ -3430,11 +3465,11 @@ document.addEventListener('keydown', e => {
     } else if (e.key === 'ArrowRight') {
       ui.fcIndex = (ui.fcIndex + 1) % list.length;
       ui.fcFlipped = false;
-      render();
+      updateFlashcardInPlace('next');
     } else if (e.key === 'ArrowLeft') {
       ui.fcIndex = (ui.fcIndex - 1 + list.length) % list.length;
       ui.fcFlipped = false;
-      render();
+      updateFlashcardInPlace('prev');
     } else if (e.key.toLowerCase() === 's') {
       speakEnglish(card.word, state.speechRate || 0.92);
     }

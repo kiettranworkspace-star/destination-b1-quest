@@ -2077,3 +2077,25 @@ button, input, select, textarea {
   color: #ffffff;
   box-shadow: 0 2px 0 var(--green-dark);
 }
+
+
+/* ============================================================================
+   Zero-Flicker Smooth Flashcard Content Slide (Next / Prev)
+   ============================================================================ */
+@keyframes fcGlideNext {
+  0% { opacity: 0.2; transform: translateX(34px) scale(0.985); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes fcGlidePrev {
+  0% { opacity: 0.2; transform: translateX(-34px) scale(0.985); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.fc-slide-next {
+  animation: fcGlideNext 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fc-slide-prev {
+  animation: fcGlidePrev 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
