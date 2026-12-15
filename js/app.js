@@ -7,7 +7,8 @@ import { ALL_COMM_LESSONS } from './data-comm-all.js';
 import { DAILY_PLAN, getDayById } from './daily-plan.js';
 import {
   isSpeechRecSupported, startVoiceCapture, stopVoiceCapture,
-  evaluateUserTurn, getSavedGeminiKey, saveGeminiKey
+  getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
+  testGeminiConnection, startGeminiConversation, continueGeminiConversation
 } from './ai-coach.js';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
@@ -1106,12 +1107,16 @@ function getAiSession(commId) {
     ui.aiSessions[commId] = {
       started: false,
       turnIdx: 0,
+      maxTurns: 4,
       messages: [],
       listening: false,
       interimText: '',
       evaluating: false,
       finished: false,
-      showKeyConfig: false
+      sessionSummary: '',
+      errorMsg: '',
+      showKeyConfig: false,
+      testingKey: false
     };
   }
   return ui.aiSessions[commId];
@@ -1188,10 +1193,10 @@ function renderComm() {
 function renderAiCoachSection(lesson) {
   const sess = getAiSession(lesson.id);
   const scenario = lesson.aiScenario;
-  if (!scenario || !scenario.turns?.length) return '';
-  const totalTurns = scenario.turns.length;
-  const curTurn = scenario.turns[sess.turnIdx] || null;
-  const hasKey = !!getSavedGeminiKey();
+  const totalTurns = sess.maxTurns || 4;
+  const savedKey = getSavedGeminiKey();
+  const savedModel = getSavedGeminiModel();
+  const hasKey = !!savedKey;
 
   const userMsgs = sess.messages.filter(m => m.role === 'user' && m.feedback);
   const avgPron = userMsgs.length ? (userMsgs.reduce((s, m) => s + m.feedback.scorePron, 0) / userMsgs.length).toFixed(1) : '0';
@@ -1203,56 +1208,78 @@ function renderAiCoachSection(lesson) {
       <div class="toolbar-row">
         <div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <h3 style="margin:0;font-size:17px;font-weight:900;color:var(--indigo-text);">5️⃣ 🎙️ Luyện nói tương tác với AI (${totalTurns} lượt hội thoại)</h3>
-            <span class="badge ${hasKey ? 'badge-green' : 'badge-indigo'}">${hasKey ? '✨ Gemini Live AI' : '⚡ AI Coach tích hợp sẵn'}</span>
+            <h3 style="margin:0;font-size:17px;font-weight:900;color:var(--indigo-text);">5️⃣ 🎙️ Trò chuyện trực tiếp với Gemini AI (${totalTurns} lượt thật)</h3>
+            <span class="badge ${hasKey ? 'badge-green' : 'badge-amber'}">${hasKey ? `✨ Đã kết nối ${escapeHtml(savedModel)}` : '🔑 Cần nhập Gemini API Key'}</span>
           </div>
           <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">
-            Vai trò AI: <strong>${escapeHtml(scenario.role)}</strong> · AI nghe bạn trả lời, nhận xét <strong>Điểm tốt → Phát âm → Từ vựng → Ngữ pháp</strong> rồi trò chuyện tiếp!
+            Vai trò AI: <strong>${escapeHtml(scenario?.role || 'Bạn giao tiếp người Mỹ')}</strong> · Phản hồi thật theo đúng câu bạn nói, nhận xét chi tiết <strong>Điểm tốt → Phát âm → Từ vựng → Ngữ pháp</strong>!
           </div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn-3d btn-white btn-sm" data-ai-toggle-key="${lesson.id}" title="Tùy chọn nhập Gemini API key miễn phí">⚙️ ${hasKey ? 'Đổi Gemini Key' : 'Dùng Gemini API'}</button>
+          ${hasKey ? `<button type="button" class="btn-3d btn-white btn-sm" data-ai-toggle-key="${lesson.id}">⚙️ Đổi API Key</button>` : ''}
           ${sess.started ? `<button type="button" class="btn-3d btn-white btn-sm" data-ai-restart="${lesson.id}">🔄 Bắt đầu lại</button>` : ''}
         </div>
       </div>
 
-      ${sess.showKeyConfig ? `
-        <div style="padding:12px 14px;border-radius:14px;background:var(--surface);border:2px solid var(--border);font-size:12.5px;" class="stack-md">
-          <div style="font-weight:800;">🔑 Tùy chọn kết nối Google Gemini API (không bắt buộc — AI Coach tích hợp sẵn vẫn chạy bình thường!)</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input id="gemini-key-input" type="password" class="input-field" style="flex:1;min-width:200px;" placeholder="Dán Gemini API Key (AIza...) hoặc để trống để dùng AI tích hợp sẵn" value="${escapeHtml(getSavedGeminiKey())}">
-            <button type="button" class="btn-3d btn-indigo btn-sm" data-ai-save-key="${lesson.id}">Lưu Key</button>
+      ${(!hasKey || sess.showKeyConfig) ? `
+        <div style="padding:14px 16px;border-radius:16px;background:var(--surface);border:2px solid #a5b4fc;font-size:13px;" class="stack-md">
+          <div style="font-weight:900;color:var(--indigo-text);">🔑 Kết nối Gemini API Key cá nhân của bạn</div>
+          <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;">
+            Key của bạn chỉ lưu riêng trong <strong>trình duyệt của bạn</strong> (không bao giờ đẩy lên GitHub công khai). Lấy key miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--indigo-text);font-weight:800;">Google AI Studio</a> rồi dán vào bên dưới:
           </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="gemini-key-input" type="password" class="input-field" style="flex:1;min-width:210px;" placeholder="Dán Gemini API Key (AIzaSy...)..." value="${escapeHtml(savedKey)}">
+            <select id="gemini-model-select" class="select-field" style="max-width:200px;">
+              <option value="gemini-2.5-flash" ${savedModel === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash (Nhanh & thông minh)</option>
+              <option value="gemini-2.5-flash-lite" ${savedModel === 'gemini-2.5-flash-lite' ? 'selected' : ''}>gemini-2.5-flash-lite (Siêu nhẹ)</option>
+              <option value="gemini-2.0-flash" ${savedModel === 'gemini-2.0-flash' ? 'selected' : ''}>gemini-2.0-flash</option>
+            </select>
+            <button type="button" class="btn-3d btn-green btn-sm" data-ai-save-key="${lesson.id}" ${sess.testingKey ? 'disabled' : ''}>
+              ${sess.testingKey ? '⏳ Đang kiểm tra...' : '✅ Kiểm tra & Lưu Key'}
+            </button>
+          </div>
+          ${hasKey ? `<div><button type="button" class="btn-3d btn-white btn-sm" style="color:var(--rose-text);font-size:11.5px;padding:4px 10px;" data-ai-clear-key="${lesson.id}">🗑️ Xóa Key khỏi trình duyệt này</button></div>` : ''}
         </div>
       ` : ''}
 
-      ${!sess.started ? `
+      ${sess.errorMsg ? `
+        <div style="padding:11px 14px;border-radius:14px;background:var(--rose-soft);border:2px solid var(--rose);color:var(--rose-text);font-size:12.5px;font-weight:800;">
+          ⚠️ Lỗi kết nối Gemini API: ${escapeHtml(sess.errorMsg)}
+        </div>
+      ` : ''}
+
+      ${!hasKey ? '' : !sess.started ? `
         <div style="text-align:center;padding:22px 14px;background:var(--surface);border-radius:18px;border:2px dashed #a5b4fc;" class="stack-md">
-          <div style="font-size:40px;">🎙️🤖</div>
-          <div style="font-weight:900;font-size:16px;">Sẵn sàng trò chuyện tiếng Anh thực tế với AI?</div>
-          <div style="font-size:13px;color:var(--text-secondary);max-width:520px;margin:0 auto;">
-            AI sẽ nói mở đầu bằng tiếng Anh. Bạn bấm <strong>Micro để nói</strong> (hoặc gõ câu trả lời), AI sẽ nhận xét chi tiết từ <strong>Điểm tốt → Phát âm → Từ vựng → Ngữ pháp</strong> và tiếp tục trò chuyện đủ ${totalTurns} lượt!
+          <div style="font-size:40px;">🎙️✨</div>
+          <div style="font-weight:900;font-size:16px;">Sẵn sàng trò chuyện tiếng Anh thật với Gemini AI?</div>
+          <div style="font-size:13px;color:var(--text-secondary);max-width:540px;margin:0 auto;">
+            Gemini sẽ tự mở lời bằng giọng Nam Anh-Mỹ, lắng nghe câu trả lời thật của bạn, phân tích cụ thể từng từ về <strong>Điểm tốt → Phát âm → Từ vựng → Ngữ pháp</strong> và trò chuyện tiếp tự nhiên!
           </div>
           <div>
-            <button type="button" class="btn-3d btn-green btn-lg" data-ai-start="${lesson.id}">▶ Bắt đầu trò chuyện với AI</button>
+            <button type="button" class="btn-3d btn-green btn-lg" data-ai-start="${lesson.id}" ${sess.evaluating ? 'disabled' : ''}>
+              ${sess.evaluating ? '⏳ Gemini đang mở lời...' : '▶ Bắt đầu trò chuyện thật với Gemini'}
+            </button>
           </div>
         </div>
       ` : `
-        <!-- Chat Feed -->
+        <!-- Real Multi-Turn Chat Feed -->
         <div class="ai-chat-feed" id="ai-chat-feed">
           ${sess.messages.map(m => {
             if (m.role === 'ai') {
               return `
                 <div class="ai-bubble from-ai">
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
-                    <span class="badge badge-indigo">🤖 AI · Lượt ${m.turn}/${totalTurns}</span>
-                    <button type="button" class="icon-btn" style="width:28px;height:28px;" data-speak="${escapeHtml(m.en)}" title="Nghe lại AI nói">
-                      <i data-lucide="volume-2" width="14" height="14"></i>
-                    </button>
+                    <span class="badge badge-indigo">✨ Gemini AI${m.turn ? ` · Lượt ${m.turn}/${totalTurns}` : ' · Kết phiên'}</span>
+                    <div style="display:flex;gap:4px;">
+                      <button type="button" class="icon-btn" style="width:28px;height:28px;" data-speak="${escapeHtml(m.en)}" title="Nghe giọng Nam Anh-Mỹ">
+                        <i data-lucide="volume-2" width="14" height="14"></i>
+                      </button>
+                      <button type="button" class="btn-3d btn-amber btn-sm" style="padding:2px 7px;font-size:10.5px;" data-shadow="${escapeHtml(m.en)}" title="Shadowing câu của AI">🔁</button>
+                    </div>
                   </div>
                   <div style="font-weight:800;font-size:14.5px;">${escapeHtml(m.en)}</div>
                   ${m.vi ? `<div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">→ ${escapeHtml(m.vi)}</div>` : ''}
-                  ${m.hint ? `<div style="font-size:12px;color:var(--sky-text);font-weight:700;margin-top:4px;">💡 Gợi ý trả lời: ${escapeHtml(m.hint)}</div>` : ''}
+                  ${m.hint ? `<div style="font-size:12px;color:var(--sky-text);font-weight:700;margin-top:4px;">💡 Gợi ý: ${escapeHtml(m.hint)}</div>` : ''}
                 </div>
               `;
             }
@@ -1274,7 +1301,7 @@ function renderAiCoachSection(lesson) {
                   <div><strong style="color:var(--amber-text);">📚 Từ vựng:</strong> ${escapeHtml(fb.vocabulary)}</div>
                   <div><strong style="color:var(--rose-text);">📐 Ngữ pháp:</strong> ${escapeHtml(fb.grammar)}</div>
                   <div style="padding:8px 10px;border-radius:11px;background:var(--indigo-soft);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                    <div><strong>✨ Câu chuẩn tự nhiên hơn:</strong> "${escapeHtml(fb.betterVersion)}"</div>
+                    <div><strong>✨ Cách nói tự nhiên như người Mỹ:</strong> "${escapeHtml(fb.betterVersion)}"</div>
                     <div style="display:flex;gap:5px;">
                       <button type="button" class="btn-3d btn-sky btn-sm" style="padding:3px 9px;font-size:11px;" data-speak="${escapeHtml(fb.betterVersion)}">🔊 Nghe mẫu</button>
                       <button type="button" class="btn-3d btn-amber btn-sm" style="padding:3px 9px;font-size:11px;" data-shadow="${escapeHtml(fb.betterVersion)}">🔁 Shadow</button>
@@ -1287,25 +1314,31 @@ function renderAiCoachSection(lesson) {
         </div>
 
         ${sess.finished ? `
-          <div class="animate-pop" style="padding:18px;border-radius:18px;background:var(--green-soft);border:2px solid var(--green);text-align:center;" class="stack-md">
-            <div style="font-size:36px;">🏆</div>
-            <div style="font-weight:900;font-size:18px;color:var(--green-text);">Hoàn thành trọn vẹn ${totalTurns} lượt hội thoại AI! (+30 XP)</div>
-            <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0;">
-              <span class="badge badge-green">🎤 TB Phát âm: ${avgPron}/10</span>
-              <span class="badge badge-indigo">📚 TB Từ vựng: ${avgVocab}/10</span>
-              <span class="badge badge-sky">📐 TB Ngữ pháp: ${avgGram}/10</span>
+          <div class="animate-pop" style="padding:18px;border-radius:18px;background:var(--green-soft);border:2px solid var(--green);" class="stack-md">
+            <div style="text-align:center;">
+              <div style="font-size:34px;">🏆</div>
+              <div style="font-weight:900;font-size:18px;color:var(--green-text);">Hoàn thành phiên trò chuyện thật với Gemini AI! (+30 XP)</div>
+              <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0;">
+                <span class="badge badge-green">🎤 TB Phát âm: ${avgPron}/10</span>
+                <span class="badge badge-indigo">📚 TB Từ vựng: ${avgVocab}/10</span>
+                <span class="badge badge-sky">📐 TB Ngữ pháp: ${avgGram}/10</span>
+              </div>
             </div>
-            <button type="button" class="btn-3d btn-green btn-sm" data-ai-restart="${lesson.id}">🔄 Luyện nói lại chủ đề này</button>
+            ${sess.sessionSummary ? `<div style="padding:11px 13px;border-radius:12px;background:var(--surface);font-size:13px;line-height:1.55;"><strong>📋 Nhận xét tổng kết từ Gemini:</strong> ${escapeHtml(sess.sessionSummary)}</div>` : ''}
+            <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px;">
+              <button type="button" class="btn-3d btn-indigo btn-sm" data-ai-extend="${lesson.id}">💬 Trò chuyện thêm 2 lượt</button>
+              <button type="button" class="btn-3d btn-green btn-sm" data-ai-restart="${lesson.id}">🔄 Bắt đầu cuộc hội thoại mới</button>
+            </div>
           </div>
         ` : `
           <!-- Live Mic & Text Input Bar -->
           <div style="padding:12px;border-radius:16px;background:var(--surface);border:2px solid var(--border);" class="stack-md">
             ${sess.listening ? `
               <div style="font-size:13px;font-weight:800;color:var(--rose-text);">
-                🔴 AI đang lắng nghe giọng nói của bạn... ${sess.interimText ? `"${escapeHtml(sess.interimText)}"` : '(Hãy nói bằng tiếng Anh)'}
+                🔴 AI đang lắng nghe giọng Anh-Mỹ của bạn... ${sess.interimText ? `"${escapeHtml(sess.interimText)}"` : '(Hãy nói tự nhiên bằng tiếng Anh)'}
               </div>
             ` : sess.evaluating ? `
-              <div style="font-size:13px;font-weight:800;color:var(--indigo-text);">⏳ AI đang phân tích phát âm, từ vựng & ngữ pháp của bạn...</div>
+              <div style="font-size:13px;font-weight:800;color:var(--indigo-text);">⏳ Gemini AI đang phân tích câu nói của bạn & chuẩn bị phản hồi thật...</div>
             ` : ''}
 
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1317,7 +1350,6 @@ function renderAiCoachSection(lesson) {
                 <button type="submit" class="btn-3d btn-indigo btn-sm" ${sess.evaluating ? 'disabled' : ''}>Gửi →</button>
               </form>
             </div>
-            ${!isSpeechRecSupported() ? `<div style="font-size:11.5px;color:var(--text-muted);">Trình duyệt này không hỗ trợ Web Speech Recognition — hãy dùng Chrome/Edge để bấm Micro hoặc gõ câu trả lời ở ô trên.</div>` : ''}
           </div>
         `}
       `}
@@ -2291,39 +2323,27 @@ document.addEventListener('click', async e => {
     return;
   }
 
-  // AI Voice Coach Controls (Start, Mic, Restart, Optional Gemini Key)
+  // Real Gemini AI Voice Coach Controls
   const aiStartBtn = target.closest('[data-ai-start]');
   if (aiStartBtn) {
-    const cid = aiStartBtn.dataset.aiStart;
-    const lesson = ALL_COMM_LESSONS.find(x => x.id === cid);
-    if (lesson?.aiScenario?.turns?.length) {
-      const sess = getAiSession(cid);
-      const first = lesson.aiScenario.turns[0];
-      sess.started = true;
-      sess.turnIdx = 0;
-      sess.finished = false;
-      sess.messages = [{ role: 'ai', turn: 1, en: first.ai, vi: first.vi, hint: first.hint }];
-      render();
-      if (state.soundEnabled) speakEnglish(first.ai, state.speechRate || 0.92);
-      document.getElementById('ai-chat-feed')?.scrollTo({ top: 99999, behavior: 'smooth' });
-    }
+    startRealAiSession(aiStartBtn.dataset.aiStart);
     return;
   }
 
   const aiRestartBtn = target.closest('[data-ai-restart]');
   if (aiRestartBtn) {
-    const cid = aiRestartBtn.dataset.aiRestart;
     stopVoiceCapture();
-    delete ui.aiSessions[cid];
-    const lesson = ALL_COMM_LESSONS.find(x => x.id === cid);
-    if (lesson?.aiScenario?.turns?.length) {
-      const sess = getAiSession(cid);
-      const first = lesson.aiScenario.turns[0];
-      sess.started = true;
-      sess.messages = [{ role: 'ai', turn: 1, en: first.ai, vi: first.vi, hint: first.hint }];
-      render();
-      if (state.soundEnabled) speakEnglish(first.ai, state.speechRate || 0.92);
-    }
+    delete ui.aiSessions[aiRestartBtn.dataset.aiRestart];
+    startRealAiSession(aiRestartBtn.dataset.aiRestart);
+    return;
+  }
+
+  const aiExtendBtn = target.closest('[data-ai-extend]');
+  if (aiExtendBtn) {
+    const sess = getAiSession(aiExtendBtn.dataset.aiExtend);
+    sess.maxTurns = (sess.maxTurns || 4) + 2;
+    sess.finished = false;
+    render();
     return;
   }
 
@@ -2335,14 +2355,41 @@ document.addEventListener('click', async e => {
     return;
   }
 
+  const aiClearKeyBtn = target.closest('[data-ai-clear-key]');
+  if (aiClearKeyBtn) {
+    saveGeminiKey('');
+    const sess = getAiSession(aiClearKeyBtn.dataset.aiClearKey);
+    sess.showKeyConfig = true;
+    sess.errorMsg = '';
+    showToast('🗑️ Đã xóa Gemini API Key khỏi trình duyệt.');
+    render();
+    return;
+  }
+
   const aiSaveKeyBtn = target.closest('[data-ai-save-key]');
   if (aiSaveKeyBtn) {
-    const val = document.getElementById('gemini-key-input')?.value || '';
-    saveGeminiKey(val);
-    const sess = getAiSession(aiSaveKeyBtn.dataset.aiSaveKey);
-    sess.showKeyConfig = false;
-    showToast(val.trim() ? '✅ Đã lưu Gemini API Key!' : 'Đã chuyển về AI Coach tích hợp sẵn.');
+    const cid = aiSaveKeyBtn.dataset.aiSaveKey;
+    const keyVal = (document.getElementById('gemini-key-input')?.value || '').trim();
+    const modelVal = document.getElementById('gemini-model-select')?.value || 'gemini-2.5-flash';
+    const sess = getAiSession(cid);
+    sess.testingKey = true;
+    sess.errorMsg = '';
     render();
+    try {
+      await testGeminiConnection(keyVal, modelVal);
+      saveGeminiKey(keyVal);
+      saveGeminiModel(modelVal);
+      sess.testingKey = false;
+      sess.showKeyConfig = false;
+      playSound('correct', state.soundEnabled);
+      showToast(`✅ Đã kết nối Gemini (${modelVal}) thành công!`);
+      render();
+    } catch (err) {
+      sess.testingKey = false;
+      sess.errorMsg = err?.message || 'Key không hợp lệ hoặc bị từ chối.';
+      playSound('wrong', state.soundEnabled);
+      render();
+    }
     return;
   }
 
@@ -2652,47 +2699,101 @@ document.addEventListener('submit', e => {
   }
 });
 
+async function startRealAiSession(commId) {
+  const lesson = ALL_COMM_LESSONS.find(x => x.id === commId);
+  if (!lesson) return;
+  const sess = getAiSession(commId);
+  sess.evaluating = true;
+  sess.errorMsg = '';
+  render();
+  try {
+    const open = await startGeminiConversation(lesson);
+    sess.started = true;
+    sess.turnIdx = 0;
+    sess.finished = false;
+    sess.sessionSummary = '';
+    sess.messages = [{ role: 'ai', turn: 1, en: open.aiEn, vi: open.aiVi, hint: open.hint }];
+    sess.evaluating = false;
+    render();
+    if (state.soundEnabled && open.aiEn) speakEnglish(open.aiEn, state.speechRate || 0.92);
+  } catch (err) {
+    sess.evaluating = false;
+    sess.errorMsg = err?.message || 'Không thể kết nối Gemini API.';
+    playSound('wrong', state.soundEnabled);
+    render();
+  }
+}
+
 async function handleAiUserReply(commId, userText, confidence, viaMic) {
   const lesson = ALL_COMM_LESSONS.find(x => x.id === commId);
-  if (!lesson?.aiScenario?.turns?.length) return;
+  if (!lesson) return;
   const sess = getAiSession(commId);
   if (sess.evaluating || sess.finished) return;
 
   sess.evaluating = true;
-  const curIdx = sess.turnIdx;
-  const nextTurn = lesson.aiScenario.turns[curIdx + 1] || null;
+  sess.errorMsg = '';
+  const turnNumber = sess.turnIdx + 1;
   render();
 
-  const fb = await evaluateUserTurn({
-    userText,
-    confidence,
-    viaMic,
-    lesson,
-    turnIndex: curIdx,
-    nextAiTurn: nextTurn
-  });
+  try {
+    const res = await continueGeminiConversation({
+      lesson,
+      history: sess.messages,
+      userText,
+      confidence,
+      viaMic,
+      turnNumber,
+      maxTurns: sess.maxTurns || 4
+    });
 
-  sess.messages.push({ role: 'user', text: userText, viaMic, feedback: fb });
-  sess.evaluating = false;
+    const fb = {
+      good: res.good || '',
+      pronunciation: res.pronunciation || '',
+      vocabulary: res.vocabulary || '',
+      grammar: res.grammar || '',
+      betterVersion: res.betterVersion || userText,
+      scorePron: Number(res.scorePron) || 7,
+      scoreVocab: Number(res.scoreVocab) || 7,
+      scoreGrammar: Number(res.scoreGrammar) || 7
+    };
 
-  if (nextTurn) {
-    sess.turnIdx = curIdx + 1;
-    const aiText = fb.naturalReply || nextTurn.ai;
-    sess.messages.push({ role: 'ai', turn: curIdx + 2, en: aiText, vi: nextTurn.vi, hint: nextTurn.hint });
-    playSound('correct', state.soundEnabled);
+    sess.messages.push({ role: 'user', text: userText, viaMic, feedback: fb });
+    sess.evaluating = false;
+
+    const isDone = turnNumber >= (sess.maxTurns || 4);
+    if (res.aiEn) {
+      sess.messages.push({
+        role: 'ai',
+        turn: isDone ? null : turnNumber + 1,
+        en: res.aiEn,
+        vi: res.aiVi || '',
+        hint: isDone ? '' : (res.hint || '')
+      });
+    }
+
+    if (isDone) {
+      sess.finished = true;
+      sess.sessionSummary = res.sessionSummary || '';
+      playSound('levelup', state.soundEnabled);
+      launchConfetti();
+      awardXp(30);
+    } else {
+      sess.turnIdx = turnNumber;
+      playSound('correct', state.soundEnabled);
+    }
+
     render();
-    if (state.soundEnabled) speakEnglish(aiText, state.speechRate || 0.92);
-  } else {
-    sess.finished = true;
-    playSound('levelup', state.soundEnabled);
-    launchConfetti();
-    awardXp(30);
+    if (state.soundEnabled && res.aiEn) speakEnglish(res.aiEn, state.speechRate || 0.92);
+    setTimeout(() => {
+      const feed = document.getElementById('ai-chat-feed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    }, 60);
+  } catch (err) {
+    sess.evaluating = false;
+    sess.errorMsg = err?.message || 'Lỗi khi gọi Gemini API.';
+    playSound('wrong', state.soundEnabled);
     render();
   }
-  setTimeout(() => {
-    const feed = document.getElementById('ai-chat-feed');
-    if (feed) feed.scrollTop = feed.scrollHeight;
-  }, 50);
 }
 
 document.addEventListener('keydown', e => {
