@@ -9,7 +9,7 @@ import {
   isSpeechRecSupported, startVoiceCapture, stopVoiceCapture,
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation
-} from './ai-coach.js?v=20261215c';
+} from './ai-coach.js?v=20261215d';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 
@@ -2370,7 +2370,10 @@ document.addEventListener('click', async e => {
     sess.errorMsg = '';
     render();
     try {
-      const detectedModel = await resolveAndTestGeminiKey(keyVal);
+      const detectedModel = await resolveAndTestGeminiKey(keyVal, status => {
+        const btn = document.querySelector(`[data-ai-save-key="${cid}"]`);
+        if (btn) btn.textContent = `⏳ ${status}`;
+      });
       saveGeminiKey(keyVal);
       saveGeminiModel(detectedModel);
       sess.testingKey = false;

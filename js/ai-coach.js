@@ -92,19 +92,37 @@ export function startVoiceCapture({ lang = 'en-US', onInterim, onResult, onError
   return rec;
 }
 
-async function callGeminiJson(promptText, apiKey, model) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error(`Hết thời gian chờ (${Math.round(timeoutMs / 1000)}s) khi gọi Gemini API.`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 25000, maxOutputTokens } = {}) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(endpoint, {
+  const generationConfig = {
+    responseMimeType: 'application/json',
+    temperature: 0.7
+  };
+  if (maxOutputTokens) generationConfig.maxOutputTokens = maxOutputTokens;
+
+  const res = await fetchWithTimeout(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: promptText }] }],
-      generationConfig: {
-        responseMimeType: 'application/json',
-        temperature: 0.7
-      }
+      generationConfig
     })
-  });
+  }, timeoutMs);
 
   if (!res.ok) {
     let errDetail = `HTTP ${res.status}`;
@@ -122,7 +140,32 @@ async function callGeminiJson(promptText, apiKey, model) {
   return JSON.parse(cleaned);
 }
 
-const EXCLUDED_MODEL_RE = /embedding|imagen|veo|aqa|tts|audio|image|robotics|computer-use|deep-research|learnlm|gemma|bison|gecko|banana|lyria|thinking-exp/i;
+async function pingGeminiModel(apiKey, model) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetchWithTimeout(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: 'Say OK' }] }],
+      generationConfig: { maxOutputTokens: 8, temperature: 0 }
+    })
+  }, 7000);
+
+  if (!res.ok) {
+    let errDetail = `HTTP ${res.status}`;
+    try {
+      const errJson = await res.json();
+      errDetail = errJson?.error?.message || errDetail;
+    } catch (_) {}
+    throw new Error(errDetail);
+  }
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('Model không trả về phản hồi.');
+  return true;
+}
+
+const EXCLUDED_MODEL_RE = /embedding|imagen|veo|aqa|tts|audio|image|robotics|computer-use|deep-research|learnlm|gemma|bison|gecko|banana|lyria|thinking|live|native/i;
 
 function rankGeminiModels(modelNames) {
   const unique = [...new Set(modelNames.filter(n => /^gemini-/i.test(n) && !EXCLUDED_MODEL_RE.test(n)))];
@@ -133,15 +176,15 @@ function rankGeminiModels(modelNames) {
     if (verMatch) {
       s += parseFloat(verMatch[1]) * 1000;
     } else if (lower.includes('-latest')) {
-      s += 3400;
+      s += 3600;
     }
-    if (lower.includes('flash-lite')) s += 260;
+    if (lower.includes('flash-lite')) s += 320;
     else if (lower.includes('flash')) s += 300;
-    else if (lower.includes('pro')) s += 150;
+    else if (lower.includes('pro')) s += 100;
 
-    if (lower.includes('preview')) s -= 60;
-    if (lower.includes('exp')) s -= 90;
-    if (/-\d{2,4}(?:-\d{2,4})?$/.test(lower)) s -= 40;
+    if (lower.includes('preview')) s -= 120;
+    if (lower.includes('exp')) s -= 150;
+    if (/-\d{2,4}(?:-\d{2,4})?$/.test(lower)) s -= 60;
     return s;
   };
   return unique.sort((a, b) => score(b) - score(a));
@@ -160,11 +203,16 @@ function isModelAvailabilityError(errMsg) {
   return /no longer available|not found|not supported|deprecated|is not enabled|404/i.test(String(errMsg || ''));
 }
 
-export async function resolveAndTestGeminiKey(apiKey) {
+export async function resolveAndTestGeminiKey(apiKey, onStatus) {
   const cleanKey = String(apiKey || '').trim();
   if (!cleanKey) throw new Error('Vui lòng dán Gemini API Key trước.');
 
-  const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cleanKey)}`);
+  onStatus?.('Đang lấy danh sách model...');
+  const listRes = await fetchWithTimeout(
+    `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cleanKey)}`,
+    {},
+    8000
+  );
   if (!listRes.ok) {
     let errDetail = `HTTP ${listRes.status}`;
     try { errDetail = (await listRes.json())?.error?.message || errDetail; } catch (_) {}
@@ -180,20 +228,17 @@ export async function resolveAndTestGeminiKey(apiKey) {
 
   const tried = new Set();
   let lastErr = null;
-  const MAX_TRIES = 8;
+  const MAX_TRIES = 5;
 
   while (queue.length > 0 && tried.size < MAX_TRIES) {
     const candidate = queue.shift();
     if (!candidate || tried.has(candidate)) continue;
     tried.add(candidate);
+    onStatus?.(`Đang thử ${candidate}...`);
 
     try {
-      const ping = await callGeminiJson(
-        'Return ONLY valid JSON: {"ok": true}',
-        cleanKey,
-        candidate
-      );
-      if (ping?.ok) return candidate;
+      await pingGeminiModel(cleanKey, candidate);
+      return candidate;
     } catch (err) {
       lastErr = err;
       const msg = err?.message || '';
