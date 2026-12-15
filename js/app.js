@@ -12,7 +12,7 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   suggestVocabMemoryTip
-} from './ai-coach.js?v=20261215l';
+} from './ai-coach.js?v=20261215m';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 
@@ -315,8 +315,8 @@ function getAllVocab() {
 }
 
 const aiTipState = {
-  nw: { timer: null, seq: 0, manualEdited: false, lastWord: '', loading: false },
-  cap: { timer: null, seq: 0, manualEdited: false, lastWord: '', loading: false }
+  nw: { timer: null, seq: 0, manualTip: false, manualIpa: false, manualExample: false, lastWord: '', loading: false },
+  cap: { timer: null, seq: 0, manualTip: false, manualIpa: false, manualExample: false, lastWord: '', loading: false }
 };
 
 const POS_LABEL_VI = {
@@ -338,7 +338,9 @@ function getTipDom(kind) {
       wordEl: document.getElementById('nw-word'),
       posEl: document.getElementById('nw-pos'),
       posChipsEl: document.getElementById('nw-pos-chips'),
+      ipaEl: document.getElementById('nw-ipa'),
       meaningEl: document.getElementById('nw-meaning'),
+      exampleEl: document.getElementById('nw-example'),
       tipEl: document.getElementById('nw-tip'),
       statusEl: document.getElementById('nw-tip-ai-status'),
       submitEl: document.getElementById('add-word-submit-btn'),
@@ -349,7 +351,9 @@ function getTipDom(kind) {
     wordEl: document.getElementById('cap-word'),
     posEl: document.getElementById('cap-pos'),
     posChipsEl: document.getElementById('cap-pos-chips'),
+    ipaEl: document.getElementById('cap-ipa'),
     meaningEl: document.getElementById('cap-meaning'),
+    exampleEl: document.getElementById('cap-example'),
     tipEl: document.getElementById('cap-tip'),
     statusEl: document.getElementById('cap-tip-ai-status'),
     submitEl: document.getElementById('pdf-capture-submit-btn'),
@@ -392,12 +396,18 @@ function setTipSubmitBusy(kind, busy) {
   st.loading = busy;
   if (!submitEl) return;
   submitEl.disabled = busy;
-  submitEl.textContent = busy ? '⏳ AI đang quét loại từ & mẹo nhớ...' : defaultSubmitText;
+  submitEl.textContent = busy ? '⏳ AI đang điền Loại từ, IPA, Ví dụ & Mẹo...' : defaultSubmitText;
+}
+
+function flashFilledField(el) {
+  if (!el) return;
+  el.style.borderColor = 'var(--green)';
+  setTimeout(() => { if (el) el.style.borderColor = ''; }, 1400);
 }
 
 async function runAiTipSuggestion(kind, force = false) {
   const st = aiTipState[kind];
-  const { wordEl, posEl, meaningEl, tipEl, statusEl } = getTipDom(kind);
+  const { wordEl, posEl, ipaEl, meaningEl, exampleEl, tipEl, statusEl } = getTipDom(kind);
   if (!wordEl || !tipEl) return;
   const word = wordEl.value.trim();
   const meaning = (meaningEl?.value || '').trim();
@@ -408,7 +418,8 @@ async function runAiTipSuggestion(kind, force = false) {
     setTipSubmitBusy(kind, false);
     return;
   }
-  if (!force && st.manualEdited && tipEl.value.trim()) {
+  const allManuallyFilled = st.manualTip && st.manualIpa && st.manualExample;
+  if (!force && allManuallyFilled) {
     setTipSubmitBusy(kind, false);
     return;
   }
@@ -420,7 +431,7 @@ async function runAiTipSuggestion(kind, force = false) {
   const reqSeq = ++st.seq;
   st.lastWord = word;
   if (statusEl) {
-    statusEl.textContent = '✨ AI đang quét loại từ & mẹo nhớ...';
+    statusEl.textContent = '✨ AI đang quét Loại từ, IPA, Ví dụ & Mẹo...';
     statusEl.style.color = 'var(--indigo-text)';
   }
   setTipSubmitBusy(kind, true);
@@ -432,23 +443,27 @@ async function runAiTipSuggestion(kind, force = false) {
       const topPos = res.posList[0].pos;
       if (posEl && [...posEl.options].some(o => o.value === topPos)) {
         posEl.value = topPos;
-        posEl.style.borderColor = 'var(--green)';
-        setTimeout(() => { if (posEl) posEl.style.borderColor = ''; }, 1400);
+        flashFilledField(posEl);
       }
       renderPosChips(kind, res.posList, posEl ? posEl.value : topPos);
     }
-    if (res?.tip && (force || !st.manualEdited)) {
+    if (ipaEl && res?.ipa && (force || !st.manualIpa)) {
+      ipaEl.value = res.ipa;
+      flashFilledField(ipaEl);
+    }
+    if (exampleEl && res?.example && (force || !st.manualExample)) {
+      exampleEl.value = res.example;
+      flashFilledField(exampleEl);
+    }
+    if (res?.tip && (force || !st.manualTip)) {
       tipEl.value = res.tip;
-      tipEl.style.borderColor = 'var(--green)';
-      setTimeout(() => { if (tipEl) tipEl.style.borderColor = ''; }, 1400);
-      if (statusEl) {
-        statusEl.textContent = res.source === 'gemini'
-          ? '✨ AI Gemini đã điền!'
-          : '💡 Đã gợi ý nhanh!';
-        statusEl.style.color = 'var(--green-text)';
-      }
-    } else if (statusEl) {
-      statusEl.textContent = '';
+      flashFilledField(tipEl);
+    }
+    if (statusEl) {
+      statusEl.textContent = res?.source === 'gemini'
+        ? '✨ AI đã điền Loại từ, IPA, Ví dụ & Mẹo!'
+        : '💡 Đã gợi ý nhanh!';
+      statusEl.style.color = 'var(--green-text)';
     }
   } finally {
     if (reqSeq === st.seq) setTipSubmitBusy(kind, false);
@@ -458,18 +473,19 @@ async function runAiTipSuggestion(kind, force = false) {
 function scheduleAiTipSuggestion(kind, force = false) {
   const st = aiTipState[kind];
   if (st.timer) clearTimeout(st.timer);
-  const { wordEl, tipEl, statusEl } = getTipDom(kind);
+  const { wordEl, statusEl } = getTipDom(kind);
   const word = (wordEl?.value || '').trim();
   if (word.length < 2) {
     st.seq++;
     if (statusEl) statusEl.textContent = '';
+    renderPosChips(kind, [], '');
     setTipSubmitBusy(kind, false);
     return;
   }
-  if (!force && st.manualEdited && (tipEl?.value || '').trim()) return;
+  if (!force && st.manualTip && st.manualIpa && st.manualExample) return;
 
   if (statusEl) {
-    statusEl.textContent = '✨ Chuẩn bị gợi ý mẹo nhớ...';
+    statusEl.textContent = '✨ Chuẩn bị quét từ mới...';
     statusEl.style.color = 'var(--indigo-text)';
   }
   setTipSubmitBusy(kind, true);
@@ -493,7 +509,15 @@ function openWordModal(editItem = null) {
   const statusEl = document.getElementById('nw-tip-ai-status');
   if (!modal) return;
   if (aiTipState.nw.timer) clearTimeout(aiTipState.nw.timer);
-  aiTipState.nw = { timer: null, seq: aiTipState.nw.seq + 1, manualEdited: !!(editItem && editItem.tip), lastWord: editItem?.word || '', loading: false };
+  aiTipState.nw = {
+    timer: null,
+    seq: aiTipState.nw.seq + 1,
+    manualTip: !!(editItem && editItem.tip),
+    manualIpa: !!(editItem && editItem.ipa),
+    manualExample: !!(editItem && editItem.example),
+    lastWord: editItem?.word || '',
+    loading: false
+  };
   if (statusEl) statusEl.textContent = '';
   renderPosChips('nw', [], '');
   if (submitBtn) submitBtn.disabled = false;
@@ -1334,7 +1358,11 @@ function renderQuickCapturePanel(unit) {
         </select>
       </div>
       <div id="cap-pos-chips" class="pos-suggest-chips hidden"></div>
-      <input id="cap-meaning" class="input-field" required placeholder="Nghĩa tiếng Việt *">
+      <div style="display:grid;grid-template-columns:1fr 140px;gap:8px;">
+        <input id="cap-meaning" class="input-field" required placeholder="Nghĩa tiếng Việt *">
+        <input id="cap-ipa" class="input-field" placeholder="IPA (AI tự điền)">
+      </div>
+      <input id="cap-example" class="input-field en-text" placeholder="Câu ví dụ tiếng Anh (AI tự điền trong 1–3s...)">
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;flex-wrap:wrap;">
           <label style="font-size:11.5px;font-weight:800;color:var(--text-secondary);">Mẹo nhớ / Giới từ đi kèm (tùy chọn)</label>
@@ -1343,7 +1371,7 @@ function renderQuickCapturePanel(unit) {
             <button type="button" id="cap-tip-regen-btn" class="btn-3d btn-white btn-sm" style="padding:2px 7px;font-size:10.5px;">✨ AI gợi ý</button>
           </div>
         </div>
-        <input id="cap-tip" class="input-field" style="width:100%;" placeholder="Nhập từ ở trên, AI sẽ tự quét loại từ & mẹo nhớ trong 1–3s...">
+        <input id="cap-tip" class="input-field" style="width:100%;" placeholder="Nhập từ ở trên, AI sẽ tự điền Loại từ, IPA, Ví dụ & Mẹo trong 1–3s...">
       </div>
       <button type="submit" id="pdf-capture-submit-btn" class="btn-3d btn-green" style="width:100%;">+ Lưu vào Kho Từ Vựng (+10 XP)</button>
     </form>
@@ -2977,8 +3005,8 @@ document.addEventListener('click', async e => {
     return;
   }
   if (target.closest('#close-add-word-btn') || target.closest('#cancel-add-word-btn') || target.id === 'add-word-modal') { document.getElementById('add-word-modal')?.classList.add('hidden'); return; }
-  if (target.closest('#nw-tip-regen-btn')) { aiTipState.nw.manualEdited = false; scheduleAiTipSuggestion('nw', true); return; }
-  if (target.closest('#cap-tip-regen-btn')) { aiTipState.cap.manualEdited = false; scheduleAiTipSuggestion('cap', true); return; }
+  if (target.closest('#nw-tip-regen-btn')) { aiTipState.nw.manualTip = false; aiTipState.nw.manualIpa = false; aiTipState.nw.manualExample = false; scheduleAiTipSuggestion('nw', true); return; }
+  if (target.closest('#cap-tip-regen-btn')) { aiTipState.cap.manualTip = false; aiTipState.cap.manualIpa = false; aiTipState.cap.manualExample = false; scheduleAiTipSuggestion('cap', true); return; }
   const pickPosBtn = target.closest('[data-pick-pos]');
   if (pickPosBtn) {
     const kind = pickPosBtn.dataset.pickPosKind;
@@ -3125,24 +3153,32 @@ document.addEventListener('input', e => {
     return;
   }
   if (t.id === 'nw-word') {
-    aiTipState.nw.manualEdited = false;
+    aiTipState.nw.manualTip = false;
+    aiTipState.nw.manualIpa = false;
+    aiTipState.nw.manualExample = false;
     scheduleAiTipSuggestion('nw', false);
     return;
   }
+  if (t.id === 'nw-ipa') { aiTipState.nw.manualIpa = true; return; }
+  if (t.id === 'nw-example') { aiTipState.nw.manualExample = true; return; }
   if (t.id === 'nw-tip') {
-    aiTipState.nw.manualEdited = true;
+    aiTipState.nw.manualTip = true;
     if (aiTipState.nw.timer) { clearTimeout(aiTipState.nw.timer); aiTipState.nw.timer = null; }
     aiTipState.nw.seq++;
     setTipSubmitBusy('nw', false);
     return;
   }
   if (t.id === 'cap-word') {
-    aiTipState.cap.manualEdited = false;
+    aiTipState.cap.manualTip = false;
+    aiTipState.cap.manualIpa = false;
+    aiTipState.cap.manualExample = false;
     scheduleAiTipSuggestion('cap', false);
     return;
   }
+  if (t.id === 'cap-ipa') { aiTipState.cap.manualIpa = true; return; }
+  if (t.id === 'cap-example') { aiTipState.cap.manualExample = true; return; }
   if (t.id === 'cap-tip') {
-    aiTipState.cap.manualEdited = true;
+    aiTipState.cap.manualTip = true;
     if (aiTipState.cap.timer) { clearTimeout(aiTipState.cap.timer); aiTipState.cap.timer = null; }
     aiTipState.cap.seq++;
     setTipSubmitBusy('cap', false);
@@ -3218,18 +3254,23 @@ document.addEventListener('submit', e => {
   }
   if (form.id === 'pdf-capture-form') {
     e.preventDefault();
-    const word = document.getElementById('cap-word').value.trim(), pos = document.getElementById('cap-pos')?.value || 'phr', meaning = document.getElementById('cap-meaning').value.trim(), tip = document.getElementById('cap-tip').value.trim();
+    const word = document.getElementById('cap-word').value.trim(),
+          pos = document.getElementById('cap-pos')?.value || 'phr',
+          ipa = (document.getElementById('cap-ipa')?.value || '').trim(),
+          meaning = document.getElementById('cap-meaning').value.trim(),
+          example = (document.getElementById('cap-example')?.value || '').trim(),
+          tip = document.getElementById('cap-tip').value.trim();
     if (!word || !meaning) return;
     const meta = getBookPageMeta(ui.currentPage, CURRICULUM);
     const nextId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65) + 1;
-    state.customVocab.unshift({ id: nextId, batch: 0, unit: meta.unit?.code || `Tr. ${ui.currentPage}`, word, pos, ipa: '', meaning, example: '', tip, isCustom: true });
+    state.customVocab.unshift({ id: nextId, batch: 0, unit: meta.unit?.code || `Tr. ${ui.currentPage}`, word, pos, ipa, meaning, example, tip, isCustom: true });
     if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [nextId, ...ui.fcOrderIds];
     ui.quizRound = null;
     ui.writeRound = null;
     ui.matchRound = null;
     saveState();
     form.reset();
-    aiTipState.cap = { timer: null, seq: aiTipState.cap.seq + 1, manualEdited: false, lastWord: '', loading: false };
+    aiTipState.cap = { timer: null, seq: aiTipState.cap.seq + 1, manualTip: false, manualIpa: false, manualExample: false, lastWord: '', loading: false };
     const capSt = document.getElementById('cap-tip-ai-status');
     if (capSt) capSt.textContent = '';
     renderPosChips('cap', [], '');

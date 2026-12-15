@@ -515,35 +515,47 @@ function buildOfflinePosFallback(word) {
   return [{ pos: 'v', note: 'động từ' }, { pos: 'n', note: 'danh từ' }];
 }
 
+function buildOfflineExampleFallback(word) {
+  const clean = String(word || '').trim();
+  return `I try to use "${clean}" naturally when I speak English every day.`;
+}
+
 export async function suggestVocabMemoryTip(word, meaning = '') {
   const cleanWord = String(word || '').trim();
-  if (!cleanWord) return { tip: '', posList: [], source: 'none' };
+  if (!cleanWord) return { tip: '', ipa: '', example: '', posList: [], source: 'none' };
 
   const apiKey = getSavedGeminiKey();
   if (!apiKey) {
     return {
       tip: buildOfflineTipFallback(cleanWord),
+      ipa: '',
+      example: buildOfflineExampleFallback(cleanWord),
       posList: buildOfflinePosFallback(cleanWord),
       source: 'offline'
     };
   }
 
   const prompt = `Phân tích từ/cụm tiếng Anh: "${cleanWord}"${meaning ? ` (nghĩa người học nhập: ${meaning})` : ''}.
-1. "posList": Liệt kê TẤT CẢ loại từ phổ biến của "${cleanWord}" (tối đa 4 loại, xếp loại phổ biến nhất lên đầu). Mỗi phần tử gồm:
-   - "pos": CHỈ dùng 1 trong các mã: "n", "v", "adj", "adv", "phr v", "phr", "prep", "conj", "idiom"
-   - "note": Nghĩa tiếng Việt cực ngắn (2–5 từ) cho đúng loại từ đó.
-2. "tip": ĐÚNG 1 gợi ý siêu ngắn bằng tiếng Việt (12–26 từ) về giới từ/cấu trúc đi kèm chuẩn (viết HOA giới từ như depend ON, interested IN, + V-ing / + to V) hoặc mẹo nhớ dễ thuộc.
+Trả về ĐÚNG 4 trường sau:
+1. "posList": TẤT CẢ loại từ phổ biến của "${cleanWord}" (tối đa 4 loại, phổ biến nhất trước). Mỗi phần tử:
+   - "pos": CHỈ dùng 1 mã trong: "n", "v", "adj", "adv", "phr v", "phr", "prep", "conj", "idiom"
+   - "note": Nghĩa tiếng Việt ngắn (2–5 từ) cho loại từ đó.
+2. "ipa": Phiên âm chuẩn Anh-Mỹ (en-US) đặt trong dấu gạch chéo /.../, ví dụ "/ˈtwɛn.ti/" hoặc "/ɡet ɑːn wɪð/".
+3. "example": 1 câu ví dụ tiếng Anh-Mỹ ngắn gọn, tự nhiên, trình độ B1 sử dụng đúng "${cleanWord}" (luôn viết HOA đại từ "I").
+4. "tip": 1 gợi ý ngắn bằng tiếng Việt (12–26 từ) về giới từ/cấu trúc đi kèm chuẩn (viết HOA giới từ như depend ON, interested IN, + V-ing / + to V) hoặc mẹo nhớ dễ thuộc.
 
 Trả về ONLY valid JSON (không markdown):
-{"posList":[{"pos":"v","note":"..."}],"tip":"..."}`;
+{"posList":[{"pos":"v","note":"..."}],"ipa":"/.../","example":"...","tip":"..."}`;
 
   try {
     const res = await callGeminiWithAutoFallback(prompt, apiKey, {
-      timeoutMs: 5500,
-      maxOutputTokens: 200,
+      timeoutMs: 6000,
+      maxOutputTokens: 280,
       thinkingBudget: 0
     });
     const tip = String(res?.tip || '').trim();
+    const ipa = String(res?.ipa || '').trim();
+    const example = String(res?.example || '').trim();
     const rawList = Array.isArray(res?.posList) ? res.posList : [];
     const seen = new Set();
     const posList = rawList
@@ -558,9 +570,11 @@ Trả về ONLY valid JSON (không markdown):
       })
       .slice(0, 4);
 
-    if (tip || posList.length) {
+    if (tip || ipa || example || posList.length) {
       return {
         tip: tip || buildOfflineTipFallback(cleanWord),
+        ipa,
+        example: example || buildOfflineExampleFallback(cleanWord),
         posList: posList.length ? posList : buildOfflinePosFallback(cleanWord),
         source: 'gemini'
       };
@@ -570,6 +584,8 @@ Trả về ONLY valid JSON (không markdown):
   }
   return {
     tip: buildOfflineTipFallback(cleanWord),
+    ipa: '',
+    example: buildOfflineExampleFallback(cleanWord),
     posList: buildOfflinePosFallback(cleanWord),
     source: 'offline'
   };
