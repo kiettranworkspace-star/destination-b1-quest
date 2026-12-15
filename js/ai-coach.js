@@ -122,15 +122,48 @@ async function callGeminiJson(promptText, apiKey, model) {
   return JSON.parse(cleaned);
 }
 
-export async function testGeminiConnection(apiKey, model = DEFAULT_MODEL) {
+const MODEL_PRIORITY = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-lite',
+  'gemini-1.5-flash',
+  'gemini-2.5-pro',
+  'gemini-1.5-pro'
+];
+
+export async function resolveAndTestGeminiKey(apiKey) {
   const cleanKey = String(apiKey || '').trim();
   if (!cleanKey) throw new Error('Vui lòng dán Gemini API Key trước.');
-  const res = await callGeminiJson(
-    'Return ONLY valid JSON: {"ok": true, "greeting": "Connected!"}',
+
+  let chosenModel = DEFAULT_MODEL;
+  try {
+    const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cleanKey)}`);
+    if (!listRes.ok) {
+      let errDetail = `HTTP ${listRes.status}`;
+      try { errDetail = (await listRes.json())?.error?.message || errDetail; } catch (_) {}
+      throw new Error(errDetail);
+    }
+    const listData = await listRes.json();
+    const usable = (listData?.models || [])
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => String(m.name || '').replace(/^models\//, ''));
+
+    const matched = MODEL_PRIORITY.find(p => usable.includes(p))
+      || usable.find(name => /gemini.*flash/i.test(name))
+      || usable.find(name => /gemini/i.test(name));
+    if (matched) chosenModel = matched;
+  } catch (err) {
+    throw err;
+  }
+
+  const ping = await callGeminiJson(
+    'Return ONLY valid JSON: {"ok": true}',
     cleanKey,
-    model
+    chosenModel
   );
-  return !!res?.ok;
+  if (!ping?.ok) throw new Error('Không nhận được phản hồi hợp lệ từ Gemini.');
+  return chosenModel;
 }
 
 export async function startGeminiConversation(lesson) {

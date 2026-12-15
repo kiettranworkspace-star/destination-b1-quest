@@ -8,7 +8,7 @@ import { DAILY_PLAN, getDayById } from './daily-plan.js';
 import {
   isSpeechRecSupported, startVoiceCapture, stopVoiceCapture,
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
-  testGeminiConnection, startGeminiConversation, continueGeminiConversation
+  resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation
 } from './ai-coach.js';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
@@ -1228,12 +1228,7 @@ function renderAiCoachSection(lesson) {
             Key của bạn chỉ lưu riêng trong <strong>trình duyệt của bạn</strong> (không bao giờ đẩy lên GitHub công khai). Lấy key miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--indigo-text);font-weight:800;">Google AI Studio</a> rồi dán vào bên dưới:
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input id="gemini-key-input" type="password" class="input-field" style="flex:1;min-width:210px;" placeholder="Dán Gemini API Key (AIzaSy...)..." value="${escapeHtml(savedKey)}">
-            <select id="gemini-model-select" class="select-field" style="max-width:200px;">
-              <option value="gemini-2.5-flash" ${savedModel === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash (Nhanh & thông minh)</option>
-              <option value="gemini-2.5-flash-lite" ${savedModel === 'gemini-2.5-flash-lite' ? 'selected' : ''}>gemini-2.5-flash-lite (Siêu nhẹ)</option>
-              <option value="gemini-2.0-flash" ${savedModel === 'gemini-2.0-flash' ? 'selected' : ''}>gemini-2.0-flash</option>
-            </select>
+            <input id="gemini-key-input" type="password" class="input-field" style="flex:1;min-width:220px;" placeholder="Dán Gemini API Key (AIzaSy...)..." value="${escapeHtml(savedKey)}">
             <button type="button" class="btn-3d btn-green btn-sm" data-ai-save-key="${lesson.id}" ${sess.testingKey ? 'disabled' : ''}>
               ${sess.testingKey ? '⏳ Đang kiểm tra...' : '✅ Kiểm tra & Lưu Key'}
             </button>
@@ -2370,19 +2365,18 @@ document.addEventListener('click', async e => {
   if (aiSaveKeyBtn) {
     const cid = aiSaveKeyBtn.dataset.aiSaveKey;
     const keyVal = (document.getElementById('gemini-key-input')?.value || '').trim();
-    const modelVal = document.getElementById('gemini-model-select')?.value || 'gemini-2.5-flash';
     const sess = getAiSession(cid);
     sess.testingKey = true;
     sess.errorMsg = '';
     render();
     try {
-      await testGeminiConnection(keyVal, modelVal);
+      const detectedModel = await resolveAndTestGeminiKey(keyVal);
       saveGeminiKey(keyVal);
-      saveGeminiModel(modelVal);
+      saveGeminiModel(detectedModel);
       sess.testingKey = false;
       sess.showKeyConfig = false;
       playSound('correct', state.soundEnabled);
-      showToast(`✅ Đã kết nối Gemini (${modelVal}) thành công!`);
+      showToast(`✅ Đã kết nối Gemini API thành công (${detectedModel})!`);
       render();
     } catch (err) {
       sess.testingKey = false;
