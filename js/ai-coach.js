@@ -575,8 +575,9 @@ Trả về ONLY valid JSON (không markdown):
       .slice(0, 4);
 
     if (aiMeaning || tip || ipa || example || posList.length) {
+      const conciseMeaning = posList[0]?.note || aiMeaning || '';
       return {
-        meaning: aiMeaning || posList[0]?.note || '',
+        meaning: conciseMeaning,
         tip: tip || buildOfflineTipFallback(cleanWord),
         ipa,
         example: example || buildOfflineExampleFallback(cleanWord),

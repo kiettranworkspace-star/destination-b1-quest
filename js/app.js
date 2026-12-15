@@ -12,8 +12,9 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   suggestVocabMemoryTip
-} from './ai-coach.js?v=20261215n';
+} from './ai-coach.js?v=20261215p';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js';
+import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215p';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
@@ -115,8 +116,8 @@ const ui = {
   fcIndex: 0,
   fcFlipped: false,
   fcOrderIds: null,
-  // Practice
-  practiceMode: 'quiz',
+  // Practice & Real Playable Arcade Games
+  practiceMode: 'meteor', // 'meteor' | 'snake' | 'memory' | 'quiz' | 'write' | 'match'
   practiceFairShuffle: { seenIds: [], cycleShuffles: 0 },
   quizRound: null,
   writeRound: null,
@@ -2185,9 +2186,12 @@ function initMatchRound() {
 }
 
 function renderPractice() {
-  if (ui.practiceMode === 'quiz' && !ui.quizRound) initQuizRound();
-  if (ui.practiceMode === 'write' && !ui.writeRound) initWriteRound();
-  if (ui.practiceMode === 'match' && !ui.matchRound) initMatchRound();
+  const isArcade = ['meteor', 'snake', 'memory'].includes(ui.practiceMode);
+  if (!isArcade) {
+    if (ui.practiceMode === 'quiz' && !ui.quizRound) initQuizRound();
+    if (ui.practiceMode === 'write' && !ui.writeRound) initWriteRound();
+    if (ui.practiceMode === 'match' && !ui.matchRound) initMatchRound();
+  }
 
   const totalPool = getAllVocab().length;
   const seenCount = (ui.practiceFairShuffle?.seenIds || []).length;
@@ -2198,27 +2202,42 @@ function renderPractice() {
       ${renderTabHeroBanner({
         character: 'spark',
         theme: 'violet',
-        eyebrow: '⚡ SPARK · ĐẤU TRƯỜNG PHẢN XẠ MINI-GAME',
-        title: 'Luyện Phản Xạ Từ Vựng Qua 3 Trò Chơi',
-        desc: 'Tự động cập nhật mọi từ mới bạn thêm vào! Bấm "Xáo từ lại" để xáo ngẫu nhiên — đảm bảo 100% các từ đều xuất hiện trong tối đa 10 lần xáo!'
+        eyebrow: '🎮 SPARK · KHU GIẢI TRÍ VỪA HỌC VỪA CHƠI',
+        title: 'Game Thực Tế & Đấu Trường Phản Xạ Từ Vựng',
+        desc: 'Chơi Bắn Thiên Thạch, Rắn Săn Từ, Lật Bài 3D bằng chính kho từ của bạn (tự cập nhật từ mới thêm vào), hoặc luyện nhanh 3 chế độ xáo phủ 100%!'
       })}
-      <section class="card card-compact">
+      <section class="card card-compact stack-md">
         <div class="toolbar-row">
-          <div class="segmented">
-            <button type="button" class="seg-btn ${ui.practiceMode === 'quiz' ? 'active' : ''}" data-practice-mode="quiz">🎯 Trắc nghiệm</button>
-            <button type="button" class="seg-btn ${ui.practiceMode === 'write' ? 'active' : ''}" data-practice-mode="write">⌨️ Gõ đáp án</button>
-            <button type="button" class="seg-btn ${ui.practiceMode === 'match' ? 'active' : ''}" data-practice-mode="match">🧩 Nối cặp nhanh</button>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-green" style="font-size:11.5px;">🎮 GAME THỰC TẾ</span>
+            <div class="segmented">
+              <button type="button" class="seg-btn ${ui.practiceMode === 'meteor' ? 'active' : ''}" data-practice-mode="meteor">🚀 Bắn Thiên Thạch</button>
+              <button type="button" class="seg-btn ${ui.practiceMode === 'snake' ? 'active' : ''}" data-practice-mode="snake">🐍 Rắn Săn Từ</button>
+              <button type="button" class="seg-btn ${ui.practiceMode === 'memory' ? 'active' : ''}" data-practice-mode="memory">🃏 Lật Bài 3D</button>
+            </div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-indigo" style="font-size:11.5px;">⚡ LUYỆN NHANH</span>
+            <div class="segmented">
+              <button type="button" class="seg-btn ${ui.practiceMode === 'quiz' ? 'active' : ''}" data-practice-mode="quiz">🎯 Trắc nghiệm</button>
+              <button type="button" class="seg-btn ${ui.practiceMode === 'write' ? 'active' : ''}" data-practice-mode="write">⌨️ Gõ đáp án</button>
+              <button type="button" class="seg-btn ${ui.practiceMode === 'match' ? 'active' : ''}" data-practice-mode="match">🧩 Nối cặp</button>
+            </div>
+          </div>
+        </div>
+        ${!isArcade ? `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1.5px dashed var(--border);">
             <span class="badge badge-indigo" title="Mọi từ trong kho đều chắc chắn xuất hiện ít nhất 1 lần trong tối đa 10 lần xáo">
               📊 Đã phủ ${Math.min(seenCount, totalPool)}/${totalPool} từ · Lần xáo ${shuffleStep}/10
             </span>
             <button type="button" id="practice-restart-btn" class="btn-3d btn-amber btn-sm">🔀 Xáo từ lại</button>
           </div>
-        </div>
+        ` : ''}
       </section>
       <div class="game-arena">
-        ${ui.practiceMode === 'quiz' ? renderQuizGame() : ui.practiceMode === 'write' ? renderWriteGame() : renderMatchGame()}
+        ${isArcade
+          ? `<div id="arcade-game-stage"></div>`
+          : (ui.practiceMode === 'quiz' ? renderQuizGame() : ui.practiceMode === 'write' ? renderWriteGame() : renderMatchGame())}
       </div>
     </div>
   `;
@@ -2474,6 +2493,7 @@ function gradeExercisePage(unitId, pageNum, anchorEl = null) {
    RENDER & EVENT DELEGATION
    ============================================================================ */
 function render() {
+  stopActiveArcadeGame();
   renderNav();
   updateHeaderStats();
   applyTheme();
@@ -2492,9 +2512,23 @@ function render() {
 
   refreshIcons();
   if (ui.tab === 'pdfstudy' && ui.pdfMeta) renderCurrentPdfCanvas();
-  if (ui.tab === 'practice' && ui.practiceMode === 'write') {
-    const inp = document.getElementById('write-answer-input');
-    if (inp && !inp.disabled) inp.focus();
+  if (ui.tab === 'practice') {
+    const stage = document.getElementById('arcade-game-stage');
+    if (stage) {
+      const commonOpts = {
+        container: stage,
+        getVocabPool: () => getAllVocab(),
+        isSoundEnabled: () => state.soundEnabled,
+        getSpeechRate: () => state.speechRate || 0.92,
+        onAwardXp: xp => awardXp(xp)
+      };
+      if (ui.practiceMode === 'meteor') mountMeteorBlaster(commonOpts);
+      else if (ui.practiceMode === 'snake') mountVocabSnake(commonOpts);
+      else if (ui.practiceMode === 'memory') mountMemoryFlip(commonOpts);
+    } else if (ui.practiceMode === 'write') {
+      const inp = document.getElementById('write-answer-input');
+      if (inp && !inp.disabled) inp.focus();
+    }
   }
 }
 

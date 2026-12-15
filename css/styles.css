@@ -2099,3 +2099,191 @@ button, input, select, textarea {
 .fc-slide-prev {
   animation: fcGlidePrev 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+
+/* ============================================================================
+   Playable Arcade Games Arena (Meteor Blaster, Vocab Snake, 3D Memory Flip)
+   ============================================================================ */
+.arcade-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.arcade-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.arcade-hud-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.arcade-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+.arcade-pill.pill-score { border-color: #86efac; background: var(--green-soft); color: var(--green-text); }
+.arcade-pill.pill-combo { border-color: #fde047; background: var(--amber-soft); color: var(--amber-text); }
+.arcade-pill.pill-wave { border-color: #a5b4fc; background: var(--indigo-soft); color: var(--indigo-text); }
+.arcade-pill.pill-best { border-color: #7dd3fc; background: var(--sky-soft); color: var(--sky-text); }
+
+.arcade-target-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #312e81 0%, #4f46e5 100%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 6px 16px -8px rgba(79, 70, 229, 0.45);
+}
+
+.arcade-target-bar strong {
+  color: #fef08a;
+  font-size: 16px;
+}
+
+.arcade-canvas-wrap {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 3px solid #334155;
+  background: #0b1120;
+  box-shadow: 0 14px 32px -12px rgba(15, 23, 42, 0.45);
+}
+
+.arcade-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
+.arcade-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.arcade-overlay.hidden {
+  display: none;
+}
+
+.arcade-overlay-card {
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 2px solid var(--border);
+  border-radius: 24px;
+  padding: 24px 26px;
+  text-align: center;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
+}
+
+.snake-dpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 3D Memory Flip Arena */
+.mem-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .mem-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+.mem-card {
+  perspective: 900px;
+  height: 118px;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.mem-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mem-card.is-flipped .mem-card-inner,
+.mem-card.is-matched .mem-card-inner {
+  transform: rotateY(180deg);
+}
+
+.mem-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  text-align: center;
+}
+
+.mem-back {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  color: #ffffff;
+  border: 2px solid #818cf8;
+  box-shadow: 0 4px 0 #3730a3;
+}
+
+.mem-front {
+  transform: rotateY(180deg);
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 2px solid var(--indigo);
+  box-shadow: 0 4px 0 var(--border);
+}
+
+.mem-front.is-vi {
+  border-color: var(--amber-dark);
+}
+
+.mem-card.is-matched .mem-front {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green-text);
+  box-shadow: 0 4px 0 var(--green-dark);
+}
