@@ -419,3 +419,74 @@ Return ONLY a valid JSON object (no markdown fences, no extra text):
 
   return callGeminiWithAutoFallback(prompt, apiKey, { timeoutMs: 20000, maxOutputTokens: 760, thinkingBudget: 256 });
 }
+
+const COMMON_COLLOCATION_HINTS = [
+  [/\bdepend\b/i, 'depend ON sb/sth (phụ thuộc vào) · Luôn đi với giới từ ON.'],
+  [/\binterested\b/i, 'interested IN sth/doing sth (quan tâm tới) · Không dùng "of" hay "about".'],
+  [/\bafraid\b|\bscared\b|\bfrightened\b/i, 'afraid / scared OF sth/doing sth (sợ cái gì) · Đi với OF.'],
+  [/\bgood\b|\bbad\b|\bbrilliant\b|\bterrible\b/i, 'good / bad AT sth/doing sth (giỏi/dở về) · Nhớ giới từ AT.'],
+  [/\bfond\b|\bkeen\b/i, 'fond OF sth · keen ON sth/doing sth (rất thích làm gì).'],
+  [/\blook forward\b/i, 'look forward TO + V-ing / N (mong đợi) · Lưu ý sau TO là V-ing!'],
+  [/\bapologize\b|\bapologise\b/i, 'apologize TO sb FOR sth/doing sth (xin lỗi ai vì việc gì).'],
+  [/\bsucceed\b/i, 'succeed IN doing sth (thành công trong việc gì) · Dùng giới từ IN.'],
+  [/\binsist\b/i, 'insist ON doing sth (khăng khăng làm gì) · Luôn đi với ON.'],
+  [/\baccuse\b/i, 'accuse sb OF doing sth (buộc tội ai làm gì) · Nhớ cặp accuse + OF.'],
+  [/\bprevent\b|\bstop\b/i, 'prevent/stop sb FROM doing sth (ngăn ai làm gì) · Đi với FROM + V-ing.'],
+  [/\bconsist\b/i, 'consist OF sth (bao gồm) · Không chia bị động, luôn đi với OF.'],
+  [/\bresponsible\b/i, 'responsible FOR sth/doing sth (chịu trách nhiệm về) · Đi với FOR.'],
+  [/\bproud\b/i, 'proud OF sb/sth (tự hào về) · Luôn đi với OF.'],
+  [/\bfamous\b/i, 'famous FOR sth (nổi tiếng về điều gì) · Đi với FOR.'],
+  [/\bsimilar\b/i, 'similar TO sth (tương tự với) · Luôn dùng TO, không dùng with.'],
+  [/\bdifferent\b/i, 'different FROM sth (khác với) · Chuẩn học thuật dùng FROM.'],
+  [/\bapply\b/i, 'apply FOR a job (nộp đơn xin việc) · apply TO a company (nộp vào công ty).'],
+  [/\bafford\b/i, 'can/could afford TO do sth (đủ khả năng chi trả để làm gì).'],
+  [/\bmanage\b/i, 'manage TO do sth (xoay xở làm được) · Sau manage luôn là TO-V.'],
+  [/\bavoid\b|\benjoy\b|\bsuggest\b|\bmind\b/i, 'Luôn cộng V-ing phía sau (avoid / enjoy / suggest / mind + V-ing).'],
+  [/\bdecide\b|\bpromise\b|\brefuse\b|\bhope\b|\bexpect\b/i, 'Luôn cộng TO-V phía sau (decide / promise / refuse / hope + to V).']
+];
+
+function buildOfflineTipFallback(word) {
+  const clean = String(word || '').trim();
+  for (const [re, hint] of COMMON_COLLOCATION_HINTS) {
+    if (re.test(clean)) return hint;
+  }
+  if (/\s+(up|out|off|in|on|away|down|over|back|through|after|into|for|with)\b/i.test(clean)) {
+    return `Cụm động từ (Phrasal verb) "${clean}" — học nguyên cụm kèm 1 ví dụ ngắn để nhớ giới từ đi kèm.`;
+  }
+  if (/tion$|sion$|ment$|ness$|ity$/i.test(clean)) {
+    return `Danh từ (đuôi ${clean.match(/(tion|sion|ment|ness|ity)$/i)[0]}) · Thường đứng sau mạo từ a/an/the hoặc tính từ.`;
+  }
+  if (/ous$|ful$|less$|able$|ible$|ive$|al$/i.test(clean)) {
+    return `Tính từ (đuôi ${clean.match(/(ous|ful|less|able|ible|ive|al)$/i)[0]}) · Thường đứng sau "be" hoặc trước danh từ.`;
+  }
+  return `Ghi nhớ "${clean}" bằng cách ghép vào 1 câu thật về bản thân (lưu ý viết HOA "I" trong tiếng Anh).`;
+}
+
+export async function suggestVocabMemoryTip(word, meaning = '') {
+  const cleanWord = String(word || '').trim();
+  if (!cleanWord) return { tip: '', source: 'none' };
+
+  const apiKey = getSavedGeminiKey();
+  if (!apiKey) {
+    return { tip: buildOfflineTipFallback(cleanWord), source: 'offline' };
+  }
+
+  const prompt = `Cho từ/cụm tiếng Anh: "${cleanWord}"${meaning ? ` (nghĩa: ${meaning})` : ''}.
+Viết ĐÚNG 1 gợi ý siêu ngắn gọn bằng tiếng Việt (12–28 từ) gồm:
+- Giới từ / cấu trúc đi kèm chuẩn (nếu có, viết HOA giới từ như: depend ON, interested IN, + V-ing / + to V)
+- Hoặc 1 mẹo nhớ ngắn cực dễ thuộc.
+Không dài dòng, không markdown. Trả về ONLY valid JSON: {"tip": "..."}`;
+
+  try {
+    const res = await callGeminiWithAutoFallback(prompt, apiKey, {
+      timeoutMs: 5500,
+      maxOutputTokens: 120,
+      thinkingBudget: 0
+    });
+    const tip = String(res?.tip || '').trim();
+    if (tip) return { tip, source: 'gemini' };
+  } catch (_) {
+    // Fallback cleanly if API times out or quota limit hit
+  }
+  return { tip: buildOfflineTipFallback(cleanWord), source: 'offline' };
+}

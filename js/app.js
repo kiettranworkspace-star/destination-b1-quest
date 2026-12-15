@@ -10,8 +10,9 @@ import { getHeroCharacterSvg, getSceneBadgeSvg } from './illustrations.js?v=2026
 import {
   isSpeechRecSupported, startVoiceCapture, stopVoiceCapture,
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
-  resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation
-} from './ai-coach.js?v=20261215h';
+  resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
+  suggestVocabMemoryTip
+} from './ai-coach.js?v=20261215k';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 
@@ -313,6 +314,116 @@ function getAllVocab() {
     .map(item => (overrides[item.id] ? { ...item, ...overrides[item.id] } : item));
 }
 
+const aiTipState = {
+  nw: { timer: null, seq: 0, manualEdited: false, lastWord: '', loading: false },
+  cap: { timer: null, seq: 0, manualEdited: false, lastWord: '', loading: false }
+};
+
+function getTipDom(kind) {
+  if (kind === 'nw') {
+    const isEdit = !!(document.getElementById('nw-edit-id')?.value || '').trim();
+    return {
+      wordEl: document.getElementById('nw-word'),
+      meaningEl: document.getElementById('nw-meaning'),
+      tipEl: document.getElementById('nw-tip'),
+      statusEl: document.getElementById('nw-tip-ai-status'),
+      submitEl: document.getElementById('add-word-submit-btn'),
+      defaultSubmitText: isEdit ? '💾 Lưu thay đổi' : '+ Lưu từ (+10 XP)'
+    };
+  }
+  return {
+    wordEl: document.getElementById('cap-word'),
+    meaningEl: document.getElementById('cap-meaning'),
+    tipEl: document.getElementById('cap-tip'),
+    statusEl: document.getElementById('cap-tip-ai-status'),
+    submitEl: document.getElementById('pdf-capture-submit-btn'),
+    defaultSubmitText: '+ Lưu vào Kho Từ Vựng (+10 XP)'
+  };
+}
+
+function setTipSubmitBusy(kind, busy) {
+  const st = aiTipState[kind];
+  const { submitEl, defaultSubmitText } = getTipDom(kind);
+  st.loading = busy;
+  if (!submitEl) return;
+  submitEl.disabled = busy;
+  submitEl.textContent = busy ? '⏳ AI đang điền mẹo nhớ (1–3s)...' : defaultSubmitText;
+}
+
+async function runAiTipSuggestion(kind, force = false) {
+  const st = aiTipState[kind];
+  const { wordEl, meaningEl, tipEl, statusEl } = getTipDom(kind);
+  if (!wordEl || !tipEl) return;
+  const word = wordEl.value.trim();
+  const meaning = (meaningEl?.value || '').trim();
+
+  if (word.length < 2) {
+    if (statusEl) statusEl.textContent = '';
+    setTipSubmitBusy(kind, false);
+    return;
+  }
+  if (!force && st.manualEdited && tipEl.value.trim()) {
+    setTipSubmitBusy(kind, false);
+    return;
+  }
+  if (!force && word.toLowerCase() === st.lastWord.toLowerCase() && tipEl.value.trim()) {
+    setTipSubmitBusy(kind, false);
+    return;
+  }
+
+  const reqSeq = ++st.seq;
+  st.lastWord = word;
+  if (statusEl) {
+    statusEl.textContent = '✨ AI đang gợi ý...';
+    statusEl.style.color = 'var(--indigo-text)';
+  }
+  setTipSubmitBusy(kind, true);
+
+  try {
+    const res = await suggestVocabMemoryTip(word, meaning);
+    if (reqSeq !== st.seq) return;
+    if (res?.tip && (force || !st.manualEdited)) {
+      tipEl.value = res.tip;
+      tipEl.style.borderColor = 'var(--green)';
+      setTimeout(() => { if (tipEl) tipEl.style.borderColor = ''; }, 1400);
+      if (statusEl) {
+        statusEl.textContent = res.source === 'gemini'
+          ? '✨ AI Gemini đã điền!'
+          : '💡 Đã gợi ý nhanh!';
+        statusEl.style.color = 'var(--green-text)';
+      }
+    } else if (statusEl) {
+      statusEl.textContent = '';
+    }
+  } finally {
+    if (reqSeq === st.seq) setTipSubmitBusy(kind, false);
+  }
+}
+
+function scheduleAiTipSuggestion(kind, force = false) {
+  const st = aiTipState[kind];
+  if (st.timer) clearTimeout(st.timer);
+  const { wordEl, tipEl, statusEl } = getTipDom(kind);
+  const word = (wordEl?.value || '').trim();
+  if (word.length < 2) {
+    st.seq++;
+    if (statusEl) statusEl.textContent = '';
+    setTipSubmitBusy(kind, false);
+    return;
+  }
+  if (!force && st.manualEdited && (tipEl?.value || '').trim()) return;
+
+  if (statusEl) {
+    statusEl.textContent = '✨ Chuẩn bị gợi ý mẹo nhớ...';
+    statusEl.style.color = 'var(--indigo-text)';
+  }
+  setTipSubmitBusy(kind, true);
+  st.timer = setTimeout(() => {
+    st.timer = null;
+    runAiTipSuggestion(kind, force);
+  }, force ? 0 : 520);
+}
+
 function openWordModal(editItem = null) {
   const modal = document.getElementById('add-word-modal');
   const titleEl = document.getElementById('add-word-title');
@@ -324,7 +435,12 @@ function openWordModal(editItem = null) {
   const meaningEl = document.getElementById('nw-meaning');
   const exampleEl = document.getElementById('nw-example');
   const tipEl = document.getElementById('nw-tip');
+  const statusEl = document.getElementById('nw-tip-ai-status');
   if (!modal) return;
+  if (aiTipState.nw.timer) clearTimeout(aiTipState.nw.timer);
+  aiTipState.nw = { timer: null, seq: aiTipState.nw.seq + 1, manualEdited: !!(editItem && editItem.tip), lastWord: editItem?.word || '', loading: false };
+  if (statusEl) statusEl.textContent = '';
+  if (submitBtn) submitBtn.disabled = false;
 
   if (editItem) {
     if (titleEl) titleEl.textContent = `✏️ Chỉnh sửa từ #${editItem.id}`;
@@ -1147,10 +1263,19 @@ function renderQuickCapturePanel(unit) {
   return `
     <form id="pdf-capture-form" class="stack-md">
       <div style="font-size:13px;color:var(--text-secondary);">Gặp từ mới trên trang sách <strong>${escapeHtml(unit.code)}</strong>? Bắt ngay vào Kho Từ Vựng:</div>
-      <input id="cap-word" class="input-field" required placeholder="Từ / cụm từ tiếng Anh *">
+      <input id="cap-word" class="input-field en-text" required placeholder="Từ / cụm từ tiếng Anh *">
       <input id="cap-meaning" class="input-field" required placeholder="Nghĩa tiếng Việt *">
-      <input id="cap-tip" class="input-field" placeholder="Ví dụ / mẹo nhớ (tùy chọn)">
-      <button type="submit" class="btn-3d btn-green" style="width:100%;">+ Lưu vào Kho Từ Vựng (+10 XP)</button>
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;flex-wrap:wrap;">
+          <label style="font-size:11.5px;font-weight:800;color:var(--text-secondary);">Mẹo nhớ / Giới từ đi kèm (tùy chọn)</label>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="cap-tip-ai-status" style="font-size:11px;font-weight:800;color:var(--indigo-text);"></span>
+            <button type="button" id="cap-tip-regen-btn" class="btn-3d btn-white btn-sm" style="padding:2px 7px;font-size:10.5px;">✨ AI gợi ý</button>
+          </div>
+        </div>
+        <input id="cap-tip" class="input-field" style="width:100%;" placeholder="Nhập từ ở trên, AI sẽ tự gợi ý mẹo nhớ & giới từ trong 1–3s...">
+      </div>
+      <button type="submit" id="pdf-capture-submit-btn" class="btn-3d btn-green" style="width:100%;">+ Lưu vào Kho Từ Vựng (+10 XP)</button>
     </form>
   `;
 }
@@ -2782,6 +2907,8 @@ document.addEventListener('click', async e => {
     return;
   }
   if (target.closest('#close-add-word-btn') || target.closest('#cancel-add-word-btn') || target.id === 'add-word-modal') { document.getElementById('add-word-modal')?.classList.add('hidden'); return; }
+  if (target.closest('#nw-tip-regen-btn')) { aiTipState.nw.manualEdited = false; scheduleAiTipSuggestion('nw', true); return; }
+  if (target.closest('#cap-tip-regen-btn')) { aiTipState.cap.manualEdited = false; scheduleAiTipSuggestion('cap', true); return; }
 
   const pModeBtn = target.closest('[data-practice-mode]');
   if (pModeBtn) { ui.practiceMode = pModeBtn.dataset.practiceMode; render(); return; }
@@ -2913,6 +3040,30 @@ document.addEventListener('input', e => {
     }
     return;
   }
+  if (t.id === 'nw-word') {
+    aiTipState.nw.manualEdited = false;
+    scheduleAiTipSuggestion('nw', false);
+    return;
+  }
+  if (t.id === 'nw-tip') {
+    aiTipState.nw.manualEdited = true;
+    if (aiTipState.nw.timer) { clearTimeout(aiTipState.nw.timer); aiTipState.nw.timer = null; }
+    aiTipState.nw.seq++;
+    setTipSubmitBusy('nw', false);
+    return;
+  }
+  if (t.id === 'cap-word') {
+    aiTipState.cap.manualEdited = false;
+    scheduleAiTipSuggestion('cap', false);
+    return;
+  }
+  if (t.id === 'cap-tip') {
+    aiTipState.cap.manualEdited = true;
+    if (aiTipState.cap.timer) { clearTimeout(aiTipState.cap.timer); aiTipState.cap.timer = null; }
+    aiTipState.cap.seq++;
+    setTipSubmitBusy('cap', false);
+    return;
+  }
   if (t.id === 'unit-note-textarea') { state.unitNotes[t.dataset.noteUnit] = t.value; saveState(); }
 });
 
@@ -2994,6 +3145,10 @@ document.addEventListener('submit', e => {
     ui.matchRound = null;
     saveState();
     form.reset();
+    aiTipState.cap = { timer: null, seq: aiTipState.cap.seq + 1, manualEdited: false, lastWord: '', loading: false };
+    const capSt = document.getElementById('cap-tip-ai-status');
+    if (capSt) capSt.textContent = '';
+    setTipSubmitBusy('cap', false);
     renderNav();
     awardXp(10, form);
     showToast(`⚡ Đã lưu "${word}" vào Lật thẻ & Mini-Game!`);
