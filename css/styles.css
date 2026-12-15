@@ -1434,6 +1434,48 @@ button, input, select, textarea {
   color: #fff;
 }
 
+/* Header Save & Add Progress Buttons + Dropzone */
+.header-prog-btn {
+  padding: 7px 12px;
+  font-size: 12.5px;
+  border-radius: 13px;
+}
+
+@media (max-width: 640px) {
+  .header-prog-btn .prog-btn-label {
+    display: none;
+  }
+  .header-prog-btn {
+    padding: 7px 10px;
+  }
+}
+
+.progress-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px 16px;
+  border-radius: 18px;
+  border: 2.5px dashed var(--sky);
+  background: var(--sky-soft);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.progress-dropzone:hover,
+.progress-dropzone.drag-over {
+  border-color: var(--indigo);
+  background: var(--indigo-soft);
+  transform: scale(1.01);
+}
+
+.hidden {
+  display: none !important;
+}
+
 /* ============================================================================
    Sổ lỗi Layout
    ============================================================================ */

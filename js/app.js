@@ -43,6 +43,8 @@ function todayKey() {
 function createDefaultState() {
   return {
     userName: '',
+    deviceIp: '',
+    savedAt: null,
     xp: 0,
     dailyXp: 0,
     dailyGoal: 60,
@@ -65,6 +67,8 @@ function createDefaultState() {
 }
 
 let state = loadState();
+let pendingImportData = null;
+let currentDeviceIp = state.deviceIp || '';
 
 const ui = {
   tab: 'path',
@@ -126,8 +130,162 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    state.savedAt = new Date().toISOString();
+    if (currentDeviceIp) state.deviceIp = currentDeviceIp;
+    const serialized = JSON.stringify(state);
+    localStorage.setItem(STORAGE_KEY, serialized);
+    if (currentDeviceIp) {
+      localStorage.setItem(`${STORAGE_KEY}::ip::${currentDeviceIp}`, serialized);
+    }
   } catch (_) {}
+}
+
+async function detectDeviceIp() {
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3000);
+    const res = await fetch('https://api.ipify.org?format=json', { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.ip) {
+        currentDeviceIp = data.ip;
+        // If this IP already has a saved snapshot newer than current default empty state, restore it automatically
+        const ipKey = `${STORAGE_KEY}::ip::${currentDeviceIp}`;
+        const existingIpRaw = localStorage.getItem(ipKey);
+        const mainRaw = localStorage.getItem(STORAGE_KEY);
+        if (existingIpRaw && !mainRaw) {
+          state = { ...createDefaultState(), ...JSON.parse(existingIpRaw), deviceIp: currentDeviceIp };
+          render();
+        } else {
+          state.deviceIp = currentDeviceIp;
+          saveState();
+        }
+        updateDeviceIpUi();
+        return;
+      }
+    }
+  } catch (_) {
+    // Offline or blocked — keep local device fingerprint fallback
+  }
+  if (!currentDeviceIp) {
+    let localId = localStorage.getItem(`${STORAGE_KEY}::device_id`);
+    if (!localId) {
+      localId = 'local-' + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem(`${STORAGE_KEY}::device_id`, localId);
+    }
+    currentDeviceIp = localId;
+    state.deviceIp = currentDeviceIp;
+    saveState();
+  }
+  updateDeviceIpUi();
+}
+
+function updateDeviceIpUi() {
+  const el = document.getElementById('device-ip-val');
+  if (el) el.textContent = currentDeviceIp || 'Thiết bị cục bộ';
+}
+
+function saveAndDownloadProgress() {
+  saveState();
+  const payload = {
+    app: 'Destination B1 Quest',
+    version: 3,
+    exportedAt: new Date().toISOString(),
+    deviceIp: currentDeviceIp || state.deviceIp || 'local',
+    progress: state
+  };
+  const dateTag = todayKey();
+  const safeName = state.userName.trim()
+    ? '_' + state.userName.trim().toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')
+    : '';
+  const filename = `destination_b1_tiendo${safeName}_${dateTag}.json`;
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  playSound('correct', state.soundEnabled);
+  showToast(`💾 Đã lưu tiến độ (IP: ${currentDeviceIp || 'local'}) & tải file ${filename}!`);
+}
+
+function parseProgressFileText(text) {
+  const parsed = JSON.parse(text);
+  if (!parsed || typeof parsed !== 'object') throw new Error('File không hợp lệ');
+  // Support both new wrapped format ({ progress: {...} }) and legacy flat state JSON
+  const prog = parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : parsed;
+  if (typeof prog.xp !== 'number' && !Array.isArray(prog.completedDays) && !prog.vocabStatus) {
+    throw new Error('Không tìm thấy dữ liệu tiến độ Destination B1 Quest trong file này');
+  }
+  return {
+    exportedAt: parsed.exportedAt || prog.savedAt || null,
+    savedIp: parsed.deviceIp || prog.deviceIp || 'Không rõ',
+    progress: prog
+  };
+}
+
+function showPendingImportPreview(info, fileName) {
+  pendingImportData = info.progress;
+  const box = document.getElementById('progress-preview-box');
+  const confirmBtn = document.getElementById('confirm-apply-progress-btn');
+  if (box) {
+    const p = info.progress;
+    const daysDone = Array.isArray(p.completedDays) ? p.completedDays.length : 0;
+    const commDone = Array.isArray(p.completedComm) ? p.completedComm.length : 0;
+    const savedTime = info.exportedAt ? new Date(info.exportedAt).toLocaleString('vi-VN') : 'Không rõ';
+    box.classList.remove('hidden');
+    box.innerHTML = `
+      <div style="font-weight:900;color:var(--green-text);margin-bottom:6px;">✅ Đã đọc file: ${escapeHtml(fileName)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12.5px;">
+        <div>👤 Người học: <strong>${escapeHtml(p.userName || 'Chưa đặt tên')}</strong></div>
+        <div>⚡ Tổng XP: <strong>${p.xp || 0} XP</strong></div>
+        <div>📅 Ngày hoàn thành: <strong>${daysDone} / 111 ngày</strong></div>
+        <div>🗣️ Giao tiếp: <strong>${commDone} / 37 bài</strong></div>
+        <div>🔥 Chuỗi Streak: <strong>${p.streak || 1} ngày</strong></div>
+        <div>🌐 IP bản lưu: <strong>${escapeHtml(info.savedIp)}</strong></div>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-secondary);margin-top:6px;">🕒 Thời điểm lưu: ${escapeHtml(savedTime)}</div>
+    `;
+  }
+  if (confirmBtn) confirmBtn.disabled = false;
+}
+
+function openAddProgressModal() {
+  pendingImportData = null;
+  const modal = document.getElementById('add-progress-modal');
+  const box = document.getElementById('progress-preview-box');
+  const confirmBtn = document.getElementById('confirm-apply-progress-btn');
+  const inp = document.getElementById('progress-file-input');
+  if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+  if (confirmBtn) confirmBtn.disabled = true;
+  if (inp) inp.value = '';
+  updateDeviceIpUi();
+  modal?.classList.remove('hidden');
+  refreshIcons();
+}
+
+function closeAddProgressModal() {
+  document.getElementById('add-progress-modal')?.classList.add('hidden');
+  pendingImportData = null;
+}
+
+function applyPendingProgress() {
+  if (!pendingImportData) return;
+  state = {
+    ...createDefaultState(),
+    ...pendingImportData,
+    deviceIp: currentDeviceIp || pendingImportData.deviceIp || ''
+  };
+  saveState();
+  closeAddProgressModal();
+  playSound('levelup', state.soundEnabled);
+  launchConfetti();
+  showToast(`🎉 Đã cập nhật tiến độ thành công (${state.completedDays.length}/111 ngày · ${state.xp} XP)!`);
+  render();
 }
 
 function getAllVocab() {
@@ -1591,6 +1749,28 @@ async function renderCurrentPdfCanvas() {
 document.addEventListener('click', async e => {
   const target = e.target;
 
+  // Header Save Progress & Add Progress Modal Buttons
+  if (target.closest('#header-save-progress-btn') || target.closest('#modal-save-now-btn')) {
+    saveAndDownloadProgress();
+    return;
+  }
+
+  if (target.closest('#header-add-progress-btn')) {
+    playSound('click', state.soundEnabled);
+    openAddProgressModal();
+    return;
+  }
+
+  if (target.closest('#close-add-progress-btn') || target.closest('#cancel-add-progress-btn') || target.id === 'add-progress-modal') {
+    closeAddProgressModal();
+    return;
+  }
+
+  if (target.closest('#confirm-apply-progress-btn')) {
+    applyPendingProgress();
+    return;
+  }
+
   if (target.closest('#brand-home-btn')) {
     e.preventDefault();
     ui.tab = 'path';
@@ -1925,9 +2105,8 @@ document.addEventListener('click', async e => {
   const de = target.closest('[data-del-error]');
   if (de) { state.errors = state.errors.filter(x => x.id !== de.dataset.delError); saveState(); render(); return; }
   if (target.closest('#export-json-btn')) {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'destination_b1_quest_backup.json'; a.click();
-    showToast('💾 Đã tải xuống file sao lưu JSON!'); return;
+    saveAndDownloadProgress();
+    return;
   }
   if (target.closest('#reset-progress-btn')) {
     if (confirm('Đặt lại toàn bộ tiến độ về mặc định?')) { state = createDefaultState(); saveState(); render(); }
@@ -1949,10 +2128,30 @@ document.addEventListener('change', async e => {
     catch (_) { showToast('❌ Không thể lưu file PDF.'); }
     return;
   }
+  if (t.id === 'progress-file-input') {
+    const file = t.files?.[0]; if (!file) return;
+    try {
+      const info = parseProgressFileText(await file.text());
+      showPendingImportPreview(info, file.name);
+      playSound('click', state.soundEnabled);
+    } catch (err) {
+      pendingImportData = null;
+      const box = document.getElementById('progress-preview-box');
+      if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+      const btn = document.getElementById('confirm-apply-progress-btn');
+      if (btn) btn.disabled = true;
+      showToast(`❌ ${err.message || 'File tiến độ không hợp lệ!'}`);
+    }
+    return;
+  }
+
   if (t.id === 'import-json-input') {
     const file = t.files?.[0]; if (!file) return;
-    try { state = { ...createDefaultState(), ...JSON.parse(await file.text()) }; saveState(); showToast('✅ Đã khôi phục tiến độ!'); render(); }
-    catch (_) { showToast('❌ File JSON không hợp lệ!'); }
+    try {
+      const info = parseProgressFileText(await file.text());
+      pendingImportData = info.progress;
+      applyPendingProgress();
+    } catch (_) { showToast('❌ File JSON không hợp lệ!'); }
   }
 });
 
@@ -2040,9 +2239,35 @@ document.addEventListener('keydown', e => {
   }
 });
 
+// Drag-and-drop support for Add Progress dropzone
+document.addEventListener('dragover', e => {
+  const dz = e.target.closest?.('#progress-dropzone');
+  if (dz) { e.preventDefault(); dz.classList.add('drag-over'); }
+});
+document.addEventListener('dragleave', e => {
+  const dz = e.target.closest?.('#progress-dropzone');
+  if (dz) dz.classList.remove('drag-over');
+});
+document.addEventListener('drop', async e => {
+  const dz = e.target.closest?.('#progress-dropzone');
+  if (!dz) return;
+  e.preventDefault();
+  dz.classList.remove('drag-over');
+  const file = e.dataTransfer?.files?.[0];
+  if (!file) return;
+  try {
+    const info = parseProgressFileText(await file.text());
+    showPendingImportPreview(info, file.name);
+    playSound('click', state.soundEnabled);
+  } catch (err) {
+    showToast(`❌ ${err.message || 'File tiến độ không hợp lệ!'}`);
+  }
+});
+
 async function init() {
   ui.pdfMeta = await getPdfMeta();
   render();
+  detectDeviceIp();
 }
 
 init();
