@@ -1212,6 +1212,229 @@ button, input, select, textarea {
 }
 
 /* ============================================================================
+   Duolingo Daily Winding Path (Lộ trình học theo ngày)
+   ============================================================================ */
+.chapter-banner {
+  border-radius: 22px;
+  padding: 18px 22px;
+  color: #ffffff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.22);
+}
+
+.chapter-tone-0 { background: linear-gradient(135deg, #58cc02, #22c55e); box-shadow: 0 5px 0 #3f9900; }
+.chapter-tone-1 { background: linear-gradient(135deg, #6366f1, #8b5cf6); box-shadow: 0 5px 0 #4338ca; }
+.chapter-tone-2 { background: linear-gradient(135deg, #0ea5e9, #2563eb); box-shadow: 0 5px 0 #0369a1; }
+.chapter-tone-3 { background: linear-gradient(135deg, #f59e0b, #ea580c); box-shadow: 0 5px 0 #b45309; }
+.chapter-tone-4 { background: linear-gradient(135deg, #ec4899, #9333ea); box-shadow: 0 5px 0 #be185d; }
+
+.duo-path-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 10px 8px;
+  position: relative;
+}
+
+.duo-node-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 560px;
+  transition: transform 0.18s ease;
+}
+
+.duo-node-btn {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 900;
+  color: #ffffff;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.duo-node-btn:active {
+  transform: translateY(4px);
+}
+
+.duo-node-btn.node-done {
+  background: linear-gradient(180deg, #58cc02, #46a302);
+  box-shadow: 0 6px 0 #2e7d00;
+}
+
+.duo-node-btn.node-current {
+  background: linear-gradient(180deg, #6366f1, #4f46e5);
+  box-shadow: 0 6px 0 #312e81, 0 0 0 8px rgba(99, 102, 241, 0.22);
+  animation: pulseRing 2.1s ease-in-out infinite;
+}
+
+.duo-node-btn.node-comm {
+  background: linear-gradient(180deg, #ff9600, #ea580c);
+  box-shadow: 0 6px 0 #b45309;
+}
+
+.duo-node-btn.node-comm-office {
+  background: linear-gradient(180deg, #1cb0f6, #0284c7);
+  box-shadow: 0 6px 0 #0369a1;
+}
+
+.duo-node-btn.node-upcoming {
+  background: linear-gradient(180deg, #94a3b8, #64748b);
+  box-shadow: 0 6px 0 #475569;
+}
+
+@keyframes pulseRing {
+  0%, 100% { box-shadow: 0 6px 0 #312e81, 0 0 0 6px rgba(99, 102, 241, 0.22); }
+  50% { box-shadow: 0 6px 0 #312e81, 0 0 0 13px rgba(99, 102, 241, 0.08); }
+}
+
+.duo-start-tag {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface);
+  color: var(--indigo-text);
+  border: 2px solid var(--indigo);
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(79, 70, 229, 0.2);
+}
+
+.duo-node-card {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 18px;
+  padding: 12px 15px;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.duo-node-card:hover {
+  border-color: var(--indigo);
+  transform: translateY(-2px);
+}
+
+.duo-node-card.is-current {
+  border-color: var(--indigo);
+  background: var(--indigo-soft);
+}
+
+.duo-node-card.is-done {
+  border-color: var(--green);
+}
+
+/* Offset winding curve on wider screens */
+@media (min-width: 640px) {
+  .duo-offset-0 { transform: translateX(-34px); }
+  .duo-offset-1 { transform: translateX(0px); }
+  .duo-offset-2 { transform: translateX(34px); }
+  .duo-offset-3 { transform: translateX(0px); }
+}
+
+/* Compact Answer-Only Grid for Book Exercise Pages */
+.ans-only-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+}
+
+.ans-cell {
+  background: var(--surface-subtle);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ans-cell.correct {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.ans-cell.wrong {
+  border-color: var(--rose);
+  background: var(--rose-soft);
+}
+
+/* Communication Lesson Cards */
+.comm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.comm-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.comm-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--indigo);
+}
+
+.comm-card.done {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.dialogue-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  border: 1.5px solid var(--border);
+}
+
+.dialogue-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-weight: 900;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+}
+
+/* ============================================================================
    Sổ lỗi Layout
    ============================================================================ */
 .errors-grid {
