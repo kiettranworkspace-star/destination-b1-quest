@@ -126,16 +126,16 @@ function extractJsonFromText(raw) {
   }
 }
 
-async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 14000, maxOutputTokens = 700 } = {}) {
+async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 14000, maxOutputTokens = 700, thinkingBudget = 0 } = {}) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const buildBody = mode => {
     const generationConfig = {
-      temperature: 0.65,
+      temperature: 0.5,
       maxOutputTokens
     };
     if (mode === 'budget0') {
-      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      generationConfig.thinkingConfig = { thinkingBudget };
     } else if (mode === 'minimal') {
       generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
     }
@@ -357,51 +357,64 @@ export async function continueGeminiConversation({ lesson, history, userText, co
   const roleDesc = lesson.aiScenario?.role || 'Friendly American English speaker & tutor';
   const vocabPreview = (lesson.vocab || []).map(v => `${v.word} (${v.meaning})`).join('; ');
 
+  const lastAiMsg = [...history].reverse().find(m => m.role === 'ai')?.en || '';
   const transcriptLog = history
     .map(m => (m.role === 'ai' ? `AI: ${m.en}` : `Learner: ${m.text}`))
     .join('\n');
 
   const isFinalTurn = turnNumber >= maxTurns;
 
-  const prompt = `You are a top-tier American English speaking coach AND real conversation partner for a Vietnamese learner (A2–B1).
+  const prompt = `You are a STRICT, HONEST, sharp American English (en-US) speaking coach and real conversation partner for a Vietnamese learner (A2–B1).
 Role in conversation: ${roleDesc}
 Topic: "${lesson.title}" — ${lesson.subtitle}
 Lesson vocabulary bank: ${vocabPreview}
 
 Conversation so far:
 ${transcriptLog}
-Learner's latest reply (Turn ${turnNumber}/${maxTurns}, ${viaMic ? `spoken via microphone, ASR clarity ${Math.round((confidence || 0.85) * 100)}%` : 'typed text'}):
+EXACT last question/message YOU (AI) just asked the learner:
+"${lastAiMsg}"
+
+Learner's latest reply (Turn ${turnNumber}/${maxTurns}, ${viaMic ? `spoken via microphone, ASR clarity ${Math.round((confidence || 0.85) * 100)}%` : 'typed via keyboard — NOT spoken aloud'}):
 "${userText}"
 
-CRITICAL INSTRUCTIONS:
-1. DO NOT write generic, robotic, or templated feedback! Analyze the EXACT words, phrasing, errors, and ideas in the learner's latest reply above.
-2. Structure feedback from GOOD -> NEEDS IMPROVEMENT in natural, encouraging Vietnamese:
-   - "good": Specific things the learner actually did well in THIS exact sentence (quote their good words/ideas).
-   - "pronunciation": Specific American English (en-US) pronunciation coaching for 1-2 tricky words the learner actually used (or should use), including exact IPA, stress, linking, or ending sounds (-s, -ed, -t, /θ/, /r/). ${viaMic ? 'Also comment concretely on their voice clarity score.' : 'Note they typed and suggest practicing aloud with Shadowing on specific words from their reply.'}
-   - "vocabulary": Concrete evaluation of the exact words they chose + 1-2 more natural American English words/collocations tailored to what they just tried to express.
-   - "grammar": Identify EVERY real grammar/word-order/preposition/tense issue in their exact sentence with clear Vietnamese explanation (if their grammar is completely correct, explicitly confirm why it is solid and suggest a more natural American phrasing).
-   - "betterVersion": Rewrite the learner's OWN exact meaning into crisp, natural spoken American English (ready for Shadowing).
-3. Scores ("scorePron", "scoreVocab", "scoreGrammar"): Honest integers 1–10 reflecting their actual performance on this turn (do NOT always give 8/10!).
-4. Conversation reply:
+STRICT RULES (VIOLATION = FAILURE):
+1. CHECK RELEVANCE FIRST! Compare the learner's reply directly against your EXACT last question ("${lastAiMsg}"):
+   - If the learner answered OFF-TOPIC / LẠC ĐỀ (e.g., you asked if it's their first time and they replied with their age, or gave an unrelated/nonsense answer):
+     * Call it out CLEARLY and DIRECTLY in Vietnamese! Do NOT flatter or pretend it's a good answer!
+     * Give honest low scores (e.g. scoreVocab 2-4/10 if off-topic; do NOT give 7-9/10 for an irrelevant reply!).
+     * In "good": ONLY mention what is genuinely true (e.g. if the sentence is grammatically valid, say "Câu ngắn đúng cấu trúc cơ bản, nhưng đang trả lời lạc đề so với câu hỏi vừa rồi.").
+     * In "aiEn": React like a REAL human who noticed the off-topic reply (e.g., gently chuckle/acknowledge what they said, then naturally steer back to your actual question!).
+2. ZERO PHONETICS HALLUCINATION:
+   - NEVER invent sounds or letters that do NOT exist in a word (e.g. NEVER say "twenty" has a "th" sound!).
+   - Double-check every American English (en-US) IPA transcription and sound tip against real English spelling & pronunciation (e.g. twenty = /ˈtwɛn.ti/ or /ˈtwɛn.i/, years = /jɪrz/ ending in /z/).
+   - ${viaMic
+     ? `The learner SPOKE via mic (clarity ${Math.round((confidence || 0.85) * 100)}%). Coach them on 1-2 real American English sounds/stress/linking from words in their reply or the better version.`
+     : 'The learner TYPED (did NOT use mic). Explicitly remind them they typed so you could not hear their real voice yet, give scorePron honestly as a baseline (or max 5-6 if typed), and give 1-2 ACCURATE en-US pronunciation tips for words they should practice aloud via Shadowing.'}
+3. STRICT SPEAKER PERSPECTIVE FOR "betterVersion":
+   - "betterVersion" MUST ONLY be what the LEARNER ("I / My...") should say to answer your last question ("${lastAiMsg}") naturally in spoken American English (1-2 short sentences ready for Shadowing).
+   - NEVER include the AI's reaction (like "Oh, 20! That's a great age!") inside "betterVersion"!
+4. HONEST SCORES (1–10):
+   - Reflect real quality & relevance. Off-topic or very short/broken replies MUST score low (2–5). Only genuinely relevant, natural B1 answers score 8–10.
+5. CONVERSATION REPLY ("aiEn"):
    - ${isFinalTurn
-     ? 'Wrap up the conversation warmly and naturally in American English (1-2 sentences) reacting directly to what the learner just said, AND provide a rich Vietnamese "sessionSummary" summarizing their overall strengths & top 2 priorities to improve.'
-     : 'Respond GENUINELY and naturally in American English (1-2 sentences) reacting directly to what the learner just said (mentioning their specific details!) and ask a natural follow-up question to keep the conversation flowing.'}
+     ? 'Wrap up warmly and naturally in American English (1-2 sentences) reacting directly to what the learner actually said, and write a specific Vietnamese "sessionSummary".'
+     : 'React GENUINELY like a real American speaker to what the learner actually said (1-2 sentences) and ask a clear, natural follow-up question.'}
 
-Return ONLY valid JSON:
+Return ONLY a valid JSON object (no markdown fences, no extra text):
 {
-  "good": "...",
-  "pronunciation": "...",
-  "vocabulary": "...",
-  "grammar": "...",
-  "betterVersion": "...",
-  "scorePron": 7,
-  "scoreVocab": 7,
-  "scoreGrammar": 7,
-  "aiEn": "Your genuine American English reply continuing (or wrapping up) the conversation",
-  "aiVi": "Bản dịch tiếng Việt tự nhiên của câu AI vừa nói",
-  "hint": "${isFinalTurn ? '' : 'Gợi ý ngắn bằng tiếng Việt cho lượt trả lời tiếp theo'}",
-  "sessionSummary": "${isFinalTurn ? 'Nhận xét tổng kết chân thực cả phiên hội thoại: điểm mạnh nhất + 2 thói quen nên luyện thêm bằng tiếng Việt' : ''}"
+  "good": "Nhận xét thẳng thắn điểm làm được (nếu lạc đề phải nói rõ ngay, không khen sáo rỗng)",
+  "pronunciation": "Nhận xét phát âm Anh-Mỹ chuẩn xác 100%, không bịa âm",
+  "vocabulary": "Đánh giá từ vựng + độ sát câu hỏi, gợi ý từ/cụm Anh-Mỹ đúng ngữ cảnh",
+  "grammar": "Phân tích ngữ pháp & độ tự nhiên của câu trả lời bằng tiếng Việt",
+  "betterVersion": "Câu mẫu NGƯỜI HỌC nên nói để trả lời đúng câu hỏi của AI (chỉ góc nhìn người học, 1-2 câu Anh-Mỹ tự nhiên)",
+  "scorePron": 5,
+  "scoreVocab": 5,
+  "scoreGrammar": 5,
+  "aiEn": "Phản hồi thật bằng tiếng Anh-Mỹ của AI với tư cách người đối thoại",
+  "aiVi": "Bản dịch tiếng Việt tự nhiên của câu aiEn",
+  "hint": "${isFinalTurn ? '' : 'Gợi ý ngắn bằng tiếng Việt + 1 cụm tiếng Anh để trả lời lượt tiếp theo'}",
+  "sessionSummary": "${isFinalTurn ? 'Tổng kết chân thực cả phiên hội thoại: điểm mạnh nhất + 2 lỗi cần sửa nhất bằng tiếng Việt' : ''}"
 }`;
 
-  return callGeminiWithAutoFallback(prompt, apiKey, { timeoutMs: 20000, maxOutputTokens: 680 });
+  return callGeminiWithAutoFallback(prompt, apiKey, { timeoutMs: 20000, maxOutputTokens: 760, thinkingBudget: 256 });
 }
