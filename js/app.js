@@ -9,7 +9,7 @@ import {
   isSpeechRecSupported, startVoiceCapture, stopVoiceCapture,
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation
-} from './ai-coach.js?v=20261215e';
+} from './ai-coach.js?v=20261215f';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 

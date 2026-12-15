@@ -109,12 +109,28 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
 
 let disableThinkingMode = 'budget0'; // 'budget0' | 'minimal' | 'none'
 
-async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 18000, maxOutputTokens = 700 } = {}) {
+function extractJsonFromText(raw) {
+  const cleaned = String(raw || '')
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch (_) {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+    throw new Error('Gemini trả về nội dung không đúng định dạng JSON.');
+  }
+}
+
+async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 14000, maxOutputTokens = 700 } = {}) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const buildBody = mode => {
     const generationConfig = {
-      responseMimeType: 'application/json',
       temperature: 0.65,
       maxOutputTokens
     };
@@ -167,35 +183,21 @@ async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 18000, ma
   }
 
   const data = await res.json();
-  const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const raw = parts.map(p => p.text || '').join('').trim();
   if (!raw) throw new Error('Gemini không trả về nội dung phản hồi.');
-  const cleaned = raw.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-  return JSON.parse(cleaned);
+  return extractJsonFromText(raw);
 }
 
 async function pingGeminiModel(apiKey, model) {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetchWithTimeout(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: 'Say OK' }] }],
-      generationConfig: { maxOutputTokens: 8, temperature: 0 }
-    })
-  }, 7000);
-
-  if (!res.ok) {
-    let errDetail = `HTTP ${res.status}`;
-    try {
-      const errJson = await res.json();
-      errDetail = errJson?.error?.message || errDetail;
-    } catch (_) {}
-    throw new Error(errDetail);
-  }
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Model không trả về phản hồi.');
-  return true;
+  const res = await callGeminiJson(
+    'Reply ONLY with {"ok":true}',
+    apiKey,
+    model,
+    { timeoutMs: 6500, maxOutputTokens: 32 }
+  );
+  if (!res || res.ok !== true) throw new Error('Model trả về JSON không hợp lệ.');
+  return model;
 }
 
 const EXCLUDED_MODEL_RE = /embedding|imagen|veo|aqa|tts|audio|image|robotics|computer-use|deep-research|learnlm|gemma|bison|gecko|banana|lyria|thinking|live|native/i;
@@ -205,19 +207,20 @@ function rankGeminiModels(modelNames) {
   const score = name => {
     const lower = name.toLowerCase();
     let s = 0;
-    const verMatch = lower.match(/^gemini-(\d+(?:\.\d+)?)/);
-    if (verMatch) {
-      s += parseFloat(verMatch[1]) * 1000;
-    } else if (lower.includes('-latest')) {
-      s += 3600;
-    }
-    if (lower.includes('flash-lite')) s += 320;
-    else if (lower.includes('flash')) s += 300;
+    if (lower.includes('flash-lite')) s += 2000;
+    else if (lower.includes('flash')) s += 1200;
     else if (lower.includes('pro')) s += 100;
 
-    if (lower.includes('preview')) s -= 120;
-    if (lower.includes('exp')) s -= 150;
-    if (/-\d{2,4}(?:-\d{2,4})?$/.test(lower)) s -= 60;
+    const verMatch = lower.match(/^gemini-(\d+(?:\.\d+)?)/);
+    if (verMatch) {
+      s += parseFloat(verMatch[1]) * 100;
+    } else if (lower.includes('-latest')) {
+      s += 360;
+    }
+
+    if (lower.includes('preview')) s -= 250;
+    if (lower.includes('exp')) s -= 300;
+    if (/-\d{2,4}(?:-\d{2,4})?$/.test(lower)) s -= 120;
     return s;
   };
   return unique.sort((a, b) => score(b) - score(a));
@@ -232,19 +235,19 @@ function isInvalidKeyError(errMsg) {
   return /API[_\s-]*key.*invalid|API_KEY_INVALID|invalid api key|PERMISSION_DENIED.*key/i.test(String(errMsg || ''));
 }
 
-function isModelAvailabilityError(errMsg) {
-  return /no longer available|not found|not supported|deprecated|is not enabled|404/i.test(String(errMsg || ''));
+function isRetryableModelError(errMsg) {
+  return /no longer available|not found|not supported|deprecated|is not enabled|404|Hết thời gian chờ|timeout|overloaded|503|429/i.test(String(errMsg || ''));
 }
 
-export async function resolveAndTestGeminiKey(apiKey, onStatus) {
+export async function resolveAndTestGeminiKey(apiKey, onStatus, excludeModels = []) {
   const cleanKey = String(apiKey || '').trim();
   if (!cleanKey) throw new Error('Vui lòng dán Gemini API Key trước.');
 
-  onStatus?.('Đang lấy danh sách model...');
+  onStatus?.('Đang chọn model nhanh nhất...');
   const listRes = await fetchWithTimeout(
     `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cleanKey)}`,
     {},
-    8000
+    7000
   );
   if (!listRes.ok) {
     let errDetail = `HTTP ${listRes.status}`;
@@ -252,49 +255,68 @@ export async function resolveAndTestGeminiKey(apiKey, onStatus) {
     throw new Error(errDetail);
   }
   const listData = await listRes.json();
+  const excluded = new Set(excludeModels);
   const usable = (listData?.models || [])
     .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-    .map(m => String(m.name || '').replace(/^models\//, ''));
+    .map(m => String(m.name || '').replace(/^models\//, ''))
+    .filter(name => !excluded.has(name));
 
-  const queue = rankGeminiModels(usable);
-  if (!queue.length) queue.push(DEFAULT_MODEL);
+  const ranked = rankGeminiModels(usable);
+  if (!ranked.length) ranked.push(DEFAULT_MODEL);
 
-  const tried = new Set();
-  let lastErr = null;
-  const MAX_TRIES = 5;
+  // Race top 4 fastest candidates in parallel so the genuinely fastest model wins in ~1s
+  const batch = ranked.slice(0, 4);
+  onStatus?.(`Đang đo tốc độ ${batch.length} model...`);
 
-  while (queue.length > 0 && tried.size < MAX_TRIES) {
-    const candidate = queue.shift();
-    if (!candidate || tried.has(candidate)) continue;
-    tried.add(candidate);
-    onStatus?.(`Đang thử ${candidate}...`);
+  const errors = [];
+  try {
+    const winner = await Promise.any(
+      batch.map(m => pingGeminiModel(cleanKey, m).catch(err => {
+        errors.push({ model: m, err });
+        throw err;
+      }))
+    );
+    return winner;
+  } catch (_) {
+    const invalidErr = errors.find(e => isInvalidKeyError(e.err?.message));
+    if (invalidErr) throw invalidErr.err;
 
-    try {
-      await pingGeminiModel(cleanKey, candidate);
-      return candidate;
-    } catch (err) {
-      lastErr = err;
-      const msg = err?.message || '';
-      if (isInvalidKeyError(msg)) throw err;
-      const suggested = extractSuggestedModel(msg);
-      if (suggested && !tried.has(suggested)) {
-        queue.unshift(suggested);
+    // Check if Google suggested a replacement model in any error message
+    for (const item of errors) {
+      const suggested = extractSuggestedModel(item.err?.message);
+      if (suggested && !batch.includes(suggested) && !excluded.has(suggested)) {
+        onStatus?.(`Đang thử ${suggested}...`);
+        try {
+          return await pingGeminiModel(cleanKey, suggested);
+        } catch (err) {
+          errors.push({ model: suggested, err });
+        }
       }
     }
-  }
 
-  throw lastErr || new Error('Không tìm thấy model Gemini khả dụng cho API Key này.');
+    // Fallback: try next 2 ranked models
+    for (const fallback of ranked.slice(4, 6)) {
+      onStatus?.(`Đang thử ${fallback}...`);
+      try {
+        return await pingGeminiModel(cleanKey, fallback);
+      } catch (err) {
+        errors.push({ model: fallback, err });
+      }
+    }
+
+    throw errors[0]?.err || new Error('Không tìm thấy model Gemini phản hồi nhanh cho API Key này.');
+  }
 }
 
 async function callGeminiWithAutoFallback(promptText, apiKey, opts = {}) {
-  let model = getSavedGeminiModel();
+  const model = getSavedGeminiModel();
   try {
     return await callGeminiJson(promptText, apiKey, model, opts);
   } catch (err) {
-    if (isModelAvailabilityError(err?.message)) {
-      const newModel = await resolveAndTestGeminiKey(apiKey);
+    if (isRetryableModelError(err?.message)) {
+      const newModel = await resolveAndTestGeminiKey(apiKey, null, [model]);
       saveGeminiModel(newModel);
-      return await callGeminiJson(promptText, apiKey, newModel, opts);
+      return await callGeminiJson(promptText, apiKey, newModel, { ...opts, timeoutMs: Math.max(opts.timeoutMs || 12000, 14000) });
     }
     throw err;
   }
@@ -325,7 +347,7 @@ Return ONLY valid JSON:
   "hint": "Gợi ý ngắn bằng tiếng Việt + 1 cụm từ tiếng Anh để học viên dễ mở lời"
 }`;
 
-  return callGeminiWithAutoFallback(prompt, apiKey, { timeoutMs: 15000, maxOutputTokens: 240 });
+  return callGeminiWithAutoFallback(prompt, apiKey, { timeoutMs: 8500, maxOutputTokens: 240 });
 }
 
 export async function continueGeminiConversation({ lesson, history, userText, confidence, viaMic, turnNumber, maxTurns }) {
