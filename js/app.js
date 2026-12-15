@@ -3,8 +3,12 @@
 import { INITIAL_VOCAB, VOCAB_BATCHES, SEEDED_ERRORS } from './data-vocab.js';
 import { CURRICULUM, REFERENCE_APPENDIX, INTERACTIVE_LESSONS, BOOK_KEYS } from './data-curriculum.js';
 import { THEORY_REAL_EXAMPLES, getBookPageMeta } from './book-pages.js';
-import { COMM_LESSONS } from './data-comm.js';
+import { ALL_COMM_LESSONS } from './data-comm-all.js';
 import { DAILY_PLAN, getDayById } from './daily-plan.js';
+import {
+  isSpeechRecSupported, startVoiceCapture, stopVoiceCapture,
+  evaluateUserTurn, getSavedGeminiKey, saveGeminiKey
+} from './ai-coach.js';
 import { playSound, speakEnglish, spawnXpBubble, launchConfetti } from './sound-fx.js';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 
@@ -86,11 +90,12 @@ const ui = {
   pageGraded: {}, // { [pageNum]: { score, total, pct, details } }
   wbHintsShown: {},
   lessonQuizAnswers: {},
-  // Communication
+  // Communication & AI Voice Coach
   commFilter: 'all', // 'all' | 'daily' | 'office'
   commSearch: '',
   activeCommId: null, // null = grid list, 'comm-1' = lesson detail
   commQuizAnswers: {},
+  aiSessions: {}, // { [commId]: { started, turnIdx, messages: [], listening, interimText, evaluating, finished, showKeyConfig } }
   // Flashcards
   fcView: 'cards',
   fcBatch: 'all',
@@ -504,7 +509,7 @@ function renderDailyPath() {
   const doneDays = state.completedDays.length;
   const donePct = Math.round((doneDays / DAILY_PLAN.length) * 100);
   const commDone = state.completedComm.length;
-  const commPct = Math.round((commDone / COMM_LESSONS.length) * 100);
+  const commPct = Math.round((commDone / ALL_COMM_LESSONS.length) * 100);
   const allVocab = getAllVocab();
   const masteredVocab = allVocab.filter(v => getVocabStatus(v.id) === 'mastered').length;
   const vocabPct = Math.round((masteredVocab / Math.max(1, allVocab.length)) * 100);
@@ -556,7 +561,7 @@ function renderDailyPath() {
                 ▶ Bắt đầu Ngày ${curDay.day}
               </button>
               <button type="button" class="btn-3d btn-amber" data-tab="comm">
-                🗣️ Chuyên mục Giao tiếp (37)
+                🗣️ Chuyên mục Giao tiếp AI (48)
               </button>
               <button type="button" class="btn-3d btn-sky" data-tab="pdfstudy">
                 📖 Mở trang sách PDF (256 tr.)
@@ -587,8 +592,8 @@ function renderDailyPath() {
         <div class="kpi-card">
           <div>
             <div class="kpi-label" style="color:var(--sky-text);">Giao tiếp thực chiến</div>
-            <div class="kpi-value">${commDone} / ${COMM_LESSONS.length}</div>
-            <div class="kpi-sub">19 Hằng ngày · 18 Văn phòng</div>
+            <div class="kpi-value">${commDone} / ${ALL_COMM_LESSONS.length}</div>
+            <div class="kpi-sub">30 Hằng ngày · 18 Văn phòng · AI nói</div>
           </div>
           ${ringSvg(commPct, '#1CB0F6')}
         </div>
@@ -1090,15 +1095,34 @@ function renderQuickCapturePanel(unit) {
 }
 
 /* ============================================================================
-   TAB 3: TIẾNG ANH GIAO TIẾP HẰNG NGÀY & VĂN PHÒNG CƠ BẢN (37 CHỦ ĐỀ)
+   TAB 3: TIẾNG ANH GIAO TIẾP HẰNG NGÀY & VĂN PHÒNG CƠ BẢN (48 CHỦ ĐỀ + AI COACH)
    ============================================================================ */
+function getAiSession(commId) {
+  if (!ui.aiSessions[commId]) {
+    ui.aiSessions[commId] = {
+      started: false,
+      turnIdx: 0,
+      messages: [],
+      listening: false,
+      interimText: '',
+      evaluating: false,
+      finished: false,
+      showKeyConfig: false
+    };
+  }
+  return ui.aiSessions[commId];
+}
+
 function renderComm() {
   if (ui.activeCommId) {
-    const lesson = COMM_LESSONS.find(c => c.id === ui.activeCommId) || COMM_LESSONS[0];
+    const lesson = ALL_COMM_LESSONS.find(c => c.id === ui.activeCommId) || ALL_COMM_LESSONS[0];
     return renderCommDetail(lesson);
   }
 
-  const list = COMM_LESSONS.filter(c => {
+  const dailyCount = ALL_COMM_LESSONS.filter(c => c.category === 'daily').length;
+  const officeCount = ALL_COMM_LESSONS.filter(c => c.category === 'office').length;
+
+  const list = ALL_COMM_LESSONS.filter(c => {
     if (ui.commFilter !== 'all' && c.category !== ui.commFilter) return false;
     if (ui.commSearch.trim()) {
       const q = ui.commSearch.trim().toLowerCase();
@@ -1115,15 +1139,15 @@ function renderComm() {
         <div class="toolbar-row">
           <div>
             <h2 style="margin:0;font-size:21px;font-weight:900;">🗣️ Tiếng Anh Giao Tiếp Hằng Ngày & Văn Phòng Cơ Bản</h2>
-            <div style="font-size:13px;color:var(--text-muted);">37 chủ đề thực chiến (từ vựng cốt lõi + mẫu câu cơ bản + hội thoại mẫu + phản xạ nhanh) · Đã hoàn thành ${doneCount}/37</div>
+            <div style="font-size:13px;color:var(--text-muted);">${ALL_COMM_LESSONS.length} chủ đề thực chiến (12 từ vựng · 8 mẫu câu · 6 lượt thoại · 🎙️ AI luyện nói & chấm phát âm/từ vựng/ngữ pháp) · Xong ${doneCount}/${ALL_COMM_LESSONS.length}</div>
           </div>
           <div class="segmented">
-            <button type="button" class="seg-btn ${ui.commFilter === 'all' ? 'active' : ''}" data-comm-filter="all">Tất cả (37)</button>
-            <button type="button" class="seg-btn ${ui.commFilter === 'daily' ? 'active' : ''}" data-comm-filter="daily">🏠 Hằng ngày (19)</button>
-            <button type="button" class="seg-btn ${ui.commFilter === 'office' ? 'active' : ''}" data-comm-filter="office">💼 Văn phòng (18)</button>
+            <button type="button" class="seg-btn ${ui.commFilter === 'all' ? 'active' : ''}" data-comm-filter="all">Tất cả (${ALL_COMM_LESSONS.length})</button>
+            <button type="button" class="seg-btn ${ui.commFilter === 'daily' ? 'active' : ''}" data-comm-filter="daily">🏠 Hằng ngày (${dailyCount})</button>
+            <button type="button" class="seg-btn ${ui.commFilter === 'office' ? 'active' : ''}" data-comm-filter="office">💼 Văn phòng (${officeCount})</button>
           </div>
         </div>
-        <input id="comm-search-input" class="input-field" style="width:100%;" placeholder="🔎 Tìm chủ đề giao tiếp, từ vựng, tình huống (VD: email, họp, cà phê, sân bay...)" value="${escapeHtml(ui.commSearch)}">
+        <input id="comm-search-input" class="input-field" style="width:100%;" placeholder="🔎 Tìm chủ đề giao tiếp, từ vựng, tình huống (VD: siêu thị, thuê nhà, hiệu thuốc, email, họp, sân bay...)" value="${escapeHtml(ui.commSearch)}">
       </section>
 
       <div class="comm-grid">
@@ -1138,7 +1162,7 @@ function renderComm() {
                     ${c.category === 'office' ? '💼 Văn phòng' : '🏠 Hằng ngày'}
                   </span>
                   <div style="display:flex;gap:5px;">
-                    ${linkedDay ? `<span class="badge badge-slate">Ngày ${linkedDay.day}</span>` : ''}
+                    ${linkedDay ? `<span class="badge badge-slate">Ngày ${linkedDay.day}</span>` : '<span class="badge badge-indigo">Mở rộng</span>'}
                     ${isDone ? '<span class="badge badge-green">✓ Xong</span>' : ''}
                   </div>
                 </div>
@@ -1147,12 +1171,149 @@ function renderComm() {
                 <div style="font-size:12.5px;color:var(--text-secondary);">${escapeHtml(c.subtitle)}</div>
               </div>
               <div style="font-size:12px;font-weight:800;color:var(--indigo-text);padding-top:6px;border-top:1px solid var(--border);">
-                6 từ vựng · 5 mẫu câu · 1 hội thoại · 3 phản xạ →
+                ${c.vocab.length} từ · ${c.patterns.length} mẫu câu · 🎙️ Luyện nói AI →
               </div>
             </div>
           `;
         }).join('')}
       </div>
+    </div>
+  `;
+}
+
+function renderAiCoachSection(lesson) {
+  const sess = getAiSession(lesson.id);
+  const scenario = lesson.aiScenario;
+  if (!scenario || !scenario.turns?.length) return '';
+  const totalTurns = scenario.turns.length;
+  const curTurn = scenario.turns[sess.turnIdx] || null;
+  const hasKey = !!getSavedGeminiKey();
+
+  const userMsgs = sess.messages.filter(m => m.role === 'user' && m.feedback);
+  const avgPron = userMsgs.length ? (userMsgs.reduce((s, m) => s + m.feedback.scorePron, 0) / userMsgs.length).toFixed(1) : '0';
+  const avgVocab = userMsgs.length ? (userMsgs.reduce((s, m) => s + m.feedback.scoreVocab, 0) / userMsgs.length).toFixed(1) : '0';
+  const avgGram = userMsgs.length ? (userMsgs.reduce((s, m) => s + m.feedback.scoreGrammar, 0) / userMsgs.length).toFixed(1) : '0';
+
+  return `
+    <div class="ai-coach-box" id="ai-coach-section">
+      <div class="toolbar-row">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3 style="margin:0;font-size:17px;font-weight:900;color:var(--indigo-text);">5️⃣ 🎙️ Luyện nói tương tác với AI (${totalTurns} lượt hội thoại)</h3>
+            <span class="badge ${hasKey ? 'badge-green' : 'badge-indigo'}">${hasKey ? '✨ Gemini Live AI' : '⚡ AI Coach tích hợp sẵn'}</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">
+            Vai trò AI: <strong>${escapeHtml(scenario.role)}</strong> · AI nghe bạn trả lời, nhận xét <strong>Điểm tốt → Phát âm → Từ vựng → Ngữ pháp</strong> rồi trò chuyện tiếp!
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn-3d btn-white btn-sm" data-ai-toggle-key="${lesson.id}" title="Tùy chọn nhập Gemini API key miễn phí">⚙️ ${hasKey ? 'Đổi Gemini Key' : 'Dùng Gemini API'}</button>
+          ${sess.started ? `<button type="button" class="btn-3d btn-white btn-sm" data-ai-restart="${lesson.id}">🔄 Bắt đầu lại</button>` : ''}
+        </div>
+      </div>
+
+      ${sess.showKeyConfig ? `
+        <div style="padding:12px 14px;border-radius:14px;background:var(--surface);border:2px solid var(--border);font-size:12.5px;" class="stack-md">
+          <div style="font-weight:800;">🔑 Tùy chọn kết nối Google Gemini API (không bắt buộc — AI Coach tích hợp sẵn vẫn chạy bình thường!)</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="gemini-key-input" type="password" class="input-field" style="flex:1;min-width:200px;" placeholder="Dán Gemini API Key (AIza...) hoặc để trống để dùng AI tích hợp sẵn" value="${escapeHtml(getSavedGeminiKey())}">
+            <button type="button" class="btn-3d btn-indigo btn-sm" data-ai-save-key="${lesson.id}">Lưu Key</button>
+          </div>
+        </div>
+      ` : ''}
+
+      ${!sess.started ? `
+        <div style="text-align:center;padding:22px 14px;background:var(--surface);border-radius:18px;border:2px dashed #a5b4fc;" class="stack-md">
+          <div style="font-size:40px;">🎙️🤖</div>
+          <div style="font-weight:900;font-size:16px;">Sẵn sàng trò chuyện tiếng Anh thực tế với AI?</div>
+          <div style="font-size:13px;color:var(--text-secondary);max-width:520px;margin:0 auto;">
+            AI sẽ nói mở đầu bằng tiếng Anh. Bạn bấm <strong>Micro để nói</strong> (hoặc gõ câu trả lời), AI sẽ nhận xét chi tiết từ <strong>Điểm tốt → Phát âm → Từ vựng → Ngữ pháp</strong> và tiếp tục trò chuyện đủ ${totalTurns} lượt!
+          </div>
+          <div>
+            <button type="button" class="btn-3d btn-green btn-lg" data-ai-start="${lesson.id}">▶ Bắt đầu trò chuyện với AI</button>
+          </div>
+        </div>
+      ` : `
+        <!-- Chat Feed -->
+        <div class="ai-chat-feed" id="ai-chat-feed">
+          ${sess.messages.map(m => {
+            if (m.role === 'ai') {
+              return `
+                <div class="ai-bubble from-ai">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+                    <span class="badge badge-indigo">🤖 AI · Lượt ${m.turn}/${totalTurns}</span>
+                    <button type="button" class="icon-btn" style="width:28px;height:28px;" data-speak="${escapeHtml(m.en)}" title="Nghe lại AI nói">
+                      <i data-lucide="volume-2" width="14" height="14"></i>
+                    </button>
+                  </div>
+                  <div style="font-weight:800;font-size:14.5px;">${escapeHtml(m.en)}</div>
+                  ${m.vi ? `<div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">→ ${escapeHtml(m.vi)}</div>` : ''}
+                  ${m.hint ? `<div style="font-size:12px;color:var(--sky-text);font-weight:700;margin-top:4px;">💡 Gợi ý trả lời: ${escapeHtml(m.hint)}</div>` : ''}
+                </div>
+              `;
+            }
+            const fb = m.feedback;
+            return `
+              <div class="ai-bubble from-user">
+                <div style="font-size:11px;opacity:0.85;font-weight:800;margin-bottom:2px;">${m.viaMic ? '🎙️ Bạn đã nói:' : '⌨️ Bạn đã trả lời:'}</div>
+                <div style="font-weight:800;font-size:14.5px;">"${escapeHtml(m.text)}"</div>
+              </div>
+              ${fb ? `
+                <div class="ai-feedback-card fade-in">
+                  <div class="ai-score-row">
+                    <span class="badge badge-green">🎤 Phát âm: ${fb.scorePron}/10</span>
+                    <span class="badge badge-indigo">📚 Từ vựng: ${fb.scoreVocab}/10</span>
+                    <span class="badge badge-sky">📐 Ngữ pháp: ${fb.scoreGrammar}/10</span>
+                  </div>
+                  <div><strong style="color:var(--green-text);">🌟 Điểm tốt:</strong> ${escapeHtml(fb.good)}</div>
+                  <div><strong style="color:var(--indigo-text);">🎤 Phát âm:</strong> ${escapeHtml(fb.pronunciation)}</div>
+                  <div><strong style="color:var(--amber-text);">📚 Từ vựng:</strong> ${escapeHtml(fb.vocabulary)}</div>
+                  <div><strong style="color:var(--rose-text);">📐 Ngữ pháp:</strong> ${escapeHtml(fb.grammar)}</div>
+                  <div style="padding:8px 10px;border-radius:11px;background:var(--indigo-soft);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <div><strong>✨ Câu chuẩn tự nhiên hơn:</strong> "${escapeHtml(fb.betterVersion)}"</div>
+                    <button type="button" class="btn-3d btn-sky btn-sm" style="padding:3px 9px;font-size:11px;" data-speak="${escapeHtml(fb.betterVersion)}">🔊 Nghe mẫu</button>
+                  </div>
+                </div>
+              ` : ''}
+            `;
+          }).join('')}
+        </div>
+
+        ${sess.finished ? `
+          <div class="animate-pop" style="padding:18px;border-radius:18px;background:var(--green-soft);border:2px solid var(--green);text-align:center;" class="stack-md">
+            <div style="font-size:36px;">🏆</div>
+            <div style="font-weight:900;font-size:18px;color:var(--green-text);">Hoàn thành trọn vẹn ${totalTurns} lượt hội thoại AI! (+30 XP)</div>
+            <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0;">
+              <span class="badge badge-green">🎤 TB Phát âm: ${avgPron}/10</span>
+              <span class="badge badge-indigo">📚 TB Từ vựng: ${avgVocab}/10</span>
+              <span class="badge badge-sky">📐 TB Ngữ pháp: ${avgGram}/10</span>
+            </div>
+            <button type="button" class="btn-3d btn-green btn-sm" data-ai-restart="${lesson.id}">🔄 Luyện nói lại chủ đề này</button>
+          </div>
+        ` : `
+          <!-- Live Mic & Text Input Bar -->
+          <div style="padding:12px;border-radius:16px;background:var(--surface);border:2px solid var(--border);" class="stack-md">
+            ${sess.listening ? `
+              <div style="font-size:13px;font-weight:800;color:var(--rose-text);">
+                🔴 AI đang lắng nghe giọng nói của bạn... ${sess.interimText ? `"${escapeHtml(sess.interimText)}"` : '(Hãy nói bằng tiếng Anh)'}
+              </div>
+            ` : sess.evaluating ? `
+              <div style="font-size:13px;font-weight:800;color:var(--indigo-text);">⏳ AI đang phân tích phát âm, từ vựng & ngữ pháp của bạn...</div>
+            ` : ''}
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn-3d ${sess.listening ? 'mic-btn-recording' : 'btn-green'}" data-ai-mic="${lesson.id}" ${sess.evaluating ? 'disabled' : ''}>
+                ${sess.listening ? '⏹ Dừng nghe' : '🎙️ Bấm để nói'}
+              </button>
+              <form id="ai-text-reply-form" data-ai-form="${lesson.id}" style="display:flex;gap:8px;flex:1;min-width:210px;">
+                <input id="ai-reply-input" class="input-field" style="flex:1;" placeholder="Hoặc gõ câu trả lời tiếng Anh của bạn..." autocomplete="off" ${sess.evaluating ? 'disabled' : ''}>
+                <button type="submit" class="btn-3d btn-indigo btn-sm" ${sess.evaluating ? 'disabled' : ''}>Gửi →</button>
+              </form>
+            </div>
+            ${!isSpeechRecSupported() ? `<div style="font-size:11.5px;color:var(--text-muted);">Trình duyệt này không hỗ trợ Web Speech Recognition — hãy dùng Chrome/Edge để bấm Micro hoặc gõ câu trả lời ở ô trên.</div>` : ''}
+          </div>
+        `}
+      `}
     </div>
   `;
 }
@@ -1166,7 +1327,7 @@ function renderCommDetail(lesson) {
       <section class="card card-compact">
         <div class="toolbar-row">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <button type="button" id="comm-back-btn" class="btn-3d btn-white btn-sm">← Danh sách 37 chủ đề</button>
+            <button type="button" id="comm-back-btn" class="btn-3d btn-white btn-sm">← Danh sách ${ALL_COMM_LESSONS.length} chủ đề</button>
             <span class="badge ${lesson.category === 'office' ? 'badge-sky' : 'badge-amber'}">
               ${lesson.category === 'office' ? '💼 Giao tiếp Văn phòng cơ bản' : '🏠 Giao tiếp Hằng ngày'}
             </span>
@@ -1185,10 +1346,10 @@ function renderCommDetail(lesson) {
           <p style="margin:4px 0 0;font-size:14px;color:var(--text-secondary);">${escapeHtml(lesson.subtitle)}</p>
         </div>
 
-        <!-- 1. Core Basic Vocabulary -->
+        <!-- 1. Core Basic Vocabulary (12 items) -->
         <div class="stack-md">
-          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--indigo-text);">1️⃣ Từ vựng & Cụm từ cốt lõi (6 mục)</h3>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;">
+          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--indigo-text);">1️⃣ Từ vựng & Cụm từ cốt lõi (${lesson.vocab.length} mục)</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:10px;">
             ${lesson.vocab.map(v => `
               <div style="padding:12px 14px;border-radius:16px;background:var(--surface-subtle);border:2px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                 <div>
@@ -1204,9 +1365,9 @@ function renderCommDetail(lesson) {
           </div>
         </div>
 
-        <!-- 2. Ready-to-Speak Patterns -->
+        <!-- 2. Ready-to-Speak Patterns (8 items) -->
         <div class="stack-md" style="padding-top:10px;border-top:2px dashed var(--border);">
-          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--green-text);">2️⃣ Mẫu câu cơ bản dùng ngay (5 mẫu câu)</h3>
+          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--green-text);">2️⃣ Mẫu câu cơ bản dùng ngay (${lesson.patterns.length} mẫu câu)</h3>
           <div class="stack-md" style="gap:10px;">
             ${lesson.patterns.map((p, idx) => `
               <div style="padding:13px 15px;border-radius:16px;background:var(--surface-subtle);border:2px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
@@ -1221,9 +1382,9 @@ function renderCommDetail(lesson) {
           </div>
         </div>
 
-        <!-- 3. Mini Dialogue -->
+        <!-- 3. Mini Dialogue (6 turns) -->
         <div class="stack-md" style="padding-top:10px;border-top:2px dashed var(--border);">
-          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--sky-text);">3️⃣ Hội thoại thực tế ngắn (4 lượt)</h3>
+          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--sky-text);">3️⃣ Hội thoại thực tế (${lesson.dialogue.length} lượt)</h3>
           <div class="stack-md" style="gap:8px;">
             ${lesson.dialogue.map(turn => `
               <div class="dialogue-line">
@@ -1265,6 +1426,11 @@ function renderCommDetail(lesson) {
               </div>
             `;
           }).join('')}
+        </div>
+
+        <!-- 5. Interactive AI Voice Coach -->
+        <div style="padding-top:10px;border-top:2px dashed var(--border);">
+          ${renderAiCoachSection(lesson)}
         </div>
       </section>
     </div>
@@ -2085,11 +2251,108 @@ document.addEventListener('click', async e => {
     const key = `${cid}-${qi}`;
     if (ui.commQuizAnswers[key] === undefined) {
       ui.commQuizAnswers[key] = oi;
-      const l = COMM_LESSONS.find(x => x.id === cid);
+      const l = ALL_COMM_LESSONS.find(x => x.id === cid);
       if (l && l.quiz[qi].answer === oi) { playSound('correct', state.soundEnabled); awardXp(10, commQuizBtn); }
       else playSound('wrong', state.soundEnabled);
       render();
     }
+    return;
+  }
+
+  // AI Voice Coach Controls (Start, Mic, Restart, Optional Gemini Key)
+  const aiStartBtn = target.closest('[data-ai-start]');
+  if (aiStartBtn) {
+    const cid = aiStartBtn.dataset.aiStart;
+    const lesson = ALL_COMM_LESSONS.find(x => x.id === cid);
+    if (lesson?.aiScenario?.turns?.length) {
+      const sess = getAiSession(cid);
+      const first = lesson.aiScenario.turns[0];
+      sess.started = true;
+      sess.turnIdx = 0;
+      sess.finished = false;
+      sess.messages = [{ role: 'ai', turn: 1, en: first.ai, vi: first.vi, hint: first.hint }];
+      render();
+      if (state.soundEnabled) speakEnglish(first.ai, state.accent);
+      document.getElementById('ai-chat-feed')?.scrollTo({ top: 99999, behavior: 'smooth' });
+    }
+    return;
+  }
+
+  const aiRestartBtn = target.closest('[data-ai-restart]');
+  if (aiRestartBtn) {
+    const cid = aiRestartBtn.dataset.aiRestart;
+    stopVoiceCapture();
+    delete ui.aiSessions[cid];
+    const lesson = ALL_COMM_LESSONS.find(x => x.id === cid);
+    if (lesson?.aiScenario?.turns?.length) {
+      const sess = getAiSession(cid);
+      const first = lesson.aiScenario.turns[0];
+      sess.started = true;
+      sess.messages = [{ role: 'ai', turn: 1, en: first.ai, vi: first.vi, hint: first.hint }];
+      render();
+      if (state.soundEnabled) speakEnglish(first.ai, state.accent);
+    }
+    return;
+  }
+
+  const aiToggleKeyBtn = target.closest('[data-ai-toggle-key]');
+  if (aiToggleKeyBtn) {
+    const sess = getAiSession(aiToggleKeyBtn.dataset.aiToggleKey);
+    sess.showKeyConfig = !sess.showKeyConfig;
+    render();
+    return;
+  }
+
+  const aiSaveKeyBtn = target.closest('[data-ai-save-key]');
+  if (aiSaveKeyBtn) {
+    const val = document.getElementById('gemini-key-input')?.value || '';
+    saveGeminiKey(val);
+    const sess = getAiSession(aiSaveKeyBtn.dataset.aiSaveKey);
+    sess.showKeyConfig = false;
+    showToast(val.trim() ? '✅ Đã lưu Gemini API Key!' : 'Đã chuyển về AI Coach tích hợp sẵn.');
+    render();
+    return;
+  }
+
+  const aiMicBtn = target.closest('[data-ai-mic]');
+  if (aiMicBtn) {
+    const cid = aiMicBtn.dataset.aiMic;
+    const sess = getAiSession(cid);
+    if (sess.listening) {
+      stopVoiceCapture();
+      sess.listening = false;
+      sess.interimText = '';
+      render();
+      return;
+    }
+    sess.listening = true;
+    sess.interimText = '';
+    render();
+    startVoiceCapture({
+      lang: state.accent === 'en-GB' ? 'en-GB' : 'en-US',
+      onInterim: txt => {
+        sess.interimText = txt;
+        const box = document.getElementById('ai-coach-section');
+        if (box) render();
+      },
+      onResult: (transcript, conf) => {
+        sess.listening = false;
+        sess.interimText = '';
+        handleAiUserReply(cid, transcript, conf, true);
+      },
+      onError: msg => {
+        sess.listening = false;
+        sess.interimText = '';
+        showToast('⚠️ ' + msg);
+        render();
+      },
+      onEnd: () => {
+        if (sess.listening) {
+          sess.listening = false;
+          render();
+        }
+      }
+    });
     return;
   }
 
@@ -2099,7 +2362,13 @@ document.addEventListener('click', async e => {
   if (target.closest('#accent-toggle-btn')) { state.accent = state.accent === 'en-GB' ? 'en-US' : 'en-GB'; saveState(); render(); return; }
   if (target.closest('#fc-shuffle-btn')) { ui.fcOrderIds = shuffleArr(getAllVocab().map(v => v.id)); ui.fcIndex = 0; ui.fcFlipped = false; render(); return; }
   if (target.closest('#fc-reset-filter-btn')) { ui.fcBatch = 'all'; ui.fcStatus = 'all'; ui.fcSearch = ''; ui.fcIndex = 0; render(); return; }
-  if (target.closest('#flashcard-flip-zone')) { ui.fcFlipped = !ui.fcFlipped; playSound('flip', state.soundEnabled); render(); return; }
+  if (target.closest('#flashcard-flip-zone')) {
+    // Zero-flicker direct DOM vertical flip ONLY — NEVER re-render the page!
+    ui.fcFlipped = !ui.fcFlipped;
+    playSound('flip', state.soundEnabled);
+    document.querySelector('#flashcard-flip-zone .flashcard-inner')?.classList.toggle('flipped', ui.fcFlipped);
+    return;
+  }
   const srsBtn = target.closest('[data-srs-rate]');
   if (srsBtn) {
     const id = Number(srsBtn.dataset.cardId), r = srsBtn.dataset.srsRate, prev = getVocabStatus(id);
@@ -2283,6 +2552,15 @@ document.addEventListener('input', e => {
 
 document.addEventListener('submit', e => {
   const form = e.target;
+  if (form.id === 'ai-text-reply-form') {
+    e.preventDefault();
+    const cid = form.dataset.aiForm;
+    const val = document.getElementById('ai-reply-input')?.value?.trim();
+    if (!val) return;
+    handleAiUserReply(cid, val, 0.9, false);
+    return;
+  }
+
   if (form.id === 'write-check-form' && ui.writeRound && !ui.writeRound.feedback) {
     e.preventDefault();
     const val = document.getElementById('write-answer-input')?.value || '';
@@ -2342,7 +2620,53 @@ document.addEventListener('submit', e => {
   }
 });
 
+async function handleAiUserReply(commId, userText, confidence, viaMic) {
+  const lesson = ALL_COMM_LESSONS.find(x => x.id === commId);
+  if (!lesson?.aiScenario?.turns?.length) return;
+  const sess = getAiSession(commId);
+  if (sess.evaluating || sess.finished) return;
+
+  sess.evaluating = true;
+  const curIdx = sess.turnIdx;
+  const nextTurn = lesson.aiScenario.turns[curIdx + 1] || null;
+  render();
+
+  const fb = await evaluateUserTurn({
+    userText,
+    confidence,
+    viaMic,
+    lesson,
+    turnIndex: curIdx,
+    nextAiTurn: nextTurn
+  });
+
+  sess.messages.push({ role: 'user', text: userText, viaMic, feedback: fb });
+  sess.evaluating = false;
+
+  if (nextTurn) {
+    sess.turnIdx = curIdx + 1;
+    const aiText = fb.naturalReply || nextTurn.ai;
+    sess.messages.push({ role: 'ai', turn: curIdx + 2, en: aiText, vi: nextTurn.vi, hint: nextTurn.hint });
+    playSound('correct', state.soundEnabled);
+    render();
+    if (state.soundEnabled) speakEnglish(aiText, state.accent);
+  } else {
+    sess.finished = true;
+    playSound('levelup', state.soundEnabled);
+    launchConfetti();
+    awardXp(30);
+    render();
+  }
+  setTimeout(() => {
+    const feed = document.getElementById('ai-chat-feed');
+    if (feed) feed.scrollTop = feed.scrollHeight;
+  }, 50);
+}
+
 document.addEventListener('keydown', e => {
+  const activeTag = document.activeElement?.tagName;
+  const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+
   if (e.key === 'Enter' && document.activeElement?.classList.contains('bk-field')) {
     e.preventDefault();
     if (e.ctrlKey || e.metaKey) {
@@ -2352,6 +2676,31 @@ document.addEventListener('keydown', e => {
     const fields = Array.from(document.querySelectorAll('.bk-field'));
     const idx = fields.indexOf(document.activeElement);
     if (idx >= 0 && idx + 1 < fields.length) fields[idx + 1].focus();
+    return;
+  }
+
+  if (isTyping) return;
+
+  if (ui.tab === 'flashcards' && ui.fcView === 'cards') {
+    const list = getFilteredVocab();
+    const card = list[ui.fcIndex];
+    if (!card) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      ui.fcFlipped = !ui.fcFlipped;
+      playSound('flip', state.soundEnabled);
+      document.querySelector('#flashcard-flip-zone .flashcard-inner')?.classList.toggle('flipped', ui.fcFlipped);
+    } else if (e.key === 'ArrowRight') {
+      ui.fcIndex = (ui.fcIndex + 1) % list.length;
+      ui.fcFlipped = false;
+      render();
+    } else if (e.key === 'ArrowLeft') {
+      ui.fcIndex = (ui.fcIndex - 1 + list.length) % list.length;
+      ui.fcFlipped = false;
+      render();
+    } else if (e.key.toLowerCase() === 's') {
+      speakEnglish(card.word, state.accent);
+    }
   }
 });
 

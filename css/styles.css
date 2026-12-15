@@ -827,7 +827,7 @@ button, input, select, textarea {
 }
 
 .perspective-scene {
-  perspective: 1300px;
+  perspective: 1200px;
   width: 100%;
   min-height: 360px;
   cursor: pointer;
@@ -838,11 +838,12 @@ button, input, select, textarea {
   width: 100%;
   min-height: 360px;
   transform-style: preserve-3d;
-  transition: transform 0.52s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 .flashcard-inner.flipped {
-  transform: rotateY(180deg);
+  transform: rotateX(180deg);
 }
 
 .flashcard-face {
@@ -861,7 +862,7 @@ button, input, select, textarea {
 }
 
 .flashcard-back {
-  transform: rotateY(180deg);
+  transform: rotateX(180deg);
   border-color: #a5b4fc;
   background: linear-gradient(180deg, var(--surface) 0%, var(--indigo-soft) 100%);
 }
@@ -1474,6 +1475,79 @@ button, input, select, textarea {
 
 .hidden {
   display: none !important;
+}
+
+/* ============================================================================
+   AI Voice Conversation Coach (Giao tiếp tương tác với AI)
+   ============================================================================ */
+.ai-coach-box {
+  background: linear-gradient(180deg, var(--surface-subtle) 0%, var(--indigo-soft) 100%);
+  border: 2.5px solid #a5b4fc;
+  border-radius: 22px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ai-chat-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 460px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.ai-bubble {
+  padding: 12px 15px;
+  border-radius: 18px;
+  max-width: 92%;
+  line-height: 1.5;
+}
+
+.ai-bubble.from-ai {
+  align-self: flex-start;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-bottom-left-radius: 6px;
+}
+
+.ai-bubble.from-user {
+  align-self: flex-end;
+  background: var(--indigo);
+  color: #ffffff;
+  border-bottom-right-radius: 6px;
+}
+
+.ai-feedback-card {
+  background: var(--surface);
+  border: 2px solid var(--green);
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.ai-score-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.mic-btn-recording {
+  background: var(--rose) !important;
+  box-shadow: 0 4px 0 var(--rose-dark), 0 0 0 8px rgba(255, 75, 75, 0.24) !important;
+  animation: pulseMic 1.2s ease-in-out infinite;
+}
+
+@keyframes pulseMic {
+  0%, 100% { box-shadow: 0 4px 0 var(--rose-dark), 0 0 0 4px rgba(255, 75, 75, 0.28); }
+  50% { box-shadow: 0 4px 0 var(--rose-dark), 0 0 0 12px rgba(255, 75, 75, 0.08); }
 }
 
 /* ============================================================================
