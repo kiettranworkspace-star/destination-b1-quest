@@ -116,7 +116,7 @@ const ui = {
   fcOrderIds: null,
   // Practice
   practiceMode: 'quiz',
-  practiceBatch: 'all',
+  practiceFairShuffle: { seenIds: [], cycleShuffles: 0 },
   quizRound: null,
   writeRound: null,
   matchRound: null,
@@ -308,7 +308,7 @@ function applyPendingProgress() {
 function getAllVocab() {
   const deleted = new Set(state.deletedVocabIds || []);
   const overrides = state.vocabOverrides || {};
-  return [...INITIAL_VOCAB, ...(state.customVocab || [])]
+  return [...(state.customVocab || []), ...INITIAL_VOCAB]
     .filter(item => !deleted.has(item.id))
     .map(item => (overrides[item.id] ? { ...item, ...overrides[item.id] } : item));
 }
@@ -446,10 +446,11 @@ function renderNav() {
   const mobile = document.getElementById('mobile-nav-tabs');
 
   if (desktop) {
+    const vocabCount = getAllVocab().length;
     desktop.innerHTML = NAV_ITEMS.map(item => `
       <button type="button" class="nav-tab ${ui.tab === item.id ? 'active' : ''}" data-tab="${item.id}">
         <i data-lucide="${item.icon}" width="17" height="17"></i>
-        <span>${item.label}</span>
+        <span>${item.id === 'flashcards' ? `Từ vựng (${vocabCount})` : item.label}</span>
         ${item.id === 'errors' && unresolvedErrors > 0 ? `<span class="nav-badge">${unresolvedErrors}</span>` : ''}
       </button>
     `).join('');
@@ -864,6 +865,15 @@ function renderPdfStudy() {
           </div>
 
           ${hasPdf ? `
+            <div class="pdf-zoom-bar">
+              <span style="font-size:12.5px;font-weight:900;color:var(--text-secondary);">🔍 Thu phóng riêng trang sách Tr. ${pageNum}</span>
+              <div class="pdf-zoom-controls">
+                <button type="button" id="pdf-zoom-out" class="btn-3d btn-white btn-sm" style="padding:5px 10px;" title="Thu nhỏ trang sách">🔍−</button>
+                <span class="pdf-zoom-pct" id="pdf-zoom-label">${Math.round((state.pdfZoom || 1.15) * 100)}%</span>
+                <button type="button" id="pdf-zoom-in" class="btn-3d btn-indigo btn-sm" style="padding:5px 10px;" title="Phóng to trang sách">🔍+</button>
+                <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Đưa về 100%">100%</button>
+              </div>
+            </div>
             <div class="pdf-canvas-box has-pdf">
               <canvas id="pdf-render-canvas"></canvas>
             </div>
@@ -901,6 +911,15 @@ function renderPdfStudy() {
             </div>
 
             ${hasPdf ? `
+              <div class="pdf-zoom-bar">
+                <span style="font-size:12.5px;font-weight:900;color:var(--text-secondary);">🔍 Thu phóng trang sách Tr. ${pageNum}</span>
+                <div class="pdf-zoom-controls">
+                  <button type="button" id="pdf-zoom-out" class="btn-3d btn-white btn-sm" style="padding:5px 10px;" title="Thu nhỏ trang sách">🔍−</button>
+                  <span class="pdf-zoom-pct" id="pdf-zoom-label">${Math.round((state.pdfZoom || 1.15) * 100)}%</span>
+                  <button type="button" id="pdf-zoom-in" class="btn-3d btn-indigo btn-sm" style="padding:5px 10px;" title="Phóng to trang sách">🔍+</button>
+                  <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Đưa về 100%">100%</button>
+                </div>
+              </div>
               <div class="pdf-canvas-box has-pdf">
                 <canvas id="pdf-render-canvas"></canvas>
               </div>
@@ -1641,9 +1660,6 @@ function renderCommDetail(lesson) {
 function getFilteredVocab() {
   const all = getAllVocab();
   let list = all.filter(item => {
-    if (ui.fcBatch === 'fixed' && !item.fixed) return false;
-    else if (ui.fcBatch === 'custom' && !item.isCustom) return false;
-    else if (['1', '2', '3', '4', '5'].includes(ui.fcBatch) && String(item.batch) !== ui.fcBatch) return false;
     const st = getVocabStatus(item.id);
     if (ui.fcStatus !== 'all' && st !== ui.fcStatus) return false;
     if (ui.fcSearch.trim()) {
@@ -1654,7 +1670,7 @@ function getFilteredVocab() {
   });
   if (ui.fcOrderIds && ui.fcOrderIds.length) {
     const orderMap = new Map(ui.fcOrderIds.map((id, idx) => [id, idx]));
-    list.sort((a, b) => (orderMap.get(a.id) ?? 9999) - (orderMap.get(b.id) ?? 9999));
+    list.sort((a, b) => (orderMap.get(a.id) ?? -1) - (orderMap.get(b.id) ?? -1));
   }
   return list;
 }
@@ -1688,9 +1704,6 @@ function renderFlashcards() {
               <button type="button" class="seg-btn ${ui.fcView === 'cards' ? 'active' : ''}" data-fc-view="cards">🃏 Lật thẻ SRS</button>
               <button type="button" class="seg-btn ${ui.fcView === 'table' ? 'active' : ''}" data-fc-view="table">📋 Danh sách (${allVocab.length})</button>
             </div>
-            <select id="fc-batch-select" class="select-field">
-              ${VOCAB_BATCHES.map(b => `<option value="${b.id}" ${ui.fcBatch === b.id ? 'selected' : ''}>${b.label}</option>`).join('')}
-            </select>
             <select id="fc-status-select" class="select-field">
               <option value="all" ${ui.fcStatus === 'all' ? 'selected' : ''}>Mọi trạng thái</option>
               <option value="new" ${ui.fcStatus === 'new' ? 'selected' : ''}>Chưa thuộc</option>
@@ -1839,18 +1852,51 @@ function shuffleArr(arr) {
 }
 
 function getPracticePool() {
-  const all = getAllVocab();
-  if (ui.practiceBatch === 'weak') {
-    const w = all.filter(v => getVocabStatus(v.id) !== 'mastered');
-    return w.length >= 6 ? w : all;
+  return getAllVocab();
+}
+
+// Fair-Coverage Random Shuffle: guarantees 100% of ALL words (including newly added ones)
+// appear at least once within at most 10 shuffles, while keeping every round genuinely random.
+function pickFairPracticeWords(baseCount) {
+  const pool = getPracticePool();
+  if (!pool.length) return [];
+
+  if (!ui.practiceFairShuffle) ui.practiceFairShuffle = { seenIds: [], cycleShuffles: 0 };
+  const validIds = new Set(pool.map(v => v.id));
+  let seenSet = new Set((ui.practiceFairShuffle.seenIds || []).filter(id => validIds.has(id)));
+  let cycleShuffles = ui.practiceFairShuffle.cycleShuffles || 0;
+
+  let unseen = pool.filter(v => !seenSet.has(v.id));
+  if (unseen.length === 0 || cycleShuffles >= 10) {
+    seenSet = new Set();
+    cycleShuffles = 0;
+    unseen = [...pool];
   }
-  if (['1', '2', '3', '4', '5'].includes(ui.practiceBatch)) return all.filter(v => String(v.batch) === ui.practiceBatch);
-  return all;
+
+  const shufflesLeft = Math.max(1, 10 - cycleShuffles);
+  const minUnseenNeeded = Math.ceil(unseen.length / shufflesLeft);
+  const roundSize = Math.min(pool.length, Math.max(baseCount, minUnseenNeeded));
+
+  const pickedUnseen = shuffleArr(unseen).slice(0, Math.min(unseen.length, roundSize));
+  const pickedIds = new Set(pickedUnseen.map(v => v.id));
+  const remainingSlots = roundSize - pickedUnseen.length;
+  const filler = remainingSlots > 0
+    ? shuffleArr(pool.filter(v => !pickedIds.has(v.id))).slice(0, remainingSlots)
+    : [];
+
+  const finalPicked = shuffleArr([...pickedUnseen, ...filler]);
+  finalPicked.forEach(v => seenSet.add(v.id));
+  cycleShuffles += 1;
+
+  ui.practiceFairShuffle = {
+    seenIds: [...seenSet],
+    cycleShuffles
+  };
+  return finalPicked;
 }
 
 function initQuizRound() {
-  const pool = getPracticePool();
-  const picked = shuffleArr(pool).slice(0, Math.min(8, pool.length));
+  const picked = pickFairPracticeWords(8);
   const all = getAllVocab();
   ui.quizRound = {
     questions: picked.map(item => ({
@@ -1862,13 +1908,12 @@ function initQuizRound() {
 }
 
 function initWriteRound() {
-  const pool = getPracticePool();
-  ui.writeRound = { items: shuffleArr(pool).slice(0, Math.min(8, pool.length)), index: 0, score: 0, revealCount: 1, feedback: null, finished: false };
+  const picked = pickFairPracticeWords(8);
+  ui.writeRound = { items: picked, index: 0, score: 0, revealCount: 1, feedback: null, finished: false };
 }
 
 function initMatchRound() {
-  const pool = getPracticePool();
-  const picked = shuffleArr(pool).slice(0, Math.min(6, pool.length));
+  const picked = pickFairPracticeWords(7);
   ui.matchRound = {
     left: shuffleArr(picked.map(v => ({ id: v.id, text: v.word, pos: v.pos }))),
     right: shuffleArr(picked.map(v => ({ id: v.id, text: v.meaning }))),
@@ -1881,6 +1926,10 @@ function renderPractice() {
   if (ui.practiceMode === 'write' && !ui.writeRound) initWriteRound();
   if (ui.practiceMode === 'match' && !ui.matchRound) initMatchRound();
 
+  const totalPool = getAllVocab().length;
+  const seenCount = (ui.practiceFairShuffle?.seenIds || []).length;
+  const shuffleStep = ui.practiceFairShuffle?.cycleShuffles || 1;
+
   return `
     <div class="stack-lg fade-in">
       ${renderTabHeroBanner({
@@ -1888,7 +1937,7 @@ function renderPractice() {
         theme: 'violet',
         eyebrow: '⚡ SPARK · ĐẤU TRƯỜNG PHẢN XẠ MINI-GAME',
         title: 'Luyện Phản Xạ Từ Vựng Qua 3 Trò Chơi',
-        desc: 'Chọn Trắc nghiệm, Gõ đáp án hoặc Nối cặp nhanh để ghi điểm XP, giữ chuỗi combo và nhớ từ siêu lâu!'
+        desc: 'Tự động cập nhật mọi từ mới bạn thêm vào! Bấm "Xáo từ lại" để xáo ngẫu nhiên — đảm bảo 100% các từ đều xuất hiện trong tối đa 10 lần xáo!'
       })}
       <section class="card card-compact">
         <div class="toolbar-row">
@@ -1897,17 +1946,11 @@ function renderPractice() {
             <button type="button" class="seg-btn ${ui.practiceMode === 'write' ? 'active' : ''}" data-practice-mode="write">⌨️ Gõ đáp án</button>
             <button type="button" class="seg-btn ${ui.practiceMode === 'match' ? 'active' : ''}" data-practice-mode="match">🧩 Nối cặp nhanh</button>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <select id="practice-batch-select" class="select-field">
-              <option value="all" ${ui.practiceBatch === 'all' ? 'selected' : ''}>Tất cả từ vựng</option>
-              <option value="weak" ${ui.practiceBatch === 'weak' ? 'selected' : ''}>Ưu tiên từ chưa thuộc</option>
-              <option value="1" ${ui.practiceBatch === '1' ? 'selected' : ''}>Lô 1 (#1–12)</option>
-              <option value="2" ${ui.practiceBatch === '2' ? 'selected' : ''}>Lô 2 (#13–25)</option>
-              <option value="3" ${ui.practiceBatch === '3' ? 'selected' : ''}>Lô 3 (#26–38)</option>
-              <option value="4" ${ui.practiceBatch === '4' ? 'selected' : ''}>Lô 4 (#39–51)</option>
-              <option value="5" ${ui.practiceBatch === '5' ? 'selected' : ''}>Lô 5 (#52–65)</option>
-            </select>
-            <button type="button" id="practice-restart-btn" class="btn-3d btn-green btn-sm">🔄 Vòng mới</button>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-indigo" title="Mọi từ trong kho đều chắc chắn xuất hiện ít nhất 1 lần trong tối đa 10 lần xáo">
+              📊 Đã phủ ${Math.min(seenCount, totalPool)}/${totalPool} từ · Lần xáo ${shuffleStep}/10
+            </span>
+            <button type="button" id="practice-restart-btn" class="btn-3d btn-amber btn-sm">🔀 Xáo từ lại</button>
           </div>
         </div>
       </section>
@@ -2388,8 +2431,30 @@ document.addEventListener('click', async e => {
 
   if (target.closest('#pdf-offset-minus')) { state.pdfOffset = (state.pdfOffset || 0) - 1; saveState(); render(); return; }
   if (target.closest('#pdf-offset-plus')) { state.pdfOffset = (state.pdfOffset || 0) + 1; saveState(); render(); return; }
-  if (target.closest('#pdf-zoom-in')) { state.pdfZoom = Math.min(2.0, Number(((state.pdfZoom || 1.15) + 0.15).toFixed(2))); saveState(); renderCurrentPdfCanvas(); return; }
-  if (target.closest('#pdf-zoom-out')) { state.pdfZoom = Math.max(0.7, Number(((state.pdfZoom || 1.15) - 0.15).toFixed(2))); saveState(); renderCurrentPdfCanvas(); return; }
+  if (target.closest('#pdf-zoom-in')) {
+    state.pdfZoom = Math.min(2.5, Number(((state.pdfZoom || 1.15) + 0.15).toFixed(2)));
+    saveState();
+    const lbl = document.getElementById('pdf-zoom-label');
+    if (lbl) lbl.textContent = `${Math.round(state.pdfZoom * 100)}%`;
+    renderCurrentPdfCanvas();
+    return;
+  }
+  if (target.closest('#pdf-zoom-out')) {
+    state.pdfZoom = Math.max(0.6, Number(((state.pdfZoom || 1.15) - 0.15).toFixed(2)));
+    saveState();
+    const lbl = document.getElementById('pdf-zoom-label');
+    if (lbl) lbl.textContent = `${Math.round(state.pdfZoom * 100)}%`;
+    renderCurrentPdfCanvas();
+    return;
+  }
+  if (target.closest('#pdf-zoom-reset')) {
+    state.pdfZoom = 1.0;
+    saveState();
+    const lbl = document.getElementById('pdf-zoom-label');
+    if (lbl) lbl.textContent = '100%';
+    renderCurrentPdfCanvas();
+    return;
+  }
   if (target.closest('#pdf-clear-btn')) {
     if (confirm('Gỡ file PDF đã lưu khỏi trình duyệt?')) {
       await deletePdfFromIndexedDB();
@@ -2900,17 +2965,39 @@ document.addEventListener('submit', e => {
     }
 
     const maxId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65);
-    state.customVocab.push({ id: maxId + 1, batch: 0, unit: 'Tự thêm', word, pos, ipa, meaning, example, tip, isCustom: true });
-    saveState(); form.reset(); document.getElementById('add-word-modal')?.classList.add('hidden'); awardXp(10); showToast(`✨ Đã thêm "${word}" vào Kho Từ Vựng!`); render(); return;
+    const newId = maxId + 1;
+    state.customVocab.unshift({ id: newId, batch: 0, unit: 'Tự thêm', word, pos, ipa, meaning, example, tip, isCustom: true });
+    if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [newId, ...ui.fcOrderIds];
+    ui.fcIndex = 0;
+    ui.fcFlipped = false;
+    ui.quizRound = null;
+    ui.writeRound = null;
+    ui.matchRound = null;
+    saveState();
+    form.reset();
+    document.getElementById('add-word-modal')?.classList.add('hidden');
+    awardXp(10);
+    showToast(`✨ Đã thêm "${word}" vào Lật thẻ & Mini-Game!`);
+    render();
+    return;
   }
   if (form.id === 'pdf-capture-form') {
     e.preventDefault();
     const word = document.getElementById('cap-word').value.trim(), meaning = document.getElementById('cap-meaning').value.trim(), tip = document.getElementById('cap-tip').value.trim();
     if (!word || !meaning) return;
     const meta = getBookPageMeta(ui.currentPage, CURRICULUM);
-    const nextId = getAllVocab().reduce((m, v) => Math.max(m, v.id), 65) + 1;
-    state.customVocab.push({ id: nextId, batch: 0, unit: meta.unit?.code || `Tr. ${ui.currentPage}`, word, pos: 'phr', ipa: '', meaning, example: '', tip, isCustom: true });
-    saveState(); form.reset(); awardXp(10, form); showToast(`⚡ Đã lưu "${word}" vào Kho Từ Vựng!`); return;
+    const nextId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65) + 1;
+    state.customVocab.unshift({ id: nextId, batch: 0, unit: meta.unit?.code || `Tr. ${ui.currentPage}`, word, pos: 'phr', ipa: '', meaning, example: '', tip, isCustom: true });
+    if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [nextId, ...ui.fcOrderIds];
+    ui.quizRound = null;
+    ui.writeRound = null;
+    ui.matchRound = null;
+    saveState();
+    form.reset();
+    renderNav();
+    awardXp(10, form);
+    showToast(`⚡ Đã lưu "${word}" vào Lật thẻ & Mini-Game!`);
+    return;
   }
   if (form.id === 'add-error-form') {
     e.preventDefault();

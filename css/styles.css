@@ -1143,14 +1143,45 @@ button, input, select, textarea {
   padding: 12px;
   align-items: flex-start;
   justify-content: flex-start;
+  max-height: 76vh;
+  overflow: auto;
 }
 
 .pdf-canvas-box canvas {
   margin: 0 auto;
   border-radius: 12px;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-  max-width: 100%;
-  height: auto !important;
+  max-width: none;
+  display: block;
+}
+
+.pdf-zoom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  border: 2px solid var(--border);
+}
+
+.pdf-zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pdf-zoom-pct {
+  min-width: 52px;
+  text-align: center;
+  font-weight: 900;
+  font-size: 13px;
+  color: var(--indigo-text);
+  background: var(--indigo-soft);
+  padding: 4px 8px;
+  border-radius: 9px;
 }
 
 .wb-input-row {
