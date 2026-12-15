@@ -57,6 +57,8 @@ function createDefaultState() {
     completedComm: [], // ['comm-1', ...]
     vocabStatus: {},
     customVocab: [],
+    vocabOverrides: {}, // { [id]: { word, pos, ipa, meaning, example, tip } }
+    deletedVocabIds: [], // [id, ...]
     errors: structuredClone(SEEDED_ERRORS),
     unitNotes: {},
     bookDrafts: {}, // { [unitId]: { 'A:1': value } }
@@ -289,7 +291,52 @@ function applyPendingProgress() {
 }
 
 function getAllVocab() {
-  return [...INITIAL_VOCAB, ...(state.customVocab || [])];
+  const deleted = new Set(state.deletedVocabIds || []);
+  const overrides = state.vocabOverrides || {};
+  return [...INITIAL_VOCAB, ...(state.customVocab || [])]
+    .filter(item => !deleted.has(item.id))
+    .map(item => (overrides[item.id] ? { ...item, ...overrides[item.id] } : item));
+}
+
+function openWordModal(editItem = null) {
+  const modal = document.getElementById('add-word-modal');
+  const titleEl = document.getElementById('add-word-title');
+  const submitBtn = document.getElementById('add-word-submit-btn');
+  const editIdEl = document.getElementById('nw-edit-id');
+  const wordEl = document.getElementById('nw-word');
+  const posEl = document.getElementById('nw-pos');
+  const ipaEl = document.getElementById('nw-ipa');
+  const meaningEl = document.getElementById('nw-meaning');
+  const exampleEl = document.getElementById('nw-example');
+  const tipEl = document.getElementById('nw-tip');
+  if (!modal) return;
+
+  if (editItem) {
+    if (titleEl) titleEl.textContent = `✏️ Chỉnh sửa từ #${editItem.id}`;
+    if (submitBtn) submitBtn.textContent = '✓ Lưu thay đổi';
+    if (editIdEl) editIdEl.value = String(editItem.id);
+    if (wordEl) wordEl.value = editItem.word || '';
+    if (posEl) {
+      if (!Array.from(posEl.options).some(o => o.value === editItem.pos)) {
+        const opt = document.createElement('option');
+        opt.value = editItem.pos || 'phr';
+        opt.textContent = editItem.pos || 'phr';
+        posEl.appendChild(opt);
+      }
+      posEl.value = editItem.pos || 'v';
+    }
+    if (ipaEl) ipaEl.value = editItem.ipa || '';
+    if (meaningEl) meaningEl.value = editItem.meaning || '';
+    if (exampleEl) exampleEl.value = editItem.example || '';
+    if (tipEl) tipEl.value = editItem.tip || '';
+  } else {
+    document.getElementById('add-word-form')?.reset();
+    if (titleEl) titleEl.textContent = '✨ Thêm từ vựng mới';
+    if (submitBtn) submitBtn.textContent = '+ Lưu từ (+10 XP)';
+    if (editIdEl) editIdEl.value = '';
+  }
+  modal.classList.remove('hidden');
+  wordEl?.focus();
 }
 
 function getVocabStatus(id) {
@@ -1284,6 +1331,7 @@ function renderFlashcards() {
             <button type="button" id="accent-toggle-btn" class="btn-3d btn-white btn-sm">${state.accent === 'en-GB' ? '🇬🇧 Anh-Anh' : '🇺🇸 Anh-Mỹ'}</button>
             <button type="button" id="fc-shuffle-btn" class="btn-3d btn-amber btn-sm"><i data-lucide="shuffle" width="15" height="15"></i> Trộn thẻ</button>
             <button type="button" id="open-add-word-btn" class="btn-3d btn-green btn-sm"><i data-lucide="plus" width="15" height="15"></i> Thêm từ mới</button>
+            ${(state.deletedVocabIds || []).length > 0 ? `<button type="button" id="restore-deleted-vocab-btn" class="btn-3d btn-white btn-sm" title="Khôi phục các từ đã xóa khỏi ôn tập">♻️ Khôi phục (${state.deletedVocabIds.length})</button>` : ''}
           </div>
         </div>
       </section>
@@ -1342,8 +1390,12 @@ function renderFlashcardStage(card, total, pct) {
         <button type="button" class="btn-3d btn-amber" data-srs-rate="learning" data-card-id="${card.id}">2 · Hơi nhớ (+5 XP)</button>
         <button type="button" class="btn-3d btn-green" data-srs-rate="mastered" data-card-id="${card.id}">3 · Thuộc rồi! (+10 XP)</button>
       </div>
-      <div style="display:flex;justify-content:space-between;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <button type="button" id="fc-prev-btn" class="btn-3d btn-white btn-sm">← Thẻ trước</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-3d btn-white btn-sm" data-edit-word="${card.id}">✏️ Sửa từ</button>
+          <button type="button" class="btn-3d btn-white btn-sm" style="color:var(--rose-text);" data-delete-word="${card.id}" title="Đã thuộc và không muốn ôn lại từ này nữa">🗑️ Xóa khỏi ôn</button>
+        </div>
         <button type="button" id="fc-next-btn" class="btn-3d btn-white btn-sm">Thẻ sau →</button>
       </div>
     </div>
@@ -1359,7 +1411,7 @@ function renderVocabTable(list) {
       </div>
       <div class="table-wrap">
         <table class="vocab-table">
-          <thead><tr><th style="width:48px;">#</th><th style="min-width:185px;">Từ vựng</th><th>Nghĩa, Ví dụ & Mẹo nhớ</th><th style="width:135px;">Trạng thái</th></tr></thead>
+          <thead><tr><th style="width:48px;">#</th><th style="min-width:185px;">Từ vựng</th><th>Nghĩa, Ví dụ & Mẹo nhớ</th><th style="width:195px;">Trạng thái & Sửa / Xóa</th></tr></thead>
           <tbody>
             ${list.map(item => {
               const st = getVocabStatus(item.id);
@@ -1381,9 +1433,17 @@ function renderVocabTable(list) {
                     ${item.tip ? `<div style="font-size:12px;color:var(--text-muted);">💡 ${escapeHtml(item.tip)}</div>` : ''}
                   </td>
                   <td>
-                    <button type="button" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" data-cycle-status="${item.id}">
-                      ${st === 'mastered' ? '✓ Đã thuộc' : st === 'learning' ? '◐ Đang nhớ' : '○ Chưa thuộc'}
-                    </button>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <button type="button" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" data-cycle-status="${item.id}">
+                        ${st === 'mastered' ? '✓ Đã thuộc' : st === 'learning' ? '◐ Đang nhớ' : '○ Chưa thuộc'}
+                      </button>
+                      <button type="button" class="icon-btn" style="width:30px;height:30px;" data-edit-word="${item.id}" title="Chỉnh sửa từ này">
+                        <i data-lucide="pencil" width="14" height="14"></i>
+                      </button>
+                      <button type="button" class="icon-btn" style="width:30px;height:30px;color:var(--rose);" data-delete-word="${item.id}" title="Đã thuộc · Xóa khỏi danh sách ôn tập">
+                        <i data-lucide="trash-2" width="14" height="14"></i>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               `;
@@ -2056,7 +2116,41 @@ document.addEventListener('click', async e => {
   if (target.closest('#fc-next-btn')) { const l = getFilteredVocab(); if (l.length) { ui.fcIndex = (ui.fcIndex + 1) % l.length; ui.fcFlipped = false; render(); } return; }
   const cycBtn = target.closest('[data-cycle-status]');
   if (cycBtn) { const id = Number(cycBtn.dataset.cycleStatus), c = getVocabStatus(id); state.vocabStatus[id] = c === 'new' ? 'learning' : c === 'learning' ? 'mastered' : 'new'; saveState(); render(); return; }
-  if (target.closest('#open-add-word-btn')) { document.getElementById('add-word-modal')?.classList.remove('hidden'); return; }
+  if (target.closest('#open-add-word-btn')) { openWordModal(null); return; }
+  const editWordBtn = target.closest('[data-edit-word]');
+  if (editWordBtn) {
+    const id = Number(editWordBtn.dataset.editWord);
+    const item = getAllVocab().find(v => v.id === id);
+    if (item) openWordModal(item);
+    return;
+  }
+  const delWordBtn = target.closest('[data-delete-word]');
+  if (delWordBtn) {
+    const id = Number(delWordBtn.dataset.deleteWord);
+    const item = getAllVocab().find(v => v.id === id);
+    if (item && confirm(`Xóa "${item.word}" khỏi danh sách ôn tập & Mini-Game?`)) {
+      if (!state.deletedVocabIds) state.deletedVocabIds = [];
+      if (!state.deletedVocabIds.includes(id)) state.deletedVocabIds.push(id);
+      if (item.isCustom) state.customVocab = (state.customVocab || []).filter(v => v.id !== id);
+      ui.quizRound = null; ui.writeRound = null; ui.matchRound = null;
+      ui.fcFlipped = false;
+      saveState();
+      playSound('click', state.soundEnabled);
+      showToast(`🗑️ Đã xóa "${item.word}" khỏi danh sách ôn tập!`);
+      render();
+    }
+    return;
+  }
+  if (target.closest('#restore-deleted-vocab-btn')) {
+    if (confirm('Khôi phục toàn bộ các từ mặc định đã xóa?')) {
+      state.deletedVocabIds = [];
+      ui.quizRound = null; ui.writeRound = null; ui.matchRound = null;
+      saveState();
+      showToast('♻️ Đã khôi phục các từ đã xóa!');
+      render();
+    }
+    return;
+  }
   if (target.closest('#close-add-word-btn') || target.closest('#cancel-add-word-btn') || target.id === 'add-word-modal') { document.getElementById('add-word-modal')?.classList.add('hidden'); return; }
 
   const pModeBtn = target.closest('[data-practice-mode]');
@@ -2201,12 +2295,34 @@ document.addEventListener('submit', e => {
   }
   if (form.id === 'add-word-form') {
     e.preventDefault();
+    const editIdRaw = document.getElementById('nw-edit-id')?.value?.trim();
     const word = document.getElementById('nw-word').value.trim(), pos = document.getElementById('nw-pos').value,
+          ipa = (document.getElementById('nw-ipa')?.value || '').trim(),
           meaning = document.getElementById('nw-meaning').value.trim(), example = document.getElementById('nw-example').value.trim(), tip = document.getElementById('nw-tip').value.trim();
     if (!word || !meaning) return;
-    const nextId = getAllVocab().reduce((m, v) => Math.max(m, v.id), 65) + 1;
-    state.customVocab.push({ id: nextId, batch: 0, unit: 'Tự thêm', word, pos, ipa: '', meaning, example, tip, isCustom: true });
-    saveState(); form.reset(); document.getElementById('add-word-modal')?.classList.add('hidden'); awardXp(10); render(); return;
+
+    if (editIdRaw) {
+      const editId = Number(editIdRaw);
+      const customIdx = (state.customVocab || []).findIndex(v => v.id === editId);
+      if (customIdx >= 0) {
+        state.customVocab[customIdx] = { ...state.customVocab[customIdx], word, pos, ipa, meaning, example, tip };
+      } else {
+        if (!state.vocabOverrides) state.vocabOverrides = {};
+        state.vocabOverrides[editId] = { word, pos, ipa, meaning, example, tip };
+      }
+      ui.quizRound = null; ui.writeRound = null; ui.matchRound = null;
+      saveState();
+      form.reset();
+      document.getElementById('add-word-modal')?.classList.add('hidden');
+      playSound('correct', state.soundEnabled);
+      showToast(`✏️ Đã cập nhật từ "${word}"!`);
+      render();
+      return;
+    }
+
+    const maxId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65);
+    state.customVocab.push({ id: maxId + 1, batch: 0, unit: 'Tự thêm', word, pos, ipa, meaning, example, tip, isCustom: true });
+    saveState(); form.reset(); document.getElementById('add-word-modal')?.classList.add('hidden'); awardXp(10); showToast(`✨ Đã thêm "${word}" vào Kho Từ Vựng!`); render(); return;
   }
   if (form.id === 'pdf-capture-form') {
     e.preventDefault();
