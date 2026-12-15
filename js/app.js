@@ -1442,10 +1442,11 @@ function renderNotesPanel(unit) {
   `;
 }
 
-function renderQuickCapturePanel(unit) {
+function renderQuickCapturePanel(unit, sourceLabel = '') {
+  const label = sourceLabel || unit?.code || `Tr. ${ui.currentPage}`;
   return `
-    <form id="pdf-capture-form" class="stack-md">
-      <div style="font-size:13px;color:var(--text-secondary);">Gặp từ mới trên trang sách <strong>${escapeHtml(unit.code)}</strong>? Bắt ngay vào Kho Từ Vựng:</div>
+    <form id="pdf-capture-form" data-cap-source="${escapeHtml(label)}" class="stack-md">
+      <div style="font-size:13px;color:var(--text-secondary);">Gặp từ mới trong <strong>${escapeHtml(label)}</strong>? Gõ từ tiếng Anh để AI tự điền đủ 5 mục & bắt ngay vào Kho Từ Vựng:</div>
       <div style="display:grid;grid-template-columns:1fr 125px;gap:8px;">
         <input id="cap-word" class="input-field en-text" required placeholder="Từ / cụm từ tiếng Anh *">
         <select id="cap-pos" class="select-field" style="width:100%;" title="Loại từ">
@@ -1535,7 +1536,10 @@ function renderComm() {
       })}
       <section class="card card-compact stack-md">
         <div class="toolbar-row">
-          <div style="font-weight:900;font-size:15px;">🔎 Lọc & Tìm chủ đề giao tiếp</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-weight:900;font-size:15px;">🔎 Lọc & Tìm chủ đề giao tiếp</span>
+            <button type="button" id="open-add-word-btn" class="btn-3d btn-green btn-sm">⚡ Bắt từ mới (AI)</button>
+          </div>
           <div class="segmented">
             <button type="button" class="seg-btn ${ui.commFilter === 'all' ? 'active' : ''}" data-comm-filter="all">Tất cả (${ALL_COMM_LESSONS.length})</button>
             <button type="button" class="seg-btn ${ui.commFilter === 'daily' ? 'active' : ''}" data-comm-filter="daily">🏠 Hằng ngày (${dailyCount})</button>
@@ -1890,13 +1894,16 @@ function renderCommDetail(lesson) {
             ${lesson.vocab.map(v => `
               <div style="padding:12px 14px;border-radius:16px;background:var(--surface-subtle);border:2px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                 <div>
-                  <div style="font-weight:900;font-size:15px;">${escapeHtml(v.word)}</div>
+                  <div class="en-text" style="font-weight:900;font-size:15px;">${escapeHtml(v.word)}</div>
                   <div style="font-family:monospace;font-size:12px;color:var(--indigo-text);">${escapeHtml(v.ipa)}</div>
                   <div style="font-size:13px;color:var(--text-secondary);margin-top:3px;font-weight:700;">${escapeHtml(v.meaning)}</div>
                 </div>
-                <button type="button" class="icon-btn" style="width:32px;height:32px;flex-shrink:0;" data-speak="${escapeHtml(v.word)}" title="Nghe phát âm">
-                  <i data-lucide="volume-2" width="15" height="15"></i>
-                </button>
+                <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
+                  <button type="button" class="icon-btn" style="width:32px;height:32px;" data-speak="${escapeHtml(v.word)}" title="Nghe phát âm">
+                    <i data-lucide="volume-2" width="15" height="15"></i>
+                  </button>
+                  <button type="button" class="icon-btn" style="width:32px;height:32px;color:var(--green-text);" data-quick-save-comm-word="${escapeHtml(v.word)}" data-quick-save-ipa="${escapeHtml(v.ipa || '')}" data-quick-save-meaning="${escapeHtml(v.meaning || '')}" data-quick-save-unit="${escapeHtml('Giao tiếp · ' + lesson.title)}" title="Bắt từ này vào Kho Từ Vựng">⚡</button>
+                </div>
               </div>
             `).join('')}
           </div>
@@ -1974,6 +1981,14 @@ function renderCommDetail(lesson) {
         <!-- 5. Interactive AI Voice Coach -->
         <div style="padding-top:10px;border-top:2px dashed var(--border);">
           ${renderAiCoachSection(lesson)}
+        </div>
+
+        <!-- 6. Quick Vocab Capture (AI Auto-Fill 5 Fields) -->
+        <div style="padding-top:12px;border-top:2px dashed var(--border);" class="stack-md">
+          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--green-text);">6️⃣ ⚡ Bắt từ mới trong bài giao tiếp (AI tự điền đủ 5 mục)</h3>
+          <div style="padding:14px 16px;border-radius:18px;background:var(--surface-subtle);border:2px solid var(--border);">
+            ${renderQuickCapturePanel(null, `Giao tiếp · ${lesson.title}`)}
+          </div>
         </div>
       </section>
     </div>
@@ -3014,6 +3029,30 @@ document.addEventListener('click', async e => {
     return;
   }
 
+  const quickCommSaveBtn = target.closest('[data-quick-save-comm-word]');
+  if (quickCommSaveBtn) {
+    const word = (quickCommSaveBtn.dataset.quickSaveCommWord || '').trim();
+    const ipa = (quickCommSaveBtn.dataset.quickSaveIpa || '').trim();
+    const meaning = (quickCommSaveBtn.dataset.quickSaveMeaning || '').trim();
+    const unitLabel = (quickCommSaveBtn.dataset.quickSaveUnit || 'Giao tiếp').trim();
+    if (!word) return;
+    const exists = getAllVocab().some(v => v.word.toLowerCase() === word.toLowerCase());
+    if (exists) {
+      showToast(`✓ "${word}" đã có sẵn trong Kho Từ Vựng!`);
+      return;
+    }
+    const nextId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65) + 1;
+    state.customVocab.unshift({ id: nextId, batch: 0, unit: unitLabel, word, pos: word.includes(' ') ? 'phr' : 'v', ipa, meaning, example: '', tip: '', isCustom: true });
+    if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [nextId, ...ui.fcOrderIds];
+    ui.quizRound = null; ui.writeRound = null; ui.matchRound = null;
+    saveState();
+    renderNav();
+    playSound('correct', state.soundEnabled);
+    awardXp(10, quickCommSaveBtn);
+    showToast(`⚡ Đã bắt "${word}" vào Lật thẻ & Mini-Game!`);
+    return;
+  }
+
   const openCommBtn = target.closest('[data-open-comm]');
   if (openCommBtn) { ui.activeCommId = openCommBtn.dataset.openComm; playSound('click', state.soundEnabled); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
 
@@ -3499,8 +3538,9 @@ document.addEventListener('submit', e => {
           tip = document.getElementById('cap-tip').value.trim();
     if (!word || !meaning) return;
     const meta = getBookPageMeta(ui.currentPage, CURRICULUM);
+    const sourceLabel = (form.dataset.capSource || '').trim() || meta.unit?.code || `Tr. ${ui.currentPage}`;
     const nextId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65) + 1;
-    state.customVocab.unshift({ id: nextId, batch: 0, unit: meta.unit?.code || `Tr. ${ui.currentPage}`, word, pos, ipa, meaning, example, tip, isCustom: true });
+    state.customVocab.unshift({ id: nextId, batch: 0, unit: sourceLabel, word, pos, ipa, meaning, example, tip, isCustom: true });
     if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [nextId, ...ui.fcOrderIds];
     ui.quizRound = null;
     ui.writeRound = null;
