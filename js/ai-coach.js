@@ -462,31 +462,115 @@ function buildOfflineTipFallback(word) {
   return `Ghi nhớ "${clean}" bằng cách ghép vào 1 câu thật về bản thân (lưu ý viết HOA "I" trong tiếng Anh).`;
 }
 
+const VALID_POS_CODES = new Set(['n', 'v', 'adj', 'adv', 'phr v', 'phr', 'prep', 'conj', 'idiom']);
+
+const MULTI_POS_OFFLINE = {
+  run: [{ pos: 'v', note: 'chạy, vận hành' }, { pos: 'n', note: 'lượt chạy bộ' }],
+  book: [{ pos: 'n', note: 'quyển sách' }, { pos: 'v', note: 'đặt vé/phòng' }],
+  work: [{ pos: 'v', note: 'làm việc' }, { pos: 'n', note: 'công việc, tác phẩm' }],
+  play: [{ pos: 'v', note: 'chơi, đóng vai' }, { pos: 'n', note: 'vở kịch' }],
+  watch: [{ pos: 'v', note: 'xem, theo dõi' }, { pos: 'n', note: 'đồng hồ đeo tay' }],
+  fast: [{ pos: 'adj', note: 'nhanh' }, { pos: 'adv', note: 'một cách nhanh chóng' }, { pos: 'v', note: 'nhịn ăn' }],
+  hard: [{ pos: 'adj', note: 'cứng, khó' }, { pos: 'adv', note: 'chăm chỉ, mạnh' }],
+  light: [{ pos: 'n', note: 'ánh sáng, đèn' }, { pos: 'adj', note: 'nhẹ, nhạt' }, { pos: 'v', note: 'thắp sáng' }],
+  plan: [{ pos: 'n', note: 'kế hoạch' }, { pos: 'v', note: 'lên kế hoạch' }],
+  change: [{ pos: 'v', note: 'thay đổi' }, { pos: 'n', note: 'sự thay đổi, tiền lẻ' }],
+  study: [{ pos: 'v', note: 'học, nghiên cứu' }, { pos: 'n', note: 'nghiên cứu, phòng học' }],
+  help: [{ pos: 'v', note: 'giúp đỡ' }, { pos: 'n', note: 'sự giúp đỡ' }],
+  call: [{ pos: 'v', note: 'gọi điện, gọi tên' }, { pos: 'n', note: 'cuộc gọi' }],
+  check: [{ pos: 'v', note: 'kiểm tra' }, { pos: 'n', note: 'hóa đơn, séc' }],
+  record: [{ pos: 'n', note: 'kỷ lục, bản ghi' }, { pos: 'v', note: 'ghi âm, ghi chép' }],
+  present: [{ pos: 'n', note: 'món quà, hiện tại' }, { pos: 'v', note: 'trình bày' }, { pos: 'adj', note: 'có mặt' }],
+  email: [{ pos: 'n', note: 'thư điện tử' }, { pos: 'v', note: 'gửi email' }],
+  order: [{ pos: 'v', note: 'đặt hàng, ra lệnh' }, { pos: 'n', note: 'đơn hàng, thứ tự' }],
+  answer: [{ pos: 'v', note: 'trả lời' }, { pos: 'n', note: 'câu trả lời' }],
+  visit: [{ pos: 'v', note: 'ghé thăm' }, { pos: 'n', note: 'chuyến thăm' }],
+  trip: [{ pos: 'n', note: 'chuyến đi' }, { pos: 'v', note: 'vấp ngã' }]
+};
+
+function normalizePosCode(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (VALID_POS_CODES.has(s)) return s;
+  if (/phrasal|phr\s*v/.test(s)) return 'phr v';
+  if (/noun|^n\b/.test(s)) return 'n';
+  if (/verb|^v\b/.test(s)) return 'v';
+  if (/adj/.test(s)) return 'adj';
+  if (/adv/.test(s)) return 'adv';
+  if (/prep/.test(s)) return 'prep';
+  if (/conj/.test(s)) return 'conj';
+  if (/idiom/.test(s)) return 'idiom';
+  return 'phr';
+}
+
+function buildOfflinePosFallback(word) {
+  const clean = String(word || '').trim().toLowerCase();
+  if (MULTI_POS_OFFLINE[clean]) return MULTI_POS_OFFLINE[clean];
+  if (/\s+(up|out|off|in|on|away|down|over|back|through|after|into|for|with)\b/i.test(clean)) {
+    return [{ pos: 'phr v', note: 'cụm động từ' }];
+  }
+  if (clean.includes(' ')) return [{ pos: 'phr', note: 'cụm từ' }];
+  if (/ly$/i.test(clean) && clean.length > 4) return [{ pos: 'adv', note: 'trạng từ' }];
+  if (/tion$|sion$|ment$|ness$|ity$|ship$|ance$|ence$/i.test(clean)) return [{ pos: 'n', note: 'danh từ' }];
+  if (/ous$|ful$|less$|able$|ible$|ive$|al$|ic$/i.test(clean)) return [{ pos: 'adj', note: 'tính từ' }];
+  return [{ pos: 'v', note: 'động từ' }, { pos: 'n', note: 'danh từ' }];
+}
+
 export async function suggestVocabMemoryTip(word, meaning = '') {
   const cleanWord = String(word || '').trim();
-  if (!cleanWord) return { tip: '', source: 'none' };
+  if (!cleanWord) return { tip: '', posList: [], source: 'none' };
 
   const apiKey = getSavedGeminiKey();
   if (!apiKey) {
-    return { tip: buildOfflineTipFallback(cleanWord), source: 'offline' };
+    return {
+      tip: buildOfflineTipFallback(cleanWord),
+      posList: buildOfflinePosFallback(cleanWord),
+      source: 'offline'
+    };
   }
 
-  const prompt = `Cho từ/cụm tiếng Anh: "${cleanWord}"${meaning ? ` (nghĩa: ${meaning})` : ''}.
-Viết ĐÚNG 1 gợi ý siêu ngắn gọn bằng tiếng Việt (12–28 từ) gồm:
-- Giới từ / cấu trúc đi kèm chuẩn (nếu có, viết HOA giới từ như: depend ON, interested IN, + V-ing / + to V)
-- Hoặc 1 mẹo nhớ ngắn cực dễ thuộc.
-Không dài dòng, không markdown. Trả về ONLY valid JSON: {"tip": "..."}`;
+  const prompt = `Phân tích từ/cụm tiếng Anh: "${cleanWord}"${meaning ? ` (nghĩa người học nhập: ${meaning})` : ''}.
+1. "posList": Liệt kê TẤT CẢ loại từ phổ biến của "${cleanWord}" (tối đa 4 loại, xếp loại phổ biến nhất lên đầu). Mỗi phần tử gồm:
+   - "pos": CHỈ dùng 1 trong các mã: "n", "v", "adj", "adv", "phr v", "phr", "prep", "conj", "idiom"
+   - "note": Nghĩa tiếng Việt cực ngắn (2–5 từ) cho đúng loại từ đó.
+2. "tip": ĐÚNG 1 gợi ý siêu ngắn bằng tiếng Việt (12–26 từ) về giới từ/cấu trúc đi kèm chuẩn (viết HOA giới từ như depend ON, interested IN, + V-ing / + to V) hoặc mẹo nhớ dễ thuộc.
+
+Trả về ONLY valid JSON (không markdown):
+{"posList":[{"pos":"v","note":"..."}],"tip":"..."}`;
 
   try {
     const res = await callGeminiWithAutoFallback(prompt, apiKey, {
       timeoutMs: 5500,
-      maxOutputTokens: 120,
+      maxOutputTokens: 200,
       thinkingBudget: 0
     });
     const tip = String(res?.tip || '').trim();
-    if (tip) return { tip, source: 'gemini' };
+    const rawList = Array.isArray(res?.posList) ? res.posList : [];
+    const seen = new Set();
+    const posList = rawList
+      .map(item => ({
+        pos: normalizePosCode(item?.pos),
+        note: String(item?.note || '').trim()
+      }))
+      .filter(item => {
+        if (seen.has(item.pos)) return false;
+        seen.add(item.pos);
+        return true;
+      })
+      .slice(0, 4);
+
+    if (tip || posList.length) {
+      return {
+        tip: tip || buildOfflineTipFallback(cleanWord),
+        posList: posList.length ? posList : buildOfflinePosFallback(cleanWord),
+        source: 'gemini'
+      };
+    }
   } catch (_) {
     // Fallback cleanly if API times out or quota limit hit
   }
-  return { tip: buildOfflineTipFallback(cleanWord), source: 'offline' };
+  return {
+    tip: buildOfflineTipFallback(cleanWord),
+    posList: buildOfflinePosFallback(cleanWord),
+    source: 'offline'
+  };
 }

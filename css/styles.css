@@ -2026,3 +2026,54 @@ button, input, select, textarea {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ============================================================================
+   AI Multi-POS Suggestion Chips (Add Word & Quick Capture)
+   ============================================================================ */
+.pos-suggest-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 13px;
+  background: var(--indigo-soft);
+  border: 1.5px solid #a5b4fc;
+}
+
+.pos-suggest-chips.hidden {
+  display: none;
+}
+
+.pos-suggest-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pos-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.pos-chip-btn:hover {
+  border-color: var(--indigo);
+  transform: translateY(-1px);
+}
+
+.pos-chip-btn.active {
+  background: var(--green);
+  border-color: var(--green-dark);
+  color: #ffffff;
+  box-shadow: 0 2px 0 var(--green-dark);
+}

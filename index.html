@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/styles.css?v=20261215j">
+  <link rel="stylesheet" href="css/styles.css?v=20261215l">
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
@@ -97,12 +97,15 @@
               <option value="adv">adv (trạng từ)</option>
               <option value="phr v">phr v (cụm ĐT)</option>
               <option value="phr">phr (cụm từ)</option>
+              <option value="prep">prep (giới từ)</option>
               <option value="conj">conj (liên từ)</option>
+              <option value="idiom">idiom (thành ngữ)</option>
               <option value="n, v">n, v</option>
               <option value="v, n">v, n</option>
             </select>
           </div>
         </div>
+        <div id="nw-pos-chips" class="pos-suggest-chips hidden"></div>
         <div>
           <label style="display:block;font-size:12px;font-weight:800;margin-bottom:5px;">Phiên âm IPA (tùy chọn)</label>
           <input id="nw-ipa" class="input-field" style="width:100%;" placeholder="VD: /ɡet ɒn wɪð/">
@@ -173,6 +176,6 @@
   <!-- Toast Container -->
   <div id="toast-root"></div>
 
-  <script type="module" src="js/app.js?v=20261215k"></script>
+  <script type="module" src="js/app.js?v=20261215l"></script>
 </body>
 </html>

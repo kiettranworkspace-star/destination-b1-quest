@@ -12,7 +12,7 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   suggestVocabMemoryTip
-} from './ai-coach.js?v=20261215k';
+} from './ai-coach.js?v=20261215l';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 
@@ -319,11 +319,25 @@ const aiTipState = {
   cap: { timer: null, seq: 0, manualEdited: false, lastWord: '', loading: false }
 };
 
+const POS_LABEL_VI = {
+  n: 'Danh từ',
+  v: 'Động từ',
+  adj: 'Tính từ',
+  adv: 'Trạng từ',
+  'phr v': 'Cụm ĐT',
+  phr: 'Cụm từ',
+  prep: 'Giới từ',
+  conj: 'Liên từ',
+  idiom: 'Thành ngữ'
+};
+
 function getTipDom(kind) {
   if (kind === 'nw') {
     const isEdit = !!(document.getElementById('nw-edit-id')?.value || '').trim();
     return {
       wordEl: document.getElementById('nw-word'),
+      posEl: document.getElementById('nw-pos'),
+      posChipsEl: document.getElementById('nw-pos-chips'),
       meaningEl: document.getElementById('nw-meaning'),
       tipEl: document.getElementById('nw-tip'),
       statusEl: document.getElementById('nw-tip-ai-status'),
@@ -333,6 +347,8 @@ function getTipDom(kind) {
   }
   return {
     wordEl: document.getElementById('cap-word'),
+    posEl: document.getElementById('cap-pos'),
+    posChipsEl: document.getElementById('cap-pos-chips'),
     meaningEl: document.getElementById('cap-meaning'),
     tipEl: document.getElementById('cap-tip'),
     statusEl: document.getElementById('cap-tip-ai-status'),
@@ -341,24 +357,54 @@ function getTipDom(kind) {
   };
 }
 
+function renderPosChips(kind, posList, selectedPos) {
+  const { posChipsEl } = getTipDom(kind);
+  if (!posChipsEl) return;
+  if (!Array.isArray(posList) || posList.length === 0) {
+    posChipsEl.classList.add('hidden');
+    posChipsEl.innerHTML = '';
+    return;
+  }
+  posChipsEl.classList.remove('hidden');
+  const title = posList.length > 1
+    ? `✨ Từ này có ${posList.length} loại từ — chọn loại bạn muốn lưu:`
+    : '✨ AI đề xuất loại từ phù hợp:';
+  posChipsEl.innerHTML = `
+    <div style="font-size:11.5px;font-weight:900;color:var(--indigo-text);">${title}</div>
+    <div class="pos-suggest-row">
+      ${posList.map(item => {
+        const isActive = item.pos === selectedPos;
+        const viLabel = POS_LABEL_VI[item.pos] || item.pos;
+        return `
+          <button type="button" class="pos-chip-btn ${isActive ? 'active' : ''}" data-pick-pos="${escapeHtml(item.pos)}" data-pick-pos-kind="${kind}">
+            <span>${escapeHtml(item.pos)}</span>
+            <span style="opacity:0.9;font-weight:700;">· ${escapeHtml(viLabel)}${item.note ? ` (${escapeHtml(item.note)})` : ''}</span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
 function setTipSubmitBusy(kind, busy) {
   const st = aiTipState[kind];
   const { submitEl, defaultSubmitText } = getTipDom(kind);
   st.loading = busy;
   if (!submitEl) return;
   submitEl.disabled = busy;
-  submitEl.textContent = busy ? '⏳ AI đang điền mẹo nhớ (1–3s)...' : defaultSubmitText;
+  submitEl.textContent = busy ? '⏳ AI đang quét loại từ & mẹo nhớ...' : defaultSubmitText;
 }
 
 async function runAiTipSuggestion(kind, force = false) {
   const st = aiTipState[kind];
-  const { wordEl, meaningEl, tipEl, statusEl } = getTipDom(kind);
+  const { wordEl, posEl, meaningEl, tipEl, statusEl } = getTipDom(kind);
   if (!wordEl || !tipEl) return;
   const word = wordEl.value.trim();
   const meaning = (meaningEl?.value || '').trim();
 
   if (word.length < 2) {
     if (statusEl) statusEl.textContent = '';
+    renderPosChips(kind, [], '');
     setTipSubmitBusy(kind, false);
     return;
   }
@@ -374,7 +420,7 @@ async function runAiTipSuggestion(kind, force = false) {
   const reqSeq = ++st.seq;
   st.lastWord = word;
   if (statusEl) {
-    statusEl.textContent = '✨ AI đang gợi ý...';
+    statusEl.textContent = '✨ AI đang quét loại từ & mẹo nhớ...';
     statusEl.style.color = 'var(--indigo-text)';
   }
   setTipSubmitBusy(kind, true);
@@ -382,6 +428,15 @@ async function runAiTipSuggestion(kind, force = false) {
   try {
     const res = await suggestVocabMemoryTip(word, meaning);
     if (reqSeq !== st.seq) return;
+    if (Array.isArray(res?.posList) && res.posList.length > 0) {
+      const topPos = res.posList[0].pos;
+      if (posEl && [...posEl.options].some(o => o.value === topPos)) {
+        posEl.value = topPos;
+        posEl.style.borderColor = 'var(--green)';
+        setTimeout(() => { if (posEl) posEl.style.borderColor = ''; }, 1400);
+      }
+      renderPosChips(kind, res.posList, posEl ? posEl.value : topPos);
+    }
     if (res?.tip && (force || !st.manualEdited)) {
       tipEl.value = res.tip;
       tipEl.style.borderColor = 'var(--green)';
@@ -440,6 +495,7 @@ function openWordModal(editItem = null) {
   if (aiTipState.nw.timer) clearTimeout(aiTipState.nw.timer);
   aiTipState.nw = { timer: null, seq: aiTipState.nw.seq + 1, manualEdited: !!(editItem && editItem.tip), lastWord: editItem?.word || '', loading: false };
   if (statusEl) statusEl.textContent = '';
+  renderPosChips('nw', [], '');
   if (submitBtn) submitBtn.disabled = false;
 
   if (editItem) {
@@ -1263,7 +1319,21 @@ function renderQuickCapturePanel(unit) {
   return `
     <form id="pdf-capture-form" class="stack-md">
       <div style="font-size:13px;color:var(--text-secondary);">Gặp từ mới trên trang sách <strong>${escapeHtml(unit.code)}</strong>? Bắt ngay vào Kho Từ Vựng:</div>
-      <input id="cap-word" class="input-field en-text" required placeholder="Từ / cụm từ tiếng Anh *">
+      <div style="display:grid;grid-template-columns:1fr 125px;gap:8px;">
+        <input id="cap-word" class="input-field en-text" required placeholder="Từ / cụm từ tiếng Anh *">
+        <select id="cap-pos" class="select-field" style="width:100%;" title="Loại từ">
+          <option value="v">v (động từ)</option>
+          <option value="n">n (danh từ)</option>
+          <option value="adj">adj (tính từ)</option>
+          <option value="adv">adv (trạng từ)</option>
+          <option value="phr v">phr v</option>
+          <option value="phr">phr (cụm)</option>
+          <option value="prep">prep</option>
+          <option value="conj">conj</option>
+          <option value="idiom">idiom</option>
+        </select>
+      </div>
+      <div id="cap-pos-chips" class="pos-suggest-chips hidden"></div>
       <input id="cap-meaning" class="input-field" required placeholder="Nghĩa tiếng Việt *">
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;flex-wrap:wrap;">
@@ -1273,7 +1343,7 @@ function renderQuickCapturePanel(unit) {
             <button type="button" id="cap-tip-regen-btn" class="btn-3d btn-white btn-sm" style="padding:2px 7px;font-size:10.5px;">✨ AI gợi ý</button>
           </div>
         </div>
-        <input id="cap-tip" class="input-field" style="width:100%;" placeholder="Nhập từ ở trên, AI sẽ tự gợi ý mẹo nhớ & giới từ trong 1–3s...">
+        <input id="cap-tip" class="input-field" style="width:100%;" placeholder="Nhập từ ở trên, AI sẽ tự quét loại từ & mẹo nhớ trong 1–3s...">
       </div>
       <button type="submit" id="pdf-capture-submit-btn" class="btn-3d btn-green" style="width:100%;">+ Lưu vào Kho Từ Vựng (+10 XP)</button>
     </form>
@@ -2909,6 +2979,20 @@ document.addEventListener('click', async e => {
   if (target.closest('#close-add-word-btn') || target.closest('#cancel-add-word-btn') || target.id === 'add-word-modal') { document.getElementById('add-word-modal')?.classList.add('hidden'); return; }
   if (target.closest('#nw-tip-regen-btn')) { aiTipState.nw.manualEdited = false; scheduleAiTipSuggestion('nw', true); return; }
   if (target.closest('#cap-tip-regen-btn')) { aiTipState.cap.manualEdited = false; scheduleAiTipSuggestion('cap', true); return; }
+  const pickPosBtn = target.closest('[data-pick-pos]');
+  if (pickPosBtn) {
+    const kind = pickPosBtn.dataset.pickPosKind;
+    const chosen = pickPosBtn.dataset.pickPos;
+    const { posEl, posChipsEl } = getTipDom(kind);
+    if (posEl && [...posEl.options].some(o => o.value === chosen)) posEl.value = chosen;
+    if (posChipsEl) {
+      posChipsEl.querySelectorAll('[data-pick-pos]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.pickPos === chosen);
+      });
+    }
+    playSound('click', state.soundEnabled);
+    return;
+  }
 
   const pModeBtn = target.closest('[data-practice-mode]');
   if (pModeBtn) { ui.practiceMode = pModeBtn.dataset.practiceMode; render(); return; }
@@ -3134,11 +3218,11 @@ document.addEventListener('submit', e => {
   }
   if (form.id === 'pdf-capture-form') {
     e.preventDefault();
-    const word = document.getElementById('cap-word').value.trim(), meaning = document.getElementById('cap-meaning').value.trim(), tip = document.getElementById('cap-tip').value.trim();
+    const word = document.getElementById('cap-word').value.trim(), pos = document.getElementById('cap-pos')?.value || 'phr', meaning = document.getElementById('cap-meaning').value.trim(), tip = document.getElementById('cap-tip').value.trim();
     if (!word || !meaning) return;
     const meta = getBookPageMeta(ui.currentPage, CURRICULUM);
     const nextId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65) + 1;
-    state.customVocab.unshift({ id: nextId, batch: 0, unit: meta.unit?.code || `Tr. ${ui.currentPage}`, word, pos: 'phr', ipa: '', meaning, example: '', tip, isCustom: true });
+    state.customVocab.unshift({ id: nextId, batch: 0, unit: meta.unit?.code || `Tr. ${ui.currentPage}`, word, pos, ipa: '', meaning, example: '', tip, isCustom: true });
     if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [nextId, ...ui.fcOrderIds];
     ui.quizRound = null;
     ui.writeRound = null;
@@ -3148,6 +3232,7 @@ document.addEventListener('submit', e => {
     aiTipState.cap = { timer: null, seq: aiTipState.cap.seq + 1, manualEdited: false, lastWord: '', loading: false };
     const capSt = document.getElementById('cap-tip-ai-status');
     if (capSt) capSt.textContent = '';
+    renderPosChips('cap', [], '');
     setTipSubmitBusy('cap', false);
     renderNav();
     awardXp(10, form);
