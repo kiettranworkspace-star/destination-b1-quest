@@ -96,7 +96,7 @@ export const WB_PART_2 = {
   },
 
   u14: {
-    intro: 'Bài tập tự chấm Unit 14 — Articles: a, an, the, zero article (Tr. 58–59 · Đáp án Tr. 240)',
+    intro: 'Bài tập tự chấm Unit 14 — Articles: a, an, the, zero article (Tr. 58–59 · Đáp án Tr. 239)',
     parts: [
       {
         title: 'Part A · Điền a, an, the hoặc - (nếu không dùng mạo từ)',
@@ -282,7 +282,7 @@ export const WB_PART_2 = {
   },
 
   r5: {
-    intro: 'Bài tập tự chấm Review 5 — Ôn tập tổng hợp Units 13, 14 và 15 (Tr. 64–65 · Đáp án Tr. 241)',
+    intro: 'Bài tập tự chấm Review 5 — Ôn tập tổng hợp Units 13, 14 và 15 (Tr. 64–65 · Đáp án Tr. 240)',
     parts: [
       {
         title: 'Part A · Countable/Uncountable & Articles (Units 13–14)',
@@ -561,7 +561,7 @@ export const WB_PART_2 = {
   },
 
   u18: {
-    intro: 'Bài tập tự chấm Unit 18 — Vocabulary: Inventions and discoveries (Tr. 73–75 · Đáp án Tr. 242)',
+    intro: 'Bài tập tự chấm Unit 18 — Vocabulary: Inventions and discoveries (Tr. 73–75 · Đáp án Tr. 241)',
     parts: [
       {
         title: 'Part A · Topic Vocabulary (Phát minh & Khám phá)',
@@ -747,7 +747,7 @@ export const WB_PART_2 = {
   },
 
   u19: {
-    intro: 'Bài tập tự chấm Unit 19 — Modals 1: ability, permission, advice (Tr. 79–80 · Đáp án Tr. 243)',
+    intro: 'Bài tập tự chấm Unit 19 — Modals 1: ability, permission, advice (Tr. 79–80 · Đáp án Tr. 242)',
     parts: [
       {
         title: 'Part A · Ability (can, could, be able to)',
@@ -933,7 +933,7 @@ export const WB_PART_2 = {
   },
 
   u21: {
-    intro: 'Bài tập tự chấm Unit 21 — Vocabulary: Sending and receiving (Tr. 85–87 · Đáp án Tr. 244)',
+    intro: 'Bài tập tự chấm Unit 21 — Vocabulary: Sending and receiving (Tr. 85–87 · Đáp án Tr. 243)',
     parts: [
       {
         title: 'Part A · Topic Vocabulary (Truyền thông & Gửi/Nhận thông tin)',
@@ -1026,7 +1026,7 @@ export const WB_PART_2 = {
   },
 
   r7: {
-    intro: 'Bài tập tự chấm Review 7 — Ôn tập tổng hợp Units 19, 20 và 21 (Tr. 88–89 · Đáp án Tr. 244)',
+    intro: 'Bài tập tự chấm Review 7 — Ôn tập tổng hợp Units 19, 20 và 21 (Tr. 88–89 · Đáp án Tr. 243)',
     parts: [
       {
         title: 'Part A · Modals 1 & Modals 2 (Units 19–20)',
@@ -1248,7 +1248,7 @@ export const WB_PART_2 = {
   },
 
   u22: {
-    intro: 'Bài tập tự chấm Unit 22 — Modals 3: the modal perfect (Tr. 95–96 · Đáp án Tr. 245)',
+    intro: 'Bài tập tự chấm Unit 22 — Modals 3: the modal perfect (Tr. 95–96 · Đáp án Tr. 244)',
     parts: [
       {
         title: 'Part A · Suy luận quá khứ (must have, can\'t have, might/may/could have + V3)',
@@ -1434,7 +1434,7 @@ export const WB_PART_2 = {
   },
 
   u24: {
-    intro: 'Bài tập tự chấm Unit 24 — Vocabulary: People and daily life (Tr. 101–103 · Đáp án Tr. 246)',
+    intro: 'Bài tập tự chấm Unit 24 — Vocabulary: People and daily life (Tr. 101–103 · Đáp án Tr. 245)',
     parts: [
       {
         title: 'Part A · Topic Vocabulary (Con người, xã hội & Đời sống hằng ngày)',
@@ -1527,7 +1527,7 @@ export const WB_PART_2 = {
   },
 
   r8: {
-    intro: 'Bài tập tự chấm Review 8 — Ôn tập tổng hợp Units 22, 23 và 24 (Tr. 104–105 · Đáp án Tr. 246)',
+    intro: 'Bài tập tự chấm Review 8 — Ôn tập tổng hợp Units 22, 23 và 24 (Tr. 104–105 · Đáp án Tr. 245)',
     parts: [
       {
         title: 'Part A · Modal Perfect, Questions & Indirect Questions (Units 22–23)',

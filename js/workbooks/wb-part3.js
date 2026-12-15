@@ -6,7 +6,7 @@ export const WB_PART_3 = {
   // UNIT 25: So and such, too and enough (Tr. 106–108, Đáp án Tr. 247)
   // =========================================================================
   u25: {
-    intro: 'Bài tập tự chấm Unit 25 — So and such, too and enough (Tr. 107–108 · Đáp án Tr. 247)',
+    intro: 'Bài tập tự chấm Unit 25 — So and such, too and enough (Tr. 107–108 · Đáp án Tr. 246)',
     parts: [
       {
         title: 'Part A · Điền so, such, such a hoặc such an vào chỗ trống',
@@ -97,7 +97,7 @@ export const WB_PART_3 = {
   // UNIT 26: Comparatives and superlatives (Tr. 109–111, Đáp án Tr. 247)
   // =========================================================================
   u26: {
-    intro: 'Bài tập tự chấm Unit 26 — Comparatives and superlatives (Tr. 110–111 · Đáp án Tr. 247)',
+    intro: 'Bài tập tự chấm Unit 26 — Comparatives and superlatives (Tr. 110–111 · Đáp án Tr. 246)',
     parts: [
       {
         title: 'Part A · Chia dạng so sánh hơn (comparative) hoặc so sánh nhất (superlative) của tính từ',
@@ -188,7 +188,7 @@ export const WB_PART_3 = {
   // UNIT 27: Vocabulary — Working and earning (Tr. 112–115, Đáp án Tr. 248)
   // =========================================================================
   u27: {
-    intro: 'Bài tập tự chấm Unit 27 — Vocabulary: Working and earning (Tr. 113–115 · Đáp án Tr. 248)',
+    intro: 'Bài tập tự chấm Unit 27 — Vocabulary: Working and earning (Tr. 113–115 · Đáp án Tr. 247)',
     parts: [
       {
         title: 'Part A · Topic Vocabulary (Từ vựng chủ đề Công việc & Thu nhập)',
@@ -284,7 +284,7 @@ export const WB_PART_3 = {
   // REVIEW 9: Units 25, 26 and 27 (Tr. 116–117, Đáp án Tr. 248)
   // =========================================================================
   r9: {
-    intro: 'Bài tập tổng hợp Review 9 — Units 25, 26 & 27 (Tr. 116–117 · Đáp án Tr. 248)',
+    intro: 'Bài tập tổng hợp Review 9 — Units 25, 26 & 27 (Tr. 116–117 · Đáp án Tr. 247)',
     parts: [
       {
         title: 'Part A · Ngữ pháp tổng hợp (So/such, too/enough, Comparatives & Superlatives)',
@@ -375,7 +375,7 @@ export const WB_PART_3 = {
   // UNIT 28: Conditionals 1: zero, first, second (Tr. 118–120, Đáp án Tr. 249)
   // =========================================================================
   u28: {
-    intro: 'Bài tập tự chấm Unit 28 — Conditionals 1: zero, first, second (Tr. 119–120 · Đáp án Tr. 249)',
+    intro: 'Bài tập tự chấm Unit 28 — Conditionals 1: zero, first, second (Tr. 119–120 · Đáp án Tr. 247)',
     parts: [
       {
         title: 'Part A · Chia động từ đúng cho câu điều kiện loại 0 và loại 1',
@@ -466,7 +466,7 @@ export const WB_PART_3 = {
   // UNIT 29: Conditionals 2: third (Tr. 121–123, Đáp án Tr. 249)
   // =========================================================================
   u29: {
-    intro: 'Bài tập tự chấm Unit 29 — Conditionals 2: third conditional (Tr. 122–123 · Đáp án Tr. 249)',
+    intro: 'Bài tập tự chấm Unit 29 — Conditionals 2: third conditional (Tr. 122–123 · Đáp án Tr. 248)',
     parts: [
       {
         title: 'Part A · Chia động từ đúng theo cấu trúc Câu điều kiện loại 3',
@@ -557,7 +557,7 @@ export const WB_PART_3 = {
   // UNIT 30: Vocabulary — Body and lifestyle (Tr. 124–127, Đáp án Tr. 250)
   // =========================================================================
   u30: {
-    intro: 'Bài tập tự chấm Unit 30 — Vocabulary: Body and lifestyle (Tr. 125–127 · Đáp án Tr. 250)',
+    intro: 'Bài tập tự chấm Unit 30 — Vocabulary: Body and lifestyle (Tr. 125–127 · Đáp án Tr. 248)',
     parts: [
       {
         title: 'Part A · Topic Vocabulary (Từ vựng chủ đề Cơ thể & Lối sống)',
@@ -653,7 +653,7 @@ export const WB_PART_3 = {
   // REVIEW 10: Units 28, 29 and 30 (Tr. 128–129, Đáp án Tr. 250)
   // =========================================================================
   r10: {
-    intro: 'Bài tập tổng hợp Review 10 — Units 28, 29 & 30 (Tr. 128–129 · Đáp án Tr. 250)',
+    intro: 'Bài tập tổng hợp Review 10 — Units 28, 29 & 30 (Tr. 128–129 · Đáp án Tr. 248)',
     parts: [
       {
         title: 'Part A · Ngữ pháp tổng hợp (Conditionals 0, 1, 2 & 3)',
@@ -744,7 +744,7 @@ export const WB_PART_3 = {
   // UNIT 31: Reported speech (Tr. 130–132, Đáp án Tr. 250)
   // =========================================================================
   u31: {
-    intro: 'Bài tập tự chấm Unit 31 — Reported speech (Câu tường thuật lời kể · Tr. 131–132 · Đáp án Tr. 250)',
+    intro: 'Bài tập tự chấm Unit 31 — Reported speech (Câu tường thuật lời kể · Tr. 131–132 · Đáp án Tr. 249)',
     parts: [
       {
         title: 'Part A · Lùi thì động từ khi chuyển sang Câu tường thuật (Reported Statements)',
@@ -835,7 +835,7 @@ export const WB_PART_3 = {
   // UNIT 32: Reported questions, orders, requests (Tr. 133–135, Đáp án Tr. 251)
   // =========================================================================
   u32: {
-    intro: 'Bài tập tự chấm Unit 32 — Reported questions, orders & requests (Tr. 134–135 · Đáp án Tr. 251)',
+    intro: 'Bài tập tự chấm Unit 32 — Reported questions, orders & requests (Tr. 134–135 · Đáp án Tr. 249)',
     parts: [
       {
         title: 'Part A · Tường thuật câu hỏi Wh- và Yes/No (Chú ý trật tự câu khẳng định!)',
@@ -926,7 +926,7 @@ export const WB_PART_3 = {
   // UNIT 33: Vocabulary — Creating and building (Tr. 136–139, Đáp án Tr. 251)
   // =========================================================================
   u33: {
-    intro: 'Bài tập tự chấm Unit 33 — Vocabulary: Creating and building (Tr. 137–139 · Đáp án Tr. 251)',
+    intro: 'Bài tập tự chấm Unit 33 — Vocabulary: Creating and building (Tr. 137–139 · Đáp án Tr. 250)',
     parts: [
       {
         title: 'Part A · Topic Vocabulary (Từ vựng chủ đề Sáng tạo, Thời trang & Xây dựng)',
@@ -1022,7 +1022,7 @@ export const WB_PART_3 = {
   // REVIEW 11: Units 31, 32 and 33 (Tr. 140–141, Đáp án Tr. 252)
   // =========================================================================
   r11: {
-    intro: 'Bài tập tổng hợp Review 11 — Units 31, 32 & 33 (Tr. 140–141 · Đáp án Tr. 252)',
+    intro: 'Bài tập tổng hợp Review 11 — Units 31, 32 & 33 (Tr. 140–141 · Đáp án Tr. 250)',
     parts: [
       {
         title: 'Part A · Ngữ pháp tổng hợp (Reported speech, questions, orders & requests)',
@@ -1113,7 +1113,7 @@ export const WB_PART_3 = {
   // UNIT 34: Direct and indirect objects (Tr. 142–144, Đáp án Tr. 252)
   // =========================================================================
   u34: {
-    intro: 'Bài tập tự chấm Unit 34 — Direct and indirect objects (Tr. 143–144 · Đáp án Tr. 252)',
+    intro: 'Bài tập tự chấm Unit 34 — Direct and indirect objects (Tr. 143–144 · Đáp án Tr. 250)',
     parts: [
       {
         title: 'Part A · Điền giới từ to hoặc for khi tân ngữ trực tiếp đứng trước tân ngữ gián tiếp',
@@ -1204,7 +1204,7 @@ export const WB_PART_3 = {
   // UNIT 35: Wish (Tr. 145–147, Đáp án Tr. 252)
   // =========================================================================
   u35: {
-    intro: 'Bài tập tự chấm Unit 35 — Wish & If only (Tr. 146–147 · Đáp án Tr. 252)',
+    intro: 'Bài tập tự chấm Unit 35 — Wish & If only (Tr. 146–147 · Đáp án Tr. 251)',
     parts: [
       {
         title: 'Part A · Ước về hiện tại (Past Simple / could) và Ước/tiếc nuối quá khứ (Past Perfect)',
@@ -1295,7 +1295,7 @@ export const WB_PART_3 = {
   // UNIT 36: Vocabulary — Nature and the universe (Tr. 148–151, Đáp án Tr. 253)
   // =========================================================================
   u36: {
-    intro: 'Bài tập tự chấm Unit 36 — Vocabulary: Nature and the universe (Tr. 149–151 · Đáp án Tr. 253)',
+    intro: 'Bài tập tự chấm Unit 36 — Vocabulary: Nature and the universe (Tr. 149–151 · Đáp án Tr. 251)',
     parts: [
       {
         title: 'Part A · Topic Vocabulary (Từ vựng chủ đề Thiên nhiên & Vũ trụ)',
@@ -1391,7 +1391,7 @@ export const WB_PART_3 = {
   // REVIEW 12: Units 34, 35 and 36 (Tr. 152–153, Đáp án Tr. 253)
   // =========================================================================
   r12: {
-    intro: 'Bài tập tổng hợp Review 12 — Units 34, 35 & 36 (Tr. 152–153 · Đáp án Tr. 253)',
+    intro: 'Bài tập tổng hợp Review 12 — Units 34, 35 & 36 (Tr. 152–153 · Đáp án Tr. 251)',
     parts: [
       {
         title: 'Part A · Ngữ pháp tổng hợp (Direct/indirect objects & Wish)',

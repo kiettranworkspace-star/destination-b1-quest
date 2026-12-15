@@ -6,7 +6,7 @@ export const WB_PART_4 = {
      UNIT 37: -ing and infinitive (Tr. 154–156 · Đáp án Tr. 253)
      ========================================================================== */
   u37: {
-    intro: 'Bài tập tự chấm Unit 37 — -ing and infinitive (Tr. 155–156 · Đáp án Tr. 253)',
+    intro: 'Bài tập tự chấm Unit 37 — -ing and infinitive (Tr. 155–156 · Đáp án Tr. 252)',
     parts: [
       {
         title: 'Part A · Chia động từ dạng V-ing hoặc full infinitive (to V)',
@@ -102,7 +102,7 @@ export const WB_PART_4 = {
      UNIT 38: Both, either, neither, so, nor (Tr. 157–159 · Đáp án Tr. 254)
      ========================================================================== */
   u38: {
-    intro: 'Bài tập tự chấm Unit 38 — Both, either, neither, so, nor (Tr. 158–159 · Đáp án Tr. 254)',
+    intro: 'Bài tập tự chấm Unit 38 — Both, either, neither, so, nor (Tr. 158–159 · Đáp án Tr. 252)',
     parts: [
       {
         title: 'Part A · Điền both, either, neither, and, or, nor',
@@ -198,7 +198,7 @@ export const WB_PART_4 = {
      UNIT 39: Vocabulary — Laughing and crying (Tr. 160–163 · Đáp án Tr. 254)
      ========================================================================== */
   u39: {
-    intro: 'Bài tập tự chấm Unit 39 — Vocabulary: Laughing and crying (Tr. 161–163 · Đáp án Tr. 254)',
+    intro: 'Bài tập tự chấm Unit 39 — Vocabulary: Laughing and crying (Tr. 161–163 · Đáp án Tr. 253)',
     parts: [
       {
         title: 'Part A · Topic Vocabulary',
@@ -306,7 +306,7 @@ export const WB_PART_4 = {
      REVIEW 13: Units 37, 38 and 39 (Tr. 164–165 · Đáp án Tr. 255)
      ========================================================================== */
   r13: {
-    intro: 'Review 13 — Ôn tập tổng hợp Units 37, 38 & 39 (Tr. 164–165 · Đáp án Tr. 255)',
+    intro: 'Review 13 — Ôn tập tổng hợp Units 37, 38 & 39 (Tr. 164–165 · Đáp án Tr. 253)',
     parts: [
       {
         title: 'Part A · Word Formation & Vocabulary (Unit 39)',
@@ -402,7 +402,7 @@ export const WB_PART_4 = {
      UNIT 40: Connectives (Tr. 166–168 · Đáp án Tr. 255)
      ========================================================================== */
   u40: {
-    intro: 'Bài tập tự chấm Unit 40 — Connectives (although, despite, in spite of, however... · Tr. 167–168 · Đáp án Tr. 255)',
+    intro: 'Bài tập tự chấm Unit 40 — Connectives (although, despite, in spite of, however... · Tr. 167–168 · Đáp án Tr. 253)',
     parts: [
       {
         title: 'Part A · Chọn từ nối đúng (although / despite / in spite of / however / whereas)',
@@ -498,7 +498,7 @@ export const WB_PART_4 = {
      UNIT 41: The causative (have/get sth done) (Tr. 169–171 · Đáp án Tr. 255)
      ========================================================================== */
   u41: {
-    intro: 'Bài tập tự chấm Unit 41 — The causative: have/get sth done (Tr. 170–171 · Đáp án Tr. 255)',
+    intro: 'Bài tập tự chấm Unit 41 — The causative: have/get sth done (Tr. 170–171 · Đáp án Tr. 254)',
     parts: [
       {
         title: 'Part A · Chia cấu trúc thể truyền khiến (have + sth + V3/ed)',
@@ -594,7 +594,7 @@ export const WB_PART_4 = {
      UNIT 42: Vocabulary — Problems and solutions (Tr. 172–175 · Đáp án Tr. 256)
      ========================================================================== */
   u42: {
-    intro: 'Bài tập tự chấm Unit 42 — Vocabulary: Problems and solutions (Tr. 173–175 · Đáp án Tr. 256)',
+    intro: 'Bài tập tự chấm Unit 42 — Vocabulary: Problems and solutions (Tr. 173–175 · Đáp án Tr. 254)',
     parts: [
       {
         title: 'Part A · Topic Vocabulary',
@@ -702,7 +702,7 @@ export const WB_PART_4 = {
      REVIEW 14: Units 40, 41 and 42 (Tr. 176–177 · Đáp án Tr. 256)
      ========================================================================== */
   r14: {
-    intro: 'Review 14 — Ôn tập tổng hợp Units 40, 41 & 42 (Tr. 176–177 · Đáp án Tr. 256)',
+    intro: 'Review 14 — Ôn tập tổng hợp Units 40, 41 & 42 (Tr. 176–177 · Đáp án Tr. 255)',
     parts: [
       {
         title: 'Part A · Vocabulary & Word Formation (Unit 42)',
@@ -798,7 +798,7 @@ export const WB_PART_4 = {
      PROGRESS TEST 2: Tổng duyệt Units 22–42 (Tr. 178–181 · Đáp án Tr. 256)
      ========================================================================== */
   pt2: {
-    intro: 'Progress Test 2 — Tổng duyệt toàn bộ Units 22–42 & khóa sổ Destination B1 (Tr. 178–181 · Đáp án Tr. 256)',
+    intro: 'Progress Test 2 — Tổng duyệt toàn bộ Units 22–42 & khóa sổ Destination B1 (Tr. 178–181 · Đáp án Tr. 255)',
     parts: [
       {
         title: 'Part A · Grammar Mastery (Units 22–41)',
