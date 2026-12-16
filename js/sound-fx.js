@@ -69,13 +69,14 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
 }
 
 const US_MALE_PRIORITY = [
-  /andrew.*online|andrew/i,
-  /brian.*online|brian/i,
-  /guy.*online|guy/i,
-  /christopher.*online|christopher/i,
-  /steffan|eric|davis|brandon|tony|jason|jacob/i,
-  /microsoft\s+mark/i,
+  /brian.*online|brian.*natural/i,
+  /christopher.*online|christopher.*natural/i,
+  /andrew.*online|andrew.*natural/i,
+  /guy.*online|guy.*natural/i,
+  /steffan.*online|eric.*online|davis.*online|roger.*online|tony.*online/i,
+  /\b(brian|christopher|andrew|guy|steffan|eric|davis|roger|tony|brandon|jason|jacob)\b/i,
   /microsoft\s+david/i,
+  /microsoft\s+mark/i,
   /\b(alex|aaron|evan|nathan|tom|reed|fred)\b/i,
   /\bmale\b/i
 ];
@@ -88,7 +89,7 @@ export function pickAmericanMaleVoice() {
   const usVoices = voices.filter(v => /^en[-_]US$/i.test(v.lang));
   const pool = usVoices.length ? usVoices : voices.filter(v => /^en/i.test(v.lang) && !/GB|UK|AU|IN|IE|ZA/i.test(v.lang));
 
-  // 1. Try explicit American Male voice names in priority order
+  // 1. Try explicit deep natural American Male voice names in priority order
   for (const re of US_MALE_PRIORITY) {
     const match = pool.find(v => re.test(v.name) && !FEMALE_NAME_RE.test(v.name));
     if (match) return { voice: match, isConfirmedMale: true };
@@ -98,6 +99,20 @@ export function pickAmericanMaleVoice() {
   if (nonFemale) return { voice: nonFemale, isConfirmedMale: false };
   // 3. Fallback to first en-US voice
   return { voice: pool[0] || null, isConfirmedMale: false };
+}
+
+function cleanTextForEnglishSpeech(text) {
+  return String(text || '')
+    .replace(/\b(sb)\b/gi, 'somebody')
+    .replace(/\b(sth)\b/gi, 'something')
+    .replace(/\be\.g\./gi, 'for example')
+    .replace(/\s*=\s*/g, ', or ')
+    .replace(/\s*\/\s*/g, ', ')
+    .replace(/\s*\(.*?\)\s*/g, ' ')
+    .replace(/\[.*?\]/g, 'something')
+    .replace(/[•▸✓✗✨🔥⚡🍊🎙️🔊🔁]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 let shadowTimer = null;
@@ -116,19 +131,16 @@ export function speakEnglish(text, rate = 0.92) {
   if (!('speechSynthesis' in window) || !text) return;
   try {
     stopSpeaking();
-    const cleanText = text
-      .replace(/\s*=\s*/g, ', or ')
-      .replace(/\s*\/\s*/g, ', ')
-      .replace(/\s*\(.*?\)\s*/g, ' ')
-      .replace(/\[.*?\]/g, 'something')
-      .trim();
+    const cleanText = cleanTextForEnglishSpeech(text);
+    if (!cleanText) return;
 
     const { voice, isConfirmedMale } = pickAmericanMaleVoice();
     const utter = new SpeechSynthesisUtterance(cleanText);
     utter.lang = 'en-US';
     utter.rate = Number(rate) || 0.92;
-    // Keep natural pitch for real male voices; lower slightly if browser only has a neutral/female en-US fallback
-    utter.pitch = isConfirmedMale ? 0.98 : 0.82;
+    // Deeper, warmer resonant American male baritone tone
+    utter.pitch = isConfirmedMale ? 0.84 : 0.72;
+    utter.volume = 1.0;
     if (voice) utter.voice = voice;
     window.speechSynthesis.speak(utter);
   } catch (_) {
@@ -140,19 +152,16 @@ export function speakShadowing(text, baseRate = 0.92, onPhase = null) {
   if (!('speechSynthesis' in window) || !text) return;
   try {
     stopSpeaking();
-    const cleanText = text
-      .replace(/\s*=\s*/g, ', or ')
-      .replace(/\s*\/\s*/g, ', ')
-      .replace(/\s*\(.*?\)\s*/g, ' ')
-      .replace(/\[.*?\]/g, 'something')
-      .trim();
+    const cleanText = cleanTextForEnglishSpeech(text);
+    if (!cleanText) return;
 
     const { voice, isConfirmedMale } = pickAmericanMaleVoice();
     const makeUtter = r => {
       const u = new SpeechSynthesisUtterance(cleanText);
       u.lang = 'en-US';
       u.rate = r;
-      u.pitch = isConfirmedMale ? 0.98 : 0.82;
+      u.pitch = isConfirmedMale ? 0.84 : 0.72;
+      u.volume = 1.0;
       if (voice) u.voice = voice;
       return u;
     };
