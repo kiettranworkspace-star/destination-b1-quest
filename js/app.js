@@ -15,7 +15,7 @@ import {
 } from './ai-coach.js?v=20261216d';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
 import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS } from './living-world.js?v=20261216a';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards } from './living-world.js?v=20261216g';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
@@ -879,6 +879,17 @@ function ringSvg(percent, color) {
 /* ============================================================================
    TAB 1: DUOLINGO 111-DAY WINDING LEARNING PATH (LỘ TRÌNH NGÀY)
    ============================================================================ */
+const CAPY_STICKERS = {
+  laptop: 'assets/capy-laptop.jpg',
+  study: 'assets/capy-study.png',
+  camera: 'assets/capy-camera.png',
+  chef: 'assets/capy-chef.jpg'
+};
+
+function capyMini(type = 'laptop') {
+  return `<img class="capy-mini-sticker" src="${CAPY_STICKERS[type] || CAPY_STICKERS.laptop}" alt="" aria-hidden="true">`;
+}
+
 function renderDailyQuestsCard() {
   const today = todayKey();
   const xpNow = state.dailyXp || 0;
@@ -897,7 +908,7 @@ function renderDailyQuestsCard() {
     <section class="card stack-md">
       <div class="toolbar-row">
         <div>
-          <h2 style="margin:0;font-size:18px;font-weight:900;">🎯 Nhiệm vụ hôm nay & Rương Kho Báu (${questsDone}/3)</h2>
+          <h2 style="margin:0;font-size:18px;font-weight:900;" class="capy-heading-row">${capyMini('laptop')} Nhiệm vụ hôm nay & Rương Kho Báu (${questsDone}/3)</h2>
           <div style="font-size:12.5px;color:var(--text-muted);">Hoàn thành ít nhất 1 nhiệm vụ bất kỳ để mở Rương nhận <strong>+50 XP</strong> & sưu tầm <strong>Huy hiệu độc quyền</strong>!</div>
         </div>
         <span class="badge ${claimedToday ? 'badge-green' : canClaim ? 'badge-amber' : 'badge-indigo'}">
@@ -1515,7 +1526,7 @@ function renderTheoryPagePanel(unit, pageNum) {
       <!-- Grammar / Vocab Explanation Cards -->
       ${lesson ? `
         <div class="stack-md" style="gap:10px;">
-          <div style="font-weight:900;font-size:14px;color:var(--indigo-text);">📚 Giải thích trọng tâm bằng tiếng Việt</div>
+          <div style="font-weight:900;font-size:14px;color:var(--indigo-text);" class="capy-heading-row">${capyMini('study')} Giải thích trọng tâm bằng tiếng Việt</div>
           ${lesson.cards.map(c => `
             <div class="lesson-box tone-${c.tone}" style="padding:12px 14px;">
               <div style="font-weight:900;font-size:13.5px;margin-bottom:4px;">${escapeHtml(c.title)}</div>
@@ -1528,7 +1539,7 @@ function renderTheoryPagePanel(unit, pageNum) {
       <!-- Real-Life Practical Examples with Vietnamese Translation -->
       ${examples.length > 0 ? `
         <div class="stack-md" style="gap:10px;padding-top:6px;border-top:2px dashed var(--border);">
-          <div style="font-weight:900;font-size:14px;color:var(--green-text);">🌟 Ví dụ thực tế dễ hình dung (${examples.length} tình huống)</div>
+          <div style="font-weight:900;font-size:14px;color:var(--green-text);" class="capy-heading-row">${capyMini('camera')} Ví dụ thực tế dễ hình dung (${examples.length} tình huống)</div>
           ${examples.map(ex => `
             <div style="padding:12px 14px;border-radius:16px;background:var(--surface-subtle);border:2px solid var(--border);" class="stack-md">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -2222,7 +2233,7 @@ function renderCommDetail(lesson) {
 
         <!-- 1. Core Basic Vocabulary (12 items) -->
         <div class="stack-md">
-          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--indigo-text);">1️⃣ Từ vựng & Cụm từ cốt lõi (${lesson.vocab.length} mục)</h3>
+          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--indigo-text);" class="capy-heading-row">${capyMini('camera')} 1️⃣ Từ vựng & Cụm từ cốt lõi (${lesson.vocab.length} mục)</h3>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:10px;">
             ${lesson.vocab.map(v => `
               <div style="padding:12px 14px;border-radius:16px;background:var(--surface-subtle);border:2px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
@@ -2318,7 +2329,7 @@ function renderCommDetail(lesson) {
 
         <!-- 6. Quick Vocab Capture (AI Auto-Fill 5 Fields) -->
         <div style="padding-top:12px;border-top:2px dashed var(--border);" class="stack-md">
-          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--green-text);">6️⃣ ⚡ Bắt từ mới trong bài giao tiếp (AI tự điền đủ 5 mục)</h3>
+          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--green-text);" class="capy-heading-row">${capyMini('chef')} 6️⃣ ⚡ Bắt từ mới trong bài giao tiếp (AI tự điền đủ 5 mục)</h3>
           <div style="padding:14px 16px;border-radius:18px;background:var(--surface-subtle);border:2px solid var(--border);">
             ${renderQuickCapturePanel(null, `Giao tiếp · ${lesson.title}`)}
           </div>
@@ -2780,7 +2791,7 @@ function renderErrors() {
       })}
       <div class="errors-grid">
       <section class="card stack-md">
-        <h2 style="margin:0;font-size:18px;font-weight:900;">📝 Ghi lỗi sai mới</h2>
+        <h2 style="margin:0;font-size:18px;font-weight:900;" class="capy-heading-row">${capyMini('study')} Ghi lỗi sai mới</h2>
         <form id="add-error-form" class="stack-md" style="gap:9px;">
           <input id="err-unit" class="input-field" required placeholder="Unit / Trang sách (VD: Unit 10 - Tr. 43)">
           <input id="err-wrong" class="input-field" required placeholder="Chỗ làm sai">
@@ -2989,6 +3000,7 @@ function render({ scrollToTop = false } = {}) {
 
   lastRenderedTab = ui.tab;
   refreshIcons();
+  refreshMarginVocabCards(!isSameTab);
 
   if (ui.tab === 'pdfstudy' && ui.pdfMeta) {
     renderCurrentPdfCanvas().then(() => {
@@ -3233,6 +3245,7 @@ document.addEventListener('click', async e => {
     ui.studySubTab = 'main';
     playSound('click', state.soundEnabled);
     render();
+    refreshMarginVocabCards(true);
     return;
   }
   if (target.closest('#page-prev-btn')) {
@@ -3240,6 +3253,7 @@ document.addEventListener('click', async e => {
     ui.studySubTab = 'main';
     playSound('click', state.soundEnabled);
     render();
+    refreshMarginVocabCards(true);
     return;
   }
   if (target.closest('#page-next-btn')) {
@@ -3247,6 +3261,7 @@ document.addEventListener('click', async e => {
     ui.studySubTab = 'main';
     playSound('click', state.soundEnabled);
     render();
+    refreshMarginVocabCards(true);
     return;
   }
 
@@ -4125,6 +4140,12 @@ async function init() {
   ui.pdfMeta = await getPdfMeta();
   render();
   mountLivingWorld({ isSoundEnabled: () => state.soundEnabled });
+  initMarginVocabRail({
+    getVocabPool: () => getAllVocab(),
+    getActiveTab: () => ui.tab,
+    getSpeechRate: () => state.speechRate || 0.92,
+    isSoundEnabled: () => state.soundEnabled
+  });
   detectDeviceIp();
 }
 

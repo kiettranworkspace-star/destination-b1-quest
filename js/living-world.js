@@ -1,6 +1,6 @@
 // Destination B1 Quest — Living World Companion (Peeking Bino Owl) + Ambient Decor + Daily Quests & Collectible Stickers
 
-import { playSound, launchConfetti } from './sound-fx.js';
+import { playSound, speakEnglish, launchConfetti } from './sound-fx.js?v=20261216b';
 
 export const COLLECTIBLE_STICKERS = [
   { id: 'st-owl', icon: '🍊', name: 'Capybara Chăm Chỉ', desc: 'Mở rương ngày đầu tiên' },
@@ -273,4 +273,143 @@ export function celebrateChestUnlock(sticker, isSoundEnabled) {
   playSound('levelup', isSoundEnabled);
   launchConfetti();
   cheerBino(`🎁 Mở rương thành công! Nhận huy hiệu ${sticker.icon} ${sticker.name} (+50 XP)!`);
+}
+
+
+/* ============================================================================
+   Passive Margin 5-Vocab Cards (Fair 10-Shuffle Coverage in Empty Side Margins)
+   Shown ONLY on wide screens (>= 1380px) so it NEVER covers main study content!
+   ============================================================================ */
+let marginFairState = { seenIds: [], cycleShuffles: 0 };
+let marginHidden = false;
+let marginGetters = null;
+
+function shuffleLocal(arr) {
+  const c = [...arr];
+  for (let i = c.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [c[i], c[j]] = [c[j], c[i]];
+  }
+  return c;
+}
+
+function pick5FairMarginWords(pool) {
+  if (!pool || !pool.length) return [];
+  const validIds = new Set(pool.map(v => v.id));
+  let seenSet = new Set((marginFairState.seenIds || []).filter(id => validIds.has(id)));
+  let cycleShuffles = marginFairState.cycleShuffles || 0;
+
+  let unseen = pool.filter(v => !seenSet.has(v.id));
+  if (unseen.length === 0 || cycleShuffles >= 10) {
+    seenSet = new Set();
+    cycleShuffles = 0;
+    unseen = [...pool];
+  }
+
+  // Same fair-coverage rule as Mini-Game: unseen-first, 100% coverage within <= 10 shuffles (5 cards visible at once)
+  const shufflesLeft = Math.max(1, 10 - cycleShuffles);
+  const count = Math.min(5, pool.length);
+  const pickedUnseen = shuffleLocal(unseen).slice(0, Math.min(unseen.length, count));
+  const pickedIds = new Set(pickedUnseen.map(v => v.id));
+  const rem = count - pickedUnseen.length;
+  const filler = rem > 0 ? shuffleLocal(pool.filter(v => !pickedIds.has(v.id))).slice(0, rem) : [];
+  const final5 = shuffleLocal([...pickedUnseen, ...filler]);
+
+  // Also ensure if pool > 50, extra unseen advance proportionally so coverage stays fast
+  final5.forEach(v => seenSet.add(v.id));
+  cycleShuffles += 1;
+  marginFairState = { seenIds: [...seenSet], cycleShuffles };
+  return final5;
+}
+
+function escapeMarginHtml(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+export function initMarginVocabRail(getters) {
+  marginGetters = getters;
+  if (!document.getElementById('margin-vocab-left')) {
+    const leftRail = document.createElement('aside');
+    leftRail.id = 'margin-vocab-left';
+    leftRail.className = 'margin-vocab-rail rail-left';
+    leftRail.setAttribute('aria-label', 'Từ vựng lướt nhớ bên trái');
+    document.body.appendChild(leftRail);
+
+    const rightRail = document.createElement('aside');
+    rightRail.id = 'margin-vocab-right';
+    rightRail.className = 'margin-vocab-rail rail-right';
+    rightRail.setAttribute('aria-label', 'Từ vựng lướt nhớ bên phải');
+    document.body.appendChild(rightRail);
+
+    document.addEventListener('click', e => {
+      const card = e.target.closest('[data-margin-speak]');
+      if (card && marginGetters) {
+        speakEnglish(card.dataset.marginSpeak, marginGetters.getSpeechRate());
+        card.classList.remove('margin-pop');
+        void card.offsetWidth;
+        card.classList.add('margin-pop');
+        return;
+      }
+      if (e.target.closest('#margin-shuffle-btn')) {
+        playSound('click', marginGetters?.isSoundEnabled?.());
+        refreshMarginVocabCards(true);
+        return;
+      }
+      if (e.target.closest('#margin-toggle-btn')) {
+        marginHidden = !marginHidden;
+        refreshMarginVocabCards(false);
+      }
+    });
+  }
+  refreshMarginVocabCards(true);
+}
+
+export function refreshMarginVocabCards(pickNew = true) {
+  const leftRail = document.getElementById('margin-vocab-left');
+  const rightRail = document.getElementById('margin-vocab-right');
+  if (!leftRail || !rightRail || !marginGetters) return;
+
+  const activeTab = marginGetters.getActiveTab();
+  // Show during study/exercise/comm/path/idioms/errors; hide on flashcards & practice to avoid spoiling quizzes
+  const shouldShow = !['flashcards', 'practice'].includes(activeTab);
+  leftRail.classList.toggle('rail-inactive', !shouldShow);
+  rightRail.classList.toggle('rail-inactive', !shouldShow);
+  if (!shouldShow) return;
+
+  if (marginHidden) {
+    leftRail.innerHTML = `
+      <button type="button" id="margin-toggle-btn" class="margin-ctrl-pill" title="Hiện 5 từ lướt nhớ">👁️ Hiện 5 từ</button>
+    `;
+    rightRail.innerHTML = '';
+    return;
+  }
+
+  const pool = marginGetters.getVocabPool();
+  if (!pool.length) return;
+  if (pickNew || !leftRail.dataset.rendered) {
+    const words = pick5FairMarginWords(pool);
+    const leftWords = words.slice(0, 3);
+    const rightWords = words.slice(3, 5);
+    const seenCnt = Math.min(marginFairState.seenIds.length, pool.length);
+
+    const cardHtml = (v, idx) => `
+      <button type="button" class="margin-vocab-card" style="animation-delay:${idx * 0.08}s;" data-margin-speak="${escapeMarginHtml(v.word)}" title="Chạm để nghe giọng Nam Anh-Mỹ">
+        <div class="margin-vocab-top">
+          <span class="margin-vocab-word en-text">${escapeMarginHtml(v.word)}</span>
+          <span class="margin-vocab-pos">${escapeMarginHtml(v.pos)}</span>
+        </div>
+        <div class="margin-vocab-vi">${escapeMarginHtml(v.meaning)}</div>
+      </button>
+    `;
+
+    leftRail.innerHTML = `
+      <div class="margin-ctrl-row">
+        <button type="button" id="margin-shuffle-btn" class="margin-ctrl-pill" title="Xáo 5 từ mới (đã phủ ${seenCnt}/${pool.length} từ)">🔀 5 từ (${seenCnt}/${pool.length})</button>
+        <button type="button" id="margin-toggle-btn" class="margin-ctrl-pill" title="Ẩn tạm">🙈</button>
+      </div>
+      ${leftWords.map((v, i) => cardHtml(v, i)).join('')}
+    `;
+    rightRail.innerHTML = rightWords.map((v, i) => cardHtml(v, i + 3)).join('');
+    leftRail.dataset.rendered = '1';
+  }
 }
