@@ -319,9 +319,13 @@ function applyPendingProgress() {
 function getAllVocab() {
   const deleted = new Set(state.deletedVocabIds || []);
   const overrides = state.vocabOverrides || {};
-  return [...(state.customVocab || []), ...INITIAL_VOCAB]
+  const active = [...(state.customVocab || []), ...INITIAL_VOCAB]
     .filter(item => !deleted.has(item.id))
-    .map(item => (overrides[item.id] ? { ...item, ...overrides[item.id] } : item));
+    .map(item => (overrides[item.id] ? { ...item, ...overrides[item.id] } : { ...item }));
+  // Assign continuous displayNo (1..N) from oldest -> newest so deleting words never leaves STT gaps
+  const orderedAsc = [...active].sort((a, b) => a.id - b.id);
+  const noMap = new Map(orderedAsc.map((it, idx) => [it.id, idx + 1]));
+  return active.map(it => ({ ...it, displayNo: noMap.get(it.id) || it.id }));
 }
 
 const aiTipState = {
@@ -2344,7 +2348,7 @@ function renderFlashcardInnerHtml(card) {
       <div class="flashcard-face">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <span class="badge badge-indigo">#${card.id} · ${escapeHtml(card.pos)}</span>
+            <span class="badge badge-indigo">#${card.displayNo || card.id} · ${escapeHtml(card.pos)}</span>
             ${card.fixed ? '<span class="badge badge-rose">✓ Đã sửa lỗi Quizlet</span>' : ''}
           </div>
           ${statusBadgeHtml(st)}
@@ -2449,7 +2453,7 @@ function renderVocabTable(list) {
               const st = getVocabStatus(item.id);
               return `
                 <tr>
-                  <td style="font-weight:900;color:var(--text-muted);">${item.id}</td>
+                  <td style="font-weight:900;color:var(--text-muted);">${item.displayNo || item.id}</td>
                   <td>
                     <div style="display:flex;align-items:center;gap:6px;">
                       <button type="button" class="icon-btn" style="width:30px;height:30px;" data-speak="${escapeHtml(item.word)}"><i data-lucide="volume-2" width="14" height="14"></i></button>
