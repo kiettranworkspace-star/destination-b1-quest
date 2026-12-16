@@ -118,6 +118,7 @@ const ui = {
   fcView: 'cards',
   fcBatch: 'all',
   fcStatus: 'all',
+  fcSort: 'newest', // 'newest' (Mới nhất -> #1) | 'oldest' (#1 -> Mới nhất)
   fcSearch: '',
   fcIndex: 0,
   fcFlipped: false,
@@ -2222,6 +2223,10 @@ function getFilteredVocab() {
   if (ui.fcOrderIds && ui.fcOrderIds.length) {
     const orderMap = new Map(ui.fcOrderIds.map((id, idx) => [id, idx]));
     list.sort((a, b) => (orderMap.get(a.id) ?? -1) - (orderMap.get(b.id) ?? -1));
+  } else if (ui.fcSort === 'oldest') {
+    list.sort((a, b) => a.id - b.id);
+  } else {
+    list.sort((a, b) => b.id - a.id);
   }
   return list;
 }
@@ -2260,6 +2265,10 @@ function renderFlashcards() {
               <option value="new" ${ui.fcStatus === 'new' ? 'selected' : ''}>Chưa thuộc</option>
               <option value="learning" ${ui.fcStatus === 'learning' ? 'selected' : ''}>Đang nhớ</option>
               <option value="mastered" ${ui.fcStatus === 'mastered' ? 'selected' : ''}>Đã thuộc</option>
+            </select>
+            <select id="fc-sort-select" class="select-field" title="Sắp xếp thứ tự từ vựng">
+              <option value="newest" ${ui.fcSort === 'newest' ? 'selected' : ''}>🆕 Mới nhất → Số #1</option>
+              <option value="oldest" ${ui.fcSort === 'oldest' ? 'selected' : ''}>🔢 Số #1 (Cũ nhất) → Mới nhất</option>
             </select>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
@@ -3587,6 +3596,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'pdf-section-select') { ui.currentPage = Number(t.value); ui.studySubTab = 'main'; render(); return; }
   if (t.id === 'fc-batch-select') { ui.fcBatch = t.value; ui.fcIndex = 0; ui.fcFlipped = false; render(); return; }
   if (t.id === 'fc-status-select') { ui.fcStatus = t.value; ui.fcIndex = 0; ui.fcFlipped = false; render(); return; }
+  if (t.id === 'fc-sort-select') { ui.fcSort = t.value; ui.fcOrderIds = null; ui.fcIndex = 0; ui.fcFlipped = false; playSound('click', state.soundEnabled); render(); return; }
   if (t.id === 'practice-batch-select') { ui.practiceBatch = t.value; initQuizRound(); initWriteRound(); initMatchRound(); render(); return; }
   if (t.id === 'pdf-upload-input' || t.id === 'pdf-upload-input-2') {
     const file = t.files?.[0]; if (!file) return;
