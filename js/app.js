@@ -15,7 +15,7 @@ import {
 } from './ai-coach.js?v=20261215p';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js';
 import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS } from './living-world.js?v=20261215y';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS } from './living-world.js?v=20261216a';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
@@ -655,9 +655,31 @@ function updateHeaderStats() {
   if (x) x.textContent = `${state.xp} XP`;
 }
 
+const TAB_CAPY_MOOD = {
+  path: 'assets/capy-laptop.jpg',
+  pdfstudy: 'assets/capy-study.png',
+  comm: 'assets/capy-laptop.jpg',
+  idioms: 'assets/capy-camera.png',
+  flashcards: 'assets/capy-camera.png',
+  practice: 'assets/capy-chef.jpg',
+  errors: 'assets/capy-study.png'
+};
+
+const CAPY_GALLERY = [
+  'assets/capy-laptop.jpg',
+  'assets/capy-study.png',
+  'assets/capy-camera.png',
+  'assets/capy-chef.jpg'
+];
+
 function renderNav() {
   const headerEl = document.getElementById('hino-unified-header');
   if (headerEl) headerEl.setAttribute('data-tab-theme', ui.tab || 'path');
+  const logoImg = document.getElementById('hino-header-capy-img');
+  const targetSrc = TAB_CAPY_MOOD[ui.tab] || 'assets/capy-laptop.jpg';
+  if (logoImg && logoImg.getAttribute('src') !== targetSrc) {
+    logoImg.setAttribute('src', targetSrc);
+  }
   const unresolvedErrors = state.errors.filter(e => !e.resolved).length;
   const desktop = document.getElementById('desktop-nav-tabs');
   const mobile = document.getElementById('mobile-nav-tabs');
@@ -873,8 +895,8 @@ function renderDailyPath() {
           </div>
 
           <div class="mascot-stage">
-            <div class="mascot-avatar" id="owl-mascot-btn" title="Nhấn vào Capybara HiNo để đổi câu động viên!">
-              ${getHeroCharacterSvg('bino')}
+            <div class="mascot-avatar" id="owl-mascot-btn" title="Nhấn vào Capybara HiNo để đổi tạo dáng & câu động viên!">
+              <img class="mascot-capy-photo char-float" src="${CAPY_GALLERY[ui.owlQuoteIdx % CAPY_GALLERY.length]}" alt="HiNo Capybara" />
             </div>
             <div class="mascot-bubble" id="owl-bubble-text">${OWL_QUOTES[ui.owlQuoteIdx]}</div>
           </div>
@@ -3042,6 +3064,8 @@ document.addEventListener('click', async e => {
     playSound('correct', state.soundEnabled);
     const b = document.getElementById('owl-bubble-text');
     if (b) b.textContent = OWL_QUOTES[ui.owlQuoteIdx];
+    const img = document.querySelector('#owl-mascot-btn img');
+    if (img) img.setAttribute('src', CAPY_GALLERY[ui.owlQuoteIdx % CAPY_GALLERY.length]);
     return;
   }
 

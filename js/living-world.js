@@ -40,44 +40,77 @@ let currentCornerIdx = 0;
 
 const CORNERS = ['pos-br', 'pos-bl', 'pos-rm', 'pos-lm'];
 
-function buildCornerBinoSvg() {
+function buildCornerCapySvg(poseIdx = 0) {
+  // Exact 1:1 art style from the user's Capybara set:
+  // Chunky #111 black marker outline, #C5A482 warm tan fur, #9F7F60 snout patch,
+  // horizontal dash eyes (- -), vertical I-shaped nose, cheek dots, and yellow tangerine on head!
+  const propByPose = [
+    // Pose 0: Classic Chill Tangerine Capy
+    `
+      <circle cx="62" cy="22" r="9.5" fill="#FFCC4D" stroke="#111111" stroke-width="4.5"/>
+      <path d="M62 12c2.5-5 8-5 9.5-1.5-2.8 2.5-6.5 3-9.5 1.5z" fill="#4ADE80" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+    `,
+    // Pose 1: Studying Hard with Pencil & Focus Mark
+    `
+      <circle cx="62" cy="22" r="9.5" fill="#FFCC4D" stroke="#111111" stroke-width="4.5"/>
+      <path d="M62 12c2.5-5 8-5 9.5-1.5-2.8 2.5-6.5 3-9.5 1.5z" fill="#4ADE80" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Focus anger/effort mark -->
+      <path d="M98 18c2 4 6 4 8 0M98 30c2-4 6-4 8 0M94 22c4 2 4 6 0 8M110 22c-4 2-4 6 0 8" stroke="#EF4444" stroke-width="3" stroke-linecap="round"/>
+      <!-- Little yellow pencil -->
+      <g transform="rotate(-18 24 88)">
+        <rect x="18" y="68" width="9" height="32" rx="2" fill="#FACC15" stroke="#111111" stroke-width="3.5"/>
+        <rect x="18" y="64" width="9" height="6" rx="1.5" fill="#FB7185" stroke="#111111" stroke-width="3"/>
+        <polygon points="18,100 27,100 22.5,108" fill="#FEF3C7" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+      </g>
+    `,
+    // Pose 2: Cool Boss Sunglasses Capy
+    `
+      <circle cx="62" cy="22" r="9.5" fill="#FFCC4D" stroke="#111111" stroke-width="4.5"/>
+      <path d="M62 12c2.5-5 8-5 9.5-1.5-2.8 2.5-6.5 3-9.5 1.5z" fill="#4ADE80" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="33" y="51" width="21" height="12" rx="4" fill="#111111"/>
+      <rect x="70" y="51" width="21" height="12" rx="4" fill="#111111"/>
+      <line x1="54" y1="56" x2="70" y2="56" stroke="#111111" stroke-width="4"/>
+      <line x1="37" y1="55" x2="43" y2="55" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+      <line x1="74" y1="55" x2="80" y2="55" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+    `,
+    // Pose 3: Camera Capy snapping a pic of you studying!
+    `
+      <circle cx="62" cy="22" r="9.5" fill="#FFCC4D" stroke="#111111" stroke-width="4.5"/>
+      <path d="M62 12c2.5-5 8-5 9.5-1.5-2.8 2.5-6.5 3-9.5 1.5z" fill="#4ADE80" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+      <g>
+        <rect x="14" y="76" width="44" height="30" rx="7" fill="#52525B" stroke="#111111" stroke-width="4"/>
+        <rect x="18" y="78" width="36" height="5" fill="#F8FAFC"/>
+        <circle cx="36" cy="92" r="9.5" fill="#3F3F46" stroke="#FFFFFF" stroke-width="2.5"/>
+        <circle cx="22" cy="92" r="2.2" fill="#FFFFFF"/>
+        <path class="char-sparkle" d="M12 64l2.5 5 5 2.5-5 2.5-2.5 5-2.5-5-5-2.5 5-2.5z" fill="#FACC15"/>
+      </g>
+    `
+  ];
+
   return `
-    <svg class="peeking-bino-svg" viewBox="0 0 120 112" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <!-- Little Round Ears -->
-      <ellipse cx="29" cy="42" rx="10" ry="8.5" transform="rotate(-24 29 42)" fill="#B97A49" stroke="#4A2C18" stroke-width="3"/>
-      <ellipse cx="30" cy="42.5" rx="4.5" ry="4" transform="rotate(-24 30 42.5)" fill="#F3C6A5"/>
-      <ellipse cx="91" cy="42" rx="10" ry="8.5" transform="rotate(24 91 42)" fill="#B97A49" stroke="#4A2C18" stroke-width="3"/>
-      <ellipse cx="90" cy="42.5" rx="4.5" ry="4" transform="rotate(24 90 42.5)" fill="#F3C6A5"/>
-      <!-- Chubby Zalo Capybara Head & Peeking Body -->
-      <path d="M18 112c0-26 5-46 13-59 6-11 16-16 29-16s23 5 29 16c8 13 13 33 13 59H18z" fill="#D59A6A" stroke="#4A2C18" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="100" rx="26" ry="14" fill="#F3D1B0" opacity="0.65"/>
-      <!-- Tangerine (Quả Quýt Zalo) balanced on top of head -->
-      <g class="char-wing" style="transform-origin:60px 36px;">
-        <circle cx="60" cy="24" r="12.5" fill="#FF8C00" stroke="#4A2C18" stroke-width="2.8"/>
-        <ellipse cx="56" cy="20" rx="3.5" ry="2" transform="rotate(-25 56 20)" fill="#FEF08A" opacity="0.8"/>
-        <path d="M60 12c3.8-6.5 11.5-6.5 13.5-2.2-3.5 4-9.2 4.6-13.5 2.2z" fill="#58CC02" stroke="#2D5A00" stroke-width="2" stroke-linejoin="round"/>
-      </g>
-      <!-- Chill Cute Eyes -->
+    <svg class="peeking-bino-svg" viewBox="0 0 124 116" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <!-- Tiny Round Ears (chunky black outline) -->
+      <circle cx="33" cy="40" r="8" fill="#C5A482" stroke="#111111" stroke-width="5"/>
+      <circle cx="34" cy="41" r="2.8" fill="#111111"/>
+      <circle cx="91" cy="40" r="8" fill="#C5A482" stroke="#111111" stroke-width="5"/>
+      <circle cx="90" cy="41" r="2.8" fill="#111111"/>
+      <!-- Chubby Head & Peeking Body -->
+      <path d="M22 116c0-25 3-44 10-57 6-12 16-24 30-24s24 12 30 24c7 13 10 32 10 57H22z" fill="#C5A482" stroke="#111111" stroke-width="5.2" stroke-linejoin="round"/>
+      <!-- Snout Patch -->
+      <rect x="47" y="51" width="30" height="34" rx="11" fill="#9F7F60"/>
+      <!-- Horizontal Dash Eyes (- -) -->
       <g class="char-eyes">
-        <path d="M35 58c2.8-2.6 8.2-2.6 11 0" stroke="#3B2314" stroke-width="3.6" stroke-linecap="round"/>
-        <path d="M74 58c2.8-2.6 8.2-2.6 11 0" stroke="#3B2314" stroke-width="3.6" stroke-linecap="round"/>
-        <circle cx="40.5" cy="61.5" r="3.4" fill="#3B2314"/>
-        <circle cx="79.5" cy="61.5" r="3.4" fill="#3B2314"/>
-        <circle cx="39.4" cy="60.3" r="1.2" fill="#FFFFFF"/>
-        <circle cx="78.4" cy="60.3" r="1.2" fill="#FFFFFF"/>
+        <line x1="39" y1="57" x2="46" y2="57" stroke="#111111" stroke-width="4.5" stroke-linecap="round"/>
+        <line x1="78" y1="57" x2="85" y2="57" stroke="#111111" stroke-width="4.5" stroke-linecap="round"/>
       </g>
-      <!-- Rosy Blush -->
-      <ellipse cx="30" cy="70" rx="6.5" ry="3.8" fill="#FB7185" opacity="0.65"/>
-      <ellipse cx="90" cy="70" rx="6.5" ry="3.8" fill="#FB7185" opacity="0.65"/>
-      <!-- Plump Snout & Iconic Chill Mouth -->
-      <ellipse cx="60" cy="74" rx="18" ry="12.5" fill="#AE6F3F" stroke="#4A2C18" stroke-width="2.6"/>
-      <path d="M53.5 70c1.8 1.6 4.2 1.6 6 0M60.5 70c1.8 1.6 4.2 1.6 6 0" stroke="#3B2314" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M60 72v5.5M55.5 78.5c1.8 2 3.3 2 4.5 0 1.2 2 2.7 2 4.5 0" stroke="#3B2314" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <!-- Cute Little Paws resting on edge -->
-      <ellipse cx="35" cy="100" rx="11" ry="7.5" fill="#C68B59" stroke="#4A2C18" stroke-width="2.6"/>
-      <ellipse cx="85" cy="100" rx="11" ry="7.5" fill="#C68B59" stroke="#4A2C18" stroke-width="2.6"/>
-      <!-- Sparkle -->
-      <path class="char-sparkle" d="M104 20l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#FFC800"/>
+      <!-- Iconic Vertical 'I' Nose & Tiny Mouth -->
+      <path d="M56 57h12M62 57v20M57 79c2-2 3.5-2 5-2s3 0 5 2" stroke="#111111" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Two Tiny Cheek Whiskers -->
+      <line x1="16" y1="67" x2="21" y2="66" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+      <line x1="17" y1="74" x2="22" y2="73" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+      <!-- Little Paw -->
+      <ellipse cx="78" cy="100" rx="11" ry="7.5" fill="#B59270" stroke="#111111" stroke-width="4.2"/>
+      ${propByPose[poseIdx % propByPose.length]}
     </svg>
   `;
 }
@@ -103,6 +136,8 @@ function scheduleNextCornerHop(dock, stayMs = 6800) {
       dock.classList.remove(...CORNERS);
       currentCornerIdx = (currentCornerIdx + 1) % CORNERS.length;
       dock.classList.add(CORNERS[currentCornerIdx]);
+      const btn = dock.querySelector('#peeking-bino-btn');
+      if (btn) btn.innerHTML = buildCornerCapySvg(currentCornerIdx);
 
       // Brief pause behind the new edge before peeking out
       wanderTimer = setTimeout(() => {
@@ -140,8 +175,8 @@ export function mountLivingWorld({ isSoundEnabled }) {
       <div id="peeking-bino-bubble" class="peeking-bino-bubble hidden"></div>
       <div class="peeking-bino-wrap">
         <button type="button" id="peeking-bino-toggle" class="peeking-bino-mini-btn" title="Thu gọn / Hiện Bino">🙈</button>
-        <button type="button" id="peeking-bino-btn" class="peeking-bino-btn" title="Chạm vào Bino để nhận động lực!">
-          ${buildCornerBinoSvg()}
+        <button type="button" id="peeking-bino-btn" class="peeking-bino-btn" title="Chạm vào Capybara để nhận động lực!">
+          ${buildCornerCapySvg(0)}
         </button>
       </div>
     `;
