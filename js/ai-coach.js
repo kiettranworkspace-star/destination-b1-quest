@@ -545,7 +545,7 @@ Trả về ĐÚNG 5 trường sau:
 2. "meaning": Nghĩa tiếng Việt ngắn gọn, chuẩn xác nhất (theo loại từ phổ biến đầu tiên trong posList).
 3. "ipa": Phiên âm chuẩn Anh-Mỹ (en-US) đặt trong dấu gạch chéo /.../, ví dụ "/ˈtwɛn.ti/" hoặc "/ɡet ɑːn wɪð/".
 4. "example": 1 câu ví dụ tiếng Anh-Mỹ ngắn gọn, tự nhiên, trình độ B1 sử dụng đúng "${cleanWord}" (luôn viết HOA đại từ "I").
-5. "tip": 1 gợi ý ngắn bằng tiếng Việt (12–26 từ) về giới từ/cấu trúc đi kèm chuẩn (viết HOA giới từ như depend ON, interested IN, + V-ing / + to V) hoặc mẹo nhớ dễ thuộc.
+5. "tip": CHỌN ĐÚNG 1 ý quan trọng nhất, siêu ngắn gọn (10–18 từ tiếng Việt), ưu tiên ứng dụng gần gũi đời sống/giao tiếp hằng ngày HOẶC 1 bẫy giới từ/bài tập hay gặp nhất (viết HOA giới từ như depend ON, interested IN, + V-ing). Không viết dài dòng.
 
 Trả về ONLY valid JSON (không markdown):
 {"posList":[{"pos":"v","note":"..."}],"meaning":"...","ipa":"/.../","example":"...","tip":"..."}`;
@@ -597,4 +597,45 @@ Trả về ONLY valid JSON (không markdown):
     posList: fallbackPos,
     source: 'offline'
   };
+}
+
+export async function suggestAnotherVocabTip(word, meaning = '', previousTips = []) {
+  const cleanWord = String(word || '').trim();
+  if (!cleanWord) return { tip: '', source: 'none' };
+
+  const prevList = (previousTips || []).map(t => String(t || '').trim()).filter(Boolean);
+  const offlineAngles = [
+    buildOfflineTipFallback(cleanWord),
+    `Dùng "${cleanWord}" khi nói chuyện hằng ngày: thử đặt 1 câu về sinh hoạt hôm nay của bạn.`,
+    `Hay gặp trong bài tập chia từ / điền chỗ trống B1 — chú ý loại từ & giới từ đi kèm "${cleanWord}".`,
+    `Đọc to "${cleanWord}" 3 lần kèm nghĩa để tạo phản xạ nghe-nói tự nhiên.`
+  ];
+  const nextOffline = offlineAngles.find(t => !prevList.includes(t)) || offlineAngles[prevList.length % offlineAngles.length];
+
+  const apiKey = getSavedGeminiKey();
+  if (!apiKey) return { tip: nextOffline, source: 'offline' };
+
+  const avoidBlock = prevList.length
+    ? `\nKHÔNG lặp lại hoặc diễn đạt na ná các mẹo cũ này:\n${prevList.map((t, i) => `- ${i + 1}. ${t}`).join('\n')}`
+    : '';
+
+  const prompt = `Cho từ/cụm tiếng Anh: "${cleanWord}"${meaning ? ` (nghĩa: ${meaning})` : ''}.
+Hãy đề xuất 1 MẸO NHỚ KHÁC MỚI HOÀN TOÀN (10–18 từ tiếng Việt, ngắn gọn, súc tích).
+Chọn ĐÚNG 1 góc độ quan trọng nhất khác với trước:
+- Cụm nói quen thuộc trong giao tiếp/sinh hoạt đời sống, HOẶC
+- Bẫy bài tập / giới từ / phân biệt từ dễ nhầm hay ra thi nhất.${avoidBlock}
+
+Trả về ONLY valid JSON (không markdown):
+{"tip":"..."}`;
+
+  try {
+    const res = await callGeminiWithAutoFallback(prompt, apiKey, {
+      timeoutMs: 5500,
+      maxOutputTokens: 110,
+      thinkingBudget: 0
+    });
+    const tip = String(res?.tip || '').trim();
+    if (tip && !prevList.includes(tip)) return { tip, source: 'gemini' };
+  } catch (_) {}
+  return { tip: nextOffline, source: 'offline' };
 }

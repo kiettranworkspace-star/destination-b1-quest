@@ -11,8 +11,8 @@ import {
   isSpeechRecSupported, startVoiceCapture, stopVoiceCapture,
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
-  suggestVocabMemoryTip
-} from './ai-coach.js?v=20261215p';
+  suggestVocabMemoryTip, suggestAnotherVocabTip
+} from './ai-coach.js?v=20261216d';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
 import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS } from './living-world.js?v=20261216a';
@@ -325,8 +325,8 @@ function getAllVocab() {
 }
 
 const aiTipState = {
-  nw: { timer: null, seq: 0, manualMeaning: false, manualTip: false, manualIpa: false, manualExample: false, lastWord: '', loading: false },
-  cap: { timer: null, seq: 0, manualMeaning: false, manualTip: false, manualIpa: false, manualExample: false, lastWord: '', loading: false }
+  nw: { timer: null, seq: 0, manualMeaning: false, manualTip: false, manualIpa: false, manualExample: false, lastWord: '', tipHistory: [], loading: false },
+  cap: { timer: null, seq: 0, manualMeaning: false, manualTip: false, manualIpa: false, manualExample: false, lastWord: '', tipHistory: [], loading: false }
 };
 
 const POS_LABEL_VI = {
@@ -471,6 +471,8 @@ async function runAiTipSuggestion(kind, force = false) {
     }
     if (res?.tip && (force || !st.manualTip)) {
       tipEl.value = res.tip;
+      if (!Array.isArray(st.tipHistory)) st.tipHistory = [];
+      if (!st.tipHistory.includes(res.tip)) st.tipHistory.push(res.tip);
       flashFilledField(tipEl);
     }
     if (statusEl) {
@@ -478,6 +480,57 @@ async function runAiTipSuggestion(kind, force = false) {
         ? '✨ AI đã điền đủ 5 mục!'
         : '💡 Đã gợi ý nhanh!';
       statusEl.style.color = 'var(--green-text)';
+    }
+  } finally {
+    if (reqSeq === st.seq) setTipSubmitBusy(kind, false);
+  }
+}
+
+async function runRegenerateTipOnly(kind) {
+  const st = aiTipState[kind];
+  const { wordEl, meaningEl, tipEl, statusEl } = getTipDom(kind);
+  if (!wordEl || !tipEl) return;
+  const word = wordEl.value.trim();
+  const meaning = (meaningEl?.value || '').trim();
+  if (word.length < 2) {
+    showToast('Nhập từ tiếng Anh trước để AI đề xuất mẹo nhớ nhé!');
+    return;
+  }
+
+  // If this word hasn't been scanned at all yet, run the full 5-field auto-fill first
+  if (word.toLowerCase() !== (st.lastWord || '').toLowerCase() || !tipEl.value.trim()) {
+    st.manualMeaning = false;
+    st.manualTip = false;
+    st.manualIpa = false;
+    st.manualExample = false;
+    st.tipHistory = [];
+    scheduleAiTipSuggestion(kind, true);
+    return;
+  }
+
+  if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+  const reqSeq = ++st.seq;
+  if (!Array.isArray(st.tipHistory)) st.tipHistory = [];
+  const curTip = tipEl.value.trim();
+  if (curTip && !st.tipHistory.includes(curTip)) st.tipHistory.push(curTip);
+
+  st.manualTip = false;
+  if (statusEl) {
+    statusEl.textContent = '✨ Đang đổi mẹo nhớ khác...';
+    statusEl.style.color = 'var(--indigo-text)';
+  }
+  setTipSubmitBusy(kind, true);
+  try {
+    const res = await suggestAnotherVocabTip(word, meaning, st.tipHistory);
+    if (reqSeq !== st.seq) return;
+    if (res?.tip) {
+      tipEl.value = res.tip;
+      if (!st.tipHistory.includes(res.tip)) st.tipHistory.push(res.tip);
+      flashFilledField(tipEl);
+      if (statusEl) {
+        statusEl.textContent = `✨ Đã đổi mẹo khác (#${st.tipHistory.length})!`;
+        statusEl.style.color = 'var(--green-text)';
+      }
     }
   } finally {
     if (reqSeq === st.seq) setTipSubmitBusy(kind, false);
@@ -3513,8 +3566,8 @@ document.addEventListener('click', async e => {
     return;
   }
   if (target.closest('#close-add-word-btn') || target.closest('#cancel-add-word-btn') || target.id === 'add-word-modal') { document.getElementById('add-word-modal')?.classList.add('hidden'); return; }
-  if (target.closest('#nw-tip-regen-btn')) { aiTipState.nw.manualMeaning = false; aiTipState.nw.manualTip = false; aiTipState.nw.manualIpa = false; aiTipState.nw.manualExample = false; scheduleAiTipSuggestion('nw', true); return; }
-  if (target.closest('#cap-tip-regen-btn')) { aiTipState.cap.manualMeaning = false; aiTipState.cap.manualTip = false; aiTipState.cap.manualIpa = false; aiTipState.cap.manualExample = false; scheduleAiTipSuggestion('cap', true); return; }
+  if (target.closest('#nw-tip-regen-btn')) { runRegenerateTipOnly('nw'); return; }
+  if (target.closest('#cap-tip-regen-btn')) { runRegenerateTipOnly('cap'); return; }
   const pickPosBtn = target.closest('[data-pick-pos]');
   if (pickPosBtn) {
     const kind = pickPosBtn.dataset.pickPosKind;
@@ -3671,6 +3724,7 @@ document.addEventListener('input', e => {
     aiTipState.nw.manualTip = false;
     aiTipState.nw.manualIpa = false;
     aiTipState.nw.manualExample = false;
+    aiTipState.nw.tipHistory = [];
     scheduleAiTipSuggestion('nw', false);
     return;
   }
@@ -3689,6 +3743,7 @@ document.addEventListener('input', e => {
     aiTipState.cap.manualTip = false;
     aiTipState.cap.manualIpa = false;
     aiTipState.cap.manualExample = false;
+    aiTipState.cap.tipHistory = [];
     scheduleAiTipSuggestion('cap', false);
     return;
   }
