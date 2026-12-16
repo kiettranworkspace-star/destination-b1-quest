@@ -566,6 +566,66 @@ function scheduleAiTipSuggestion(kind, force = false) {
   }, force ? 0 : 520);
 }
 
+const B1_B2_GHOST_SUGGESTIONS = [
+  { word: 'figure out', pos: 'phr v', ipa: '/ˈfɪɡ.jər aʊt/', meaning: 'tìm ra, hiểu ra cách giải quyết', example: 'I finally figured out how to solve this problem.', tip: 'Cụm giao tiếp cực phổ biến: figure OUT + vấn đề/cách làm.' },
+  { word: 'catch up with', pos: 'phr v', ipa: '/kætʃ ʌp wɪð/', meaning: 'bắt kịp, gặp gỡ hàn huyên', example: 'Let\'s grab coffee soon to catch up with each other.', tip: 'Dùng khi rủ bạn bè lâu ngày gặp lại hoặc bắt kịp tiến độ.' },
+  { word: 'make up my mind', pos: 'phr', ipa: '/meɪk ʌp maɪ maɪnd/', meaning: 'đưa ra quyết định', example: 'I still haven\'t made up my mind about the trip.', tip: 'Thay cho "decide" nghe tự nhiên như người Mỹ.' },
+  { word: 'keep in touch', pos: 'phr', ipa: '/kiːp ɪn tʌtʃ/', meaning: 'giữ liên lạc', example: 'Please keep in touch after you move to a new city.', tip: 'Đi với giới từ WITH: keep in touch WITH sb.' },
+  { word: 'come up with', pos: 'phr v', ipa: '/kʌm ʌp wɪð/', meaning: 'nghĩ ra (ý tưởng, giải pháp)', example: 'She came up with a brilliant idea for our presentation.', tip: 'Rất hay gặp trong họp nhóm & bài tập Phrasal Verbs B1–B2.' },
+  { word: 'run out of', pos: 'phr v', ipa: '/rʌn aʊt əv/', meaning: 'hết sạch, cạn kiệt', example: 'We ran out of milk, so I need to go to the store.', tip: 'Dùng hằng ngày: run out OF + time / money / coffee.' },
+  { word: 'end up', pos: 'phr v', ipa: '/end ʌp/', meaning: 'rốt cuộc lại, kết cục là', example: 'We got lost and ended up eating at a tiny local cafe.', tip: 'Sau end up luôn cộng V-ing (end up + V-ing).' },
+  { word: 'turn out', pos: 'phr v', ipa: '/tɜːrn aʊt/', meaning: 'hóa ra là, kết quả là', example: 'The exam turned out to be much easier than I expected.', tip: 'Cấu trúc hay thi: turn out TO BE + adj/noun.' },
+  { word: 'deal with', pos: 'phr v', ipa: '/diːl wɪð/', meaning: 'xử lý, đối phó với', example: 'I have to deal with a lot of urgent emails every morning.', tip: 'Cực thông dụng nơi công sở: deal WITH a problem/client.' },
+  { word: 'get rid of', pos: 'phr v', ipa: '/ɡet rɪd əv/', meaning: 'vứt bỏ, loại bỏ', example: 'I want to get rid of my bad habit of staying up late.', tip: 'Nhớ giới từ OF: get rid OF sth.' },
+  { word: 'pay off', pos: 'phr v', ipa: '/peɪ ɔːf/', meaning: 'được đền đáp xứng đáng', example: 'All your daily English practice will definitely pay off.', tip: 'Dùng khi nỗ lực mang lại kết quả tốt (hard work pays off).' },
+  { word: 'count on', pos: 'phr v', ipa: '/kaʊnt ɑːn/', meaning: 'trông cậy, tin tưởng vào', example: 'You can always count on me whenever you need help.', tip: 'Đồng nghĩa "rely ON" nhưng tự nhiên hơn trong giao tiếp.' },
+  { word: 'postpone', pos: 'v', ipa: '/poʊstˈpoʊn/', meaning: 'trì hoãn, dời lại', example: 'We had to postpone the meeting until next Monday.', tip: 'Sau postpone luôn cộng V-ing (giống put off).' },
+  { word: 'reliable', pos: 'adj', ipa: '/rɪˈlaɪ.ə.bəl/', meaning: 'đáng tin cậy', example: 'He is a very reliable colleague who never misses a deadline.', tip: 'Từ gốc động từ rely ON; trái nghĩa là unreliable.' },
+  { word: 'flexible', pos: 'adj', ipa: '/ˈflek.sə.bəl/', meaning: 'linh hoạt, dễ thích nghi', example: 'My new job offers flexible working hours.', tip: 'Hay ghép trong giao tiếp: flexible schedule / flexible time.' },
+  { word: 'overwhelmed', pos: 'adj', ipa: '/ˌoʊ.vərˈwelmd/', meaning: 'quá tải, choáng ngợp', example: 'I felt a bit overwhelmed by all the tasks this week.', tip: 'Cảm xúc cực hay dùng ở B2: feel overwhelmed BY/WITH sth.' },
+  { word: 'straightforward', pos: 'adj', ipa: '/ˌstreɪtˈfɔːr.wərd/', meaning: 'đơn giản, thẳng thắn, dễ hiểu', example: 'The instructions are super straightforward to follow.', tip: 'Dùng khen quy trình/bài học dễ hiểu, không rắc rối.' },
+  { word: 'worthwhile', pos: 'adj', ipa: '/ˌwɜːrθˈwaɪl/', meaning: 'đáng giá, bõ công', example: 'Learning English every day is a worthwhile investment.', tip: 'Cấu trúc B2: It is worthwhile + V-ing / to V.' },
+  { word: 'take into account', pos: 'phr', ipa: '/teɪk ˈɪn.tuː əˈkaʊnt/', meaning: 'cân nhắc, tính đến yếu tố', example: 'We need to take the weather into account before booking.', tip: 'Cụm ghi điểm viết & nói B2 (= consider).' },
+  { word: 'in charge of', pos: 'phr', ipa: '/ɪn tʃɑːrdʒ əv/', meaning: 'phụ trách, chịu trách nhiệm', example: 'Who is in charge of organizing the team dinner?', tip: 'Luôn đi với OF + N/V-ing (hay ra bài tập điền giới từ).' },
+  { word: 'make sense', pos: 'phr', ipa: '/meɪk sens/', meaning: 'có lý, dễ hiểu', example: 'Your explanation makes total sense to me now.', tip: 'Câu cửa miệng người Mỹ: "That makes sense!" (Nghe hợp lý đấy!).' },
+  { word: 'on purpose', pos: 'phr', ipa: '/ɑːn ˈpɜːr.pəs/', meaning: 'cố tình, có chủ ý', example: 'I didn\'t break your mug on purpose — it was an accident!', tip: 'Trái nghĩa: by accident / by mistake (vô tình).' },
+  { word: 'eventually', pos: 'adv', ipa: '/ɪˈven.tʃu.ə.li/', meaning: 'cuối cùng thì, rốt cuộc', example: 'After three months of practice, I eventually spoke fluently.', tip: 'KHÔNG dịch là "tình cờ" — nghĩa chuẩn là "cuối cùng sau thời gian dài".' },
+  { word: 'meanwhile', pos: 'adv', ipa: '/ˈmiːn.waɪl/', meaning: 'trong lúc đó', example: 'I\'ll cook dinner; meanwhile, could you set the table?', tip: 'Từ nối cực tự nhiên để kể 2 việc xảy ra song song.' },
+  { word: 'hesitate', pos: 'v', ipa: '/ˈhez.ə.teɪt/', meaning: 'do dự, ngại ngần', example: 'Don\'t hesitate to ask me if anything is unclear.', tip: 'Cấu trúc giao tiếp lịch sự: Don\'t hesitate TO + V.' },
+  { word: 'recommend', pos: 'v', ipa: '/ˌrek.əˈmend/', meaning: 'gợi ý, đề xuất', example: 'I highly recommend trying this Vietnamese iced coffee.', tip: 'Bẫy bài tập B1: recommend + V-ing (KHÔNG dùng recommend sb to V).' },
+  { word: 'convenient', pos: 'adj', ipa: '/kənˈviːn.jənt/', meaning: 'tiện lợi, thuận tiện', example: 'Living near the subway station is really convenient.', tip: 'Đi với FOR: convenient FOR sb (tiện cho ai).' },
+  { word: 'work out', pos: 'phr v', ipa: '/wɜːrk aʊt/', meaning: 'tập thể dục; diễn ra tốt đẹp', example: 'I try to work out three times a week to stay healthy.', tip: '2 nghĩa siêu phổ biến: tập gym & "Everything will work out!" (Mọi chuyện sẽ ổn!).' },
+  { word: 'hang out', pos: 'phr v', ipa: '/hæŋ aʊt/', meaning: 'đi chơi, tụ tập bạn bè', example: 'We usually hang out at a coffee shop on weekends.', tip: 'Đi với WITH: hang out WITH friends.' },
+  { word: 'look up to', pos: 'phr v', ipa: '/lʊk ʌp tuː/', meaning: 'ngưỡng mộ, kính trọng', example: 'I really look up to people who stay disciplined every day.', tip: 'Trái nghĩa: look down ON (coi thường).' }
+];
+
+let currentGhostSuggestion = B1_B2_GHOST_SUGGESTIONS[0];
+
+function pickNextGhostSuggestion() {
+  const existingWords = new Set(getAllVocab().map(v => v.word.toLowerCase()));
+  const freshPool = B1_B2_GHOST_SUGGESTIONS.filter(g => !existingWords.has(g.word.toLowerCase()) && g.word !== currentGhostSuggestion?.word);
+  const pool = freshPool.length ? freshPool : B1_B2_GHOST_SUGGESTIONS.filter(g => g.word !== currentGhostSuggestion?.word);
+  currentGhostSuggestion = pool[Math.floor(Math.random() * pool.length)] || B1_B2_GHOST_SUGGESTIONS[0];
+  return currentGhostSuggestion;
+}
+
+function applyGhostPlaceholders(ghost) {
+  if (!ghost) return;
+  const wordEl = document.getElementById('nw-word');
+  const ipaEl = document.getElementById('nw-ipa');
+  const meaningEl = document.getElementById('nw-meaning');
+  const exampleEl = document.getElementById('nw-example');
+  const tipEl = document.getElementById('nw-tip');
+  const ghostLbl = document.getElementById('nw-ghost-word-label');
+
+  if (wordEl) wordEl.placeholder = `VD: ${ghost.word}`;
+  if (ipaEl) ipaEl.placeholder = `VD: ${ghost.ipa} (AI tự điền)`;
+  if (meaningEl) meaningEl.placeholder = `VD: ${ghost.meaning} (AI tự điền)`;
+  if (exampleEl) exampleEl.placeholder = `VD: ${ghost.example}`;
+  if (tipEl) tipEl.placeholder = `VD: ${ghost.tip}`;
+  if (ghostLbl) ghostLbl.textContent = `${ghost.word} (${ghost.meaning})`;
+}
+
 function openWordModal(editItem = null) {
   const modal = document.getElementById('add-word-modal');
   const titleEl = document.getElementById('add-word-title');
@@ -594,8 +654,10 @@ function openWordModal(editItem = null) {
   renderPosChips('nw', [], '');
   if (submitBtn) submitBtn.disabled = false;
 
+  const ghostBar = document.getElementById('nw-ghost-bar');
   if (editItem) {
-    if (titleEl) titleEl.textContent = `✏️ Chỉnh sửa từ #${editItem.id}`;
+    if (ghostBar) ghostBar.style.display = 'none';
+    if (titleEl) titleEl.textContent = `✏️ Chỉnh sửa từ #${editItem.displayNo || editItem.id}`;
     if (submitBtn) submitBtn.textContent = '✓ Lưu thay đổi';
     if (editIdEl) editIdEl.value = String(editItem.id);
     if (wordEl) wordEl.value = editItem.word || '';
@@ -614,6 +676,9 @@ function openWordModal(editItem = null) {
     if (tipEl) tipEl.value = editItem.tip || '';
   } else {
     document.getElementById('add-word-form')?.reset();
+    if (ghostBar) ghostBar.style.display = 'flex';
+    const ghost = pickNextGhostSuggestion();
+    applyGhostPlaceholders(ghost);
     if (titleEl) titleEl.textContent = '✨ Thêm từ vựng mới';
     if (submitBtn) submitBtn.textContent = '+ Lưu từ (+10 XP)';
     if (editIdEl) editIdEl.value = '';
@@ -3572,6 +3637,32 @@ document.addEventListener('click', async e => {
   if (target.closest('#close-add-word-btn') || target.closest('#cancel-add-word-btn') || target.id === 'add-word-modal') { document.getElementById('add-word-modal')?.classList.add('hidden'); return; }
   if (target.closest('#nw-tip-regen-btn')) { runRegenerateTipOnly('nw'); return; }
   if (target.closest('#cap-tip-regen-btn')) { runRegenerateTipOnly('cap'); return; }
+  if (target.closest('#nw-next-ghost-btn')) {
+    const ghost = pickNextGhostSuggestion();
+    applyGhostPlaceholders(ghost);
+    playSound('click', state.soundEnabled);
+    return;
+  }
+  if (target.closest('#nw-use-ghost-btn')) {
+    const g = currentGhostSuggestion;
+    if (!g) return;
+    const { wordEl, posEl, ipaEl, meaningEl, exampleEl, tipEl, statusEl } = getTipDom('nw');
+    if (aiTipState.nw.timer) { clearTimeout(aiTipState.nw.timer); aiTipState.nw.timer = null; }
+    aiTipState.nw.seq++;
+    aiTipState.nw.lastWord = g.word;
+    aiTipState.nw.tipHistory = [g.tip];
+    if (wordEl) { wordEl.value = g.word; flashFilledField(wordEl); }
+    if (posEl && [...posEl.options].some(o => o.value === g.pos)) { posEl.value = g.pos; flashFilledField(posEl); }
+    if (ipaEl) { ipaEl.value = g.ipa; flashFilledField(ipaEl); }
+    if (meaningEl) { meaningEl.value = g.meaning; flashFilledField(meaningEl); }
+    if (exampleEl) { exampleEl.value = g.example; flashFilledField(exampleEl); }
+    if (tipEl) { tipEl.value = g.tip; flashFilledField(tipEl); }
+    renderPosChips('nw', [{ pos: g.pos, note: g.meaning }], g.pos);
+    if (statusEl) { statusEl.textContent = '✨ Đã điền từ gợi ý B1–B2!'; statusEl.style.color = 'var(--green-text)'; }
+    setTipSubmitBusy('nw', false);
+    playSound('correct', state.soundEnabled);
+    return;
+  }
   const pickPosBtn = target.closest('[data-pick-pos]');
   if (pickPosBtn) {
     const kind = pickPosBtn.dataset.pickPosKind;
