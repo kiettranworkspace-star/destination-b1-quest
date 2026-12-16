@@ -6,7 +6,7 @@ import { THEORY_REAL_EXAMPLES, getBookPageMeta } from './book-pages.js';
 import { ALL_COMM_LESSONS } from './data-comm-all.js';
 import { DAILY_PLAN, getDayById } from './daily-plan.js?v=20261215x';
 import { IDIOMS_100, IDIOM_CATEGORIES } from './data-idioms.js?v=20261215h';
-import { getHeroCharacterSvg, getSceneBadgeSvg } from './illustrations.js?v=20261215h';
+import { getHeroCharacterSvg, getSceneBadgeSvg } from './illustrations.js?v=20261215y';
 import {
   isSpeechRecSupported, startVoiceCapture, stopVoiceCapture,
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
@@ -14,8 +14,8 @@ import {
   suggestVocabMemoryTip
 } from './ai-coach.js?v=20261215p';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js';
-import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215p';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS } from './living-world.js?v=20261215u';
+import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS } from './living-world.js?v=20261215y';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
@@ -873,7 +873,7 @@ function renderDailyPath() {
           </div>
 
           <div class="mascot-stage">
-            <div class="mascot-avatar" id="owl-mascot-btn" title="Nhấn vào cú Bino để đổi câu động viên!">
+            <div class="mascot-avatar" id="owl-mascot-btn" title="Nhấn vào Capybara HiNo để đổi câu động viên!">
               ${getHeroCharacterSvg('bino')}
             </div>
             <div class="mascot-bubble" id="owl-bubble-text">${OWL_QUOTES[ui.owlQuoteIdx]}</div>

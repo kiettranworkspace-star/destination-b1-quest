@@ -739,8 +739,8 @@ export function mountMemoryFlip({ container, getVocabPool, isSoundEnabled, getSp
             <button type="button" class="mem-card" data-mem-idx="${idx}">
               <div class="mem-card-inner">
                 <div class="mem-face mem-back">
-                  <span style="font-size:26px;">🦉</span>
-                  <span style="font-size:11px;font-weight:900;opacity:0.85;">B1 CARD</span>
+                  <span style="font-size:26px;">🍊</span>
+                  <span style="font-size:11px;font-weight:900;opacity:0.85;">HiNo CARD</span>
                 </div>
                 <div class="mem-face mem-front ${c.lang === 'en' ? 'is-en' : 'is-vi'}">
                   <span class="badge ${c.lang === 'en' ? 'badge-indigo' : 'badge-amber'}" style="font-size:10px;">${c.sub}</span>

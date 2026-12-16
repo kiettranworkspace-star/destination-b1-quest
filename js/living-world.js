@@ -3,7 +3,7 @@
 import { playSound, launchConfetti } from './sound-fx.js';
 
 export const COLLECTIBLE_STICKERS = [
-  { id: 'st-owl', icon: '🦉', name: 'Cú Chăm Chỉ', desc: 'Mở rương ngày đầu tiên' },
+  { id: 'st-owl', icon: '🍊', name: 'Capybara Chăm Chỉ', desc: 'Mở rương ngày đầu tiên' },
   { id: 'st-flame', icon: '🔥', name: 'Ngọn Lửa Bất Diệt', desc: 'Giữ nhịp học đều đặn' },
   { id: 'st-rocket', icon: '🚀', name: 'Phi Hành Gia B1', desc: 'Vừa học vừa chơi cực sung' },
   { id: 'st-mic', icon: '🎙️', name: 'Giọng Mỹ Tự Tin', desc: 'Chinh phục phản xạ nói' },
@@ -14,9 +14,9 @@ export const COLLECTIBLE_STICKERS = [
 ];
 
 const BINO_CHATS = [
-  'Hôm nay làm 10 phút thôi là đã hơn 90% người bỏ cuộc rồi đó! 🔥',
+  'Chill như Capybara thôi — mỗi ngày 15 phút là giỏi tiếng Anh lúc nào không hay! 🍊✨',
   'Mẹo nhỏ: Mở 1 ván Bắn Thiên Thạch để ôn từ mới cực nhanh 🚀',
-  'Chạm vào mình bất cứ lúc nào cần tiếp lửa nhé! 🦉✨',
+  'Chạm vào Capy bất cứ lúc nào cần tiếp lửa nha! 🤎🍊',
   'Mỗi ngày 1 chút, 3 tháng sau bạn sẽ bất ngờ với chính mình! 💪',
   'Thử bắt 1 từ mới bất kỳ — AI tự điền đủ 5 mục trong 2 giây luôn!',
   'Đừng quên hoàn thành 3 Nhiệm vụ ngày để mở Rương Kho Báu nhé! 🎁',
@@ -25,10 +25,10 @@ const BINO_CHATS = [
 ];
 
 const BINO_CHEERS = [
-  'Đỉnh quá bạn ơi! ⚡',
+  'Đỉnh quá bạn ơi! 🍊⚡',
   'Chuẩn không cần chỉnh! 🎉',
-  'Cháy quá! Tiếp tục nào 🔥',
-  'Bino tự hào về bạn! 🦉💚',
+  'Cháy quá! Chill mà chất 🔥',
+  'Capybara HiNo tự hào về bạn! 🤎🍊',
   'Lên trình thấy rõ luôn! 🚀'
 ];
 
@@ -42,33 +42,42 @@ const CORNERS = ['pos-br', 'pos-bl', 'pos-rm', 'pos-lm'];
 
 function buildCornerBinoSvg() {
   return `
-    <svg class="peeking-bino-svg" viewBox="0 0 120 110" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <!-- Ears -->
-      <path d="M26 36L36 14L49 32Z" fill="#46A302"/>
-      <path d="M94 36L84 14L71 32Z" fill="#46A302"/>
-      <!-- Head & Torso peeking up -->
-      <rect x="20" y="26" width="80" height="86" rx="40" fill="#58CC02"/>
-      <ellipse cx="60" cy="88" rx="24" ry="18" fill="#BEF264"/>
-      <!-- Little Paws resting on edge -->
-      <ellipse cx="32" cy="96" rx="11" ry="7" fill="#46A302"/>
-      <ellipse cx="88" cy="96" rx="11" ry="7" fill="#46A302"/>
-      <!-- Waving wing -->
-      <path class="char-wing" d="M12 68c-7-9-3-22 10-18l5 22c-5 5-11 2-15-4z" fill="#46A302"/>
-      <!-- Big Expressive Eyes -->
-      <circle cx="44" cy="56" r="14.5" fill="#FFFFFF"/>
-      <circle cx="76" cy="56" r="14.5" fill="#FFFFFF"/>
-      <g class="char-eyes">
-        <circle cx="47" cy="56" r="7.2" fill="#1E293B"/>
-        <circle cx="79" cy="56" r="7.2" fill="#1E293B"/>
-        <circle cx="49.5" cy="53" r="2.6" fill="#FFFFFF"/>
-        <circle cx="81.5" cy="53" r="2.6" fill="#FFFFFF"/>
+    <svg class="peeking-bino-svg" viewBox="0 0 120 112" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <!-- Little Round Ears -->
+      <ellipse cx="29" cy="42" rx="10" ry="8.5" transform="rotate(-24 29 42)" fill="#B97A49" stroke="#4A2C18" stroke-width="3"/>
+      <ellipse cx="30" cy="42.5" rx="4.5" ry="4" transform="rotate(-24 30 42.5)" fill="#F3C6A5"/>
+      <ellipse cx="91" cy="42" rx="10" ry="8.5" transform="rotate(24 91 42)" fill="#B97A49" stroke="#4A2C18" stroke-width="3"/>
+      <ellipse cx="90" cy="42.5" rx="4.5" ry="4" transform="rotate(24 90 42.5)" fill="#F3C6A5"/>
+      <!-- Chubby Zalo Capybara Head & Peeking Body -->
+      <path d="M18 112c0-26 5-46 13-59 6-11 16-16 29-16s23 5 29 16c8 13 13 33 13 59H18z" fill="#D59A6A" stroke="#4A2C18" stroke-width="3.2" stroke-linejoin="round"/>
+      <ellipse cx="60" cy="100" rx="26" ry="14" fill="#F3D1B0" opacity="0.65"/>
+      <!-- Tangerine (Quả Quýt Zalo) balanced on top of head -->
+      <g class="char-wing" style="transform-origin:60px 36px;">
+        <circle cx="60" cy="24" r="12.5" fill="#FF8C00" stroke="#4A2C18" stroke-width="2.8"/>
+        <ellipse cx="56" cy="20" rx="3.5" ry="2" transform="rotate(-25 56 20)" fill="#FEF08A" opacity="0.8"/>
+        <path d="M60 12c3.8-6.5 11.5-6.5 13.5-2.2-3.5 4-9.2 4.6-13.5 2.2z" fill="#58CC02" stroke="#2D5A00" stroke-width="2" stroke-linejoin="round"/>
       </g>
-      <!-- Blush & Beak -->
-      <ellipse cx="31" cy="68" rx="5.2" ry="3" fill="#FDA4AF" opacity="0.8"/>
-      <ellipse cx="89" cy="68" rx="5.2" ry="3" fill="#FDA4AF" opacity="0.8"/>
-      <path d="M54 64h12l-6 9z" fill="#FF9600"/>
-      <!-- Crown Sparkle -->
-      <path class="char-sparkle" d="M100 18l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#FFC800"/>
+      <!-- Chill Cute Eyes -->
+      <g class="char-eyes">
+        <path d="M35 58c2.8-2.6 8.2-2.6 11 0" stroke="#3B2314" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M74 58c2.8-2.6 8.2-2.6 11 0" stroke="#3B2314" stroke-width="3.6" stroke-linecap="round"/>
+        <circle cx="40.5" cy="61.5" r="3.4" fill="#3B2314"/>
+        <circle cx="79.5" cy="61.5" r="3.4" fill="#3B2314"/>
+        <circle cx="39.4" cy="60.3" r="1.2" fill="#FFFFFF"/>
+        <circle cx="78.4" cy="60.3" r="1.2" fill="#FFFFFF"/>
+      </g>
+      <!-- Rosy Blush -->
+      <ellipse cx="30" cy="70" rx="6.5" ry="3.8" fill="#FB7185" opacity="0.65"/>
+      <ellipse cx="90" cy="70" rx="6.5" ry="3.8" fill="#FB7185" opacity="0.65"/>
+      <!-- Plump Snout & Iconic Chill Mouth -->
+      <ellipse cx="60" cy="74" rx="18" ry="12.5" fill="#AE6F3F" stroke="#4A2C18" stroke-width="2.6"/>
+      <path d="M53.5 70c1.8 1.6 4.2 1.6 6 0M60.5 70c1.8 1.6 4.2 1.6 6 0" stroke="#3B2314" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M60 72v5.5M55.5 78.5c1.8 2 3.3 2 4.5 0 1.2 2 2.7 2 4.5 0" stroke="#3B2314" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Cute Little Paws resting on edge -->
+      <ellipse cx="35" cy="100" rx="11" ry="7.5" fill="#C68B59" stroke="#4A2C18" stroke-width="2.6"/>
+      <ellipse cx="85" cy="100" rx="11" ry="7.5" fill="#C68B59" stroke="#4A2C18" stroke-width="2.6"/>
+      <!-- Sparkle -->
+      <path class="char-sparkle" d="M104 20l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#FFC800"/>
     </svg>
   `;
 }
@@ -161,7 +170,7 @@ export function mountLivingWorld({ isSoundEnabled }) {
     toggleBtn?.addEventListener('click', e => {
       e.stopPropagation();
       isBinoTucked = dock.classList.toggle('is-tucked');
-      toggleBtn.textContent = isBinoTucked ? '🦉' : '🙈';
+      toggleBtn.textContent = isBinoTucked ? '🍊' : '🙈';
       if (isBinoTucked) {
         hideBinoSpeech();
         if (wanderTimer) clearTimeout(wanderTimer);
@@ -177,12 +186,12 @@ export function mountLivingWorld({ isSoundEnabled }) {
       dock.classList.remove('is-hiding');
       const hour = new Date().getHours();
       const greet = hour < 11
-        ? 'Chào buổi sáng! ☀️ Làm nóng 5 phút cùng Bino nhé!'
+        ? 'Chào buổi sáng! ☀️ Chill cùng Capybara 5 phút lấy đà nhé 🍊'
         : hour < 14
-          ? 'Nghỉ trưa nhẹ nhàng làm vài thẻ từ vựng nào! 🌤️'
+          ? 'Nghỉ trưa nhẹ nhàng lật vài thẻ từ cùng Capy nhé! 🌤️🍊'
           : hour < 18
-            ? 'Buổi chiều năng lượng! Bấm vào mình nếu cần tiếp lửa nhé 🔥'
-            : 'Buổi tối vui vẻ! Giữ vững chuỗi Streak hôm nay nha 🌙✨';
+            ? 'Buổi chiều năng lượng! Chạm vào Capy nếu cần tiếp lửa nhé 🔥'
+            : 'Buổi tối thật chill! Giữ chuỗi Streak cùng Capybara nha 🌙✨';
       showBinoSpeech(greet, 4600);
       scheduleNextCornerHop(dock, 7200);
     }, 1200);

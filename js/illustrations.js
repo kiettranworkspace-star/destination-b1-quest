@@ -3,47 +3,51 @@
 
 export function getHeroCharacterSvg(type = 'bino') {
   const svgs = {
-    // 1. Bino — The Cheerful Green Study Owl (Daily Path)
+    // 1. HiNo Capybara — The Chill Cute Zalo-Style Capybara with Tangerine (Daily Path)
     bino: `
       <svg class="char-svg char-float" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
-          <radialGradient id="bino-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#86efac" stop-opacity="0.45"/>
-            <stop offset="100%" stop-color="#58cc02" stop-opacity="0"/>
+          <radialGradient id="capy-glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="#FF8C00" stop-opacity="0"/>
           </radialGradient>
         </defs>
-        <circle cx="70" cy="74" r="60" fill="url(#bino-glow)"/>
-        <ellipse cx="70" cy="126" rx="34" ry="7" fill="rgba(15,23,42,0.14)"/>
+        <circle cx="70" cy="74" r="60" fill="url(#capy-glow)"/>
+        <ellipse cx="70" cy="126" rx="38" ry="7.5" fill="rgba(15,23,42,0.16)"/>
         <!-- Sparkles -->
-        <path class="char-sparkle" d="M22 30l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#FFC800"/>
-        <path class="char-sparkle delay-1" d="M118 24l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#38BDF8"/>
-        <!-- Ears -->
-        <path d="M36 44L47 22L60 40Z" fill="#46A302"/>
-        <path d="M104 44L93 22L80 40Z" fill="#46A302"/>
-        <!-- Body -->
-        <rect x="30" y="34" width="80" height="86" rx="40" fill="#58CC02"/>
-        <!-- Belly -->
-        <ellipse cx="70" cy="96" rx="25" ry="20" fill="#BEF264"/>
-        <path d="M58 92c4 4 8 4 12 0M70 92c4 4 8 4 12 0" stroke="#46A302" stroke-width="2.5" stroke-linecap="round" opacity="0.45"/>
-        <!-- Waving Wing -->
-        <path class="char-wing" d="M20 72c-8-10-4-24 10-20l6 24c-6 6-12 2-16-4z" fill="#46A302"/>
-        <path d="M112 68c10 6 12 20 2 26l-8-14 6-12z" fill="#46A302"/>
-        <!-- Eyes -->
-        <circle cx="53" cy="64" r="15" fill="#FFFFFF"/>
-        <circle cx="87" cy="64" r="15" fill="#FFFFFF"/>
+        <path class="char-sparkle" d="M20 30l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#FFC800"/>
+        <path class="char-sparkle delay-1" d="M118 26l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#38BDF8"/>
+        <!-- Round Ears -->
+        <ellipse cx="36" cy="48" rx="11" ry="9" transform="rotate(-24 36 48)" fill="#B97A49" stroke="#4A2C18" stroke-width="3"/>
+        <ellipse cx="37" cy="48.5" rx="5" ry="4" transform="rotate(-24 37 48.5)" fill="#F3C6A5"/>
+        <ellipse cx="104" cy="48" rx="11" ry="9" transform="rotate(24 104 48)" fill="#B97A49" stroke="#4A2C18" stroke-width="3"/>
+        <ellipse cx="103" cy="48.5" rx="5" ry="4" transform="rotate(24 103 48.5)" fill="#F3C6A5"/>
+        <!-- Plump Capybara Body -->
+        <path d="M28 118c0-28 5-50 13-63 7-11 17-16 29-16s22 5 29 16c8 13 13 35 13 63 0 6-6 9-14 9H42c-8 0-14-3-14-9z" fill="#D59A6A" stroke="#4A2C18" stroke-width="3.2" stroke-linejoin="round"/>
+        <ellipse cx="70" cy="106" rx="26" ry="16" fill="#F3D1B0" opacity="0.72"/>
+        <!-- Tangerine on Head -->
+        <circle cx="70" cy="27" r="13" fill="#FF8C00" stroke="#4A2C18" stroke-width="2.8"/>
+        <ellipse cx="66" cy="23" rx="3.8" ry="2.2" transform="rotate(-25 66 23)" fill="#FEF08A" opacity="0.8"/>
+        <path d="M70 15c4-7 12-7 14-2.4-3.6 4.2-9.6 4.8-14 2.4z" fill="#58CC02" stroke="#2D5A00" stroke-width="2" stroke-linejoin="round"/>
+        <!-- Chill Cute Eyes -->
         <g class="char-eyes">
-          <circle cx="56" cy="64" r="7.5" fill="#1E293B"/>
-          <circle cx="90" cy="64" r="7.5" fill="#1E293B"/>
-          <circle cx="58.5" cy="61" r="2.8" fill="#FFFFFF"/>
-          <circle cx="92.5" cy="61" r="2.8" fill="#FFFFFF"/>
+          <path d="M44 65c2.8-2.6 8.2-2.6 11 0" stroke="#3B2314" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M85 65c2.8-2.6 8.2-2.6 11 0" stroke="#3B2314" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="49.5" cy="68.5" r="3.4" fill="#3B2314"/>
+          <circle cx="90.5" cy="68.5" r="3.4" fill="#3B2314"/>
+          <circle cx="48.5" cy="67.4" r="1.2" fill="#FFFFFF"/>
+          <circle cx="89.5" cy="67.4" r="1.2" fill="#FFFFFF"/>
         </g>
-        <!-- Beak & Cheeks -->
-        <ellipse cx="39" cy="76" rx="5.5" ry="3.2" fill="#FDA4AF" opacity="0.75"/>
-        <ellipse cx="101" cy="76" rx="5.5" ry="3.2" fill="#FDA4AF" opacity="0.75"/>
-        <path d="M64 73h12l-6 9z" fill="#FF9600"/>
-        <!-- Feet -->
-        <rect x="52" y="114" width="12" height="9" rx="4.5" fill="#FF9600"/>
-        <rect x="76" y="114" width="12" height="9" rx="4.5" fill="#FF9600"/>
+        <!-- Rosy Blush -->
+        <ellipse cx="38" cy="77" rx="6.5" ry="3.8" fill="#FB7185" opacity="0.65"/>
+        <ellipse cx="102" cy="77" rx="6.5" ry="3.8" fill="#FB7185" opacity="0.65"/>
+        <!-- Plump Snout -->
+        <ellipse cx="70" cy="81" rx="18" ry="12.5" fill="#AE6F3F" stroke="#4A2C18" stroke-width="2.6"/>
+        <path d="M63.5 77c1.8 1.6 4.2 1.6 6 0M70.5 77c1.8 1.6 4.2 1.6 6 0" stroke="#3B2314" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M70 79v5.5M65.5 85.5c1.8 2 3.3 2 4.5 0 1.2 2 2.7 2 4.5 0" stroke="#3B2314" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- Cute Paws -->
+        <ellipse cx="47" cy="112" rx="9" ry="6.5" fill="#C68B59" stroke="#4A2C18" stroke-width="2.6"/>
+        <ellipse cx="93" cy="112" rx="9" ry="6.5" fill="#C68B59" stroke="#4A2C18" stroke-width="2.6"/>
       </svg>
     `,
 
