@@ -55,6 +55,30 @@ function buildDailyPlan() {
   let currIdx = 0;
   let commIdx = 0;
   let dayNum = 1;
+  let reviewCount = 0;
+  let sinceLastReview = [];
+
+  const pushReviewDay = () => {
+    if (!sinceLastReview.length) return;
+    reviewCount += 1;
+    const topics = [...sinceLastReview];
+    sinceLastReview = [];
+    const previewTitles = topics.map(t => t.title).join(' · ');
+    plan.push({
+      day: dayNum++,
+      id: `day-${dayNum - 1}`,
+      chapter: Math.ceil((dayNum - 1) / 10),
+      kind: 'comm-review',
+      reviewIndex: reviewCount,
+      reviewCommIds: topics.map(t => t.id),
+      icon: '🔁',
+      code: 'Ôn tập Giao tiếp',
+      title: `Ôn tập Giao tiếp #${reviewCount}`,
+      subtitle: `Tổng ôn ${topics.length} chủ đề: ${previewTitles}`,
+      pages: [],
+      pageRangeLabel: `🔁 Ôn định kỳ (${topics.length} chủ đề)`
+    });
+  };
 
   while (currIdx < currDays.length) {
     // 2 Curriculum Days
@@ -63,7 +87,7 @@ function buildDailyPlan() {
       plan.push({
         day: dayNum++,
         id: `day-${dayNum - 1}`,
-        chapter: Math.ceil((dayNum - 1) / 9),
+        chapter: Math.ceil((dayNum - 1) / 10),
         ...c
       });
     }
@@ -73,7 +97,7 @@ function buildDailyPlan() {
       plan.push({
         day: dayNum++,
         id: `day-${dayNum - 1}`,
-        chapter: Math.ceil((dayNum - 1) / 9),
+        chapter: Math.ceil((dayNum - 1) / 10),
         kind: 'comm',
         commId: comm.id,
         category: comm.category,
@@ -84,7 +108,17 @@ function buildDailyPlan() {
         pages: [],
         pageRangeLabel: comm.category === 'office' ? '💼 Văn phòng cơ bản' : '🏠 Đời sống hằng ngày'
       });
+      sinceLastReview.push(comm);
+
+      // Spaced Communication Review every 4 communication lessons (~every 12-13 days)
+      if (sinceLastReview.length >= 4) {
+        pushReviewDay();
+      }
     }
+  }
+  // Final wrap-up review for any remaining communication lessons
+  if (sinceLastReview.length > 0) {
+    pushReviewDay();
   }
   return plan;
 }

@@ -4,7 +4,7 @@ import { INITIAL_VOCAB, VOCAB_BATCHES, SEEDED_ERRORS } from './data-vocab.js';
 import { CURRICULUM, REFERENCE_APPENDIX, INTERACTIVE_LESSONS, BOOK_KEYS } from './data-curriculum.js';
 import { THEORY_REAL_EXAMPLES, getBookPageMeta } from './book-pages.js';
 import { ALL_COMM_LESSONS } from './data-comm-all.js';
-import { DAILY_PLAN, getDayById } from './daily-plan.js';
+import { DAILY_PLAN, getDayById } from './daily-plan.js?v=20261215x';
 import { IDIOMS_100, IDIOM_CATEGORIES } from './data-idioms.js?v=20261215h';
 import { getHeroCharacterSvg, getSceneBadgeSvg } from './illustrations.js?v=20261215h';
 import {
@@ -107,6 +107,7 @@ const ui = {
   commFilter: 'all', // 'all' | 'daily' | 'office'
   commSearch: '',
   activeCommId: null, // null = grid list, 'comm-1' = lesson detail
+  activeCommReviewDayId: null, // e.g. 'day-13' = spaced communication review day
   commQuizAnswers: {},
   aiSessions: {}, // { [commId]: { started, turnIdx, messages: [], listening, interimText, evaluating, finished, showKeyConfig } }
   // 100 Idioms Reference (Optional)
@@ -813,9 +814,11 @@ function renderDailyPath() {
   const dailyGoalPct = Math.min(100, Math.round(((state.dailyXp || 0) / state.dailyGoal) * 100));
   const greeting = state.userName.trim() ? `Chào ${escapeHtml(state.userName.trim())}!` : 'Chào mừng bạn!';
 
+  const commReviewCount = DAILY_PLAN.filter(d => d.kind === 'comm-review').length;
   const filteredDays = DAILY_PLAN.filter(d => {
     if (ui.pathFilter === 'curriculum') return d.kind === 'curriculum';
     if (ui.pathFilter === 'comm') return d.kind === 'comm';
+    if (ui.pathFilter === 'comm-review') return d.kind === 'comm-review';
     if (ui.pathFilter === 'todo') return !state.completedDays.includes(d.id);
     return true;
   });
@@ -837,10 +840,10 @@ function renderDailyPath() {
               <span class="hero-pill">${rank.current.icon} ${rank.current.title} · ${state.xp} XP</span>
               <span class="hero-pill hero-pill-green">📅 2 ngày giáo trình + 1 ngày giao tiếp</span>
             </div>
-            <h1 class="hero-title">${greeting} Lộ trình 111 ngày chinh phục B1 & Giao tiếp</h1>
+            <h1 class="hero-title">${greeting} Lộ trình ${DAILY_PLAN.length} ngày chinh phục B1 & Giao tiếp</h1>
             <p class="hero-desc">
               Bài hôm nay: <strong style="color:#FEF08A;">Ngày ${curDay.day} · ${escapeHtml(curDay.title)}</strong> (${escapeHtml(curDay.pageRangeLabel)}).
-              Mỗi ngày 2 trang sách (gộp 3 trang cuối nếu Unit lẻ trang), xen kẽ 1 ngày Giao tiếp hằng ngày & văn phòng!
+              Mỗi ngày 2 trang sách (gộp 3 trang cuối nếu Unit lẻ), xen kẽ Giao tiếp & <strong>${commReviewCount} ngày Ôn tập Giao tiếp định kỳ</strong>!
             </p>
 
             <div class="hero-xp-bar-wrap">
@@ -928,10 +931,11 @@ function renderDailyPath() {
       <!-- Path Filter Bar -->
       <section class="card card-compact">
         <div class="toolbar-row">
-          <div class="segmented">
-            <button type="button" class="seg-btn ${ui.pathFilter === 'all' ? 'active' : ''}" data-path-filter="all">🗺️ Tất cả (111 ngày)</button>
+          <div class="segmented" style="flex-wrap:wrap;">
+            <button type="button" class="seg-btn ${ui.pathFilter === 'all' ? 'active' : ''}" data-path-filter="all">🗺️ Tất cả (${DAILY_PLAN.length} ngày)</button>
             <button type="button" class="seg-btn ${ui.pathFilter === 'curriculum' ? 'active' : ''}" data-path-filter="curriculum">📖 Giáo trình (74)</button>
             <button type="button" class="seg-btn ${ui.pathFilter === 'comm' ? 'active' : ''}" data-path-filter="comm">🗣️ Giao tiếp (37)</button>
+            <button type="button" class="seg-btn ${ui.pathFilter === 'comm-review' ? 'active' : ''}" data-path-filter="comm-review">🔁 Ôn giao tiếp (${commReviewCount})</button>
             <button type="button" class="seg-btn ${ui.pathFilter === 'todo' ? 'active' : ''}" data-path-filter="todo">⏳ Chưa học</button>
           </div>
 
@@ -966,31 +970,35 @@ function renderDailyPath() {
                   const isCur = d.id === curDay.id;
                   const offsetClass = `duo-offset-${idx % 4}`;
                   let nodeCls = 'node-upcoming';
-                  let nodeIcon = d.kind === 'comm' ? (d.icon || '🗣️') : `N${d.day}`;
+                  let nodeIcon = d.kind === 'comm' ? (d.icon || '🗣️') : d.kind === 'comm-review' ? '🔁' : `N${d.day}`;
                   if (isDone) {
                     nodeCls = 'node-done';
                     nodeIcon = '✓';
                   } else if (isCur) {
                     nodeCls = 'node-current';
+                  } else if (d.kind === 'comm-review') {
+                    nodeCls = 'node-comm-review';
                   } else if (d.kind === 'comm') {
                     nodeCls = d.category === 'office' ? 'node-comm-office' : 'node-comm';
                   }
-                  const badgeCls = d.kind === 'comm'
-                    ? (d.category === 'office' ? 'badge-sky' : 'badge-amber')
-                    : (d.unitType === 'Vocabulary' ? 'badge-green' : d.unitType === 'Review' ? 'badge-amber' : d.unitType === 'Progress Test' ? 'badge-rose' : 'badge-indigo');
+                  const badgeCls = d.kind === 'comm-review'
+                    ? 'badge-indigo'
+                    : d.kind === 'comm'
+                      ? (d.category === 'office' ? 'badge-sky' : 'badge-amber')
+                      : (d.unitType === 'Vocabulary' ? 'badge-green' : d.unitType === 'Review' ? 'badge-amber' : d.unitType === 'Progress Test' ? 'badge-rose' : 'badge-indigo');
 
                   return `
                     <div class="duo-node-row ${offsetClass}" id="path-node-${d.id}">
                       <button type="button" class="duo-node-btn ${nodeCls}" data-open-day="${d.id}" aria-label="Mở Ngày ${d.day}">
                         ${isCur ? '<span class="duo-start-tag">BẮT ĐẦU</span>' : ''}
-                        <span style="font-size:${isDone || d.kind === 'comm' ? '24px' : '19px'};line-height:1;">${nodeIcon}</span>
+                        <span style="font-size:${isDone || d.kind === 'comm' || d.kind === 'comm-review' ? '24px' : '19px'};line-height:1;">${nodeIcon}</span>
                         <span style="font-size:10px;opacity:0.92;margin-top:2px;">Ngày ${d.day}</span>
                       </button>
 
                       <div class="duo-node-card ${isCur ? 'is-current' : ''} ${isDone ? 'is-done' : ''}" data-open-day="${d.id}">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
                           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                            <span class="badge ${badgeCls}">${d.kind === 'comm' ? d.code : d.unitType}</span>
+                            <span class="badge ${badgeCls}">${d.kind === 'comm' || d.kind === 'comm-review' ? d.code : d.unitType}</span>
                             <span class="badge badge-slate">${escapeHtml(d.pageRangeLabel)}</span>
                           </div>
                           ${isDone ? '<span class="badge badge-green">✓ Đã xong</span>' : ''}
@@ -1580,7 +1588,112 @@ function getAiSession(commId) {
   return ui.aiSessions[commId];
 }
 
+function renderCommReviewDetail(dayObj) {
+  const lessons = (dayObj.reviewCommIds || [])
+    .map(cid => ALL_COMM_LESSONS.find(c => c.id === cid))
+    .filter(Boolean);
+  const isDone = state.completedDays.includes(dayObj.id);
+
+  // Pull 2 core patterns & 2 reflex quiz questions from each reviewed topic
+  const reviewPatterns = lessons.flatMap(l =>
+    (l.patterns || []).slice(0, 2).map(p => ({ ...p, topicTitle: l.title, topicIcon: l.icon }))
+  );
+  const reviewQuizzes = lessons.flatMap(l =>
+    (l.quiz || []).slice(0, 2).map((q, qi) => ({ ...q, lessonId: l.id, qi, topicTitle: l.title }))
+  );
+
+  return `
+    <div class="stack-lg fade-in">
+      <section class="card card-compact">
+        <div class="toolbar-row">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn-3d btn-white btn-sm" data-tab="path">← Về Lộ trình ngày</button>
+            <span class="badge badge-indigo">📅 Ngày ${dayObj.day} · 🔁 Ôn tập định kỳ</span>
+          </div>
+          <button type="button" class="btn-3d ${isDone ? 'btn-white' : 'btn-green'} btn-sm" data-complete-day="${dayObj.id}">
+            ${isDone ? `✓ Đã xong Ngày ${dayObj.day}` : `✓ Hoàn thành Ôn tập (+35 XP)`}
+          </button>
+        </div>
+      </section>
+
+      <section class="card stack-md">
+        <div>
+          <div style="font-size:32px;margin-bottom:4px;">🔁</div>
+          <h2 style="margin:0;font-size:24px;font-weight:900;">${escapeHtml(dayObj.title)} — Tổng ôn ${lessons.length} chủ đề giao tiếp</h2>
+          <p style="margin:4px 0 0;font-size:14px;color:var(--text-secondary);">Ôn lại mẫu câu phản xạ, luyện Shadowing giọng Nam Anh-Mỹ và thử sức trắc nghiệm tổng hợp để nhớ sâu không bao giờ quên!</p>
+        </div>
+
+        <!-- Reviewed Topics Quick Jump -->
+        <div class="stack-md">
+          <h3 style="margin:0;font-size:15.5px;font-weight:900;color:var(--indigo-text);">📌 ${lessons.length} chủ đề trong đợt ôn này (bấm để mở lại & nói với AI):</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;">
+            ${lessons.map(l => `
+              <button type="button" class="comm-card" style="text-align:left;cursor:pointer;" data-open-comm="${l.id}">
+                <div style="font-size:20px;">${l.icon}</div>
+                <div style="font-weight:900;font-size:14px;color:var(--text-primary);">${escapeHtml(l.title)}</div>
+                <div style="font-size:12px;color:var(--indigo-text);font-weight:800;">Mở bài & luyện nói AI →</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- 1. Combined Patterns & Shadowing -->
+        <div class="stack-md" style="padding-top:10px;border-top:2px dashed var(--border);">
+          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--green-text);">1️⃣ Ôn nhanh ${reviewPatterns.length} mẫu câu phản xạ + Shadowing</h3>
+          <div class="stack-md" style="gap:8px;">
+            ${reviewPatterns.map(p => `
+              <div style="padding:11px 14px;border-radius:14px;background:var(--surface-subtle);border:2px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <div style="min-width:0;flex:1;">
+                  <span class="badge badge-slate" style="font-size:10.5px;margin-bottom:3px;">${p.topicIcon} ${escapeHtml(p.topicTitle)}</span>
+                  <div class="en-text" style="font-weight:900;font-size:14.5px;color:var(--text-primary);">"${escapeHtml(p.en)}"</div>
+                  <div style="font-size:13px;color:var(--text-secondary);font-weight:600;">→ ${escapeHtml(p.vi)}</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-shrink:0;">
+                  <button type="button" class="btn-3d btn-sky btn-sm" style="padding:5px 10px;" data-speak="${escapeHtml(p.en)}">🔊 Nghe</button>
+                  <button type="button" class="btn-3d btn-amber btn-sm" style="padding:5px 10px;" data-shadow="${escapeHtml(p.en)}">🔁 Shadow</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- 2. Combined Situational Reflex Quiz -->
+        <div class="stack-md" style="padding-top:10px;border-top:2px dashed var(--border);">
+          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--amber-text);">2️⃣ Kiểm tra phản xạ tổng hợp (${reviewQuizzes.length} tình huống)</h3>
+          ${reviewQuizzes.map((qObj, idx) => {
+            const key = `${qObj.lessonId}-${qObj.qi}`;
+            const picked = ui.commQuizAnswers[key];
+            const hasPicked = picked !== undefined;
+            const isOk = picked === qObj.answer;
+            return `
+              <div style="padding:12px 14px;border-radius:14px;background:var(--surface-subtle);border:2px solid ${hasPicked ? (isOk ? 'var(--green)' : 'var(--rose)') : 'var(--border)'};">
+                <div style="font-size:11.5px;font-weight:800;color:var(--indigo-text);margin-bottom:3px;">Câu ${idx + 1} · ${escapeHtml(qObj.topicTitle)}</div>
+                <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;">${escapeHtml(qObj.q)}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  ${qObj.options.map((opt, oi) => {
+                    let cls = 'btn-white';
+                    if (hasPicked) {
+                      if (oi === qObj.answer) cls = 'btn-green';
+                      else if (oi === picked) cls = 'btn-rose';
+                    }
+                    return `<button type="button" class="btn-3d ${cls} btn-sm" data-comm-quiz="${qObj.lessonId}" data-qi="${qObj.qi}" data-oi="${oi}" ${hasPicked ? 'disabled' : ''}>${escapeHtml(opt)}</button>`;
+                  }).join('')}
+                </div>
+                ${hasPicked ? `<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:${isOk ? 'var(--green-text)' : 'var(--rose-text)'};">${isOk ? '✓ Chuẩn xác! ' : '✗ Chưa đúng! '}${escapeHtml(qObj.explain)}</div>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    </div>
+  `;
+}
+
 function renderComm() {
+  if (ui.activeCommReviewDayId && !ui.activeCommId) {
+    const dayObj = getDayById(ui.activeCommReviewDayId);
+    if (dayObj && dayObj.kind === 'comm-review') return renderCommReviewDetail(dayObj);
+  }
   if (ui.activeCommId) {
     const lesson = ALL_COMM_LESSONS.find(c => c.id === ui.activeCommId) || ALL_COMM_LESSONS[0];
     return renderCommDetail(lesson);
@@ -2826,7 +2939,7 @@ document.addEventListener('click', async e => {
   const navBtn = target.closest('[data-tab]');
   if (navBtn) {
     ui.tab = navBtn.dataset.tab;
-    if (ui.tab === 'comm') ui.activeCommId = null;
+    if (ui.tab === 'comm') { ui.activeCommId = null; ui.activeCommReviewDayId = null; }
     playSound('click', state.soundEnabled);
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2839,8 +2952,13 @@ document.addEventListener('click', async e => {
     const dayObj = getDayById(openDayBtn.dataset.openDay);
     ui.activeDayId = dayObj.id;
     playSound('click', state.soundEnabled);
-    if (dayObj.kind === 'comm') {
+    if (dayObj.kind === 'comm-review') {
       ui.tab = 'comm';
+      ui.activeCommId = null;
+      ui.activeCommReviewDayId = dayObj.id;
+    } else if (dayObj.kind === 'comm') {
+      ui.tab = 'comm';
+      ui.activeCommReviewDayId = null;
       ui.activeCommId = dayObj.commId;
     } else {
       ui.tab = 'pdfstudy';
