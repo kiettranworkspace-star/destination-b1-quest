@@ -32,6 +32,7 @@ let fbAuth = null;
 let fbDb = null;
 let fbModules = null;
 let cloudPasswordAuthDisabled = false;
+const lastKnownCloudSavedAtByUser = new Map();
 
 export function hasBuiltInFirebaseConfig() {
   return !!(DEFAULT_FIREBASE_CONFIG && DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId);
@@ -606,7 +607,126 @@ export async function signOutAccount() {
   setSavedAccountSession(null);
 }
 
-// Load saved progress for a signed-in account (Cloud Firestore + local vault, choosing newest)
+const VOCAB_RANK = { new: 0, learning: 1, mastered: 2 };
+
+// Conflict-safe cumulative merger when 2 different devices/tabs diverge on the same account.
+// Never deletes completed days, XP, custom words, page scores, drafts, notes, or stickers from either device!
+export function mergeProgressSnapshots(localProg, cloudProg) {
+  if (!localProg) return cloudProg ? JSON.parse(JSON.stringify(cloudProg)) : null;
+  if (!cloudProg) return JSON.parse(JSON.stringify(localProg));
+
+  const localTs = Date.parse(localProg.savedAt || 0) || 0;
+  const cloudTs = Date.parse(cloudProg.savedAt || 0) || 0;
+  const localResetTs = Date.parse(localProg.resetAt || 0) || 0;
+  const cloudResetTs = Date.parse(cloudProg.resetAt || 0) || 0;
+
+  // Respect an intentional full progress reset if it is strictly newer than the other device's last save
+  if (localResetTs > cloudTs && localResetTs >= cloudResetTs) {
+    return JSON.parse(JSON.stringify(localProg));
+  }
+  if (cloudResetTs > localTs && cloudResetTs > localResetTs) {
+    return JSON.parse(JSON.stringify(cloudProg));
+  }
+
+  const newer = localTs >= cloudTs ? localProg : cloudProg;
+  const older = localTs >= cloudTs ? cloudProg : localProg;
+
+  const unionArr = (a, b) => [...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])])];
+
+  // Merge customVocab by id (and avoid duplicate word entries), preferring newer details
+  const customMap = new Map();
+  for (const v of (Array.isArray(older.customVocab) ? older.customVocab : [])) {
+    if (v && v.id != null) customMap.set(String(v.id), v);
+  }
+  for (const v of (Array.isArray(newer.customVocab) ? newer.customVocab : [])) {
+    if (v && v.id != null) customMap.set(String(v.id), v);
+  }
+  const mergedCustomVocab = [...customMap.values()];
+
+  // Merge vocabStatus keeping highest mastery rank ('new' < 'learning' < 'mastered')
+  const mergedVocabStatus = { ...(older.vocabStatus || {}) };
+  for (const [k, st] of Object.entries(newer.vocabStatus || {})) {
+    const prevRank = VOCAB_RANK[mergedVocabStatus[k]] ?? -1;
+    const nextRank = VOCAB_RANK[st] ?? 0;
+    mergedVocabStatus[k] = nextRank >= prevRank ? st : mergedVocabStatus[k];
+  }
+
+  // Merge vocabOverrides (newer wins per word id)
+  const mergedVocabOverrides = { ...(older.vocabOverrides || {}), ...(newer.vocabOverrides || {}) };
+
+  // Merge unitNotes (keep non-empty notes from both; newer wins if both non-empty)
+  const mergedUnitNotes = { ...(older.unitNotes || {}) };
+  for (const [k, note] of Object.entries(newer.unitNotes || {})) {
+    if (String(note || '').trim() || !String(mergedUnitNotes[k] || '').trim()) {
+      mergedUnitNotes[k] = note;
+    }
+  }
+
+  // Deep-merge bookDrafts per unit & per exercise item key (never lose filled answers from another device)
+  const mergedBookDrafts = {};
+  const unitIds = new Set([...Object.keys(older.bookDrafts || {}), ...Object.keys(newer.bookDrafts || {})]);
+  for (const uid of unitIds) {
+    const oDraft = older.bookDrafts?.[uid] || {};
+    const nDraft = newer.bookDrafts?.[uid] || {};
+    const comb = { ...oDraft };
+    for (const [key, val] of Object.entries(nDraft)) {
+      if (String(val || '').trim() || !String(comb[key] || '').trim()) {
+        comb[key] = val;
+      }
+    }
+    mergedBookDrafts[uid] = comb;
+  }
+
+  // Merge pageScores keeping the higher score per page
+  const mergedPageScores = { ...(older.pageScores || {}) };
+  for (const [pg, sc] of Object.entries(newer.pageScores || {})) {
+    const prev = mergedPageScores[pg];
+    if (!prev || (sc?.score || 0) >= (prev?.score || 0)) {
+      mergedPageScores[pg] = sc;
+    }
+  }
+
+  // Merge errors by id (preserve custom errors from both devices, keep resolved=true if resolved on either)
+  const errMap = new Map();
+  for (const e of (Array.isArray(older.errors) ? older.errors : [])) {
+    if (e && e.id) errMap.set(e.id, { ...e });
+  }
+  for (const e of (Array.isArray(newer.errors) ? newer.errors : [])) {
+    if (e && e.id) {
+      const prev = errMap.get(e.id);
+      errMap.set(e.id, prev ? { ...prev, ...e, resolved: !!(prev.resolved || e.resolved) } : { ...e });
+    }
+  }
+
+  const sameDay = older.lastActiveDate && newer.lastActiveDate && older.lastActiveDate === newer.lastActiveDate;
+
+  return {
+    ...older,
+    ...newer,
+    userName: newer.userName || older.userName || '',
+    xp: Math.max(Number(older.xp) || 0, Number(newer.xp) || 0),
+    dailyXp: sameDay ? Math.max(Number(older.dailyXp) || 0, Number(newer.dailyXp) || 0) : (Number(newer.dailyXp) || 0),
+    streak: sameDay ? Math.max(Number(older.streak) || 1, Number(newer.streak) || 1) : (Number(newer.streak) || 1),
+    todayVocabActions: sameDay ? Math.max(Number(older.todayVocabActions) || 0, Number(newer.todayVocabActions) || 0) : (Number(newer.todayVocabActions) || 0),
+    todayStudyActions: sameDay ? Math.max(Number(older.todayStudyActions) || 0, Number(newer.todayStudyActions) || 0) : (Number(newer.todayStudyActions) || 0),
+    completedDays: unionArr(older.completedDays, newer.completedDays),
+    completedComm: unionArr(older.completedComm, newer.completedComm),
+    savedIdiomIds: unionArr(older.savedIdiomIds, newer.savedIdiomIds),
+    rememberedIdiomIds: unionArr(older.rememberedIdiomIds, newer.rememberedIdiomIds),
+    unlockedStickers: unionArr(older.unlockedStickers, newer.unlockedStickers),
+    deletedVocabIds: unionArr(older.deletedVocabIds, newer.deletedVocabIds),
+    customVocab: mergedCustomVocab,
+    vocabStatus: mergedVocabStatus,
+    vocabOverrides: mergedVocabOverrides,
+    unitNotes: mergedUnitNotes,
+    bookDrafts: mergedBookDrafts,
+    pageScores: mergedPageScores,
+    errors: [...errMap.values()],
+    savedAt: new Date(Math.max(localTs, cloudTs, Date.now())).toISOString()
+  };
+}
+
+// Load saved progress for a signed-in account (Cloud Firestore + local vault, smart-merging if both diverged)
 export async function loadAccountProgress(session) {
   const username = normalizeUsername(session?.username);
   if (!username) return null;
@@ -627,15 +747,25 @@ export async function loadAccountProgress(session) {
           if (snap.exists()) {
             const cloudData = snap.data()?.progress || null;
             if (cloudData) {
-              const cloudTs = Date.parse(cloudData.savedAt || 0) || 0;
-              const localTs = Date.parse(localData?.savedAt || 0) || 0;
-              const best = cloudTs >= localTs ? cloudData : localData;
-              saveCachedAccountProgressSync(session, best);
-              // If local cache was newer than cloud (e.g., offline study), sync it up
-              if (localData && localTs > cloudTs) {
-                commitAccountProgress(session, localData).catch(() => {});
+              const cloudSavedAt = cloudData.savedAt || '';
+              lastKnownCloudSavedAtByUser.set(username, cloudSavedAt);
+
+              // If local cache already matches exact cloud timestamp, use cloud cleanly
+              if (!localData || localData.savedAt === cloudSavedAt) {
+                saveCachedAccountProgressSync(session, cloudData);
+                return cloudData;
               }
-              return best;
+
+              // Both local and cloud have different timestamps -> smart cumulative merge so zero work is lost!
+              const merged = mergeProgressSnapshots(localData, cloudData);
+              saveCachedAccountProgressSync(session, merged);
+              // Push merged result back to cloud if local contributed newer/extra data
+              const localTs = Date.parse(localData.savedAt || 0) || 0;
+              const cloudTs = Date.parse(cloudSavedAt || 0) || 0;
+              if (localTs > cloudTs) {
+                commitAccountProgress(session, merged, { skipRemoteMerge: true }).catch(() => {});
+              }
+              return merged;
             }
           }
         }
@@ -648,30 +778,18 @@ export async function loadAccountProgress(session) {
   return localData;
 }
 
-// Commit progress snapshot to account's local vault and (when in cloud mode) Firestore
-export async function commitAccountProgress(session, progressObj) {
+// Commit progress snapshot to account's local vault and (when in cloud mode) Firestore.
+// Checks if another device pushed newer data since our last sync; if so, auto-merges so nothing is overwritten!
+export async function commitAccountProgress(session, progressObj, { skipRemoteMerge = false } = {}) {
   const username = normalizeUsername(session?.username);
-  if (!username || !progressObj) return false;
+  if (!username || !progressObj) return null;
 
-  const savedAt = new Date().toISOString();
-  const snapshot = {
+  let finalProgress = {
     ...progressObj,
     accountUsername: username,
-    savedAt
+    savedAt: new Date().toISOString()
   };
-
-  // Always save to this account's local vault immediately
-  saveCachedAccountProgressSync(session, snapshot);
-
-  // Also update account metadata timestamp
-  try {
-    const reg = readAccountsRegistry();
-    if (reg[username]) {
-      reg[username].displayName = snapshot.userName || reg[username].displayName || username;
-      reg[username].updatedAt = savedAt;
-      writeAccountsRegistry(reg);
-    }
-  } catch (_) {}
+  let mergedWithRemote = false;
 
   if (session.mode === 'cloud' && !cloudPasswordAuthDisabled) {
     try {
@@ -682,20 +800,54 @@ export async function commitAccountProgress(session, progressObj) {
         }
         if (fb.auth.currentUser && fb.auth.currentUser.uid === session.uid) {
           const ref = fb.mods.fsMod.doc(fb.db, 'hino_users', session.uid);
-          const cleanSnapshot = JSON.parse(JSON.stringify(snapshot));
+
+          // Conflict check: if another device saved to Cloud after our last known sync, merge cumulatively first!
+          if (!skipRemoteMerge) {
+            try {
+              const remoteSnap = await fb.mods.fsMod.getDoc(ref);
+              if (remoteSnap.exists()) {
+                const remoteProg = remoteSnap.data()?.progress || null;
+                const remoteSavedAt = remoteProg?.savedAt || '';
+                const knownSavedAt = lastKnownCloudSavedAtByUser.get(username) || '';
+                if (remoteProg && remoteSavedAt && remoteSavedAt !== knownSavedAt) {
+                  finalProgress = mergeProgressSnapshots(finalProgress, remoteProg);
+                  finalProgress.accountUsername = username;
+                  finalProgress.savedAt = new Date().toISOString();
+                  mergedWithRemote = true;
+                }
+              }
+            } catch (_) {}
+          }
+
+          const cleanSnapshot = JSON.parse(JSON.stringify(finalProgress));
           await fb.mods.fsMod.setDoc(ref, {
             username,
-            displayName: session.displayName || snapshot.userName || username,
-            updatedAt: savedAt,
+            displayName: session.displayName || finalProgress.userName || username,
+            updatedAt: finalProgress.savedAt,
             progress: cleanSnapshot
           }, { merge: true });
+          lastKnownCloudSavedAtByUser.set(username, finalProgress.savedAt);
         }
       }
     } catch (err) {
       console.warn('Firestore save warning (saved locally):', err);
     }
   }
-  return savedAt;
+
+  // Always save final snapshot to this account's local vault
+  saveCachedAccountProgressSync(session, finalProgress);
+
+  // Also update account metadata timestamp
+  try {
+    const reg = readAccountsRegistry();
+    if (reg[username]) {
+      reg[username].displayName = finalProgress.userName || reg[username].displayName || username;
+      reg[username].updatedAt = finalProgress.savedAt;
+      writeAccountsRegistry(reg);
+    }
+  } catch (_) {}
+
+  return { savedAt: finalProgress.savedAt, mergedProgress: mergedWithRemote ? finalProgress : null };
 }
 
 // List usernames that have previously signed in on this device (for quick username pre-fill ONLY; still requires password!)

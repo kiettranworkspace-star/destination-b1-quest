@@ -23,7 +23,7 @@ import {
   getCachedAccountProgressSync, saveCachedAccountProgressSync, popLegacyGmailProgressIfAny,
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, listKnownDeviceAccounts
-} from './cloud-auth.js?v=20261217h';
+} from './cloud-auth.js?v=20261218u';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -346,14 +346,22 @@ function updateAccountHeaderUi() {
   }
 }
 
-async function commitActiveAccountNow({ silent = false } = {}) {
+async function commitActiveAccountNow({ silent = false, skipRemoteMerge = false } = {}) {
   if (!activeAccount) return false;
   if (cloudSyncDebounceId) {
     clearTimeout(cloudSyncDebounceId);
     cloudSyncDebounceId = null;
   }
   try {
-    const savedIso = await commitAccountProgress(activeAccount, state);
+    const res = await commitAccountProgress(activeAccount, state, { skipRemoteMerge });
+    const savedIso = typeof res === 'string' ? res : res?.savedAt;
+    if (res?.mergedProgress) {
+      isHydratingAccount = true;
+      state = normalizeLoadedState(res.mergedProgress);
+      isHydratingAccount = false;
+      render();
+      refreshMarginVocabCards(true);
+    }
     hasUnsavedChanges = false;
     lastCommittedAt = savedIso || new Date().toISOString();
     updateAccountHeaderUi();
@@ -4872,8 +4880,9 @@ document.addEventListener('click', async e => {
   if (target.closest('#reset-progress-btn')) {
     if (confirm('Đặt lại toàn bộ tiến độ về mặc định?')) {
       state = createDefaultState();
+      state.resetAt = new Date().toISOString();
       saveState();
-      if (activeAccount) commitActiveAccountNow({ silent: true });
+      if (activeAccount) commitActiveAccountNow({ silent: true, skipRemoteMerge: true });
       render();
       refreshMarginVocabCards(true);
     }
@@ -5399,6 +5408,26 @@ document.addEventListener('submit', async e => {
       renderAccountAuthModal();
     }
   }
+});
+
+// Sync live across multiple open browser tabs of the same account so one tab never overwrites another
+window.addEventListener('storage', e => {
+  if (!activeAccount || !e.key || !e.newValue) return;
+  const expectedKey = `hino_web_progress_v1_${normalizeUsername(activeAccount.username)}`;
+  if (e.key !== expectedKey) return;
+  try {
+    const incoming = JSON.parse(e.newValue);
+    const inTs = Date.parse(incoming?.savedAt || 0) || 0;
+    const curTs = Date.parse(state?.savedAt || 0) || 0;
+    if (inTs > curTs) {
+      isHydratingAccount = true;
+      state = normalizeLoadedState(incoming);
+      isHydratingAccount = false;
+      lastCommittedAt = state.savedAt || lastCommittedAt;
+      updateAccountHeaderUi();
+      render();
+    }
+  } catch (_) {}
 });
 
 // Always flush local account snapshot on page hide / tab close
