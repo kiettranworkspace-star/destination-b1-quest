@@ -15,7 +15,7 @@ import {
 } from './ai-coach.js?v=20261218i';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
 import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc } from './living-world.js?v=20261218o';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc } from './living-world.js?v=20261218q';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,

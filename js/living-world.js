@@ -149,11 +149,11 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
     dock.id = 'peeking-bino-dock';
     dock.className = `peeking-bino-dock ${CORNERS[0]} is-hiding`;
     dock.innerHTML = `
-      <button type="button" id="peeking-bino-sign" class="peeking-bino-sign hidden" title="Bấm vào bảng hoặc Capy để sao lưu ngay vào tài khoản"></button>
       <div id="peeking-bino-bubble" class="peeking-bino-bubble hidden"></div>
+      <button type="button" id="peeking-bino-sign" class="peeking-bino-sign hidden" title="Bấm vào bảng hoặc Capy để sao lưu ngay vào tài khoản"></button>
       <div class="peeking-bino-wrap">
         <button type="button" id="peeking-bino-toggle" class="peeking-bino-mini-btn" title="Thu gọn / Hiện Capybara">🙈</button>
-        <button type="button" id="peeking-bino-btn" class="peeking-bino-btn" title="Chạm vào Capybara để sao lưu ngay vào tài khoản!">
+        <button type="button" id="peeking-bino-btn" class="peeking-bino-btn" title="Chạm vào Capybara để sao lưu tiến độ ngay vào tài khoản!">
           ${buildCornerCapyImg(currentPoseIdx)}
         </button>
       </div>
@@ -214,12 +214,12 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
       `;
     };
 
-    const showBackupSign = ({ statusNote = '', statusTone = 'idle', durationMs = 8200, bounce = true } = {}) => {
+    const showBackupSign = ({ statusNote = '', statusTone = 'idle', durationMs = 8200, bounce = true, chatText = '' } = {}) => {
       if (!dock || !signBtn) return;
       isBinoTucked = false;
       dock.classList.remove('is-tucked', 'is-hiding');
       if (toggleBtn) toggleBtn.textContent = '🙈';
-      hideBinoSpeech();
+      if (!chatText) hideBinoSpeech();
 
       signState = { statusNote, statusTone };
       renderBackupSignContent();
@@ -227,6 +227,10 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
       signBtn.classList.remove('hidden', 'sign-pop');
       void signBtn.offsetWidth;
       signBtn.classList.add('sign-pop');
+
+      if (chatText) {
+        showBinoSpeech(chatText, 3800);
+      }
 
       if (bounce && binoBtn) {
         binoBtn.classList.remove('bino-hop');
@@ -257,9 +261,23 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
       scheduleNextCornerHop(dock, durationMs + 2500);
     };
 
+    const resetTwoMinuteBackupTimer = () => {
+      if (backupRemindTimer) clearTimeout(backupRemindTimer);
+      backupRemindTimer = setTimeout(() => {
+        backupRemindTimer = null;
+        if (isBinoTucked) {
+          resetTwoMinuteBackupTimer();
+          return;
+        }
+        triggerInstantAccountBackup({ fromAutoTimer: true });
+      }, 120000);
+    };
+
     const triggerInstantAccountBackup = async ({ fromAutoTimer = false } = {}) => {
       if (isSignSaving) return;
       isSignSaving = true;
+      // Reset the 2-minute countdown fresh from this exact save moment!
+      resetTwoMinuteBackupTimer();
       if (!fromAutoTimer) {
         playSound('click', isSoundEnabled());
         showBackupSign({ statusTone: 'saving', durationMs: 9000, bounce: true });
@@ -269,25 +287,32 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
         const savedClock = formatSavedShort(res?.savedAt || new Date().toISOString());
         if (!fromAutoTimer) playSound('correct', isSoundEnabled());
         const note = res?.signedIn
-          ? (fromAutoTimer
-            ? `Tự sao lưu @${res.username} (${savedClock})`
-            : `Đã sao lưu vào @${res.username} (${savedClock})!`)
-          : `Đã lưu tiến độ trên máy (${savedClock})`;
+          ? `Đã sao lưu @${res.username} (${savedClock})`
+          : `Đã lưu trên máy (${savedClock})`;
+        const gentleChat = fromAutoTimer
+          ? 'Capy vừa tự động cập nhật bản sao lưu mới nhất cho bạn rồi nha! 🍊✨'
+          : (res?.signedIn
+            ? 'Lưu tiến độ thành công rồi nha! 🍊✅'
+            : 'Đã lưu tiến độ trên thiết bị thành công! 🍊✅');
         showBackupSign({
           statusNote: note,
           statusTone: res?.ok === false ? 'warn' : 'done',
-          durationMs: fromAutoTimer ? 8200 : 6800,
-          bounce: true
+          durationMs: fromAutoTimer ? 8200 : 7200,
+          bounce: true,
+          chatText: gentleChat
         });
       } catch (_) {
         showBackupSign({
           statusNote: 'Đã lưu tạm trên máy!',
           statusTone: 'warn',
           durationMs: 6500,
-          bounce: true
+          bounce: true,
+          chatText: 'Đã giữ bản sao lưu tạm trên máy cho bạn nhé! 🍊'
         });
       } finally {
         isSignSaving = false;
+        // Ensure next automatic reminder fires exactly 2 minutes after this backup finishes
+        resetTwoMinuteBackupTimer();
       }
     };
 
@@ -298,7 +323,7 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
       binoBtn.classList.remove('bino-hop');
     });
 
-    // Clicking either Capybara OR the signboard immediately backs up latest progress to the account (NO file export!)
+    // Clicking bottom-corner Capybara (whether or not holding signboard) OR the signboard immediately saves & resets 2-min timer!
     binoBtn?.addEventListener('click', () => {
       triggerInstantAccountBackup({ fromAutoTimer: false });
     });
@@ -322,12 +347,8 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
       }
     });
 
-    // Every 2 minutes: Capy bounces up holding the live auto-backup signboard & syncs latest progress to account!
-    if (backupRemindTimer) clearInterval(backupRemindTimer);
-    backupRemindTimer = setInterval(() => {
-      if (isBinoTucked) return;
-      triggerInstantAccountBackup({ fromAutoTimer: true });
-    }, 120000);
+    // Start initial 2-minute countdown for automatic Capybara backup signboard pop-up
+    resetTwoMinuteBackupTimer();
 
     // Peek out smoothly 1.2s after load with a friendly greeting, then begin corner-hopping
     setTimeout(() => {
