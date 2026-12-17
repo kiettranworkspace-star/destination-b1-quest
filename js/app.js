@@ -99,7 +99,6 @@ migrateLegacyGmailToGuestIfNeeded();
 let state = activeAccount
   ? normalizeLoadedState(getCachedAccountProgressSync(activeAccount) || createDefaultState())
   : loadState();
-let pendingImportData = null;
 let currentDeviceIp = state.deviceIp || '';
 let hasUnsavedChanges = false;
 let lastCommittedAt = state.savedAt || null;
@@ -678,116 +677,6 @@ async function detectDeviceIp() {
 function updateDeviceIpUi() {
   const el = document.getElementById('device-ip-val');
   if (el) el.textContent = currentDeviceIp || 'Thiết bị cục bộ';
-}
-
-function saveAndDownloadProgress() {
-  saveState();
-  if (activeAccount) commitActiveAccountNow({ silent: true });
-  const payload = {
-    app: 'HiNo English',
-    version: 3,
-    exportedAt: new Date().toISOString(),
-    deviceIp: currentDeviceIp || state.deviceIp || 'local',
-    accountUsername: activeAccount?.username || '',
-    progress: state
-  };
-  const dateTag = todayKey();
-  const safeName = state.userName.trim()
-    ? '_' + state.userName.trim().toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')
-    : '';
-  const filename = `destination_b1_tiendo${safeName}_${dateTag}.json`;
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  playSound('correct', state.soundEnabled);
-  showToast(`💾 Đã lưu tiến độ (IP: ${currentDeviceIp || 'local'}) & tải file ${filename}!`);
-}
-
-function parseProgressFileText(text) {
-  const parsed = JSON.parse(text);
-  if (!parsed || typeof parsed !== 'object') throw new Error('File không hợp lệ');
-  // Support both new wrapped format ({ progress: {...} }) and legacy flat state JSON
-  const prog = parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : parsed;
-  if (typeof prog.xp !== 'number' && !Array.isArray(prog.completedDays) && !prog.vocabStatus) {
-    throw new Error('Không tìm thấy dữ liệu tiến độ Destination B1 Quest trong file này');
-  }
-  return {
-    exportedAt: parsed.exportedAt || prog.savedAt || null,
-    savedIp: parsed.deviceIp || prog.deviceIp || 'Không rõ',
-    progress: prog
-  };
-}
-
-function showPendingImportPreview(info, fileName) {
-  pendingImportData = info.progress;
-  const box = document.getElementById('progress-preview-box');
-  const confirmBtn = document.getElementById('confirm-apply-progress-btn');
-  if (box) {
-    const p = info.progress;
-    const daysDone = Array.isArray(p.completedDays) ? p.completedDays.length : 0;
-    const commDone = Array.isArray(p.completedComm) ? p.completedComm.length : 0;
-    const savedTime = info.exportedAt ? new Date(info.exportedAt).toLocaleString('vi-VN') : 'Không rõ';
-    box.classList.remove('hidden');
-    box.innerHTML = `
-      <div style="font-weight:900;color:var(--green-text);margin-bottom:6px;">✅ Đã đọc file: ${escapeHtml(fileName)}</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12.5px;">
-        <div>👤 Người học: <strong>${escapeHtml(p.userName || 'Chưa đặt tên')}</strong></div>
-        <div>⚡ Tổng XP: <strong>${p.xp || 0} XP</strong></div>
-        <div>📅 Ngày hoàn thành: <strong>${daysDone} / 111 ngày</strong></div>
-        <div>🗣️ Giao tiếp: <strong>${commDone} / 37 bài</strong></div>
-        <div>🔥 Chuỗi Streak: <strong>${p.streak || 1} ngày</strong></div>
-        <div>🌐 IP bản lưu: <strong>${escapeHtml(info.savedIp)}</strong></div>
-      </div>
-      <div style="font-size:11.5px;color:var(--text-secondary);margin-top:6px;">🕒 Thời điểm lưu: ${escapeHtml(savedTime)}</div>
-    `;
-  }
-  if (confirmBtn) confirmBtn.disabled = false;
-}
-
-function openAddProgressModal() {
-  pendingImportData = null;
-  const modal = document.getElementById('add-progress-modal');
-  const box = document.getElementById('progress-preview-box');
-  const confirmBtn = document.getElementById('confirm-apply-progress-btn');
-  const inp = document.getElementById('progress-file-input');
-  if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
-  if (confirmBtn) confirmBtn.disabled = true;
-  if (inp) inp.value = '';
-  updateDeviceIpUi();
-  modal?.classList.remove('hidden');
-  refreshIcons();
-}
-
-function closeAddProgressModal() {
-  document.getElementById('add-progress-modal')?.classList.add('hidden');
-  pendingImportData = null;
-}
-
-async function applyPendingProgress() {
-  if (!pendingImportData) return;
-  isHydratingAccount = true;
-  state = {
-    ...createDefaultState(),
-    ...pendingImportData,
-    deviceIp: currentDeviceIp || pendingImportData.deviceIp || ''
-  };
-  isHydratingAccount = false;
-  if (activeAccount) {
-    await commitActiveAccountNow({ silent: true });
-  } else {
-    saveState();
-  }
-  closeAddProgressModal();
-  playSound('levelup', state.soundEnabled);
-  launchConfetti();
-  showToast(`🎉 Đã cập nhật tiến độ thành công${activeAccount ? ` vào @${activeAccount.username}` : ''} (${state.completedDays.length} ngày · ${state.xp} XP)!`);
-  render();
 }
 
 function splitPosList(posStr) {
@@ -3750,10 +3639,11 @@ function renderErrors() {
           <button type="submit" class="btn-3d btn-indigo" style="width:100%;">+ Lưu vào Sổ lỗi</button>
         </form>
         <div style="padding-top:12px;border-top:2px dashed var(--border);" class="stack-md">
-          <div style="font-size:13px;font-weight:900;">💾 Sao lưu & chuyển máy (không cần tài khoản)</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button type="button" id="export-json-btn" class="btn-3d btn-sky btn-sm">Xuất JSON</button>
-            <label class="btn-3d btn-green btn-sm" style="cursor:pointer;">Nhập JSON<input id="import-json-input" type="file" accept="application/json" class="sr-only"></label>
+          <div style="font-size:13px;font-weight:900;">☁️ Đồng bộ tiến độ theo tài khoản</div>
+          <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;">
+            ${activeAccount
+              ? `Đang tự động sao lưu vào tài khoản <strong>@${escapeHtml(activeAccount.username)}</strong> (chạm Capybara ở góc dưới để đồng bộ ngay).`
+              : 'Đăng nhập hoặc tạo tài khoản ở góc trên để tự động lưu & đồng bộ tiến độ trên mọi thiết bị.'}
           </div>
           <button type="button" id="reset-progress-btn" class="btn-3d btn-white btn-sm" style="width:100%;color:var(--rose-text);">Đặt lại toàn bộ tiến độ</button>
         </div>
@@ -4151,28 +4041,6 @@ document.addEventListener('click', async e => {
 
   if (target.closest('#exit-save-cancel-btn') || target.closest('#exit-save-close-x') || target.id === 'exit-save-modal') {
     closeExitSaveModal();
-    return;
-  }
-
-  // Header Save Progress & Add Progress Modal Buttons
-  if (target.closest('#header-save-progress-btn') || target.closest('#modal-save-now-btn')) {
-    saveAndDownloadProgress();
-    return;
-  }
-
-  if (target.closest('#header-add-progress-btn')) {
-    playSound('click', state.soundEnabled);
-    openAddProgressModal();
-    return;
-  }
-
-  if (target.closest('#close-add-progress-btn') || target.closest('#cancel-add-progress-btn') || target.id === 'add-progress-modal') {
-    closeAddProgressModal();
-    return;
-  }
-
-  if (target.closest('#confirm-apply-progress-btn')) {
-    applyPendingProgress();
     return;
   }
 
@@ -5001,10 +4869,6 @@ document.addEventListener('click', async e => {
   if (te) { const er = state.errors.find(x => x.id === te.dataset.toggleError); if (er) { er.resolved = !er.resolved; if (er.resolved) awardXp(10, te); saveState(); render(); } return; }
   const de = target.closest('[data-del-error]');
   if (de) { state.errors = state.errors.filter(x => x.id !== de.dataset.delError); saveState(); render(); return; }
-  if (target.closest('#export-json-btn')) {
-    saveAndDownloadProgress();
-    return;
-  }
   if (target.closest('#reset-progress-btn')) {
     if (confirm('Đặt lại toàn bộ tiến độ về mặc định?')) {
       state = createDefaultState();
@@ -5031,31 +4895,6 @@ document.addEventListener('change', async e => {
     try { ui.pdfMeta = await savePdfToIndexedDB(file); playSound('levelup', state.soundEnabled); showToast(`✅ Đã lưu "${file.name}" offline!`); render(); }
     catch (_) { showToast('❌ Không thể lưu file PDF.'); }
     return;
-  }
-  if (t.id === 'progress-file-input') {
-    const file = t.files?.[0]; if (!file) return;
-    try {
-      const info = parseProgressFileText(await file.text());
-      showPendingImportPreview(info, file.name);
-      playSound('click', state.soundEnabled);
-    } catch (err) {
-      pendingImportData = null;
-      const box = document.getElementById('progress-preview-box');
-      if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
-      const btn = document.getElementById('confirm-apply-progress-btn');
-      if (btn) btn.disabled = true;
-      showToast(`❌ ${err.message || 'File tiến độ không hợp lệ!'}`);
-    }
-    return;
-  }
-
-  if (t.id === 'import-json-input') {
-    const file = t.files?.[0]; if (!file) return;
-    try {
-      const info = parseProgressFileText(await file.text());
-      pendingImportData = info.progress;
-      applyPendingProgress();
-    } catch (_) { showToast('❌ File JSON không hợp lệ!'); }
   }
 });
 
@@ -5428,31 +5267,6 @@ document.addEventListener('keydown', e => {
     } else if (e.key.toLowerCase() === 's') {
       speakEnglish(card.word, state.speechRate || 0.92);
     }
-  }
-});
-
-// Drag-and-drop support for Add Progress dropzone
-document.addEventListener('dragover', e => {
-  const dz = e.target.closest?.('#progress-dropzone');
-  if (dz) { e.preventDefault(); dz.classList.add('drag-over'); }
-});
-document.addEventListener('dragleave', e => {
-  const dz = e.target.closest?.('#progress-dropzone');
-  if (dz) dz.classList.remove('drag-over');
-});
-document.addEventListener('drop', async e => {
-  const dz = e.target.closest?.('#progress-dropzone');
-  if (!dz) return;
-  e.preventDefault();
-  dz.classList.remove('drag-over');
-  const file = e.dataTransfer?.files?.[0];
-  if (!file) return;
-  try {
-    const info = parseProgressFileText(await file.text());
-    showPendingImportPreview(info, file.name);
-    playSound('click', state.soundEnabled);
-  } catch (err) {
-    showToast(`❌ ${err.message || 'File tiến độ không hợp lệ!'}`);
   }
 });
 
