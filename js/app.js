@@ -3,7 +3,7 @@
 import { INITIAL_VOCAB, VOCAB_BATCHES, SEEDED_ERRORS } from './data-vocab.js';
 import { CURRICULUM, REFERENCE_APPENDIX, INTERACTIVE_LESSONS, BOOK_KEYS } from './data-curriculum.js';
 import { THEORY_REAL_EXAMPLES, getBookPageMeta } from './book-pages.js';
-import { ALL_COMM_LESSONS } from './data-comm-all.js';
+import { ALL_COMM_LESSONS } from './data-comm-all.js?v=20261217a';
 import { DAILY_PLAN, getDayById } from './daily-plan.js?v=20261215x';
 import { IDIOMS_100, IDIOM_CATEGORIES } from './data-idioms.js?v=20261215h';
 import { getHeroCharacterSvg, getSceneBadgeSvg } from './illustrations.js?v=20261215y';
@@ -2238,15 +2238,18 @@ function renderCommDetail(lesson) {
             ${lesson.vocab.map(v => `
               <div style="padding:12px 14px;border-radius:16px;background:var(--surface-subtle);border:2px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                 <div>
-                  <div class="en-text" style="font-weight:900;font-size:15px;">${escapeHtml(v.word)}</div>
-                  <div style="font-family:monospace;font-size:12px;color:var(--indigo-text);">${escapeHtml(v.ipa)}</div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span class="en-text" style="font-weight:900;font-size:15px;">${escapeHtml(v.word)}</span>
+                    ${v.pos ? `<span class="badge badge-indigo" style="font-size:10.5px;padding:2px 6px;">${escapeHtml(v.pos)}</span>` : ''}
+                  </div>
+                  <div style="font-family:monospace;font-size:12px;color:var(--indigo-text);margin-top:2px;">${escapeHtml(v.ipa)}</div>
                   <div style="font-size:13px;color:var(--text-secondary);margin-top:3px;font-weight:700;">${escapeHtml(v.meaning)}</div>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
                   <button type="button" class="icon-btn" style="width:32px;height:32px;" data-speak="${escapeHtml(v.word)}" title="Nghe phát âm">
                     <i data-lucide="volume-2" width="15" height="15"></i>
                   </button>
-                  <button type="button" class="icon-btn" style="width:32px;height:32px;color:var(--green-text);" data-quick-save-comm-word="${escapeHtml(v.word)}" data-quick-save-ipa="${escapeHtml(v.ipa || '')}" data-quick-save-meaning="${escapeHtml(v.meaning || '')}" data-quick-save-unit="${escapeHtml('Giao tiếp · ' + lesson.title)}" title="Bắt từ này vào Kho Từ Vựng">⚡</button>
+                  <button type="button" class="icon-btn" style="width:32px;height:32px;color:var(--green-text);" data-quick-save-comm-word="${escapeHtml(v.word)}" data-quick-save-pos="${escapeHtml(v.pos || 'phr')}" data-quick-save-ipa="${escapeHtml(v.ipa || '')}" data-quick-save-meaning="${escapeHtml(v.meaning || '')}" data-quick-save-unit="${escapeHtml('Giao tiếp · ' + lesson.title)}" title="Bắt từ này vào Kho Từ Vựng">⚡</button>
                 </div>
               </div>
             `).join('')}
@@ -3410,6 +3413,7 @@ document.addEventListener('click', async e => {
   const quickCommSaveBtn = target.closest('[data-quick-save-comm-word]');
   if (quickCommSaveBtn) {
     const word = (quickCommSaveBtn.dataset.quickSaveCommWord || '').trim();
+    const pos = (quickCommSaveBtn.dataset.quickSavePos || (word.includes(' ') ? 'phr' : 'n')).trim();
     const ipa = (quickCommSaveBtn.dataset.quickSaveIpa || '').trim();
     const meaning = (quickCommSaveBtn.dataset.quickSaveMeaning || '').trim();
     const unitLabel = (quickCommSaveBtn.dataset.quickSaveUnit || 'Giao tiếp').trim();
@@ -3420,7 +3424,7 @@ document.addEventListener('click', async e => {
       return;
     }
     const nextId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65) + 1;
-    state.customVocab.unshift({ id: nextId, batch: 0, unit: unitLabel, word, pos: word.includes(' ') ? 'phr' : 'v', ipa, meaning, example: '', tip: '', isCustom: true });
+    state.customVocab.unshift({ id: nextId, batch: 0, unit: unitLabel, word, pos, ipa, meaning, example: '', tip: '', isCustom: true });
     if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [nextId, ...ui.fcOrderIds];
     ui.quizRound = null; ui.writeRound = null; ui.matchRound = null;
     saveState();
