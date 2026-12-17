@@ -109,23 +109,60 @@ export async function getPdfDocument() {
   return cachedPdfDoc;
 }
 
-export async function renderPdfPageToCanvas(canvas, pageNum, zoomScale = 1.15) {
+let activeRenderTask = null;
+
+export async function renderPdfPageToCanvas(canvas, pageNum, zoomFactor = 1.0) {
   const doc = await getPdfDocument();
   if (!doc) return { rendered: false, totalPages: 0 };
 
+  if (activeRenderTask) {
+    try { activeRenderTask.cancel(); } catch (_) {}
+    activeRenderTask = null;
+  }
+
   const clampedPage = Math.max(1, Math.min(doc.numPages, pageNum));
   const page = await doc.getPage(clampedPage);
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const viewport = page.getViewport({ scale: zoomScale });
+  const baseViewport = page.getViewport({ scale: 1 });
 
-  canvas.width = Math.floor(viewport.width * dpr);
-  canvas.height = Math.floor(viewport.height * dpr);
-  canvas.style.width = `${Math.floor(viewport.width)}px`;
-  canvas.style.height = `${Math.floor(viewport.height)}px`;
+  // Measure the book frame container so 100% (zoomFactor = 1.0) ALWAYS fits the frame width cleanly
+  const container = canvas.closest('.pdf-canvas-box') || canvas.parentElement;
+  let availableWidth = 640;
+  if (container) {
+    const cs = window.getComputedStyle(container);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    // Reserve ~18px for vertical scrollbar so 100% never triggers an unwanted horizontal scrollbar
+    const inner = container.clientWidth - padX - 18;
+    if (inner > 180) availableWidth = inner;
+  }
+
+  const fitScale = availableWidth / baseViewport.width;
+  const safeZoom = Math.max(0.5, Math.min(2.5, Number(zoomFactor) || 1.0));
+  const effectiveScale = fitScale * safeZoom;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const viewport = page.getViewport({ scale: effectiveScale });
+
+  const cssW = Math.max(1, Math.floor(viewport.width));
+  const cssH = Math.max(1, Math.floor(viewport.height));
+  canvas.width = Math.max(1, Math.floor(cssW * dpr));
+  canvas.height = Math.max(1, Math.floor(cssH * dpr));
+  canvas.style.width = `${cssW}px`;
+  canvas.style.height = `${cssH}px`;
 
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  await page.render({ canvasContext: ctx, viewport }).promise;
+  const task = page.render({ canvasContext: ctx, viewport });
+  activeRenderTask = task;
+  try {
+    await task.promise;
+  } catch (err) {
+    if (err?.name === 'RenderingCancelledException') {
+      return { rendered: false, cancelled: true, pageNum: clampedPage, totalPages: doc.numPages };
+    }
+    throw err;
+  } finally {
+    if (activeRenderTask === task) activeRenderTask = null;
+  }
 
   return { rendered: true, pageNum: clampedPage, totalPages: doc.numPages };
 }

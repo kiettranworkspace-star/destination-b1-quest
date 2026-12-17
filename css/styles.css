@@ -1145,14 +1145,14 @@ button, input, select, textarea {
 
 @media (min-width: 1024px) {
   .pdf-split {
-    grid-template-columns: minmax(0, 1.28fr) minmax(380px, 0.85fr);
+    grid-template-columns: minmax(0, 1.16fr) minmax(390px, 0.94fr);
     gap: 16px;
   }
 }
 
 @media (min-width: 1380px) {
   .pdf-split {
-    grid-template-columns: minmax(0, 1.32fr) minmax(440px, 0.92fr);
+    grid-template-columns: minmax(0, 1.18fr) minmax(460px, 1fr);
     gap: 18px;
   }
 }
@@ -1173,10 +1173,10 @@ button, input, select, textarea {
 .pdf-canvas-box.has-pdf {
   border-style: solid;
   border-color: var(--border);
-  padding: 12px;
+  padding: 10px;
   align-items: flex-start;
   justify-content: flex-start;
-  max-height: 76vh;
+  max-height: 78vh;
   overflow: auto;
 }
 

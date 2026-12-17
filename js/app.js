@@ -16,7 +16,7 @@ import {
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
 import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards } from './living-world.js?v=20261218d';
-import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
+import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -85,7 +85,7 @@ function createDefaultState() {
     bookDrafts: {}, // { [unitId]: { 'A:1': value } }
     pageScores: {}, // { [pageNum]: { score, total, pct } }
     pdfOffset: 0,
-    pdfZoom: 1.15,
+    pdfZoom: 1.0,
     todayVocabActions: 0,
     todayStudyActions: 0,
     chestClaimedDate: '',
@@ -1981,9 +1981,9 @@ function renderPdfStudy() {
               <span style="font-size:12.5px;font-weight:900;color:var(--text-secondary);">🔍 Thu phóng riêng trang sách Tr. ${pageNum}</span>
               <div class="pdf-zoom-controls">
                 <button type="button" id="pdf-zoom-out" class="btn-3d btn-white btn-sm" style="padding:5px 10px;" title="Thu nhỏ trang sách">🔍−</button>
-                <span class="pdf-zoom-pct" id="pdf-zoom-label">${Math.round((state.pdfZoom || 1.15) * 100)}%</span>
+                <span class="pdf-zoom-pct" id="pdf-zoom-label">${Math.round((state.pdfZoom || 1.0) * 100)}%</span>
                 <button type="button" id="pdf-zoom-in" class="btn-3d btn-indigo btn-sm" style="padding:5px 10px;" title="Phóng to trang sách">🔍+</button>
-                <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Đưa về 100%">100%</button>
+                <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Vừa khít khung sách (100%)">100%</button>
               </div>
             </div>
             <div class="pdf-canvas-box has-pdf" data-scroll-preserve="pdf-canvas-box">
@@ -2027,9 +2027,9 @@ function renderPdfStudy() {
                 <span style="font-size:12.5px;font-weight:900;color:var(--text-secondary);">🔍 Thu phóng trang sách Tr. ${pageNum}</span>
                 <div class="pdf-zoom-controls">
                   <button type="button" id="pdf-zoom-out" class="btn-3d btn-white btn-sm" style="padding:5px 10px;" title="Thu nhỏ trang sách">🔍−</button>
-                  <span class="pdf-zoom-pct" id="pdf-zoom-label">${Math.round((state.pdfZoom || 1.15) * 100)}%</span>
+                  <span class="pdf-zoom-pct" id="pdf-zoom-label">${Math.round((state.pdfZoom || 1.0) * 100)}%</span>
                   <button type="button" id="pdf-zoom-in" class="btn-3d btn-indigo btn-sm" style="padding:5px 10px;" title="Phóng to trang sách">🔍+</button>
-                  <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Đưa về 100%">100%</button>
+                  <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Vừa khít khung sách (100%)">100%</button>
                 </div>
               </div>
               <div class="pdf-canvas-box has-pdf">
@@ -3807,12 +3807,36 @@ function render({ scrollToTop = false } = {}) {
   }
 }
 
+let pdfBoxResizeObserver = null;
+let pdfResizeTimer = null;
+let lastPdfBoxWidth = 0;
+
+function bindPdfBoxAutoFit(canvas) {
+  const box = canvas?.closest('.pdf-canvas-box');
+  if (!box || typeof ResizeObserver === 'undefined') return;
+  if (pdfBoxResizeObserver) pdfBoxResizeObserver.disconnect();
+  lastPdfBoxWidth = Math.round(box.clientWidth);
+  pdfBoxResizeObserver = new ResizeObserver(() => {
+    const curW = Math.round(box.clientWidth);
+    if (!curW || Math.abs(curW - lastPdfBoxWidth) < 8) return;
+    lastPdfBoxWidth = curW;
+    if (pdfResizeTimer) clearTimeout(pdfResizeTimer);
+    pdfResizeTimer = setTimeout(() => {
+      if (ui.tab === 'pdfstudy' && document.getElementById('pdf-render-canvas')) {
+        renderCurrentPdfCanvas();
+      }
+    }, 140);
+  });
+  pdfBoxResizeObserver.observe(box);
+}
+
 async function renderCurrentPdfCanvas() {
   const canvas = document.getElementById('pdf-render-canvas');
   if (!canvas) return;
+  bindPdfBoxAutoFit(canvas);
   const target = Math.max(1, ui.currentPage + (state.pdfOffset || 0));
   try {
-    const res = await renderPdfPageToCanvas(canvas, target, state.pdfZoom || 1.15);
+    const res = await renderPdfPageToCanvas(canvas, target, state.pdfZoom || 1.0);
     if (res.rendered && res.totalPages !== ui.pdfTotalPages) ui.pdfTotalPages = res.totalPages;
   } catch (_) {
     showToast('⚠️ Không thể hiển thị trang PDF này.');
@@ -4127,7 +4151,7 @@ document.addEventListener('click', async e => {
   if (target.closest('#pdf-offset-minus')) { state.pdfOffset = (state.pdfOffset || 0) - 1; saveState(); render(); return; }
   if (target.closest('#pdf-offset-plus')) { state.pdfOffset = (state.pdfOffset || 0) + 1; saveState(); render(); return; }
   if (target.closest('#pdf-zoom-in')) {
-    state.pdfZoom = Math.min(2.5, Number(((state.pdfZoom || 1.15) + 0.15).toFixed(2)));
+    state.pdfZoom = Math.min(2.5, Number(((state.pdfZoom || 1.0) + 0.15).toFixed(2)));
     saveState();
     const lbl = document.getElementById('pdf-zoom-label');
     if (lbl) lbl.textContent = `${Math.round(state.pdfZoom * 100)}%`;
@@ -4135,7 +4159,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (target.closest('#pdf-zoom-out')) {
-    state.pdfZoom = Math.max(0.6, Number(((state.pdfZoom || 1.15) - 0.15).toFixed(2)));
+    state.pdfZoom = Math.max(0.6, Number(((state.pdfZoom || 1.0) - 0.15).toFixed(2)));
     saveState();
     const lbl = document.getElementById('pdf-zoom-label');
     if (lbl) lbl.textContent = `${Math.round(state.pdfZoom * 100)}%`;
