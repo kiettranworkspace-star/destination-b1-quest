@@ -33,9 +33,13 @@ const BINO_CHEERS = [
 ];
 
 let hideBubbleTimer = null;
+let hideSignTimer = null;
+let signClockTimer = null;
+let backupRemindTimer = null;
 let wanderTimer = null;
 let isBinoHovered = false;
 let isBinoTucked = false;
+let isSignSaving = false;
 let currentCornerIdx = 0;
 let currentPoseIdx = 2;
 
@@ -73,9 +77,11 @@ function scheduleNextCornerHop(dock, stayMs = 6800) {
   wanderTimer = setTimeout(() => {
     if (!dock || isBinoTucked) return;
     const bubble = dock.querySelector('#peeking-bino-bubble');
+    const sign = dock.querySelector('#peeking-bino-sign');
     const bubbleVisible = bubble && !bubble.classList.contains('hidden');
-    if (isBinoHovered || bubbleVisible) {
-      // Wait gently until user finishes hovering/reading bubble
+    const signVisible = sign && !sign.classList.contains('hidden');
+    if (isBinoHovered || bubbleVisible || signVisible) {
+      // Wait gently until user finishes hovering/reading bubble or backup signboard
       scheduleNextCornerHop(dock, 3200);
       return;
     }
@@ -103,7 +109,24 @@ function scheduleNextCornerHop(dock, stayMs = 6800) {
   }, stayMs);
 }
 
-export function mountLivingWorld({ isSoundEnabled }) {
+function formatClockHMS(dateObj = new Date()) {
+  try {
+    return dateObj.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  } catch (_) {
+    return '';
+  }
+}
+
+function formatSavedShort(isoStr) {
+  if (!isoStr) return 'chưa lưu';
+  try {
+    return new Date(isoStr).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  } catch (_) {
+    return 'vừa xong';
+  }
+}
+
+export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBackup }) {
   // 1. Liquid Glass ultra-frosted ambient background (strictly non-interactive, z-index 0)
   if (!document.getElementById('ambient-living-bg')) {
     const bg = document.createElement('div');
@@ -126,19 +149,147 @@ export function mountLivingWorld({ isSoundEnabled }) {
     dock.id = 'peeking-bino-dock';
     dock.className = `peeking-bino-dock ${CORNERS[0]} is-hiding`;
     dock.innerHTML = `
+      <button type="button" id="peeking-bino-sign" class="peeking-bino-sign hidden" title="Bấm vào bảng hoặc Capy để sao lưu ngay vào tài khoản"></button>
       <div id="peeking-bino-bubble" class="peeking-bino-bubble hidden"></div>
       <div class="peeking-bino-wrap">
-        <button type="button" id="peeking-bino-toggle" class="peeking-bino-mini-btn" title="Thu gọn / Hiện Bino">🙈</button>
-        <button type="button" id="peeking-bino-btn" class="peeking-bino-btn" title="Chạm vào Capybara để nhận động lực!">
+        <button type="button" id="peeking-bino-toggle" class="peeking-bino-mini-btn" title="Thu gọn / Hiện Capybara">🙈</button>
+        <button type="button" id="peeking-bino-btn" class="peeking-bino-btn" title="Chạm vào Capybara để sao lưu ngay vào tài khoản!">
           ${buildCornerCapyImg(currentPoseIdx)}
         </button>
       </div>
     `;
     document.body.appendChild(dock);
 
-    let chatIdx = Math.floor(Math.random() * BINO_CHATS.length);
     const binoBtn = dock.querySelector('#peeking-bino-btn');
+    const signBtn = dock.querySelector('#peeking-bino-sign');
     const toggleBtn = dock.querySelector('#peeking-bino-toggle');
+
+    let signState = {
+      statusNote: '',
+      statusTone: 'idle' // 'idle' | 'saving' | 'done' | 'warn'
+    };
+
+    const stopSignClock = () => {
+      if (signClockTimer) {
+        clearInterval(signClockTimer);
+        signClockTimer = null;
+      }
+    };
+
+    const hideBackupSign = () => {
+      stopSignClock();
+      if (hideSignTimer) {
+        clearTimeout(hideSignTimer);
+        hideSignTimer = null;
+      }
+      if (signBtn) signBtn.classList.add('hidden');
+    };
+
+    const renderBackupSignContent = () => {
+      if (!signBtn) return;
+      const snap = getBackupSnapshot?.() || {};
+      const nowStr = formatClockHMS(new Date());
+      const savedStr = formatSavedShort(snap.lastSavedAt);
+      const acctTitle = snap.signedIn
+        ? `${snap.mode === 'cloud' ? '☁️' : '💾'} @${escapeMarginHtml(snap.username)}`
+        : '💾 Bản lưu thiết bị';
+      const footerLine = signState.statusTone === 'saving'
+        ? '⏳ Đang sao lưu mới nhất vào tài khoản...'
+        : signState.statusTone === 'done'
+          ? `✅ ${escapeMarginHtml(signState.statusNote || 'Đã sao lưu mới nhất!')}`
+          : signState.statusTone === 'warn'
+            ? `⚠️ ${escapeMarginHtml(signState.statusNote || 'Lưu cục bộ an toàn')}`
+            : '👆 Bấm Capy hoặc bảng để sao lưu ngay';
+
+      signBtn.innerHTML = `
+        <div class="capy-sign-top">
+          <span class="capy-sign-acct"><span class="capy-sign-dot ${signState.statusTone === 'saving' ? 'is-saving' : ''}"></span>${acctTitle}</span>
+          <span class="capy-sign-clock">${nowStr}</span>
+        </div>
+        <div class="capy-sign-meta">
+          <span>📅 ${snap.daysDone || 0} ngày · ⚡ ${snap.xp || 0} XP</span>
+          <span>🕒 Lưu: <strong>${savedStr}</strong></span>
+        </div>
+        <div class="capy-sign-cta ${signState.statusTone === 'done' ? 'is-done' : ''}">${footerLine}</div>
+      `;
+    };
+
+    const showBackupSign = ({ statusNote = '', statusTone = 'idle', durationMs = 8200, bounce = true } = {}) => {
+      if (!dock || !signBtn) return;
+      isBinoTucked = false;
+      dock.classList.remove('is-tucked', 'is-hiding');
+      if (toggleBtn) toggleBtn.textContent = '🙈';
+      hideBinoSpeech();
+
+      signState = { statusNote, statusTone };
+      renderBackupSignContent();
+
+      signBtn.classList.remove('hidden', 'sign-pop');
+      void signBtn.offsetWidth;
+      signBtn.classList.add('sign-pop');
+
+      if (bounce && binoBtn) {
+        binoBtn.classList.remove('bino-hop');
+        void binoBtn.offsetWidth;
+        binoBtn.classList.add('bino-hop');
+      }
+
+      stopSignClock();
+      signClockTimer = setInterval(() => {
+        if (!signBtn || signBtn.classList.contains('hidden')) {
+          stopSignClock();
+          return;
+        }
+        renderBackupSignContent();
+      }, 1000);
+
+      if (hideSignTimer) clearTimeout(hideSignTimer);
+      const scheduleHide = ms => {
+        hideSignTimer = setTimeout(() => {
+          if (isBinoHovered || isSignSaving) {
+            scheduleHide(2500);
+            return;
+          }
+          hideBackupSign();
+        }, ms);
+      };
+      scheduleHide(durationMs);
+      scheduleNextCornerHop(dock, durationMs + 2500);
+    };
+
+    const triggerInstantAccountBackup = async ({ fromAutoTimer = false } = {}) => {
+      if (isSignSaving) return;
+      isSignSaving = true;
+      if (!fromAutoTimer) {
+        playSound('click', isSoundEnabled());
+        showBackupSign({ statusTone: 'saving', durationMs: 9000, bounce: true });
+      }
+      try {
+        const res = await onQuickBackup?.();
+        const savedClock = formatSavedShort(res?.savedAt || new Date().toISOString());
+        if (!fromAutoTimer) playSound('correct', isSoundEnabled());
+        const note = res?.signedIn
+          ? (fromAutoTimer
+            ? `Tự sao lưu @${res.username} (${savedClock})`
+            : `Đã sao lưu vào @${res.username} (${savedClock})!`)
+          : `Đã lưu tiến độ trên máy (${savedClock})`;
+        showBackupSign({
+          statusNote: note,
+          statusTone: res?.ok === false ? 'warn' : 'done',
+          durationMs: fromAutoTimer ? 8200 : 6800,
+          bounce: true
+        });
+      } catch (_) {
+        showBackupSign({
+          statusNote: 'Đã lưu tạm trên máy!',
+          statusTone: 'warn',
+          durationMs: 6500,
+          bounce: true
+        });
+      } finally {
+        isSignSaving = false;
+      }
+    };
 
     dock.addEventListener('mouseenter', () => { isBinoHovered = true; });
     dock.addEventListener('mouseleave', () => { isBinoHovered = false; });
@@ -147,17 +298,14 @@ export function mountLivingWorld({ isSoundEnabled }) {
       binoBtn.classList.remove('bino-hop');
     });
 
+    // Clicking either Capybara OR the signboard immediately backs up latest progress to the account (NO file export!)
     binoBtn?.addEventListener('click', () => {
-      isBinoTucked = false;
-      dock.classList.remove('is-tucked', 'is-hiding');
-      if (toggleBtn) toggleBtn.textContent = '🙈';
-      binoBtn.classList.remove('bino-hop');
-      void binoBtn.offsetWidth;
-      binoBtn.classList.add('bino-hop');
-      playSound('click', isSoundEnabled());
-      showBinoSpeech(BINO_CHATS[chatIdx % BINO_CHATS.length], 4500);
-      chatIdx++;
-      scheduleNextCornerHop(dock, 7500);
+      triggerInstantAccountBackup({ fromAutoTimer: false });
+    });
+
+    signBtn?.addEventListener('click', e => {
+      e.stopPropagation();
+      triggerInstantAccountBackup({ fromAutoTimer: false });
     });
 
     toggleBtn?.addEventListener('click', e => {
@@ -166,6 +314,7 @@ export function mountLivingWorld({ isSoundEnabled }) {
       toggleBtn.textContent = isBinoTucked ? '🍊' : '🙈';
       if (isBinoTucked) {
         hideBinoSpeech();
+        hideBackupSign();
         if (wanderTimer) clearTimeout(wanderTimer);
       } else {
         dock.classList.remove('is-hiding');
@@ -173,18 +322,25 @@ export function mountLivingWorld({ isSoundEnabled }) {
       }
     });
 
+    // Every 2 minutes: Capy bounces up holding the live auto-backup signboard & syncs latest progress to account!
+    if (backupRemindTimer) clearInterval(backupRemindTimer);
+    backupRemindTimer = setInterval(() => {
+      if (isBinoTucked) return;
+      triggerInstantAccountBackup({ fromAutoTimer: true });
+    }, 120000);
+
     // Peek out smoothly 1.2s after load with a friendly greeting, then begin corner-hopping
     setTimeout(() => {
       if (isBinoTucked) return;
       dock.classList.remove('is-hiding');
       const hour = new Date().getHours();
       const greet = hour < 11
-        ? 'Chào buổi sáng! ☀️ Chill cùng Capybara 5 phút lấy đà nhé 🍊'
+        ? 'Chào buổi sáng! ☀️ Chạm vào Capy bất cứ lúc nào để sao lưu tiến độ nhé 🍊'
         : hour < 14
-          ? 'Nghỉ trưa nhẹ nhàng lật vài thẻ từ cùng Capy nhé! 🌤️🍊'
+          ? 'Nghỉ trưa nhẹ nhàng! Chạm Capy để sao lưu nhanh vào tài khoản nha 🌤️🍊'
           : hour < 18
-            ? 'Buổi chiều năng lượng! Chạm vào Capy nếu cần tiếp lửa nhé 🔥'
-            : 'Buổi tối thật chill! Giữ chuỗi Streak cùng Capybara nha 🌙✨';
+            ? 'Buổi chiều năng lượng! Capy sẽ tự nhắc sao lưu mỗi 2 phút nhé 🔥'
+            : 'Buổi tối thật chill! Chạm Capy để sao lưu tiến độ tức thì nha 🌙✨';
       showBinoSpeech(greet, 4600);
       scheduleNextCornerHop(dock, 7200);
     }, 1200);

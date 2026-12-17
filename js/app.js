@@ -15,7 +15,7 @@ import {
 } from './ai-coach.js?v=20261218i';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
 import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc } from './living-world.js?v=20261218n';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc } from './living-world.js?v=20261218o';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -5575,7 +5575,45 @@ async function init() {
   startAutoSaveLoop();
   startHeroCapyRotation();
   render();
-  mountLivingWorld({ isSoundEnabled: () => state.soundEnabled });
+  mountLivingWorld({
+    isSoundEnabled: () => state.soundEnabled,
+    getBackupSnapshot: () => ({
+      signedIn: !!activeAccount,
+      username: activeAccount?.username || '',
+      displayName: activeAccount?.displayName || activeAccount?.username || '',
+      mode: activeAccount?.mode || 'local',
+      daysDone: (state.completedDays || []).length,
+      xp: state.xp || 0,
+      lastSavedAt: lastCommittedAt || state.savedAt || null,
+      hasUnsaved: hasUnsavedChanges
+    }),
+    onQuickBackup: async () => {
+      if (activeAccount) {
+        const ok = await commitActiveAccountNow({ silent: true });
+        return {
+          ok,
+          signedIn: true,
+          username: activeAccount.username,
+          displayName: activeAccount.displayName || activeAccount.username,
+          mode: activeAccount.mode,
+          daysDone: (state.completedDays || []).length,
+          xp: state.xp || 0,
+          savedAt: lastCommittedAt || new Date().toISOString()
+        };
+      }
+      saveState();
+      return {
+        ok: true,
+        signedIn: false,
+        username: '',
+        displayName: state.userName || '',
+        mode: 'guest',
+        daysDone: (state.completedDays || []).length,
+        xp: state.xp || 0,
+        savedAt: state.savedAt || new Date().toISOString()
+      };
+    }
+  });
   initMarginVocabRail({
     getVocabPool: () => getAllVocab(),
     getActiveTab: () => ui.tab,
