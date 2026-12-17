@@ -520,15 +520,17 @@ function buildOfflineExampleFallback(word) {
   return `I try to use "${clean}" naturally when I speak English every day.`;
 }
 
-export async function suggestVocabMemoryTip(word, meaning = '') {
+export async function suggestVocabMemoryTip(word, meaning = '', targetPos = '') {
   const cleanWord = String(word || '').trim();
+  const cleanTargetPos = String(targetPos || '').trim().toLowerCase();
   if (!cleanWord) return { meaning: '', tip: '', ipa: '', example: '', exampleVi: '', posList: [], source: 'none' };
 
   const apiKey = getSavedGeminiKey();
   if (!apiKey) {
     const posList = buildOfflinePosFallback(cleanWord);
+    const matchedPos = cleanTargetPos ? posList.find(p => p.pos === cleanTargetPos) : null;
     return {
-      meaning: posList[0]?.note || '',
+      meaning: matchedPos?.note || posList[0]?.note || '',
       tip: buildOfflineTipFallback(cleanWord),
       ipa: '',
       example: buildOfflineExampleFallback(cleanWord),
@@ -538,14 +540,18 @@ export async function suggestVocabMemoryTip(word, meaning = '') {
     };
   }
 
-  const prompt = `Phân tích từ/cụm tiếng Anh: "${cleanWord}"${meaning ? ` (nghĩa gợi ý: ${meaning})` : ''}.
+  const targetPosInstruction = cleanTargetPos
+    ? `\nƯU TIÊN BẮT BUỘC: Người học đang chọn loại từ "${cleanTargetPos}". Do đó các trường "meaning", "ipa", "example", "exampleVi", "tip" PHẢI viết CHÍNH XÁC theo vai trò loại từ "${cleanTargetPos}" của "${cleanWord}" (đặt "${cleanTargetPos}" lên đầu trong posList nếu hợp lệ).`
+    : '';
+
+  const prompt = `Phân tích từ/cụm tiếng Anh: "${cleanWord}"${meaning ? ` (nghĩa gợi ý: ${meaning})` : ''}.${targetPosInstruction}
 Trả về ĐÚNG 6 trường sau:
-1. "posList": TẤT CẢ loại từ phổ biến của "${cleanWord}" (tối đa 4 loại, phổ biến nhất trước). Mỗi phần tử:
+1. "posList": TẤT CẢ loại từ phổ biến của "${cleanWord}" (tối đa 4 loại${cleanTargetPos ? `, đặt "${cleanTargetPos}" đầu tiên` : ', phổ biến nhất trước'}). Mỗi phần tử:
    - "pos": CHỈ dùng 1 mã trong: "n", "v", "adj", "adv", "phr v", "phr", "prep", "conj", "idiom"
    - "note": Nghĩa tiếng Việt ngắn gọn, rõ ràng (2–6 từ) cho đúng loại từ đó.
-2. "meaning": Nghĩa tiếng Việt ngắn gọn, chuẩn xác nhất (theo loại từ phổ biến đầu tiên trong posList).
-3. "ipa": Phiên âm chuẩn Anh-Mỹ (en-US) đặt trong dấu gạch chéo /.../, ví dụ "/ˈtwɛn.ti/" hoặc "/ɡet ɑːn wɪð/".
-4. "example": 1 câu ví dụ tiếng Anh-Mỹ ngắn gọn, tự nhiên, trình độ B1 sử dụng đúng "${cleanWord}" (luôn viết HOA đại từ "I").
+2. "meaning": Nghĩa tiếng Việt ngắn gọn, chuẩn xác nhất (${cleanTargetPos ? `theo đúng loại từ "${cleanTargetPos}"` : 'theo loại từ phổ biến đầu tiên trong posList'}).
+3. "ipa": Phiên âm chuẩn Anh-Mỹ (en-US) đặt trong dấu gạch chéo /.../${cleanTargetPos ? ` đúng theo loại từ "${cleanTargetPos}"` : ''}, ví dụ "/ˈtwɛn.ti/" hoặc "/ɡet ɑːn wɪð/".
+4. "example": 1 câu ví dụ tiếng Anh-Mỹ ngắn gọn, tự nhiên, trình độ B1 sử dụng đúng "${cleanWord}"${cleanTargetPos ? ` ở vai trò (${cleanTargetPos})` : ''} (luôn viết HOA đại từ "I").
 5. "exampleVi": Bản dịch tiếng Việt tự nhiên, sát nghĩa của chính câu "example" ở trên.
 6. "tip": CHỌN ĐÚNG 1 ý quan trọng nhất, siêu ngắn gọn (10–18 từ tiếng Việt), ưu tiên ứng dụng gần gũi đời sống/giao tiếp hằng ngày HOẶC 1 bẫy giới từ/bài tập hay gặp nhất (viết HOA giới từ như depend ON, interested IN, + V-ing). Không viết dài dòng.
 
@@ -578,7 +584,8 @@ Trả về ONLY valid JSON (không markdown):
       .slice(0, 4);
 
     if (aiMeaning || tip || ipa || example || posList.length) {
-      const conciseMeaning = posList[0]?.note || aiMeaning || '';
+      const targetItem = cleanTargetPos ? posList.find(p => p.pos === cleanTargetPos) : null;
+      const conciseMeaning = (targetItem?.note || aiMeaning || posList[0]?.note || '').trim();
       return {
         meaning: conciseMeaning,
         tip: tip || buildOfflineTipFallback(cleanWord),
@@ -593,8 +600,9 @@ Trả về ONLY valid JSON (không markdown):
     // Fallback cleanly if API times out or quota limit hit
   }
   const fallbackPos = buildOfflinePosFallback(cleanWord);
+  const matchedFb = cleanTargetPos ? fallbackPos.find(p => p.pos === cleanTargetPos) : null;
   return {
-    meaning: fallbackPos[0]?.note || '',
+    meaning: matchedFb?.note || fallbackPos[0]?.note || '',
     tip: buildOfflineTipFallback(cleanWord),
     ipa: '',
     example: buildOfflineExampleFallback(cleanWord),

@@ -2850,10 +2850,11 @@ main,
 .hino-header-inner {
   position: relative;
   z-index: 1;
+  max-width: none !important;
   width: 100%;
   flex: 1;
-  padding: 26px 20px 22px !important;
-  gap: 20px;
+  padding: 18px clamp(16px, 2.4vw, 38px) 14px !important;
+  gap: 16px;
   align-items: center;
 }
 
@@ -2953,8 +2954,17 @@ main,
 .hino-header-stats {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1180px) {
+  .hino-header-stats {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+  }
 }
 
 .hino-glass-btn,
@@ -2963,19 +2973,20 @@ main,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 40px;
-  border-radius: 14px;
+  gap: 5px;
+  height: 38px;
+  border-radius: 13px;
   border: 1.5px solid rgba(255, 255, 255, 0.35);
   background: rgba(255, 255, 255, 0.2);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   color: #ffffff;
   font-family: 'Be Vietnam Pro', sans-serif;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
-  padding: 0 13px;
+  padding: 0 11px;
   cursor: pointer;
+  white-space: nowrap;
   transition: transform 0.15s ease, background 0.15s ease;
 }
 
@@ -3071,6 +3082,14 @@ main,
   border-top: 1px solid rgba(255, 255, 255, 0.22) !important;
   backdrop-filter: none !important;
   padding: 2px 0;
+}
+
+.hino-desktop-nav .desktop-nav-inner {
+  max-width: none !important;
+  width: 100%;
+  padding-left: clamp(16px, 2.4vw, 38px);
+  padding-right: clamp(16px, 2.4vw, 38px);
+  justify-content: center;
 }
 
 .hino-desktop-nav .nav-tab {
@@ -3307,4 +3326,94 @@ main,
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* Multi-POS Split Capture Buttons & Stacked Senses */
+.comm-capture-split {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.comm-capture-pos-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--green-text);
+  font-family: 'Be Vietnam Pro', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  white-space: nowrap;
+}
+
+.comm-capture-pos-btn:hover {
+  border-color: var(--green);
+  background: var(--green-soft);
+  transform: translateY(-1px);
+}
+
+.comm-capture-pos-btn.is-captured {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green-text);
+}
+
+.vocab-pos-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: var(--indigo-soft);
+  color: var(--indigo-text);
+  font-size: 11px;
+  font-weight: 900;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.vocab-extra-sense {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1.5px dashed var(--border);
+  position: relative;
+}
+
+.vocab-sense-del-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 5px;
+  border-radius: 6px;
+}
+
+.vocab-sense-del-btn:hover {
+  background: var(--rose-soft);
+  color: var(--rose-text);
+}
+
+.fc-extra-sense {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1.5px dashed var(--border);
+  text-align: left;
+}
+
+.flashcard-back {
+  overflow-y: auto;
 }

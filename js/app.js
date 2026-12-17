@@ -12,7 +12,7 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
-} from './ai-coach.js?v=20261217c';
+} from './ai-coach.js?v=20261217e';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
 import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards } from './living-world.js?v=20261216g';
@@ -22,7 +22,7 @@ import {
   getSavedAccountSession, isValidGmailAddress,
   signInWithGoogleCloud, signInWithLocalGmail, signOutAccount,
   loadAccountProgress, commitAccountProgress, listLocalGmailAccounts
-} from './cloud-auth.js?v=20261217d';
+} from './cloud-auth.js?v=20261217e';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 
@@ -250,7 +250,7 @@ async function commitActiveAccountNow({ silent = false } = {}) {
     updateAccountHeaderUi();
     if (!silent) {
       playSound('correct', state.soundEnabled);
-      showToast(`☁️ Đã lưu tiến độ vào ${activeAccount.email} lúc ${formatTimeShort(lastCommittedAt)}!`);
+      cheerBino(`☁️ Đã lưu tiến độ (${formatTimeShort(lastCommittedAt)})!`);
     }
     return true;
   } catch (err) {
@@ -265,7 +265,7 @@ function startAutoSaveLoop() {
     if (activeAccount && hasUnsavedChanges) {
       const ok = await commitActiveAccountNow({ silent: true });
       if (ok) {
-        showToast(`☁️ Tự động lưu tiến độ (${activeAccount.email}) lúc ${formatTimeShort(lastCommittedAt)}`);
+        cheerBino(`☁️ Đã tự lưu tiến độ lúc ${formatTimeShort(lastCommittedAt)}!`);
       }
     }
   }, 60000);
@@ -396,10 +396,14 @@ function renderGmailAuthModal() {
     </div>
     ${cloudReady ? `
       <button type="button" id="gmail-google-cloud-btn" class="btn-3d btn-sky" style="width:100%;">
-        🔵 Đăng nhập bằng Google (Gmail) — Đồng bộ Cloud
+        🔵 Đăng nhập bằng Google (Gmail thật) — Đồng bộ mọi thiết bị
       </button>
-      <div style="text-align:center;font-size:11.5px;font-weight:700;color:var(--text-muted);">— hoặc đăng nhập nhanh bằng địa chỉ Gmail —</div>
-    ` : ''}
+      <div style="text-align:center;font-size:11.5px;font-weight:700;color:var(--text-muted);">— hoặc dùng nhanh trên thiết bị này —</div>
+    ` : `
+      <div style="padding:10px 12px;border-radius:12px;background:var(--amber-soft);border:1.5px solid var(--amber);font-size:12px;line-height:1.55;color:var(--amber-text);font-weight:700;">
+        ☁️ Để bật <strong>Đăng nhập Google thật & đồng bộ đa thiết bị</strong>: mở mục <em>Kết nối Google Cloud (Firebase)</em> bên dưới và dán 4 dòng <code>firebaseConfig</code> (hoặc gửi mình để gắn cố định vào web).
+      </div>
+    `}
     <form id="gmail-local-form" class="stack-sm">
       <div>
         <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Địa chỉ Gmail *</label>
@@ -572,6 +576,121 @@ async function applyPendingProgress() {
   render();
 }
 
+function splitPosList(posStr) {
+  const raw = String(posStr || '').trim();
+  if (!raw) return ['phr'];
+  const parts = raw.split(/\s*[,/]\s*/).map(s => s.trim().toLowerCase()).filter(Boolean);
+  return parts.length ? [...new Set(parts)] : ['phr'];
+}
+
+function getWordAllPosList(item) {
+  const list = [...splitPosList(item?.pos)];
+  (item?.extraSenses || []).forEach(s => {
+    splitPosList(s?.pos).forEach(p => {
+      if (!list.includes(p)) list.push(p);
+    });
+  });
+  return list;
+}
+
+function formatWordPosSummary(item) {
+  return getWordAllPosList(item).join(' · ');
+}
+
+function upsertVocabWordOrSense({ word, pos, ipa, meaning, example, exampleVi, tip, sourceUnit = 'Tự thêm' }) {
+  const cleanWord = String(word || '').trim();
+  const cleanPos = String(pos || 'phr').trim().toLowerCase();
+  const existing = getAllVocab().find(v => v.word.toLowerCase() === cleanWord.toLowerCase());
+
+  if (existing) {
+    const existingExtra = Array.isArray(existing.extraSenses) ? existing.extraSenses.map(s => ({ ...s })) : [];
+    const primaryPosList = splitPosList(existing.pos);
+    let updatedItem;
+
+    if (primaryPosList.length === 1 && primaryPosList[0] === cleanPos) {
+      updatedItem = {
+        ...existing,
+        pos: cleanPos,
+        ipa: ipa || existing.ipa || '',
+        meaning: meaning || existing.meaning || '',
+        example: example || existing.example || '',
+        exampleVi: exampleVi || existing.exampleVi || '',
+        tip: tip || existing.tip || '',
+        extraSenses: existingExtra
+      };
+    } else {
+      const idx = existingExtra.findIndex(s => String(s.pos || '').trim().toLowerCase() === cleanPos);
+      const newSense = { pos: cleanPos, ipa, meaning, example, exampleVi, tip };
+      if (idx >= 0) existingExtra[idx] = { ...existingExtra[idx], ...newSense };
+      else existingExtra.push(newSense);
+      updatedItem = { ...existing, extraSenses: existingExtra };
+    }
+
+    const customIdx = (state.customVocab || []).findIndex(v => v.id === existing.id);
+    if (customIdx >= 0) {
+      state.customVocab[customIdx] = { ...state.customVocab[customIdx], ...updatedItem };
+    } else {
+      if (!state.vocabOverrides) state.vocabOverrides = {};
+      state.vocabOverrides[existing.id] = {
+        word: updatedItem.word,
+        pos: updatedItem.pos,
+        ipa: updatedItem.ipa,
+        meaning: updatedItem.meaning,
+        example: updatedItem.example,
+        exampleVi: updatedItem.exampleVi,
+        tip: updatedItem.tip,
+        extraSenses: updatedItem.extraSenses
+      };
+    }
+    return { merged: true, item: updatedItem, pos: cleanPos };
+  }
+
+  const maxId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65);
+  const newId = maxId + 1;
+  const newItem = {
+    id: newId,
+    batch: 0,
+    unit: sourceUnit,
+    word: cleanWord,
+    pos: cleanPos,
+    ipa,
+    meaning,
+    example,
+    exampleVi,
+    tip,
+    extraSenses: [],
+    isCustom: true
+  };
+  state.customVocab.unshift(newItem);
+  if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [newId, ...ui.fcOrderIds];
+  return { merged: false, item: newItem, pos: cleanPos };
+}
+
+function removeExtraSenseFromWord(wordId, senseIdx) {
+  const item = getAllVocab().find(v => v.id === wordId);
+  if (!item || !Array.isArray(item.extraSenses) || senseIdx < 0 || senseIdx >= item.extraSenses.length) return;
+  const nextExtra = item.extraSenses.filter((_, i) => i !== senseIdx);
+  const customIdx = (state.customVocab || []).findIndex(v => v.id === wordId);
+  if (customIdx >= 0) {
+    state.customVocab[customIdx] = { ...state.customVocab[customIdx], extraSenses: nextExtra };
+  } else {
+    if (!state.vocabOverrides) state.vocabOverrides = {};
+    state.vocabOverrides[wordId] = {
+      ...(state.vocabOverrides[wordId] || {}),
+      word: item.word,
+      pos: item.pos,
+      ipa: item.ipa,
+      meaning: item.meaning,
+      example: item.example,
+      exampleVi: item.exampleVi,
+      tip: item.tip,
+      extraSenses: nextExtra
+    };
+  }
+  saveState();
+  render();
+}
+
 function getAllVocab() {
   const deleted = new Set(state.deletedVocabIds || []);
   const overrides = state.vocabOverrides || {};
@@ -677,7 +796,7 @@ function flashFilledField(el) {
   setTimeout(() => { if (el) el.style.borderColor = ''; }, 1400);
 }
 
-async function runAiTipSuggestion(kind, force = false) {
+async function runAiTipSuggestion(kind, force = false, targetPos = '') {
   const st = aiTipState[kind];
   const { wordEl, posEl, ipaEl, meaningEl, exampleEl, exampleViEl, tipEl, statusEl } = getTipDom(kind);
   if (!wordEl || !tipEl) return;
@@ -703,21 +822,29 @@ async function runAiTipSuggestion(kind, force = false) {
   const reqSeq = ++st.seq;
   st.lastWord = word;
   if (statusEl) {
-    statusEl.textContent = '✨ AI đang điền Nghĩa, Loại từ, IPA, Ví dụ & Mẹo...';
+    statusEl.textContent = targetPos
+      ? `✨ AI đang điền thông tin cho loại từ (${targetPos})...`
+      : '✨ AI đang điền Nghĩa, Loại từ, IPA, Ví dụ & Mẹo...';
     statusEl.style.color = 'var(--indigo-text)';
   }
   setTipSubmitBusy(kind, true);
 
   try {
-    const res = await suggestVocabMemoryTip(word, meaning);
+    const res = await suggestVocabMemoryTip(word, meaning, targetPos);
     if (reqSeq !== st.seq) return;
     if (Array.isArray(res?.posList) && res.posList.length > 0) {
-      const topPos = res.posList[0].pos;
-      if (posEl && [...posEl.options].some(o => o.value === topPos)) {
-        posEl.value = topPos;
+      const chosenPos = targetPos || res.posList[0].pos;
+      if (posEl) {
+        if (![...posEl.options].some(o => o.value === chosenPos)) {
+          const opt = document.createElement('option');
+          opt.value = chosenPos;
+          opt.textContent = chosenPos;
+          posEl.appendChild(opt);
+        }
+        posEl.value = chosenPos;
         flashFilledField(posEl);
       }
-      renderPosChips(kind, res.posList, posEl ? posEl.value : topPos);
+      renderPosChips(kind, res.posList, posEl ? posEl.value : chosenPos);
     }
     if (meaningEl && res?.meaning && (force || !st.manualMeaning)) {
       meaningEl.value = res.meaning;
@@ -803,7 +930,7 @@ async function runRegenerateTipOnly(kind) {
   }
 }
 
-function scheduleAiTipSuggestion(kind, force = false) {
+function scheduleAiTipSuggestion(kind, force = false, targetPos = '') {
   const st = aiTipState[kind];
   if (st.timer) clearTimeout(st.timer);
   const { wordEl, statusEl } = getTipDom(kind);
@@ -818,13 +945,15 @@ function scheduleAiTipSuggestion(kind, force = false) {
   if (!force && st.manualMeaning && st.manualTip && st.manualIpa && st.manualExample) return;
 
   if (statusEl) {
-    statusEl.textContent = '✨ Chuẩn bị quét từ mới...';
+    statusEl.textContent = targetPos
+      ? `✨ Chuẩn bị quét loại từ (${targetPos})...`
+      : '✨ Chuẩn bị quét từ mới...';
     statusEl.style.color = 'var(--indigo-text)';
   }
   setTipSubmitBusy(kind, true);
   st.timer = setTimeout(() => {
     st.timer = null;
-    runAiTipSuggestion(kind, force);
+    runAiTipSuggestion(kind, force, targetPos);
   }, force ? 0 : 520);
 }
 
@@ -889,7 +1018,7 @@ function applyGhostPlaceholders(ghost) {
   if (ghostLbl) ghostLbl.textContent = `${ghost.word} (${ghost.meaning})`;
 }
 
-function openCaptureConfirmModal({ word, pos = 'phr', ipa = '', meaning = '', unitLabel = 'Tự thêm' }) {
+function openCaptureConfirmModal({ word, pos = 'phr', ipa = '', meaning = '', unitLabel = 'Tự thêm', addPosMode = false }) {
   const modal = document.getElementById('add-word-modal');
   const titleEl = document.getElementById('add-word-title');
   const submitBtn = document.getElementById('add-word-submit-btn');
@@ -906,6 +1035,9 @@ function openCaptureConfirmModal({ word, pos = 'phr', ipa = '', meaning = '', un
   const statusEl = document.getElementById('nw-tip-ai-status');
   if (!modal) return;
 
+  const existingWord = getAllVocab().find(v => v.word.toLowerCase() === String(word || '').trim().toLowerCase());
+  const isAddingPos = addPosMode || !!existingWord;
+
   if (aiTipState.nw.timer) clearTimeout(aiTipState.nw.timer);
   aiTipState.nw = {
     timer: null,
@@ -914,15 +1046,20 @@ function openCaptureConfirmModal({ word, pos = 'phr', ipa = '', meaning = '', un
     manualTip: false,
     manualIpa: false,
     manualExample: false,
+    manualExampleVi: false,
     lastWord: '',
     tipHistory: [],
     loading: false
   };
   document.getElementById('add-word-form')?.reset();
   if (ghostBar) ghostBar.style.display = 'none';
-  if (titleEl) titleEl.textContent = '⚡ Xác nhận bắt từ vào Kho Từ Vựng';
+  if (titleEl) {
+    titleEl.textContent = isAddingPos
+      ? `➕ Bổ sung loại từ (${pos}) cho "${word}"`
+      : `⚡ Xác nhận bắt từ (${pos}) vào Kho Từ Vựng`;
+  }
   if (submitBtn) {
-    submitBtn.textContent = '✓ Xác nhận & Lưu từ (+10 XP)';
+    submitBtn.textContent = isAddingPos ? '✓ Bổ sung loại từ (+10 XP)' : '✓ Xác nhận & Lưu từ (+10 XP)';
     submitBtn.disabled = false;
   }
   if (editIdEl) editIdEl.value = '';
@@ -946,8 +1083,7 @@ function openCaptureConfirmModal({ word, pos = 'phr', ipa = '', meaning = '', un
   renderPosChips('nw', [], '');
 
   modal.classList.remove('hidden');
-  // Immediately let AI scan & fill all 5 suggestions (POS chips, IPA, concise meaning, example & tip)
-  scheduleAiTipSuggestion('nw', true);
+  scheduleAiTipSuggestion('nw', true, pos);
 }
 
 function openWordModal(editItem = null) {
@@ -2568,9 +2704,19 @@ function renderCommDetail(lesson) {
         <div class="stack-md">
           <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--indigo-text);" class="capy-heading-row">${capyMini('camera')} 1️⃣ Từ vựng & Cụm từ cốt lõi (${lesson.vocab.length} mục)</h3>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:10px;">
-            ${lesson.vocab.map(v => `
+            ${lesson.vocab.map(v => {
+              const posParts = splitPosList(v.pos);
+              const existingWord = getAllVocab().find(x => x.word.toLowerCase() === v.word.toLowerCase());
+              const existingPosSet = new Set(existingWord ? getWordAllPosList(existingWord) : []);
+              const captureButtonsHtml = posParts.length > 1
+                ? `<div class="comm-capture-split">${posParts.map(p => {
+                    const hasP = existingPosSet.has(p);
+                    return `<button type="button" class="comm-capture-pos-btn ${hasP ? 'is-captured' : ''}" data-quick-save-comm-word="${escapeHtml(v.word)}" data-quick-save-pos="${escapeHtml(p)}" data-quick-save-ipa="${escapeHtml(v.ipa || '')}" data-quick-save-meaning="${escapeHtml(v.meaning || '')}" data-quick-save-unit="${escapeHtml('Giao tiếp · ' + lesson.title)}" title="${hasP ? `Đã lưu loại từ (${p})` : `Bắt từ ở loại từ (${p})`}">${hasP ? '✓' : '⚡'} ${escapeHtml(p)}</button>`;
+                  }).join('')}</div>`
+                : `<button type="button" class="icon-btn" style="width:32px;height:32px;color:var(--green-text);" data-quick-save-comm-word="${escapeHtml(v.word)}" data-quick-save-pos="${escapeHtml(posParts[0] || 'phr')}" data-quick-save-ipa="${escapeHtml(v.ipa || '')}" data-quick-save-meaning="${escapeHtml(v.meaning || '')}" data-quick-save-unit="${escapeHtml('Giao tiếp · ' + lesson.title)}" title="Bắt từ này vào Kho Từ Vựng">${existingPosSet.has(posParts[0]) ? '✓' : '⚡'}</button>`;
+              return `
               <div style="padding:12px 14px;border-radius:16px;background:var(--surface-subtle);border:2px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-                <div>
+                <div style="min-width:0;">
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                     <span class="en-text" style="font-weight:900;font-size:15px;">${escapeHtml(v.word)}</span>
                     ${v.pos ? `<span class="badge badge-indigo" style="font-size:10.5px;padding:2px 6px;">${escapeHtml(v.pos)}</span>` : ''}
@@ -2578,14 +2724,15 @@ function renderCommDetail(lesson) {
                   <div style="font-family:monospace;font-size:12px;color:var(--indigo-text);margin-top:2px;">${escapeHtml(v.ipa)}</div>
                   <div style="font-size:13px;color:var(--text-secondary);margin-top:3px;font-weight:700;">${escapeHtml(v.meaning)}</div>
                 </div>
-                <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;">
                   <button type="button" class="icon-btn" style="width:32px;height:32px;" data-speak="${escapeHtml(v.word)}" title="Nghe phát âm">
                     <i data-lucide="volume-2" width="15" height="15"></i>
                   </button>
-                  <button type="button" class="icon-btn" style="width:32px;height:32px;color:var(--green-text);" data-quick-save-comm-word="${escapeHtml(v.word)}" data-quick-save-pos="${escapeHtml(v.pos || 'phr')}" data-quick-save-ipa="${escapeHtml(v.ipa || '')}" data-quick-save-meaning="${escapeHtml(v.meaning || '')}" data-quick-save-unit="${escapeHtml('Giao tiếp · ' + lesson.title)}" title="Bắt từ này vào Kho Từ Vựng">⚡</button>
+                  ${captureButtonsHtml}
                 </div>
               </div>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
         </div>
 
@@ -2755,12 +2902,14 @@ function renderFlashcards() {
 
 function renderFlashcardInnerHtml(card) {
   const st = getVocabStatus(card.id);
+  const posSummary = formatWordPosSummary(card);
+  const extraSenses = Array.isArray(card.extraSenses) ? card.extraSenses : [];
   return `
     <div class="flashcard-inner ${ui.fcFlipped ? 'flipped' : ''}">
       <div class="flashcard-face">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <span class="badge badge-indigo">#${card.displayNo || card.id} · ${escapeHtml(card.pos)}</span>
+            <span class="badge badge-indigo">#${card.displayNo || card.id} · ${escapeHtml(posSummary)}</span>
             ${card.fixed ? '<span class="badge badge-rose">✓ Đã sửa lỗi Quizlet</span>' : ''}
           </div>
           ${statusBadgeHtml(st)}
@@ -2774,21 +2923,35 @@ function renderFlashcardInnerHtml(card) {
       </div>
       <div class="flashcard-face flashcard-back">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <span class="badge badge-indigo en-text">${escapeHtml(card.word)} (${escapeHtml(card.pos)})</span>
+          <span class="badge badge-indigo en-text">${escapeHtml(card.word)} (${escapeHtml(posSummary)})</span>
           <button type="button" class="btn-3d btn-white btn-sm" data-speak="${escapeHtml(card.example || card.word)}"><i data-lucide="volume-2" width="15" height="15"></i> Nghe ví dụ</button>
         </div>
         <div style="text-align:center;margin:8px 0;">
-          <div style="font-size:25px;font-weight:900;">${escapeHtml(card.meaning)}</div>
+          <div style="font-size:${extraSenses.length ? '20px' : '25px'};font-weight:900;">
+            ${extraSenses.length ? `<span class="vocab-pos-pill">${escapeHtml(card.pos)}</span>` : ''}${escapeHtml(card.meaning)}
+          </div>
           ${card.example ? `
-            <div style="margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1.5px solid var(--border);font-size:13.5px;color:var(--text-secondary);">
+            <div style="margin-top:8px;padding:9px 13px;border-radius:14px;background:var(--surface);border:1.5px solid var(--border);font-size:13px;color:var(--text-secondary);">
               <div class="en-text" style="font-style:italic;">"${escapeHtml(card.example)}"</div>
-              ${card.exampleVi ? `<div style="margin-top:4px;font-size:12.5px;font-weight:700;color:var(--indigo-text);font-style:normal;">→ ${escapeHtml(card.exampleVi)}</div>` : ''}
+              ${card.exampleVi ? `<div style="margin-top:3px;font-size:12px;font-weight:700;color:var(--indigo-text);font-style:normal;">→ ${escapeHtml(card.exampleVi)}</div>` : ''}
             </div>
           ` : ''}
         </div>
-        <div class="stack-md" style="gap:8px;">
-          ${card.tip ? `<div style="padding:10px 14px;border-radius:14px;background:var(--amber-soft);color:var(--amber-text);font-size:12.5px;font-weight:700;">💡 ${escapeHtml(card.tip)}</div>` : ''}
-          ${card.fixNote ? `<div style="padding:10px 14px;border-radius:14px;background:var(--rose-soft);color:var(--rose-text);font-size:12px;font-weight:700;">🛠️ ${escapeHtml(card.fixNote)}</div>` : ''}
+        <div class="stack-md" style="gap:7px;">
+          ${card.tip ? `<div style="padding:9px 13px;border-radius:14px;background:var(--amber-soft);color:var(--amber-text);font-size:12px;font-weight:700;">💡 ${escapeHtml(card.tip)}</div>` : ''}
+          ${extraSenses.map(s => `
+            <div class="fc-extra-sense">
+              <div style="font-weight:900;font-size:14.5px;color:var(--text-primary);">
+                <span class="vocab-pos-pill">${escapeHtml(s.pos)}</span>
+                ${s.ipa ? `<span style="font-family:monospace;font-size:11.5px;color:var(--text-muted);margin-right:6px;">${escapeHtml(s.ipa)}</span>` : ''}
+                ${escapeHtml(s.meaning)}
+              </div>
+              ${s.example ? `<div class="en-text" style="font-size:12px;font-style:italic;color:var(--text-secondary);margin-top:3px;">"${escapeHtml(s.example)}"</div>` : ''}
+              ${s.exampleVi ? `<div style="font-size:12px;font-weight:700;color:var(--indigo-text);margin-top:1px;">→ ${escapeHtml(s.exampleVi)}</div>` : ''}
+              ${s.tip ? `<div style="font-size:11.5px;color:var(--amber-text);font-weight:700;margin-top:3px;">💡 ${escapeHtml(s.tip)}</div>` : ''}
+            </div>
+          `).join('')}
+          ${card.fixNote ? `<div style="padding:9px 13px;border-radius:14px;background:var(--rose-soft);color:var(--rose-text);font-size:12px;font-weight:700;">🛠️ ${escapeHtml(card.fixNote)}</div>` : ''}
         </div>
       </div>
     </div>
@@ -2868,6 +3031,8 @@ function renderVocabTable(list) {
           <tbody>
             ${list.map(item => {
               const st = getVocabStatus(item.id);
+              const extraSenses = Array.isArray(item.extraSenses) ? item.extraSenses : [];
+              const posSummary = formatWordPosSummary(item);
               return `
                 <tr>
                   <td style="font-weight:900;color:var(--text-muted);">${item.displayNo || item.id}</td>
@@ -2875,22 +3040,40 @@ function renderVocabTable(list) {
                     <div style="display:flex;align-items:center;gap:6px;">
                       <button type="button" class="icon-btn" style="width:30px;height:30px;" data-speak="${escapeHtml(item.word)}"><i data-lucide="volume-2" width="14" height="14"></i></button>
                       <div>
-                        <div style="font-weight:900;">${escapeHtml(item.word)} <span style="font-size:12px;color:var(--indigo-text);">(${escapeHtml(item.pos)})</span></div>
+                        <div style="font-weight:900;">${escapeHtml(item.word)} <span style="font-size:12px;color:var(--indigo-text);">(${escapeHtml(posSummary)})</span></div>
                         <div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(item.ipa || '')} · ${escapeHtml(item.unit || 'Tự thêm')}</div>
                       </div>
                     </div>
                   </td>
                   <td>
-                    <div style="font-weight:800;">${escapeHtml(item.meaning)}</div>
+                    <div style="font-weight:800;">
+                      ${extraSenses.length ? `<span class="vocab-pos-pill">${escapeHtml(item.pos)}</span>` : ''}${escapeHtml(item.meaning)}
+                    </div>
                     ${item.example ? `<div class="en-text" style="font-size:12px;font-style:italic;color:var(--text-secondary);">"${escapeHtml(item.example)}"</div>` : ''}
                     ${item.exampleVi ? `<div style="font-size:12px;font-weight:700;color:var(--indigo-text);margin-top:1px;">→ ${escapeHtml(item.exampleVi)}</div>` : ''}
                     ${item.tip ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">💡 ${escapeHtml(item.tip)}</div>` : ''}
+                    ${extraSenses.map((s, sIdx) => `
+                      <div class="vocab-extra-sense">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                          <div style="font-weight:800;">
+                            <span class="vocab-pos-pill">${escapeHtml(s.pos)}</span>
+                            ${s.ipa ? `<span style="font-family:monospace;font-size:11.5px;color:var(--text-muted);margin-right:6px;">${escapeHtml(s.ipa)}</span>` : ''}
+                            ${escapeHtml(s.meaning)}
+                          </div>
+                          <button type="button" class="vocab-sense-del-btn" data-remove-sense="${item.id}" data-sense-idx="${sIdx}" title="Xóa loại từ (${escapeHtml(s.pos)}) này">✕</button>
+                        </div>
+                        ${s.example ? `<div class="en-text" style="font-size:12px;font-style:italic;color:var(--text-secondary);margin-top:2px;">"${escapeHtml(s.example)}"</div>` : ''}
+                        ${s.exampleVi ? `<div style="font-size:12px;font-weight:700;color:var(--indigo-text);margin-top:1px;">→ ${escapeHtml(s.exampleVi)}</div>` : ''}
+                        ${s.tip ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">💡 ${escapeHtml(s.tip)}</div>` : ''}
+                      </div>
+                    `).join('')}
                   </td>
                   <td>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                       <button type="button" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" data-cycle-status="${item.id}">
                         ${st === 'mastered' ? '✓ Đã thuộc' : st === 'learning' ? '◐ Đang nhớ' : '○ Chưa thuộc'}
                       </button>
+                      <button type="button" class="btn-3d btn-white btn-sm" style="padding:4px 8px;font-size:11px;color:var(--indigo-text);" data-add-pos-word="${item.id}" title="Bổ sung thêm loại từ khác cho từ này">+ Loại từ</button>
                       <button type="button" class="icon-btn" style="width:30px;height:30px;" data-edit-word="${item.id}" title="Chỉnh sửa từ này">
                         <i data-lucide="pencil" width="14" height="14"></i>
                       </button>
@@ -3865,18 +4048,53 @@ document.addEventListener('click', async e => {
   const quickCommSaveBtn = target.closest('[data-quick-save-comm-word]');
   if (quickCommSaveBtn) {
     const word = (quickCommSaveBtn.dataset.quickSaveCommWord || '').trim();
-    const pos = (quickCommSaveBtn.dataset.quickSavePos || (word.includes(' ') ? 'phr' : 'n')).trim();
+    const pos = (quickCommSaveBtn.dataset.quickSavePos || (word.includes(' ') ? 'phr' : 'n')).trim().toLowerCase();
     const ipa = (quickCommSaveBtn.dataset.quickSaveIpa || '').trim();
     const meaning = (quickCommSaveBtn.dataset.quickSaveMeaning || '').trim();
     const unitLabel = (quickCommSaveBtn.dataset.quickSaveUnit || 'Giao tiếp').trim();
     if (!word) return;
-    const exists = getAllVocab().some(v => v.word.toLowerCase() === word.toLowerCase());
-    if (exists) {
-      showToast(`✓ "${word}" đã có sẵn trong Kho Từ Vựng!`);
+    const existing = getAllVocab().find(v => v.word.toLowerCase() === word.toLowerCase());
+    if (existing) {
+      const existingPosList = getWordAllPosList(existing);
+      if (existingPosList.includes(pos)) {
+        showToast(`✓ "${word}" (${pos}) đã có sẵn trong Kho Từ Vựng!`);
+        return;
+      }
+      playSound('click', state.soundEnabled);
+      openCaptureConfirmModal({ word, pos, ipa, meaning: '', unitLabel, addPosMode: true });
       return;
     }
     playSound('click', state.soundEnabled);
     openCaptureConfirmModal({ word, pos, ipa, meaning, unitLabel });
+    return;
+  }
+
+  const addPosWordBtn = target.closest('[data-add-pos-word]');
+  if (addPosWordBtn) {
+    const wordId = Number(addPosWordBtn.dataset.addPosWord);
+    const existing = getAllVocab().find(v => v.id === wordId);
+    if (!existing) return;
+    const usedPos = new Set(getWordAllPosList(existing));
+    const nextPos = ['v', 'n', 'adj', 'adv', 'phr', 'phr v'].find(p => !usedPos.has(p)) || 'v';
+    playSound('click', state.soundEnabled);
+    openCaptureConfirmModal({
+      word: existing.word,
+      pos: nextPos,
+      ipa: existing.ipa || '',
+      meaning: '',
+      unitLabel: existing.unit || 'Tự thêm',
+      addPosMode: true
+    });
+    return;
+  }
+
+  const removeSenseBtn = target.closest('[data-remove-sense]');
+  if (removeSenseBtn) {
+    const wordId = Number(removeSenseBtn.dataset.removeSense);
+    const senseIdx = Number(removeSenseBtn.dataset.senseIdx);
+    playSound('click', state.soundEnabled);
+    removeExtraSenseFromWord(wordId, senseIdx);
+    showToast('🗑️ Đã xóa loại từ bổ sung.');
     return;
   }
 
@@ -4150,8 +4368,16 @@ document.addEventListener('click', async e => {
     const chosen = pickPosBtn.dataset.pickPos;
     const chosenNote = pickPosBtn.dataset.pickPosNote || '';
     const { posEl, posChipsEl, meaningEl } = getTipDom(kind);
-    if (posEl && [...posEl.options].some(o => o.value === chosen)) posEl.value = chosen;
-    if (meaningEl && chosenNote && !aiTipState[kind].manualMeaning) {
+    if (posEl) {
+      if (![...posEl.options].some(o => o.value === chosen)) {
+        const opt = document.createElement('option');
+        opt.value = chosen;
+        opt.textContent = chosen;
+        posEl.appendChild(opt);
+      }
+      posEl.value = chosen;
+    }
+    if (meaningEl && chosenNote) {
       meaningEl.value = chosenNote;
       flashFilledField(meaningEl);
     }
@@ -4160,7 +4386,13 @@ document.addEventListener('click', async e => {
         btn.classList.toggle('active', btn.dataset.pickPos === chosen);
       });
     }
+    aiTipState[kind].manualMeaning = false;
+    aiTipState[kind].manualIpa = false;
+    aiTipState[kind].manualExample = false;
+    aiTipState[kind].manualExampleVi = false;
+    aiTipState[kind].manualTip = false;
     playSound('click', state.soundEnabled);
+    runAiTipSuggestion(kind, true, chosen);
     return;
   }
 
@@ -4391,11 +4623,8 @@ document.addEventListener('submit', e => {
       return;
     }
 
-    const maxId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65);
-    const newId = maxId + 1;
     const sourceUnit = (document.getElementById('nw-source-unit')?.value || '').trim() || 'Tự thêm';
-    state.customVocab.unshift({ id: newId, batch: 0, unit: sourceUnit, word, pos, ipa, meaning, example, exampleVi, tip, isCustom: true });
-    if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [newId, ...ui.fcOrderIds];
+    const result = upsertVocabWordOrSense({ word, pos, ipa, meaning, example, exampleVi, tip, sourceUnit });
     ui.fcIndex = 0;
     ui.fcFlipped = false;
     ui.quizRound = null;
@@ -4405,7 +4634,9 @@ document.addEventListener('submit', e => {
     form.reset();
     document.getElementById('add-word-modal')?.classList.add('hidden');
     awardXp(10);
-    showToast(`✨ Đã thêm "${word}" vào Lật thẻ & Mini-Game!`);
+    showToast(result.merged
+      ? `➕ Đã bổ sung loại từ (${pos}) vào từ "${result.item.word}"!`
+      : `✨ Đã thêm "${word}" vào Lật thẻ & Mini-Game!`);
     render();
     return;
   }
@@ -4421,9 +4652,7 @@ document.addEventListener('submit', e => {
     if (!word || !meaning) return;
     const meta = getBookPageMeta(ui.currentPage, CURRICULUM);
     const sourceLabel = (form.dataset.capSource || '').trim() || meta.unit?.code || `Tr. ${ui.currentPage}`;
-    const nextId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65) + 1;
-    state.customVocab.unshift({ id: nextId, batch: 0, unit: sourceLabel, word, pos, ipa, meaning, example, exampleVi, tip, isCustom: true });
-    if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [nextId, ...ui.fcOrderIds];
+    upsertVocabWordOrSense({ word, pos, ipa, meaning, example, exampleVi, tip, sourceUnit: sourceLabel });
     ui.quizRound = null;
     ui.writeRound = null;
     ui.matchRound = null;
