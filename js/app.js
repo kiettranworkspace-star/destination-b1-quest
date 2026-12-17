@@ -15,7 +15,7 @@ import {
 } from './ai-coach.js?v=20261217e';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
 import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards } from './living-world.js?v=20261217f';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards } from './living-world.js?v=20261218a';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -2292,7 +2292,7 @@ function renderExercisePagePanel(unit, pageNum) {
         </div>
       ` : ''}
 
-      <div class="stack-md" data-scroll-preserve="exercise-panel" style="max-height:520px;overflow-y:auto;padding-right:6px;">
+      <div class="stack-md" data-scroll-preserve="exercise-panel" style="max-height:68vh;min-height:460px;overflow-y:auto;padding-right:6px;">
         ${partsOnPage.map(part => `
           <div class="stack-md" style="gap:8px;">
             <div class="wb-part-header">
@@ -2314,7 +2314,7 @@ function renderExercisePagePanel(unit, pageNum) {
                           data-log-bk-error="${unit.id}" data-log-bk-part="${part.letter}" data-log-bk-q="${it.q}">📝 Lưu lỗi</button>
                       ` : ''}
                     </div>
-                    <input type="text" class="input-field wb-field bk-field en-text" style="padding:7px 9px;font-size:13px;"
+                    <input type="text" class="input-field wb-field bk-field en-text" style="padding:9px 11px;font-size:14px;"
                       data-bk-unit="${unit.id}" data-bk-key="${key}" data-bk-page="${pageNum}"
                       placeholder="Câu ${escapeHtml(it.q)}..." value="${escapeHtml(val)}" autocomplete="off">
                     ${res ? (res.ok

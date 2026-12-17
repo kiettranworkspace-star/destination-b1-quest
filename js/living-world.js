@@ -328,18 +328,15 @@ function escapeMarginHtml(s) {
 
 export function initMarginVocabRail(getters) {
   marginGetters = getters;
+  // Remove any legacy right rail so all 5 vocab cards live cleanly on the left margin
+  document.getElementById('margin-vocab-right')?.remove();
+
   if (!document.getElementById('margin-vocab-left')) {
     const leftRail = document.createElement('aside');
     leftRail.id = 'margin-vocab-left';
     leftRail.className = 'margin-vocab-rail rail-left';
     leftRail.setAttribute('aria-label', 'Từ vựng lướt nhớ bên trái');
     document.body.appendChild(leftRail);
-
-    const rightRail = document.createElement('aside');
-    rightRail.id = 'margin-vocab-right';
-    rightRail.className = 'margin-vocab-rail rail-right';
-    rightRail.setAttribute('aria-label', 'Từ vựng lướt nhớ bên phải');
-    document.body.appendChild(rightRail);
 
     document.addEventListener('click', e => {
       const card = e.target.closest('[data-margin-speak]');
@@ -366,21 +363,19 @@ export function initMarginVocabRail(getters) {
 
 function syncMarginRailTop() {
   const leftRail = document.getElementById('margin-vocab-left');
-  const rightRail = document.getElementById('margin-vocab-right');
   const header = document.getElementById('hino-unified-header');
-  if (!leftRail || !rightRail || !header) return;
+  if (!leftRail || !header) return;
   const headerBottom = header.getBoundingClientRect().bottom;
-  const safeTop = Math.max(Math.round(headerBottom) + 14, 18);
+  const safeTop = Math.max(Math.round(headerBottom) + 10, 14);
   leftRail.style.top = `${safeTop}px`;
-  rightRail.style.top = `${safeTop + 14}px`;
+  leftRail.style.maxHeight = `calc(100vh - ${safeTop + 14}px)`;
 }
 
 let marginPosBound = false;
 
 export function refreshMarginVocabCards(pickNew = true) {
   const leftRail = document.getElementById('margin-vocab-left');
-  const rightRail = document.getElementById('margin-vocab-right');
-  if (!leftRail || !rightRail || !marginGetters) return;
+  if (!leftRail || !marginGetters) return;
 
   if (!marginPosBound) {
     marginPosBound = true;
@@ -393,14 +388,14 @@ export function refreshMarginVocabCards(pickNew = true) {
   // Show during study/exercise/comm/path/idioms/errors; hide on flashcards & practice to avoid spoiling quizzes
   const shouldShow = !['flashcards', 'practice'].includes(activeTab);
   leftRail.classList.toggle('rail-inactive', !shouldShow);
-  rightRail.classList.toggle('rail-inactive', !shouldShow);
+  document.body.classList.toggle('has-left-vocab-rail', shouldShow && !marginHidden);
   if (!shouldShow) return;
 
   if (marginHidden) {
     leftRail.innerHTML = `
       <button type="button" id="margin-toggle-btn" class="margin-ctrl-pill" title="Hiện 5 từ lướt nhớ">👁️ Hiện 5 từ</button>
     `;
-    rightRail.innerHTML = '';
+    leftRail.dataset.rendered = '';
     return;
   }
 
@@ -408,12 +403,10 @@ export function refreshMarginVocabCards(pickNew = true) {
   if (!pool.length) return;
   if (pickNew || !leftRail.dataset.rendered) {
     const words = pick5FairMarginWords(pool);
-    const leftWords = words.slice(0, 3);
-    const rightWords = words.slice(3, 5);
     const seenCnt = Math.min(marginFairState.seenIds.length, pool.length);
 
     const cardHtml = (v, idx) => `
-      <button type="button" class="margin-vocab-card" style="animation-delay:${idx * 0.08}s;" data-margin-speak="${escapeMarginHtml(v.word)}" title="Chạm để nghe giọng Nam Anh-Mỹ">
+      <button type="button" class="margin-vocab-card" style="animation-delay:${idx * 0.06}s;" data-margin-speak="${escapeMarginHtml(v.word)}" title="Chạm để nghe giọng Nam Anh-Mỹ">
         <div class="margin-vocab-top">
           <span class="margin-vocab-word en-text">${escapeMarginHtml(v.word)}</span>
           <span class="margin-vocab-pos">${escapeMarginHtml(v.pos)}</span>
@@ -422,14 +415,14 @@ export function refreshMarginVocabCards(pickNew = true) {
       </button>
     `;
 
+    // Place ALL 5 vocab cards cleanly on the left rail so the right side stays completely open
     leftRail.innerHTML = `
       <div class="margin-ctrl-row">
         <button type="button" id="margin-shuffle-btn" class="margin-ctrl-pill" title="Xáo 5 từ mới (đã phủ ${seenCnt}/${pool.length} từ)">🔀 5 từ (${seenCnt}/${pool.length})</button>
         <button type="button" id="margin-toggle-btn" class="margin-ctrl-pill" title="Ẩn tạm">🙈</button>
       </div>
-      ${leftWords.map((v, i) => cardHtml(v, i)).join('')}
+      ${words.map((v, i) => cardHtml(v, i)).join('')}
     `;
-    rightRail.innerHTML = rightWords.map((v, i) => cardHtml(v, i + 3)).join('');
     leftRail.dataset.rendered = '1';
   }
 }
