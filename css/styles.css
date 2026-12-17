@@ -2860,6 +2860,14 @@ main,
   animation: capySignPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.peeking-bino-sign.is-fading-out,
+.peeking-bino-bubble.is-fading-out {
+  opacity: 0 !important;
+  transform: translateY(6px) scale(0.96) !important;
+  transition: opacity 0.42s ease, transform 0.42s ease !important;
+  pointer-events: none !important;
+}
+
 @keyframes capySignPop {
   0% { opacity: 0; transform: translateY(14px) scale(0.86) rotate(-3deg); }
   65% { opacity: 1; transform: translateY(-3px) scale(1.03) rotate(1deg); }

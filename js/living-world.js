@@ -176,13 +176,26 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
       }
     };
 
-    const hideBackupSign = () => {
+    const hideBackupSign = (smooth = true) => {
       stopSignClock();
       if (hideSignTimer) {
         clearTimeout(hideSignTimer);
         hideSignTimer = null;
       }
-      if (signBtn) signBtn.classList.add('hidden');
+      if (!signBtn) return;
+      if (smooth && !signBtn.classList.contains('hidden')) {
+        signBtn.classList.remove('sign-pop');
+        signBtn.classList.add('is-fading-out');
+        clearTimeout(signBtn._fadeTimer);
+        signBtn._fadeTimer = setTimeout(() => {
+          signBtn.classList.add('hidden');
+          signBtn.classList.remove('is-fading-out');
+        }, 420);
+      } else {
+        clearTimeout(signBtn._fadeTimer);
+        signBtn.classList.add('hidden');
+        signBtn.classList.remove('is-fading-out', 'sign-pop');
+      }
     };
 
     const renderBackupSignContent = () => {
@@ -214,7 +227,7 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
       `;
     };
 
-    const showBackupSign = ({ statusNote = '', statusTone = 'idle', durationMs = 8200, bounce = true, chatText = '' } = {}) => {
+    const showBackupSign = ({ statusNote = '', statusTone = 'idle', durationMs = 3000, bounce = true, chatText = '' } = {}) => {
       if (!dock || !signBtn) return;
       isBinoTucked = false;
       dock.classList.remove('is-tucked', 'is-hiding');
@@ -224,12 +237,13 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
       signState = { statusNote, statusTone };
       renderBackupSignContent();
 
-      signBtn.classList.remove('hidden', 'sign-pop');
+      clearTimeout(signBtn._fadeTimer);
+      signBtn.classList.remove('hidden', 'sign-pop', 'is-fading-out');
       void signBtn.offsetWidth;
       signBtn.classList.add('sign-pop');
 
       if (chatText) {
-        showBinoSpeech(chatText, 3800);
+        showBinoSpeech(chatText, durationMs);
       }
 
       if (bounce && binoBtn) {
@@ -251,14 +265,14 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
       const scheduleHide = ms => {
         hideSignTimer = setTimeout(() => {
           if (isBinoHovered || isSignSaving) {
-            scheduleHide(2500);
+            scheduleHide(1200);
             return;
           }
-          hideBackupSign();
+          hideBackupSign(true);
         }, ms);
       };
       scheduleHide(durationMs);
-      scheduleNextCornerHop(dock, durationMs + 2500);
+      scheduleNextCornerHop(dock, durationMs + 3500);
     };
 
     const resetTwoMinuteBackupTimer = () => {
@@ -297,7 +311,7 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
         showBackupSign({
           statusNote: note,
           statusTone: res?.ok === false ? 'warn' : 'done',
-          durationMs: fromAutoTimer ? 8200 : 7200,
+          durationMs: 3000,
           bounce: true,
           chatText: gentleChat
         });
@@ -305,7 +319,7 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
         showBackupSign({
           statusNote: 'Đã lưu tạm trên máy!',
           statusTone: 'warn',
-          durationMs: 6500,
+          durationMs: 3000,
           bounce: true,
           chatText: 'Đã giữ bản sao lưu tạm trên máy cho bạn nhé! 🍊'
         });
@@ -368,25 +382,35 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
   }
 }
 
-export function showBinoSpeech(text, durationMs = 4200) {
+export function showBinoSpeech(text, durationMs = 3000) {
   const dock = document.getElementById('peeking-bino-dock');
   const bubble = document.getElementById('peeking-bino-bubble');
   if (!dock || !bubble || dock.classList.contains('is-tucked')) return;
 
+  clearTimeout(bubble._fadeTimer);
   bubble.textContent = text;
-  bubble.classList.remove('hidden', 'bubble-pop');
+  bubble.classList.remove('hidden', 'bubble-pop', 'is-fading-out');
   void bubble.offsetWidth;
   bubble.classList.add('bubble-pop');
 
   if (hideBubbleTimer) clearTimeout(hideBubbleTimer);
   hideBubbleTimer = setTimeout(() => {
-    bubble.classList.add('hidden');
+    bubble.classList.remove('bubble-pop');
+    bubble.classList.add('is-fading-out');
+    bubble._fadeTimer = setTimeout(() => {
+      bubble.classList.add('hidden');
+      bubble.classList.remove('is-fading-out');
+    }, 420);
   }, durationMs);
 }
 
 export function hideBinoSpeech() {
   const bubble = document.getElementById('peeking-bino-bubble');
-  if (bubble) bubble.classList.add('hidden');
+  if (bubble) {
+    clearTimeout(bubble._fadeTimer);
+    bubble.classList.add('hidden');
+    bubble.classList.remove('is-fading-out', 'bubble-pop');
+  }
 }
 
 export function cheerBino(customText = '') {
