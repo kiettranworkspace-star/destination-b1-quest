@@ -2630,29 +2630,34 @@ main,
 }
 
 .peeking-bino-btn {
-  width: 128px;
-  height: 118px;
+  width: 130px;
+  height: 130px;
   padding: 0;
   border: none;
   background: transparent;
   cursor: pointer;
   transform-origin: bottom center;
   animation: binoSway 3.6s ease-in-out infinite;
-  filter: drop-shadow(0 10px 20px rgba(15, 23, 42, 0.24));
+  filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.22));
 }
 
 .peeking-bino-btn:hover {
-  filter: drop-shadow(0 14px 24px rgba(88, 204, 2, 0.35));
+  filter: drop-shadow(0 12px 22px rgba(88, 204, 2, 0.35));
 }
 
 .peeking-bino-btn.bino-hop {
   animation: binoHop 0.48s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.peeking-bino-svg {
+.peeking-bino-svg,
+.peeking-bino-img {
   width: 100%;
   height: 100%;
+  object-fit: contain;
   display: block;
+  background: transparent;
+  pointer-events: none;
+  user-select: none;
 }
 
 .peeking-bino-mini-btn {
