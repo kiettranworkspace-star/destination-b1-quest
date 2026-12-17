@@ -37,7 +37,7 @@ let wanderTimer = null;
 let isBinoHovered = false;
 let isBinoTucked = false;
 let currentCornerIdx = 0;
-let currentPoseIdx = 0;
+let currentPoseIdx = 2;
 
 const CORNERS = ['pos-br', 'pos-bl'];
 
@@ -47,6 +47,21 @@ const CORNER_CAPY_ASSETS = [
   'assets/capy-camera-nobg.png',
   'assets/capy-chef-nobg.png'
 ];
+
+export function getCornerCapySrc() {
+  return CORNER_CAPY_ASSETS[currentPoseIdx % CORNER_CAPY_ASSETS.length];
+}
+
+function pickNextDistinctCornerPose() {
+  const heroSrc = document.querySelector('#owl-mascot-btn img')?.getAttribute('src') || '';
+  for (let step = 1; step <= CORNER_CAPY_ASSETS.length; step++) {
+    const candidateIdx = (currentPoseIdx + step) % CORNER_CAPY_ASSETS.length;
+    if (CORNER_CAPY_ASSETS[candidateIdx] !== heroSrc) {
+      return candidateIdx;
+    }
+  }
+  return (currentPoseIdx + 1) % CORNER_CAPY_ASSETS.length;
+}
 
 function buildCornerCapyImg(poseIdx = 0) {
   const src = CORNER_CAPY_ASSETS[poseIdx % CORNER_CAPY_ASSETS.length];
@@ -73,7 +88,7 @@ function scheduleNextCornerHop(dock, stayMs = 6800) {
       if (!dock || isBinoTucked) return;
       dock.classList.remove(...CORNERS);
       currentCornerIdx = (currentCornerIdx + 1) % CORNERS.length;
-      currentPoseIdx = (currentPoseIdx + 1) % CORNER_CAPY_ASSETS.length;
+      currentPoseIdx = pickNextDistinctCornerPose();
       dock.classList.add(CORNERS[currentCornerIdx]);
       const btn = dock.querySelector('#peeking-bino-btn');
       if (btn) btn.innerHTML = buildCornerCapyImg(currentPoseIdx);
@@ -115,7 +130,7 @@ export function mountLivingWorld({ isSoundEnabled }) {
       <div class="peeking-bino-wrap">
         <button type="button" id="peeking-bino-toggle" class="peeking-bino-mini-btn" title="Thu gọn / Hiện Bino">🙈</button>
         <button type="button" id="peeking-bino-btn" class="peeking-bino-btn" title="Chạm vào Capybara để nhận động lực!">
-          ${buildCornerCapyImg(0)}
+          ${buildCornerCapyImg(currentPoseIdx)}
         </button>
       </div>
     `;

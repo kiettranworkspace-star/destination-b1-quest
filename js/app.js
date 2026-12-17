@@ -15,7 +15,7 @@ import {
 } from './ai-coach.js?v=20261218i';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
 import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards } from './living-world.js?v=20261218k';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc } from './living-world.js?v=20261218n';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -114,6 +114,7 @@ let authModalBusy = false;
 const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
+  heroCapySrc: 'assets/capy-laptop-nobg.png',
   // Path
   pathFilter: 'all', // 'all' | 'curriculum' | 'comm' | 'todo'
   // Page-by-page Book Studio (Tr. 1..256)
@@ -1473,6 +1474,34 @@ const CAPY_GALLERY = [
   'assets/capy-chef-nobg.png'
 ];
 
+let heroCapyTimerId = null;
+
+function pickNextDistinctHeroCapy(currentSrc = ui.heroCapySrc) {
+  const cornerSrc = getCornerCapySrc();
+  const curIdx = Math.max(0, CAPY_GALLERY.indexOf(currentSrc));
+  for (let step = 1; step <= CAPY_GALLERY.length; step++) {
+    const candidate = CAPY_GALLERY[(curIdx + step) % CAPY_GALLERY.length];
+    if (candidate !== cornerSrc) return candidate;
+  }
+  return CAPY_GALLERY[(curIdx + 1) % CAPY_GALLERY.length];
+}
+
+function applyHeroCapySrc(nextSrc) {
+  ui.heroCapySrc = nextSrc;
+  const img = document.querySelector('#owl-mascot-btn img');
+  if (img && img.getAttribute('src') !== nextSrc) {
+    img.setAttribute('src', nextSrc);
+  }
+}
+
+function startHeroCapyRotation() {
+  if (heroCapyTimerId) clearInterval(heroCapyTimerId);
+  heroCapyTimerId = setInterval(() => {
+    const nextSrc = pickNextDistinctHeroCapy(ui.heroCapySrc);
+    applyHeroCapySrc(nextSrc);
+  }, 10000);
+}
+
 function renderNav() {
   const headerEl = document.getElementById('hino-unified-header');
   if (headerEl) headerEl.setAttribute('data-tab-theme', ui.tab || 'path');
@@ -1707,8 +1736,8 @@ function renderDailyPath() {
           </div>
 
           <div class="mascot-stage">
-            <div class="mascot-avatar" id="owl-mascot-btn" title="Nhấn vào Capybara HiNo để đổi tạo dáng & câu động viên!">
-              <img class="mascot-capy-photo char-float" src="${CAPY_GALLERY[ui.owlQuoteIdx % CAPY_GALLERY.length]}" alt="HiNo Capybara" />
+            <div class="mascot-avatar" id="owl-mascot-btn" title="Nhấn vào Capybara HiNo để đổi tạo dáng & câu động viên! (Tự đổi mỗi 10 giây)">
+              <img class="mascot-capy-photo char-float" src="${ui.heroCapySrc === getCornerCapySrc() ? (ui.heroCapySrc = pickNextDistinctHeroCapy(ui.heroCapySrc)) : ui.heroCapySrc}" alt="HiNo Capybara" />
             </div>
             <div class="mascot-bubble" id="owl-bubble-text">${OWL_QUOTES[ui.owlQuoteIdx]}</div>
           </div>
@@ -4233,8 +4262,8 @@ document.addEventListener('click', async e => {
     playSound('correct', state.soundEnabled);
     const b = document.getElementById('owl-bubble-text');
     if (b) b.textContent = OWL_QUOTES[ui.owlQuoteIdx];
-    const img = document.querySelector('#owl-mascot-btn img');
-    if (img) img.setAttribute('src', CAPY_GALLERY[ui.owlQuoteIdx % CAPY_GALLERY.length]);
+    applyHeroCapySrc(pickNextDistinctHeroCapy(ui.heroCapySrc));
+    startHeroCapyRotation();
     return;
   }
 
@@ -5544,6 +5573,7 @@ async function init() {
   ui.pdfMeta = await getPdfMeta();
   updateAccountHeaderUi();
   startAutoSaveLoop();
+  startHeroCapyRotation();
   render();
   mountLivingWorld({ isSoundEnabled: () => state.soundEnabled });
   initMarginVocabRail({
