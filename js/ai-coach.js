@@ -29,18 +29,29 @@ export function isSpeechRecSupported() {
   return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 }
 
-let activeRecognition = null;
+let activeVoiceSession = null;
 
 export function stopVoiceCapture({ cancel = false } = {}) {
-  if (activeRecognition) {
-    const rec = activeRecognition;
-    activeRecognition = null;
-    if (cancel) {
-      rec._cancelled = true;
-      try { rec.abort(); } catch (_) {}
-    } else {
-      try { rec.stop(); } catch (_) {}
+  const sess = activeVoiceSession;
+  if (!sess) return;
+  if (sess.restartTimer) {
+    clearTimeout(sess.restartTimer);
+    sess.restartTimer = null;
+  }
+  sess.cancelled = !!cancel;
+  sess.userStopped = !cancel;
+
+  const rec = sess.rec;
+  if (rec) {
+    try {
+      if (cancel) rec.abort();
+      else rec.stop();
+    } catch (_) {
+      sess.finish();
     }
+  } else {
+    // Between auto-restart ticks when user clicked Stop/Cancel
+    sess.finish();
   }
 }
 
@@ -51,65 +62,157 @@ export function startVoiceCapture({ lang = 'en-US', onInterim, onResult, onError
     onError?.('Trình duyệt này chưa hỗ trợ Micro. Bạn hãy dùng Chrome/Edge hoặc gõ câu trả lời bên dưới!');
     return null;
   }
-  const rec = new SR();
-  rec.lang = lang;
-  rec.interimResults = true;
-  rec.continuous = false;
-  rec.maxAlternatives = 1;
-  rec._cancelled = false;
 
-  let finalTranscript = '';
-  let latestInterim = '';
-  let finalConfidence = 0.85;
-  let hadError = false;
+  // Continuous manual-stop session: NEVER auto-stops on silence/pauses.
+  // Only commits captured speech when the learner explicitly clicks Stop!
+  const session = {
+    rec: null,
+    restartTimer: null,
+    userStopped: false,
+    cancelled: false,
+    fatalError: false,
+    finished: false,
+    accumulatedParts: [],
+    currentFinal: '',
+    currentInterim: '',
+    confidenceSum: 0,
+    confidenceCount: 0,
+    getFullText() {
+      return [...this.accumulatedParts, this.currentFinal, this.currentInterim]
+        .map(s => String(s || '').trim())
+        .filter(Boolean)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    },
+    getConfidence() {
+      return this.confidenceCount > 0 ? this.confidenceSum / this.confidenceCount : 0.85;
+    },
+    commitCurrentSegment() {
+      const seg = [this.currentFinal, this.currentInterim]
+        .map(s => String(s || '').trim())
+        .filter(Boolean)
+        .join(' ')
+        .trim();
+      if (seg) this.accumulatedParts.push(seg);
+      this.currentFinal = '';
+      this.currentInterim = '';
+    },
+    finish() {
+      if (this.finished) return;
+      this.finished = true;
+      if (this.restartTimer) {
+        clearTimeout(this.restartTimer);
+        this.restartTimer = null;
+      }
+      this.rec = null;
+      if (activeVoiceSession === this) activeVoiceSession = null;
 
-  rec.onresult = event => {
-    if (rec._cancelled) return;
-    let interim = '';
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const res = event.results[i];
-      if (res.isFinal) {
-        finalTranscript += (finalTranscript ? ' ' : '') + res[0].transcript.trim();
-        if (typeof res[0].confidence === 'number' && res[0].confidence > 0) {
-          finalConfidence = res[0].confidence;
+      if (!this.cancelled && !this.fatalError && this.userStopped) {
+        this.commitCurrentSegment();
+        const captured = this.getFullText();
+        if (captured) {
+          onResult?.(captured, this.getConfidence());
+        } else {
+          onError?.('Chưa ghi nhận được câu nói nào. Hãy bấm Micro và nói to, rõ hơn nhé!');
         }
-      } else {
-        interim += res[0].transcript;
       }
+      onEnd?.();
     }
-    latestInterim = interim.trim();
-    const combined = [finalTranscript, latestInterim].filter(Boolean).join(' ').trim();
-    if (combined) onInterim?.(combined);
   };
 
-  rec.onerror = event => {
-    if (rec._cancelled || event.error === 'aborted') return;
-    hadError = true;
-    const msg = event.error === 'not-allowed'
-      ? 'Bạn chưa cấp quyền Micro cho trình duyệt. Hãy bật quyền Micro hoặc gõ câu trả lời.'
-      : event.error === 'no-speech'
-        ? 'Chưa nghe thấy giọng nói. Hãy bấm Micro và nói to, rõ hơn nhé!'
-        : `Lỗi Micro (${event.error}). Hãy thử lại hoặc gõ câu trả lời.`;
-    onError?.(msg);
-  };
+  function spawnRecognition() {
+    if (session.userStopped || session.cancelled || session.fatalError || session.finished) {
+      session.finish();
+      return;
+    }
 
-  rec.onend = () => {
-    if (activeRecognition === rec) activeRecognition = null;
-    if (!rec._cancelled && !hadError) {
-      const captured = [finalTranscript, latestInterim].filter(Boolean).join(' ').trim();
-      if (captured) {
-        onResult?.(captured, finalConfidence);
+    const rec = new SR();
+    rec.lang = lang;
+    rec.interimResults = true;
+    rec.continuous = true;
+    rec.maxAlternatives = 1;
+    session.rec = rec;
+
+    rec.onresult = event => {
+      if (session.cancelled || session.finished) return;
+      let segFinal = '';
+      let segInterim = '';
+      let confSum = 0;
+      let confCnt = 0;
+      for (let i = 0; i < event.results.length; i++) {
+        const res = event.results[i];
+        const txt = String(res[0]?.transcript || '').trim();
+        if (!txt) continue;
+        if (res.isFinal) {
+          segFinal += (segFinal ? ' ' : '') + txt;
+          if (typeof res[0]?.confidence === 'number' && res[0].confidence > 0) {
+            confSum += res[0].confidence;
+            confCnt++;
+          }
+        } else {
+          segInterim += (segInterim ? ' ' : '') + txt;
+        }
       }
-    }
-    onEnd?.();
-  };
+      session.currentFinal = segFinal;
+      session.currentInterim = segInterim;
+      if (confCnt > 0) {
+        session._segConfSum = confSum;
+        session._segConfCnt = confCnt;
+      }
+      const liveText = session.getFullText();
+      if (liveText) onInterim?.(liveText);
+    };
 
-  activeRecognition = rec;
-  try { rec.start(); } catch (_) {
-    activeRecognition = null;
-    onError?.('Không thể khởi động Micro.');
+    rec.onerror = event => {
+      if (session.cancelled || session.finished) return;
+      const errCode = String(event?.error || '');
+      // Ignore silence/no-speech and aborted while keeping mic open until user clicks Stop
+      if (errCode === 'no-speech' || errCode === 'aborted') return;
+
+      session.fatalError = true;
+      const msg = errCode === 'not-allowed' || errCode === 'service-not-allowed'
+        ? 'Bạn chưa cấp quyền Micro cho trình duyệt. Hãy bật quyền Micro hoặc gõ câu trả lời.'
+        : errCode === 'audio-capture'
+          ? 'Không tìm thấy Micro trên thiết bị. Hãy kiểm tra Micro hoặc gõ câu trả lời.'
+          : `Lỗi Micro (${errCode}). Hãy thử lại hoặc gõ câu trả lời.`;
+      onError?.(msg);
+      session.finish();
+    };
+
+    rec.onend = () => {
+      if (session.rec === rec) session.rec = null;
+      if (session._segConfCnt) {
+        session.confidenceSum += session._segConfSum;
+        session.confidenceCount += session._segConfCnt;
+        session._segConfSum = 0;
+        session._segConfCnt = 0;
+      }
+      if (session.finished) return;
+      if (session.cancelled || session.fatalError || session.userStopped) {
+        session.finish();
+        return;
+      }
+      // Browser auto-ended after a pause/silence — keep accumulated speech & silently reopen mic!
+      session.commitCurrentSegment();
+      session.restartTimer = setTimeout(() => {
+        session.restartTimer = null;
+        spawnRecognition();
+      }, 120);
+    };
+
+    try {
+      rec.start();
+    } catch (_) {
+      session.fatalError = true;
+      onError?.('Không thể khởi động Micro.');
+      session.finish();
+    }
   }
-  return rec;
+
+  activeVoiceSession = session;
+  spawnRecognition();
+  return session;
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {

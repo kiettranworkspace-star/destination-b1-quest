@@ -12,7 +12,7 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
-} from './ai-coach.js?v=20261218b';
+} from './ai-coach.js?v=20261218e';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
 import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards } from './living-world.js?v=20261218d';
@@ -2856,8 +2856,11 @@ function renderAiCoachSection(lesson) {
           <!-- Live Mic & Text Input Bar -->
           <div class="stack-md" style="padding:12px;border-radius:16px;background:var(--surface);border:2px solid var(--border);">
             ${sess.listening ? `
-              <div style="font-size:13px;font-weight:800;color:var(--rose-text);">
-                🔴 AI đang lắng nghe giọng Anh-Mỹ của bạn... ${sess.interimText ? `"${escapeHtml(sess.interimText)}"` : '(Hãy nói tự nhiên bằng tiếng Anh — nói xong sẽ chờ bạn xác nhận)'}
+              <div style="font-size:13px;font-weight:800;color:var(--rose-text);line-height:1.5;">
+                🔴 Đang thu giọng nói (không tự ngắt khi bạn dừng suy nghĩ — bấm <strong>⏹ Ngưng & ghi nhận</strong> khi nói xong):
+                <div style="margin-top:5px;padding:8px 11px;border-radius:10px;background:var(--surface-subtle);border:1.5px solid var(--border);color:var(--text-primary);font-size:14px;" class="en-text">
+                  ${sess.interimText ? `“${escapeHtml(sess.interimText)}”` : '<span style="color:var(--text-muted);font-weight:600;">(Hãy nói tự nhiên bằng tiếng Anh — micro sẽ giữ mở cho tới khi bạn bấm Ngưng...)</span>'}
+                </div>
               </div>
             ` : sess.evaluating ? `
               <div style="font-size:13px;font-weight:800;color:var(--indigo-text);">⏳ Gemini AI đang phân tích câu nói của bạn & chuẩn bị phản hồi thật...</div>
@@ -2882,7 +2885,7 @@ function renderAiCoachSection(lesson) {
 
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <button type="button" class="btn-3d ${sess.listening ? 'mic-btn-recording' : 'btn-green'}" data-ai-mic="${lesson.id}" ${sess.evaluating ? 'disabled' : ''}>
-                ${sess.listening ? '⏹ Dừng nghe' : (sess.pendingVoice ? '🎙️ Nói lại câu khác' : '🎙️ Bấm để nói')}
+                ${sess.listening ? '⏹ Ngưng & ghi nhận' : (sess.pendingVoice ? '🎙️ Nói lại câu khác' : '🎙️ Bấm để nói')}
               </button>
               <form id="ai-text-reply-form" data-ai-form="${lesson.id}" style="display:flex;gap:8px;flex:1;min-width:210px;">
                 <input id="ai-reply-input" class="input-field" style="flex:1;" placeholder="Hoặc gõ câu trả lời tiếng Anh của bạn..." autocomplete="off" ${sess.evaluating ? 'disabled' : ''}>
