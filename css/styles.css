@@ -1708,13 +1708,127 @@ button, input, select, textarea {
 
 .modal-box {
   width: 100%;
-  max-width: 480px;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
   background: var(--surface);
   border: 2px solid var(--border);
   border-radius: 26px;
   padding: 24px;
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
   animation: popBounce 0.25s ease-out;
+  transition: max-width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-box.is-multi-2 {
+  max-width: 960px;
+}
+
+.modal-box.is-multi-3 {
+  max-width: 1180px;
+}
+
+.nw-senses-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+@media (min-width: 820px) {
+  .nw-senses-grid.cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nw-senses-grid.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.nw-sense-card {
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: var(--surface-subtle);
+  border: 1.5px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  transition: border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.nw-sense-card.is-unchecked {
+  opacity: 0.48;
+  border-style: dashed;
+}
+
+.nw-sense-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 7px;
+  border-bottom: 1.5px dashed var(--border);
+}
+
+.nw-sense-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.nw-sense-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
+/* Softly separated sense blocks inside a single STT row in the Vocab Table */
+.vocab-senses-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vocab-sense-block {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vocab-sense-block:not(:first-child) {
+  border-left: 3.5px solid var(--indigo);
+}
+
+.game-pos-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--indigo-soft);
+  color: var(--indigo-text);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.match-sub-cue {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--indigo-soft);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--indigo-text);
+  line-height: 1.25;
+  flex-shrink: 0;
 }
 
 .toast {
@@ -2512,24 +2626,25 @@ button, input, select, textarea {
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  background: linear-gradient(135deg, #eef6ff 0%, #f5f3ff 45%, #ecfdf5 100%);
+  background: var(--lg-bg, linear-gradient(135deg, #eef6ff 0%, #f5f3ff 45%, #ecfdf5 100%));
+  transition: background 0.8s ease;
 }
 
 [data-theme="dark"] .ambient-living-bg {
-  background: linear-gradient(135deg, #0b1120 0%, #131b36 50%, #0d1f26 100%);
+  background: var(--lg-bg-dark, linear-gradient(135deg, #0b1120 0%, #131b36 50%, #0d1f26 100%));
 }
 
 .liquid-blob {
   position: absolute;
   border-radius: 44% 56% 62% 38% / 46% 40% 60% 54%;
   filter: blur(85px);
-  opacity: 0.42;
+  opacity: 0.44;
   will-change: transform, border-radius;
   animation: liquidMorph 20s ease-in-out infinite;
 }
 
 [data-theme="dark"] .liquid-blob {
-  opacity: 0.28;
+  opacity: 0.3;
 }
 
 .liquid-blob.blob-1 {
@@ -2539,7 +2654,7 @@ button, input, select, textarea {
   max-height: 560px;
   top: -12%;
   left: -10%;
-  background: radial-gradient(circle, #86efac 0%, #34d399 65%, transparent 100%);
+  background: var(--lg-blob-1, radial-gradient(circle, #86efac 0%, #34d399 65%, transparent 100%));
 }
 
 .liquid-blob.blob-2 {
@@ -2549,7 +2664,7 @@ button, input, select, textarea {
   max-height: 600px;
   top: 18%;
   right: -14%;
-  background: radial-gradient(circle, #a5b4fc 0%, #818cf8 60%, transparent 100%);
+  background: var(--lg-blob-2, radial-gradient(circle, #a5b4fc 0%, #818cf8 60%, transparent 100%));
   animation-delay: -6s;
   animation-duration: 24s;
 }
@@ -2561,7 +2676,7 @@ button, input, select, textarea {
   max-height: 540px;
   bottom: -14%;
   left: 16%;
-  background: radial-gradient(circle, #7dd3fc 0%, #38bdf8 60%, transparent 100%);
+  background: var(--lg-blob-3, radial-gradient(circle, #7dd3fc 0%, #38bdf8 60%, transparent 100%));
   animation-delay: -11s;
   animation-duration: 22s;
 }
@@ -2573,10 +2688,184 @@ button, input, select, textarea {
   max-height: 440px;
   bottom: 10%;
   right: 12%;
-  background: radial-gradient(circle, #fde68a 0%, #f9a8d4 65%, transparent 100%);
-  opacity: 0.32;
+  background: var(--lg-blob-4, radial-gradient(circle, #fde68a 0%, #f9a8d4 65%, transparent 100%));
+  opacity: 0.34;
   animation-delay: -15s;
   animation-duration: 26s;
+}
+
+/* Vietnamese Events, Festivals & 4 Seasons Liquid Glass Palettes */
+:root[data-season-theme="christmas"] {
+  --lg-bg: linear-gradient(135deg, #edf7ff 0%, #f0fdf4 48%, #fef2f2 100%);
+  --lg-bg-dark: linear-gradient(135deg, #091722 0%, #0b221a 52%, #241016 100%);
+  --lg-blob-1: radial-gradient(circle, #6ee7b7 0%, #10b981 65%, transparent 100%);
+  --lg-blob-2: radial-gradient(circle, #fca5a5 0%, #ef4444 58%, transparent 100%);
+  --lg-blob-3: radial-gradient(circle, #bae6fd 0%, #38bdf8 62%, transparent 100%);
+  --lg-blob-4: radial-gradient(circle, #fde68a 0%, #f59e0b 65%, transparent 100%);
+}
+:root[data-season-theme="tet"] {
+  --lg-bg: linear-gradient(135deg, #fffbeb 0%, #fff1f2 52%, #fef3c7 100%);
+  --lg-bg-dark: linear-gradient(135deg, #270e10 0%, #2a180a 55%, #1d0c16 100%);
+  --lg-blob-1: radial-gradient(circle, #fde047 0%, #f59e0b 65%, transparent 100%);
+  --lg-blob-2: radial-gradient(circle, #fda4af 0%, #ef4444 60%, transparent 100%);
+  --lg-blob-3: radial-gradient(circle, #fbcfe8 0%, #f472b6 62%, transparent 100%);
+  --lg-blob-4: radial-gradient(circle, #fed7aa 0%, #fb923c 65%, transparent 100%);
+}
+:root[data-season-theme="newyear"] {
+  --lg-bg: linear-gradient(135deg, #eef2ff 0%, #faf5ff 50%, #fefce8 100%);
+  --lg-bg-dark: linear-gradient(135deg, #0b1026 0%, #1b1138 52%, #211a0a 100%);
+  --lg-blob-1: radial-gradient(circle, #fde047 0%, #eab308 62%, transparent 100%);
+  --lg-blob-2: radial-gradient(circle, #a5b4fc 0%, #6366f1 62%, transparent 100%);
+  --lg-blob-3: radial-gradient(circle, #c4b5fd 0%, #8b5cf6 62%, transparent 100%);
+  --lg-blob-4: radial-gradient(circle, #7dd3fc 0%, #38bdf8 65%, transparent 100%);
+}
+:root[data-season-theme="valentine"],
+:root[data-season-theme="womensday"] {
+  --lg-bg: linear-gradient(135deg, #fff1f2 0%, #fdf2f8 50%, #f5f3ff 100%);
+  --lg-bg-dark: linear-gradient(135deg, #240c18 0%, #1f102b 52%, #111827 100%);
+  --lg-blob-1: radial-gradient(circle, #fda4af 0%, #fb7185 65%, transparent 100%);
+  --lg-blob-2: radial-gradient(circle, #f9a8d4 0%, #ec4899 60%, transparent 100%);
+  --lg-blob-3: radial-gradient(circle, #ddd6fe 0%, #a78bfa 62%, transparent 100%);
+  --lg-blob-4: radial-gradient(circle, #fde68a 0%, #fbbf24 65%, transparent 100%);
+}
+:root[data-season-theme="national"] {
+  --lg-bg: linear-gradient(135deg, #fff5f5 0%, #fffbeb 52%, #fef2f2 100%);
+  --lg-bg-dark: linear-gradient(135deg, #270b0b 0%, #261a08 55%, #190d10 100%);
+  --lg-blob-1: radial-gradient(circle, #fca5a5 0%, #dc2626 60%, transparent 100%);
+  --lg-blob-2: radial-gradient(circle, #fde047 0%, #f59e0b 62%, transparent 100%);
+  --lg-blob-3: radial-gradient(circle, #fed7aa 0%, #f97316 60%, transparent 100%);
+  --lg-blob-4: radial-gradient(circle, #fef08a 0%, #eab308 65%, transparent 100%);
+}
+:root[data-season-theme="midautumn"] {
+  --lg-bg: linear-gradient(135deg, #eef2ff 0%, #fffbeb 52%, #fff7ed 100%);
+  --lg-bg-dark: linear-gradient(135deg, #0d122e 0%, #24190c 55%, #1c1026 100%);
+  --lg-blob-1: radial-gradient(circle, #fde047 0%, #f59e0b 65%, transparent 100%);
+  --lg-blob-2: radial-gradient(circle, #a5b4fc 0%, #4f46e5 60%, transparent 100%);
+  --lg-blob-3: radial-gradient(circle, #fdba74 0%, #ea580c 60%, transparent 100%);
+  --lg-blob-4: radial-gradient(circle, #fca5a5 0%, #ef4444 65%, transparent 100%);
+}
+:root[data-season-theme="halloween"] {
+  --lg-bg: linear-gradient(135deg, #f5f3ff 0%, #fff7ed 52%, #eef2ff 100%);
+  --lg-bg-dark: linear-gradient(135deg, #160c2b 0%, #261409 55%, #0f172a 100%);
+  --lg-blob-1: radial-gradient(circle, #fdba74 0%, #f97316 62%, transparent 100%);
+  --lg-blob-2: radial-gradient(circle, #c4b5fd 0%, #7c3aed 60%, transparent 100%);
+  --lg-blob-3: radial-gradient(circle, #a5b4fc 0%, #4338ca 60%, transparent 100%);
+  --lg-blob-4: radial-gradient(circle, #fde68a 0%, #f59e0b 65%, transparent 100%);
+}
+:root[data-season-theme="teachersday"] {
+  --lg-bg: linear-gradient(135deg, #f0fdf4 0%, #fffbeb 50%, #eef2ff 100%);
+  --lg-bg-dark: linear-gradient(135deg, #0c2119 0%, #1f1b0d 55%, #111827 100%);
+  --lg-blob-1: radial-gradient(circle, #86efac 0%, #22c55e 62%, transparent 100%);
+  --lg-blob-2: radial-gradient(circle, #fde68a 0%, #f59e0b 60%, transparent 100%);
+  --lg-blob-3: radial-gradient(circle, #a5b4fc 0%, #6366f1 60%, transparent 100%);
+  --lg-blob-4: radial-gradient(circle, #fbcfe8 0%, #f472b6 65%, transparent 100%);
+}
+:root[data-season-theme="spring"] {
+  --lg-bg: linear-gradient(135deg, #fdf2f8 0%, #f0fdf4 50%, #eff6ff 100%);
+  --lg-bg-dark: linear-gradient(135deg, #1d1020 0%, #0d2118 52%, #0e1929 100%);
+  --lg-blob-1: radial-gradient(circle, #fbcfe8 0%, #f472b6 62%, transparent 100%);
+  --lg-blob-2: radial-gradient(circle, #86efac 0%, #34d399 62%, transparent 100%);
+  --lg-blob-3: radial-gradient(circle, #bae6fd 0%, #38bdf8 60%, transparent 100%);
+  --lg-blob-4: radial-gradient(circle, #fef08a 0%, #facc15 65%, transparent 100%);
+}
+:root[data-season-theme="summer"] {
+  --lg-bg: linear-gradient(135deg, #ecfeff 0%, #fefce8 50%, #eff6ff 100%);
+  --lg-bg-dark: linear-gradient(135deg, #08202c 0%, #1c1d0d 52%, #0c192c 100%);
+  --lg-blob-1: radial-gradient(circle, #67e8f9 0%, #06b6d4 62%, transparent 100%);
+  --lg-blob-2: radial-gradient(circle, #fde047 0%, #f59e0b 62%, transparent 100%);
+  --lg-blob-3: radial-gradient(circle, #7dd3fc 0%, #0ea5e9 60%, transparent 100%);
+  --lg-blob-4: radial-gradient(circle, #fdba74 0%, #fb923c 65%, transparent 100%);
+}
+:root[data-season-theme="autumn"] {
+  --lg-bg: linear-gradient(135deg, #fffbeb 0%, #fff7ed 50%, #f5f3ff 100%);
+  --lg-bg-dark: linear-gradient(135deg, #24180c 0%, #24110b 52%, #171329 100%);
+  --lg-blob-1: radial-gradient(circle, #fdba74 0%, #ea580c 62%, transparent 100%);
+  --lg-blob-2: radial-gradient(circle, #fde68a 0%, #d97706 62%, transparent 100%);
+  --lg-blob-3: radial-gradient(circle, #fca5a5 0%, #e11d48 56%, transparent 100%);
+  --lg-blob-4: radial-gradient(circle, #c4b5fd 0%, #8b5cf6 60%, transparent 100%);
+}
+:root[data-season-theme="winter"] {
+  --lg-bg: linear-gradient(135deg, #eff6ff 0%, #f1f5f9 50%, #eef2ff 100%);
+  --lg-bg-dark: linear-gradient(135deg, #091324 0%, #0f172a 52%, #151b33 100%);
+  --lg-blob-1: radial-gradient(circle, #bae6fd 0%, #38bdf8 62%, transparent 100%);
+  --lg-blob-2: radial-gradient(circle, #c7d2fe 0%, #6366f1 60%, transparent 100%);
+  --lg-blob-3: radial-gradient(circle, #e0f2fe 0%, #0ea5e9 58%, transparent 100%);
+  --lg-blob-4: radial-gradient(circle, #ddd6fe 0%, #818cf8 60%, transparent 100%);
+}
+
+.ambient-season-particles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.season-particle {
+  position: absolute;
+  top: -8%;
+  opacity: 0.42;
+  user-select: none;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: seasonDrift linear infinite;
+}
+
+[data-theme="dark"] .season-particle {
+  opacity: 0.34;
+}
+
+@keyframes seasonDrift {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.46;
+  }
+  50% {
+    transform: translate3d(22px, 50vh, 0) rotate(140deg);
+  }
+  88% {
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate3d(-16px, 112vh, 0) rotate(300deg);
+    opacity: 0;
+  }
+}
+
+/* Non-Destructive Capybara Festive Accessory Overlay (exact original Capybara icon stays 100% intact!) */
+.capy-stage-shell {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 88%;
+  animation: capyIdleAlive 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hino-chibi-logo .capy-stage-shell {
+  animation: none;
+}
+
+.capy-stage-shell > img {
+  animation: none !important;
+}
+
+.capy-acc-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  transition: opacity 0.34s ease, transform 0.34s ease;
+}
+
+.capy-acc-overlay.is-swapping {
+  opacity: 0.14;
+  transform: scale(0.95);
 }
 
 .liquid-glass-veil {

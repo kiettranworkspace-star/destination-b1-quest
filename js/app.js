@@ -12,10 +12,10 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
-} from './ai-coach.js?v=20261218i';
+} from './ai-coach.js?v=20261218w';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
-import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc } from './living-world.js?v=20261218t';
+import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261218w';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, buildCapyAccessoryOverlaySvg } from './living-world.js?v=20261218w';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -380,10 +380,8 @@ function startAutoSaveLoop() {
   if (autoSaveTimerId) clearInterval(autoSaveTimerId);
   autoSaveTimerId = setInterval(async () => {
     if (activeAccount && hasUnsavedChanges) {
-      const ok = await commitActiveAccountNow({ silent: true });
-      if (ok) {
-        cheerBino(`☁️ Đã tự đồng bộ tiến độ lúc ${formatTimeShort(lastCommittedAt)}!`);
-      }
+      // Save completely silently in the background — never pop up or distract the learner!
+      await commitActiveAccountNow({ silent: true });
     }
   }, 60000);
 }
@@ -708,35 +706,181 @@ function formatWordPosSummary(item) {
   return getWordAllPosList(item).join(' · ');
 }
 
-function upsertVocabWordOrSense({ word, pos, ipa, meaning, example, exampleVi, tip, sourceUnit = 'Tự thêm' }) {
+function getWordAllSenses(item) {
+  if (!item) return [];
+  const primary = {
+    pos: String(item.pos || 'phr').trim().toLowerCase(),
+    ipa: item.ipa || '',
+    meaning: item.meaning || '',
+    example: item.example || '',
+    exampleVi: item.exampleVi || '',
+    tip: item.tip || ''
+  };
+  const extras = Array.isArray(item.extraSenses)
+    ? item.extraSenses
+        .filter(s => s && String(s.meaning || '').trim())
+        .map(s => ({
+          pos: String(s.pos || 'phr').trim().toLowerCase(),
+          ipa: s.ipa || '',
+          meaning: String(s.meaning || '').trim(),
+          example: s.example || '',
+          exampleVi: s.exampleVi || '',
+          tip: s.tip || ''
+        }))
+    : [];
+  return [primary, ...extras];
+}
+
+function maskWordInExample(example, word) {
+  const ex = String(example || '').trim();
+  const base = String(word || '').split('=')[0].split('/')[0].trim();
+  if (!ex || !base) return '';
+  try {
+    const esc = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return ex.replace(new RegExp(`\\b${esc}\\w*\\b`, 'gi'), '___');
+  } catch (_) {
+    return '';
+  }
+}
+
+function buildSenseDisambig(sense, allSenses, idx, word) {
+  const pos = sense.pos || 'phr';
+  const posVi = POS_LABEL_VI[pos] || pos;
+  if (allSenses.length <= 1) {
+    return {
+      cue: `(${pos})`,
+      cueShort: pos,
+      exampleHint: ''
+    };
+  }
+  const samePosCount = allSenses.filter(s => s.pos === pos).length;
+  if (samePosCount === 1) {
+    return {
+      cue: `(${pos} · ${posVi})`,
+      cueShort: `${pos} · ${posVi}`,
+      exampleHint: ''
+    };
+  }
+  // Same POS with multiple distinct meanings -> include sense number + masked example hint
+  const exHint = maskWordInExample(sense.example, word);
+  return {
+    cue: `(${pos} · Nghĩa ${idx + 1}/${allSenses.length})`,
+    cueShort: `${pos} · Nghĩa ${idx + 1}/${allSenses.length}`,
+    exampleHint: exHint
+  };
+}
+
+// Expand vocabulary list into independent study/game items (1 per sense) while keeping Vocab Table 1 word = 1 STT!
+function expandVocabToSenseItems(vocabList) {
+  const out = [];
+  for (const v of (vocabList || [])) {
+    if (!v) continue;
+    const allSenses = getWordAllSenses(v);
+    const isMulti = allSenses.length > 1;
+    allSenses.forEach((s, idx) => {
+      const { cue, cueShort, exampleHint } = buildSenseDisambig(s, allSenses, idx, v.word);
+      out.push({
+        id: isMulti ? `${v.id}::s${idx}` : String(v.id),
+        parentId: v.id,
+        senseIdx: idx,
+        senseCount: allSenses.length,
+        isMultiSense: isMulti,
+        displayNo: v.displayNo || v.id,
+        unit: v.unit || 'Tự thêm',
+        fixed: v.fixed,
+        word: v.word,
+        displayWord: isMulti ? `${v.word} (${s.pos})` : v.word,
+        pos: s.pos,
+        posVi: POS_LABEL_VI[s.pos] || s.pos,
+        cue,
+        cueShort,
+        exampleHint,
+        ipa: s.ipa || v.ipa || '',
+        meaning: s.meaning,
+        example: s.example || '',
+        exampleVi: s.exampleVi || '',
+        tip: s.tip || '',
+        fixNote: idx === 0 ? (v.fixNote || '') : ''
+      });
+    });
+  }
+  return out;
+}
+
+function upsertVocabWordWithSenses({ word, senses, sourceUnit = 'Tự thêm', editId = null }) {
   const cleanWord = String(word || '').trim();
-  const cleanPos = String(pos || 'phr').trim().toLowerCase();
-  const existing = getAllVocab().find(v => v.word.toLowerCase() === cleanWord.toLowerCase());
+  const cleanSenses = (senses || [])
+    .map(s => ({
+      pos: String(s?.pos || 'phr').trim().toLowerCase(),
+      ipa: String(s?.ipa || '').trim(),
+      meaning: String(s?.meaning || '').trim(),
+      example: String(s?.example || '').trim(),
+      exampleVi: String(s?.exampleVi || '').trim(),
+      tip: String(s?.tip || '').trim()
+    }))
+    .filter(s => s.meaning);
 
-  if (existing) {
-    const existingExtra = Array.isArray(existing.extraSenses) ? existing.extraSenses.map(s => ({ ...s })) : [];
-    const primaryPosList = splitPosList(existing.pos);
-    let updatedItem;
+  if (!cleanWord || !cleanSenses.length) return null;
 
-    if (primaryPosList.length === 1 && primaryPosList[0] === cleanPos) {
-      updatedItem = {
-        ...existing,
-        pos: cleanPos,
-        ipa: ipa || existing.ipa || '',
-        meaning: meaning || existing.meaning || '',
-        example: example || existing.example || '',
-        exampleVi: exampleVi || existing.exampleVi || '',
-        tip: tip || existing.tip || '',
-        extraSenses: existingExtra
+  const primary = cleanSenses[0];
+  const extras = cleanSenses.slice(1);
+
+  if (editId !== null && editId !== undefined && String(editId).trim() !== '') {
+    const numId = Number(editId);
+    const customIdx = (state.customVocab || []).findIndex(v => v.id === numId);
+    if (customIdx >= 0) {
+      state.customVocab[customIdx] = {
+        ...state.customVocab[customIdx],
+        word: cleanWord,
+        pos: primary.pos,
+        ipa: primary.ipa,
+        meaning: primary.meaning,
+        example: primary.example,
+        exampleVi: primary.exampleVi,
+        tip: primary.tip,
+        extraSenses: extras
       };
-    } else {
-      const idx = existingExtra.findIndex(s => String(s.pos || '').trim().toLowerCase() === cleanPos);
-      const newSense = { pos: cleanPos, ipa, meaning, example, exampleVi, tip };
-      if (idx >= 0) existingExtra[idx] = { ...existingExtra[idx], ...newSense };
-      else existingExtra.push(newSense);
-      updatedItem = { ...existing, extraSenses: existingExtra };
+      return { merged: false, edited: true, item: state.customVocab[customIdx], senseCount: cleanSenses.length };
     }
+    if (!state.vocabOverrides) state.vocabOverrides = {};
+    state.vocabOverrides[numId] = {
+      word: cleanWord,
+      pos: primary.pos,
+      ipa: primary.ipa,
+      meaning: primary.meaning,
+      example: primary.example,
+      exampleVi: primary.exampleVi,
+      tip: primary.tip,
+      extraSenses: extras
+    };
+    return { merged: false, edited: true, item: { id: numId, word: cleanWord, ...state.vocabOverrides[numId] }, senseCount: cleanSenses.length };
+  }
 
+  const existing = getAllVocab().find(v => v.word.toLowerCase() === cleanWord.toLowerCase());
+  if (existing) {
+    const allExisting = getWordAllSenses(existing);
+    for (const incoming of cleanSenses) {
+      const sameIdx = allExisting.findIndex(
+        e => e.pos === incoming.pos && e.meaning.toLowerCase() === incoming.meaning.toLowerCase()
+      );
+      if (sameIdx >= 0) {
+        allExisting[sameIdx] = { ...allExisting[sameIdx], ...incoming };
+      } else {
+        allExisting.push(incoming);
+      }
+    }
+    const mergedPrimary = allExisting[0];
+    const mergedExtras = allExisting.slice(1);
+    const updatedItem = {
+      ...existing,
+      pos: mergedPrimary.pos,
+      ipa: mergedPrimary.ipa,
+      meaning: mergedPrimary.meaning,
+      example: mergedPrimary.example,
+      exampleVi: mergedPrimary.exampleVi,
+      tip: mergedPrimary.tip,
+      extraSenses: mergedExtras
+    };
     const customIdx = (state.customVocab || []).findIndex(v => v.id === existing.id);
     if (customIdx >= 0) {
       state.customVocab[customIdx] = { ...state.customVocab[customIdx], ...updatedItem };
@@ -753,7 +897,7 @@ function upsertVocabWordOrSense({ word, pos, ipa, meaning, example, exampleVi, t
         extraSenses: updatedItem.extraSenses
       };
     }
-    return { merged: true, item: updatedItem, pos: cleanPos };
+    return { merged: true, edited: false, item: updatedItem, senseCount: allExisting.length };
   }
 
   const maxId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65);
@@ -763,18 +907,27 @@ function upsertVocabWordOrSense({ word, pos, ipa, meaning, example, exampleVi, t
     batch: 0,
     unit: sourceUnit,
     word: cleanWord,
-    pos: cleanPos,
-    ipa,
-    meaning,
-    example,
-    exampleVi,
-    tip,
-    extraSenses: [],
+    pos: primary.pos,
+    ipa: primary.ipa,
+    meaning: primary.meaning,
+    example: primary.example,
+    exampleVi: primary.exampleVi,
+    tip: primary.tip,
+    extraSenses: extras,
     isCustom: true
   };
   state.customVocab.unshift(newItem);
   if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [newId, ...ui.fcOrderIds];
-  return { merged: false, item: newItem, pos: cleanPos };
+  return { merged: false, edited: false, item: newItem, senseCount: cleanSenses.length };
+}
+
+function upsertVocabWordOrSense({ word, pos, ipa, meaning, example, exampleVi, tip, sourceUnit = 'Tự thêm' }) {
+  const res = upsertVocabWordWithSenses({
+    word,
+    senses: [{ pos, ipa, meaning, example, exampleVi, tip }],
+    sourceUnit
+  });
+  return { merged: !!res?.merged, item: res?.item, pos: String(pos || 'phr').trim().toLowerCase() };
 }
 
 function removeExtraSenseFromWord(wordId, senseIdx) {
@@ -863,9 +1016,101 @@ function getTipDom(kind) {
   };
 }
 
+let nwExtraSenses = []; // Extra independent sense cards rendered beside Primary Panel in #add-word-modal
+
+const NW_POS_OPTIONS = [
+  ['v', 'v (động từ)'],
+  ['n', 'n (danh từ)'],
+  ['adj', 'adj (tính từ)'],
+  ['adv', 'adv (trạng từ)'],
+  ['phr v', 'phr v (cụm ĐT)'],
+  ['phr', 'phr (cụm từ)'],
+  ['prep', 'prep (giới từ)'],
+  ['conj', 'conj (liên từ)'],
+  ['idiom', 'idiom (thành ngữ)']
+];
+
+function syncNwPrimaryBadge() {
+  const posVal = document.getElementById('nw-pos')?.value || 'v';
+  const badge = document.getElementById('nw-primary-badge');
+  const chk = document.getElementById('nw-primary-checked');
+  const card = document.getElementById('nw-primary-sense-card');
+  const total = 1 + nwExtraSenses.length;
+  if (badge) {
+    const vi = POS_LABEL_VI[posVal] || posVal;
+    badge.textContent = total > 1 ? `Bảng #1 · ${posVal} (${vi})` : `Nghĩa chính · ${posVal} (${vi})`;
+  }
+  if (chk) chk.style.display = total > 1 ? '' : 'none';
+  if (card && chk) card.classList.toggle('is-unchecked', total > 1 && !chk.checked);
+}
+
+function renderNwExtraSensePanels() {
+  const grid = document.getElementById('nw-senses-grid');
+  const box = document.getElementById('add-word-modal-box');
+  if (!grid) return;
+
+  // Remove previously rendered extra sense cards (keep #nw-primary-sense-card intact!)
+  grid.querySelectorAll('.nw-extra-sense-card').forEach(el => el.remove());
+
+  const total = 1 + nwExtraSenses.length;
+  grid.classList.toggle('cols-2', total === 2);
+  grid.classList.toggle('cols-3', total >= 3);
+  if (box) {
+    box.classList.toggle('is-multi-2', total === 2);
+    box.classList.toggle('is-multi-3', total >= 3);
+  }
+  syncNwPrimaryBadge();
+
+  nwExtraSenses.forEach((s, idx) => {
+    const card = document.createElement('div');
+    card.className = `nw-sense-card nw-extra-sense-card ${s.checked === false ? 'is-unchecked' : ''}`;
+    card.dataset.nwExtraIdx = String(idx);
+    const pos = s.pos || 'n';
+    const vi = POS_LABEL_VI[pos] || pos;
+    card.innerHTML = `
+      <div class="nw-sense-card-head">
+        <label class="nw-sense-check">
+          <input type="checkbox" data-nw-extra-check="${idx}" ${s.checked === false ? '' : 'checked'}>
+          <span class="badge badge-green">Bảng #${idx + 2} · ${escapeHtml(pos)} (${escapeHtml(vi)})</span>
+        </label>
+        <div style="display:flex;align-items:center;gap:5px;">
+          <select class="select-field" style="padding:5px 8px;font-size:12px;min-width:124px;" data-nw-extra-field="pos" data-nw-extra-idx="${idx}">
+            ${NW_POS_OPTIONS.map(([val, lbl]) => `<option value="${val}" ${pos === val ? 'selected' : ''}>${lbl}</option>`).join('')}
+          </select>
+          <button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--rose);" data-nw-remove-extra="${idx}" title="Bỏ bảng nghĩa này">✕</button>
+        </div>
+      </div>
+      <div>
+        <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Phiên âm IPA Anh-Mỹ</label>
+        <input class="input-field" style="width:100%;" data-nw-extra-field="ipa" data-nw-extra-idx="${idx}" value="${escapeHtml(s.ipa || '')}" placeholder="VD: /rɪˈɡrɛt/">
+      </div>
+      <div>
+        <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Nghĩa tiếng Việt *</label>
+        <input class="input-field" style="width:100%;" data-nw-extra-field="meaning" data-nw-extra-idx="${idx}" value="${escapeHtml(s.meaning || '')}" placeholder="Nhập nghĩa tiếng Việt cho bảng #${idx + 2}...">
+      </div>
+      <div>
+        <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Câu ví dụ tiếng Anh & Dịch nghĩa</label>
+        <input class="input-field en-text" style="width:100%;" data-nw-extra-field="example" data-nw-extra-idx="${idx}" value="${escapeHtml(s.example || '')}" placeholder="Câu ví dụ tiếng Anh...">
+        <input class="input-field" style="width:100%;margin-top:5px;font-size:12.5px;" data-nw-extra-field="exampleVi" data-nw-extra-idx="${idx}" value="${escapeHtml(s.exampleVi || '')}" placeholder="→ Dịch nghĩa câu ví dụ">
+      </div>
+      <div>
+        <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Mẹo nhớ / Giới từ đi kèm</label>
+        <input class="input-field" style="width:100%;" data-nw-extra-field="tip" data-nw-extra-idx="${idx}" value="${escapeHtml(s.tip || '')}" placeholder="Mẹo nhớ hoặc giới từ đi kèm...">
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
 function renderPosChips(kind, posList, selectedPos) {
   const { posChipsEl } = getTipDom(kind);
   if (!posChipsEl) return;
+  if (kind === 'nw') {
+    // In Add Word modal, multi-POS/multi-meaning words already render as full side-by-side cards!
+    posChipsEl.classList.add('hidden');
+    posChipsEl.innerHTML = '';
+    return;
+  }
   if (!Array.isArray(posList) || posList.length === 0) {
     posChipsEl.classList.add('hidden');
     posChipsEl.innerHTML = '';
@@ -979,10 +1224,29 @@ async function runAiTipSuggestion(kind, force = false, targetPos = '') {
       if (!st.tipHistory.includes(res.tip)) st.tipHistory.push(res.tip);
       flashFilledField(tipEl);
     }
+    // For Add Word modal: auto-split multi-POS / multi-meaning words into independent side-by-side panels!
+    if (kind === 'nw') {
+      const aiSenses = Array.isArray(res?.senses) ? res.senses : [];
+      if (aiSenses.length > 1) {
+        nwExtraSenses = aiSenses.slice(1).map(s => ({
+          checked: true,
+          pos: s.pos || 'n',
+          ipa: s.ipa || '',
+          meaning: s.meaning || '',
+          example: s.example || '',
+          exampleVi: s.exampleVi || '',
+          tip: s.tip || ''
+        }));
+      } else {
+        nwExtraSenses = [];
+      }
+      renderNwExtraSensePanels();
+    }
     if (statusEl) {
-      statusEl.textContent = res?.source === 'gemini'
-        ? '✨ AI đã điền đủ 5 mục!'
-        : '💡 Đã gợi ý nhanh!';
+      const senseCnt = kind === 'nw' ? (1 + nwExtraSenses.length) : 1;
+      statusEl.textContent = senseCnt > 1
+        ? `✨ Phát hiện ${senseCnt} nghĩa / loại từ — đã tách thành ${senseCnt} bảng độc lập bên dưới (bỏ tích nếu không muốn lưu bảng nào)!`
+        : (res?.source === 'gemini' ? '✨ AI đã điền đủ thông tin!' : '💡 Đã gợi ý nhanh!');
       statusEl.style.color = 'var(--green-text)';
     }
   } finally {
@@ -1192,12 +1456,16 @@ function openCaptureConfirmModal({ word, pos = 'phr', ipa = '', meaning = '', un
   if (tipEl) tipEl.value = '';
   if (statusEl) statusEl.textContent = '';
   renderPosChips('nw', [], '');
+  nwExtraSenses = [];
+  const pChk = document.getElementById('nw-primary-checked');
+  if (pChk) pChk.checked = true;
+  renderNwExtraSensePanels();
 
   modal.classList.remove('hidden');
   scheduleAiTipSuggestion('nw', true, pos);
 }
 
-function openWordModal(editItem = null) {
+function openWordModal(editItem = null, opts = {}) {
   const modal = document.getElementById('add-word-modal');
   const titleEl = document.getElementById('add-word-title');
   const submitBtn = document.getElementById('add-word-submit-btn');
@@ -1248,6 +1516,28 @@ function openWordModal(editItem = null) {
     if (exampleEl) exampleEl.value = editItem.example || '';
     if (exampleViEl) exampleViEl.value = editItem.exampleVi || '';
     if (tipEl) tipEl.value = editItem.tip || '';
+    nwExtraSenses = Array.isArray(editItem.extraSenses)
+      ? editItem.extraSenses.map(s => ({
+          checked: true,
+          pos: s.pos || 'n',
+          ipa: s.ipa || '',
+          meaning: s.meaning || '',
+          example: s.example || '',
+          exampleVi: s.exampleVi || '',
+          tip: s.tip || ''
+        }))
+      : [];
+    if (opts.appendBlankSense && nwExtraSenses.length < 3) {
+      nwExtraSenses.push({
+        checked: true,
+        pos: opts.nextPos || 'n',
+        ipa: editItem.ipa || '',
+        meaning: '',
+        example: '',
+        exampleVi: '',
+        tip: ''
+      });
+    }
   } else {
     document.getElementById('add-word-form')?.reset();
     if (ghostBar) ghostBar.style.display = 'flex';
@@ -1258,8 +1548,17 @@ function openWordModal(editItem = null) {
     if (editIdEl) editIdEl.value = '';
     const sourceEl = document.getElementById('nw-source-unit');
     if (sourceEl) sourceEl.value = '';
+    nwExtraSenses = [];
   }
+  const pChk2 = document.getElementById('nw-primary-checked');
+  if (pChk2) pChk2.checked = true;
+  renderNwExtraSensePanels();
   modal.classList.remove('hidden');
+  if (opts.appendBlankSense && nwExtraSenses.length > 0) {
+    const newIdx = nwExtraSenses.length - 1;
+    const focusEl = modal.querySelector(`[data-nw-extra-idx="${newIdx}"][data-nw-extra-field="meaning"]`);
+    if (focusEl) { focusEl.focus(); return; }
+  }
   wordEl?.focus();
 }
 
@@ -1394,7 +1693,9 @@ function smoothSwapCapyImg(imgEl, nextSrc) {
 
   const commitSwap = () => {
     if (imgEl.dataset.targetSrc !== nextSrc) return;
+    const accEl = imgEl.parentElement?.querySelector('.capy-acc-overlay');
     imgEl.classList.add('is-swapping');
+    accEl?.classList.add('is-swapping');
     clearTimeout(imgEl._swapTimer);
     imgEl._swapTimer = setTimeout(() => {
       if (imgEl.dataset.targetSrc !== nextSrc) return;
@@ -1402,6 +1703,7 @@ function smoothSwapCapyImg(imgEl, nextSrc) {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           imgEl.classList.remove('is-swapping');
+          accEl?.classList.remove('is-swapping');
         });
       });
     }, 300);
@@ -1431,6 +1733,19 @@ function startHeroCapyRotation() {
 function renderNav() {
   const headerEl = document.getElementById('hino-unified-header');
   if (headerEl) headerEl.setAttribute('data-tab-theme', ui.tab || 'path');
+  const logoWrap = document.querySelector('.hino-chibi-logo');
+  const season = getActiveVietnamTheme();
+  if (logoWrap && !logoWrap.querySelector('.capy-acc-overlay')) {
+    const accSvg = buildCapyAccessoryOverlaySvg(season.id);
+    if (accSvg) {
+      logoWrap.style.position = 'relative';
+      logoWrap.insertAdjacentHTML('beforeend', accSvg);
+    }
+  }
+  const eyebrowText = document.querySelector('.hino-eyebrow span:last-child');
+  if (eyebrowText) {
+    eyebrowText.textContent = `${season.icon} ${season.shortLabel.toUpperCase()} · HINO ENGLISH STUDIO`;
+  }
   const logoImg = document.getElementById('hino-header-capy-img');
   const targetSrc = TAB_CAPY_MOOD[ui.tab] || 'assets/capy-laptop-nobg.png';
   if (logoImg && logoImg.getAttribute('src') !== targetSrc) {
@@ -1663,7 +1978,10 @@ function renderDailyPath() {
 
           <div class="mascot-stage">
             <div class="mascot-avatar" id="owl-mascot-btn" title="Nhấn vào Capybara HiNo để đổi tạo dáng & câu động viên! (Tự đổi mỗi 10 giây)">
-              <img class="mascot-capy-photo char-float" src="${ui.heroCapySrc === getCornerCapySrc() ? (ui.heroCapySrc = pickNextDistinctHeroCapy(ui.heroCapySrc)) : ui.heroCapySrc}" alt="HiNo Capybara" />
+              <span class="capy-stage-shell">
+                <img class="mascot-capy-photo char-float" src="${ui.heroCapySrc === getCornerCapySrc() ? (ui.heroCapySrc = pickNextDistinctHeroCapy(ui.heroCapySrc)) : ui.heroCapySrc}" alt="HiNo Capybara" />
+                ${buildCapyAccessoryOverlaySvg(getActiveVietnamTheme().id)}
+              </span>
             </div>
             <div class="mascot-bubble" id="owl-bubble-text">${OWL_QUOTES[ui.owlQuoteIdx]}</div>
           </div>
@@ -3175,12 +3493,17 @@ function statusBadgeHtml(st) {
   return '<span class="badge badge-slate">○ Chưa thuộc</span>';
 }
 
+function getFlashcardDeck() {
+  return expandVocabToSenseItems(getFilteredVocab());
+}
+
 function renderFlashcards() {
   const allVocab = getAllVocab();
   const filtered = getFilteredVocab();
-  if (ui.fcIndex >= filtered.length) ui.fcIndex = Math.max(0, filtered.length - 1);
-  const current = filtered[ui.fcIndex] || null;
-  const pct = filtered.length ? Math.round(((ui.fcIndex + 1) / filtered.length) * 100) : 0;
+  const deck = expandVocabToSenseItems(filtered);
+  if (ui.fcIndex >= deck.length) ui.fcIndex = Math.max(0, deck.length - 1);
+  const current = deck[ui.fcIndex] || null;
+  const pct = deck.length ? Math.round(((ui.fcIndex + 1) / deck.length) * 100) : 0;
 
   return `
     <div class="stack-lg fade-in">
@@ -3188,14 +3511,14 @@ function renderFlashcards() {
         character: 'flashy',
         theme: 'amber',
         eyebrow: '⭐ FLASHY · THẺ LẬT DỌC ÊM MẮT KHÔNG GIẬT',
-        title: `Kho Từ Vựng Trọng Tâm (${allVocab.length} từ)`,
-        desc: 'Lật thẻ dọc mượt mà, nghe phát âm Nam Anh-Mỹ, tự thêm từ mới, chỉnh sửa nếu gõ nhầm hoặc xóa hẳn các từ đã thuộc lòng!'
+        title: `Kho Từ Vựng Trọng Tâm (${allVocab.length} từ · ${expandVocabToSenseItems(allVocab).length} nghĩa)`,
+        desc: 'Từ có nhiều nghĩa/từ loại được giữ gọn 1 STT trong danh sách, nhưng tách thành các thẻ & câu hỏi độc lập kèm gợi ý loại từ khi lật thẻ và chơi game!'
       })}
       <section class="card card-compact">
         <div class="toolbar-row">
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
             <div class="segmented">
-              <button type="button" class="seg-btn ${ui.fcView === 'cards' ? 'active' : ''}" data-fc-view="cards">🃏 Lật thẻ SRS</button>
+              <button type="button" class="seg-btn ${ui.fcView === 'cards' ? 'active' : ''}" data-fc-view="cards">🃏 Lật thẻ SRS (${deck.length})</button>
               <button type="button" class="seg-btn ${ui.fcView === 'table' ? 'active' : ''}" data-fc-view="table">📋 Danh sách (${allVocab.length})</button>
             </div>
             <select id="fc-status-select" class="select-field">
@@ -3217,27 +3540,28 @@ function renderFlashcards() {
           </div>
         </div>
       </section>
-      ${ui.fcView === 'cards' ? renderFlashcardStage(current, filtered.length, pct) : renderVocabTable(filtered)}
+      ${ui.fcView === 'cards' ? renderFlashcardStage(current, deck.length, pct) : renderVocabTable(filtered)}
     </div>
   `;
 }
 
 function renderFlashcardInnerHtml(card) {
-  const st = getVocabStatus(card.id);
-  const posSummary = formatWordPosSummary(card);
-  const extraSenses = Array.isArray(card.extraSenses) ? card.extraSenses : [];
+  const st = getVocabStatus(card.parentId ?? card.id);
   return `
     <div class="flashcard-inner ${ui.fcFlipped ? 'flipped' : ''}">
       <div class="flashcard-face">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <span class="badge badge-indigo">#${card.displayNo || card.id} · ${escapeHtml(posSummary)}</span>
+            <span class="badge badge-indigo">#${card.displayNo || card.parentId} · ${escapeHtml(card.cueShort || card.pos)}</span>
+            ${card.isMultiSense ? `<span class="badge badge-amber">Nghĩa ${card.senseIdx + 1}/${card.senseCount}</span>` : ''}
             ${card.fixed ? '<span class="badge badge-rose">✓ Đã sửa lỗi Quizlet</span>' : ''}
           </div>
           ${statusBadgeHtml(st)}
         </div>
-        <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 0;">
           <div class="fc-word en-text">${escapeHtml(card.word)}</div>
+          ${card.isMultiSense ? `<span class="game-pos-cue">${escapeHtml(card.cue)}</span>` : ''}
+          ${card.exampleHint ? `<div class="en-text" style="font-size:12.5px;color:var(--text-muted);font-style:italic;max-width:440px;text-align:center;">Gợi ý ngữ cảnh: "${escapeHtml(card.exampleHint)}"</div>` : ''}
           ${card.ipa ? `<div class="fc-ipa">${escapeHtml(card.ipa)}</div>` : ''}
           <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(card.word)}"><i data-lucide="volume-2" width="16" height="16"></i> Nghe phát âm</button>
         </div>
@@ -3245,12 +3569,12 @@ function renderFlashcardInnerHtml(card) {
       </div>
       <div class="flashcard-face flashcard-back">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <span class="badge badge-indigo en-text">${escapeHtml(card.word)} (${escapeHtml(posSummary)})</span>
+          <span class="badge badge-indigo en-text">${escapeHtml(card.word)} ${escapeHtml(card.cue || `(${card.pos})`)}</span>
           <button type="button" class="btn-3d btn-white btn-sm" data-speak="${escapeHtml(card.example || card.word)}"><i data-lucide="volume-2" width="15" height="15"></i> Nghe ví dụ</button>
         </div>
-        <div style="text-align:center;margin:8px 0;">
-          <div style="font-size:${extraSenses.length ? '20px' : '25px'};font-weight:900;">
-            ${extraSenses.length ? `<span class="vocab-pos-pill">${escapeHtml(card.pos)}</span>` : ''}${escapeHtml(card.meaning)}
+        <div style="text-align:center;margin:10px 0;">
+          <div style="font-size:24px;font-weight:900;">
+            <span class="vocab-pos-pill">${escapeHtml(card.pos)}</span>${escapeHtml(card.meaning)}
           </div>
           ${card.example ? `
             <div style="margin-top:8px;padding:9px 13px;border-radius:14px;background:var(--surface);border:1.5px solid var(--border);font-size:13px;color:var(--text-secondary);">
@@ -3261,18 +3585,6 @@ function renderFlashcardInnerHtml(card) {
         </div>
         <div class="stack-md" style="gap:7px;">
           ${card.tip ? `<div style="padding:9px 13px;border-radius:14px;background:var(--amber-soft);color:var(--amber-text);font-size:12px;font-weight:700;">💡 ${escapeHtml(card.tip)}</div>` : ''}
-          ${extraSenses.map(s => `
-            <div class="fc-extra-sense">
-              <div style="font-weight:900;font-size:14.5px;color:var(--text-primary);">
-                <span class="vocab-pos-pill">${escapeHtml(s.pos)}</span>
-                ${s.ipa ? `<span style="font-family:monospace;font-size:11.5px;color:var(--text-muted);margin-right:6px;">${escapeHtml(s.ipa)}</span>` : ''}
-                ${escapeHtml(s.meaning)}
-              </div>
-              ${s.example ? `<div class="en-text" style="font-size:12px;font-style:italic;color:var(--text-secondary);margin-top:3px;">"${escapeHtml(s.example)}"</div>` : ''}
-              ${s.exampleVi ? `<div style="font-size:12px;font-weight:700;color:var(--indigo-text);margin-top:1px;">→ ${escapeHtml(s.exampleVi)}</div>` : ''}
-              ${s.tip ? `<div style="font-size:11.5px;color:var(--amber-text);font-weight:700;margin-top:3px;">💡 ${escapeHtml(s.tip)}</div>` : ''}
-            </div>
-          `).join('')}
           ${card.fixNote ? `<div style="padding:9px 13px;border-radius:14px;background:var(--rose-soft);color:var(--rose-text);font-size:12px;font-weight:700;">🛠️ ${escapeHtml(card.fixNote)}</div>` : ''}
         </div>
       </div>
@@ -3281,7 +3593,7 @@ function renderFlashcardInnerHtml(card) {
 }
 
 function updateFlashcardInPlace(direction = 'next') {
-  const list = getFilteredVocab();
+  const list = getFlashcardDeck();
   if (!list.length) { render(); return; }
   if (ui.fcIndex >= list.length) ui.fcIndex = 0;
   const card = list[ui.fcIndex];
@@ -3299,11 +3611,12 @@ function updateFlashcardInPlace(direction = 'next') {
   void zone.offsetWidth;
   zone.classList.add(direction === 'prev' ? 'fc-slide-prev' : 'fc-slide-next');
 
-  document.querySelectorAll('[data-srs-rate]').forEach(btn => { btn.dataset.cardId = String(card.id); });
+  const realWordId = String(card.parentId ?? card.id);
+  document.querySelectorAll('[data-srs-rate]').forEach(btn => { btn.dataset.cardId = realWordId; });
   const editBtn = document.getElementById('fc-edit-current-btn');
-  if (editBtn) editBtn.dataset.editWord = String(card.id);
+  if (editBtn) editBtn.dataset.editWord = realWordId;
   const delBtn = document.getElementById('fc-delete-current-btn');
-  if (delBtn) delBtn.dataset.deleteWord = String(card.id);
+  if (delBtn) delBtn.dataset.deleteWord = realWordId;
 
   updateHeaderStats();
   refreshIcons();
@@ -3313,6 +3626,7 @@ function renderFlashcardStage(card, total, pct) {
   if (!card) {
     return `<div class="card" style="text-align:center;padding:44px 20px;"><h3 style="margin:0 0 12px;">Không có thẻ nào khớp bộ lọc!</h3><button type="button" id="fc-reset-filter-btn" class="btn-3d btn-indigo btn-sm">Xem tất cả từ</button></div>`;
   }
+  const realWordId = card.parentId ?? card.id;
   return `
     <div class="flashcard-stage stack-md">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;font-weight:800;color:var(--text-secondary);">
@@ -3324,15 +3638,15 @@ function renderFlashcardStage(card, total, pct) {
         ${renderFlashcardInnerHtml(card)}
       </div>
       <div class="srs-grid">
-        <button type="button" class="btn-3d btn-rose" data-srs-rate="new" data-card-id="${card.id}">1 · Chưa thuộc</button>
-        <button type="button" class="btn-3d btn-amber" data-srs-rate="learning" data-card-id="${card.id}">2 · Hơi nhớ (+5 XP)</button>
-        <button type="button" class="btn-3d btn-green" data-srs-rate="mastered" data-card-id="${card.id}">3 · Thuộc rồi! (+10 XP)</button>
+        <button type="button" class="btn-3d btn-rose" data-srs-rate="new" data-card-id="${realWordId}">1 · Chưa thuộc</button>
+        <button type="button" class="btn-3d btn-amber" data-srs-rate="learning" data-card-id="${realWordId}">2 · Hơi nhớ (+5 XP)</button>
+        <button type="button" class="btn-3d btn-green" data-srs-rate="mastered" data-card-id="${realWordId}">3 · Thuộc rồi! (+10 XP)</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <button type="button" id="fc-prev-btn" class="btn-3d btn-white btn-sm">← Thẻ trước</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="fc-edit-current-btn" class="btn-3d btn-white btn-sm" data-edit-word="${card.id}">✏️ Sửa từ</button>
-          <button type="button" id="fc-delete-current-btn" class="btn-3d btn-white btn-sm" style="color:var(--rose-text);" data-delete-word="${card.id}" title="Đã thuộc và không muốn ôn lại từ này nữa">🗑️ Xóa khỏi ôn</button>
+          <button type="button" id="fc-edit-current-btn" class="btn-3d btn-white btn-sm" data-edit-word="${realWordId}">✏️ Sửa từ</button>
+          <button type="button" id="fc-delete-current-btn" class="btn-3d btn-white btn-sm" style="color:var(--rose-text);" data-delete-word="${realWordId}" title="Đã thuộc và không muốn ôn lại từ này nữa">🗑️ Xóa khỏi ôn</button>
         </div>
         <button type="button" id="fc-next-btn" class="btn-3d btn-white btn-sm">Thẻ sau →</button>
       </div>
@@ -3345,7 +3659,7 @@ function renderVocabTable(list) {
     <div class="stack-md">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <input id="fc-search-input" class="input-field" style="flex:1;min-width:220px;" placeholder="🔎 Tìm từ tiếng Anh, nghĩa tiếng Việt..." value="${escapeHtml(ui.fcSearch)}">
-        <span class="badge badge-indigo">Hiển thị ${list.length} từ</span>
+        <span class="badge badge-indigo">Hiển thị ${list.length} từ (${expandVocabToSenseItems(list).length} nghĩa)</span>
       </div>
       <div class="table-wrap">
         <table class="vocab-table">
@@ -3353,7 +3667,8 @@ function renderVocabTable(list) {
           <tbody>
             ${list.map(item => {
               const st = getVocabStatus(item.id);
-              const extraSenses = Array.isArray(item.extraSenses) ? item.extraSenses : [];
+              const allSenses = getWordAllSenses(item);
+              const isMulti = allSenses.length > 1;
               const posSummary = formatWordPosSummary(item);
               return `
                 <tr>
@@ -3363,39 +3678,42 @@ function renderVocabTable(list) {
                       <button type="button" class="icon-btn" style="width:30px;height:30px;" data-speak="${escapeHtml(item.word)}"><i data-lucide="volume-2" width="14" height="14"></i></button>
                       <div>
                         <div style="font-weight:900;">${escapeHtml(item.word)} <span style="font-size:12px;color:var(--indigo-text);">(${escapeHtml(posSummary)})</span></div>
-                        <div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(item.ipa || '')} · ${escapeHtml(item.unit || 'Tự thêm')}</div>
+                        <div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(item.ipa || '')} · ${escapeHtml(item.unit || 'Tự thêm')}${isMulti ? ` · ${allSenses.length} nghĩa` : ''}</div>
                       </div>
                     </div>
                   </td>
                   <td>
-                    <div style="font-weight:800;">
-                      ${extraSenses.length ? `<span class="vocab-pos-pill">${escapeHtml(item.pos)}</span>` : ''}${escapeHtml(item.meaning)}
-                    </div>
-                    ${item.example ? `<div class="en-text" style="font-size:12px;font-style:italic;color:var(--text-secondary);">"${escapeHtml(item.example)}"</div>` : ''}
-                    ${item.exampleVi ? `<div style="font-size:12px;font-weight:700;color:var(--indigo-text);margin-top:1px;">→ ${escapeHtml(item.exampleVi)}</div>` : ''}
-                    ${item.tip ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">💡 ${escapeHtml(item.tip)}</div>` : ''}
-                    ${extraSenses.map((s, sIdx) => `
-                      <div class="vocab-extra-sense">
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                          <div style="font-weight:800;">
-                            <span class="vocab-pos-pill">${escapeHtml(s.pos)}</span>
-                            ${s.ipa ? `<span style="font-family:monospace;font-size:11.5px;color:var(--text-muted);margin-right:6px;">${escapeHtml(s.ipa)}</span>` : ''}
-                            ${escapeHtml(s.meaning)}
+                    ${isMulti ? `
+                      <div class="vocab-senses-stack">
+                        ${allSenses.map((s, sIdx) => `
+                          <div class="vocab-sense-block">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                              <div style="font-weight:800;">
+                                <span class="vocab-pos-pill">${escapeHtml(s.pos)}</span>
+                                ${s.ipa ? `<span style="font-family:monospace;font-size:11.5px;color:var(--text-muted);margin-right:6px;">${escapeHtml(s.ipa)}</span>` : ''}
+                                ${escapeHtml(s.meaning)}
+                              </div>
+                              ${sIdx > 0 ? `<button type="button" class="vocab-sense-del-btn" data-remove-sense="${item.id}" data-sense-idx="${sIdx - 1}" title="Xóa nghĩa (${escapeHtml(s.pos)}) này">✕</button>` : ''}
+                            </div>
+                            ${s.example ? `<div class="en-text" style="font-size:12px;font-style:italic;color:var(--text-secondary);">"${escapeHtml(s.example)}"</div>` : ''}
+                            ${s.exampleVi ? `<div style="font-size:12px;font-weight:700;color:var(--indigo-text);">→ ${escapeHtml(s.exampleVi)}</div>` : ''}
+                            ${s.tip ? `<div style="font-size:12px;color:var(--text-muted);">💡 ${escapeHtml(s.tip)}</div>` : ''}
                           </div>
-                          <button type="button" class="vocab-sense-del-btn" data-remove-sense="${item.id}" data-sense-idx="${sIdx}" title="Xóa loại từ (${escapeHtml(s.pos)}) này">✕</button>
-                        </div>
-                        ${s.example ? `<div class="en-text" style="font-size:12px;font-style:italic;color:var(--text-secondary);margin-top:2px;">"${escapeHtml(s.example)}"</div>` : ''}
-                        ${s.exampleVi ? `<div style="font-size:12px;font-weight:700;color:var(--indigo-text);margin-top:1px;">→ ${escapeHtml(s.exampleVi)}</div>` : ''}
-                        ${s.tip ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">💡 ${escapeHtml(s.tip)}</div>` : ''}
+                        `).join('')}
                       </div>
-                    `).join('')}
+                    ` : `
+                      <div style="font-weight:800;">${escapeHtml(item.meaning)}</div>
+                      ${item.example ? `<div class="en-text" style="font-size:12px;font-style:italic;color:var(--text-secondary);">"${escapeHtml(item.example)}"</div>` : ''}
+                      ${item.exampleVi ? `<div style="font-size:12px;font-weight:700;color:var(--indigo-text);margin-top:1px;">→ ${escapeHtml(item.exampleVi)}</div>` : ''}
+                      ${item.tip ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">💡 ${escapeHtml(item.tip)}</div>` : ''}
+                    `}
                   </td>
                   <td>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                       <button type="button" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" data-cycle-status="${item.id}">
                         ${st === 'mastered' ? '✓ Đã thuộc' : st === 'learning' ? '◐ Đang nhớ' : '○ Chưa thuộc'}
                       </button>
-                      <button type="button" class="btn-3d btn-white btn-sm" style="padding:4px 8px;font-size:11px;color:var(--indigo-text);" data-add-pos-word="${item.id}" title="Bổ sung thêm loại từ khác cho từ này">+ Loại từ</button>
+                      <button type="button" class="btn-3d btn-white btn-sm" style="padding:4px 8px;font-size:11px;color:var(--indigo-text);" data-add-pos-word="${item.id}" title="Bổ sung thêm nghĩa / loại từ khác cho từ này">+ Nghĩa</button>
                       <button type="button" class="icon-btn" style="width:30px;height:30px;" data-edit-word="${item.id}" title="Chỉnh sửa từ này">
                         <i data-lucide="pencil" width="14" height="14"></i>
                       </button>
@@ -3427,7 +3745,7 @@ function shuffleArr(arr) {
 }
 
 function getPracticePool() {
-  return getAllVocab();
+  return expandVocabToSenseItems(getAllVocab());
 }
 
 // Fair-Coverage Random Shuffle: guarantees 100% of ALL words (including newly added ones)
@@ -3472,12 +3790,15 @@ function pickFairPracticeWords(baseCount) {
 
 function initQuizRound() {
   const picked = pickFairPracticeWords(8);
-  const all = getAllVocab();
+  const all = getPracticePool();
   ui.quizRound = {
-    questions: picked.map(item => ({
-      item,
-      options: shuffleArr([item, ...shuffleArr(all.filter(v => v.id !== item.id)).slice(0, 3)]).map(v => ({ id: v.id, meaning: v.meaning }))
-    })),
+    questions: picked.map(item => {
+      const distractors = shuffleArr(all.filter(v => v.parentId !== item.parentId)).slice(0, 3);
+      return {
+        item,
+        options: shuffleArr([item, ...distractors]).map(v => ({ id: String(v.id), meaning: v.meaning }))
+      };
+    }),
     index: 0, score: 0, combo: 0, bestCombo: 0, selectedId: null, finished: false
   };
 }
@@ -3490,8 +3811,17 @@ function initWriteRound() {
 function initMatchRound() {
   const picked = pickFairPracticeWords(7);
   ui.matchRound = {
-    left: shuffleArr(picked.map(v => ({ id: v.id, text: v.word, pos: v.pos }))),
-    right: shuffleArr(picked.map(v => ({ id: v.id, text: v.meaning }))),
+    left: shuffleArr(picked.map(v => ({
+      id: String(v.id),
+      text: v.word,
+      pos: v.pos,
+      cue: v.isMultiSense ? v.cueShort : ''
+    }))),
+    right: shuffleArr(picked.map(v => ({
+      id: String(v.id),
+      text: v.meaning,
+      cue: v.isMultiSense ? `(${v.pos})` : ''
+    }))),
     matchedIds: [], selectedLeft: null, selectedRight: null, wrongPair: null, mistakes: 0, startedAt: Date.now(), elapsedSec: 0, finished: false
   };
 }
@@ -3504,7 +3834,7 @@ function renderPractice() {
     if (ui.practiceMode === 'match' && !ui.matchRound) initMatchRound();
   }
 
-  const totalPool = getAllVocab().length;
+  const totalPool = getPracticePool().length;
   const seenCount = (ui.practiceFairShuffle?.seenIds || []).length;
   const shuffleStep = ui.practiceFairShuffle?.cycleShuffles || 1;
 
@@ -3561,19 +3891,21 @@ function renderQuizGame() {
   }
   const cur = r.questions[r.index];
   const answered = r.selectedId !== null;
-  const isRight = answered && r.selectedId === cur.item.id;
+  const isRight = answered && String(r.selectedId) === String(cur.item.id);
   return `
     <div class="card stack-md">
       <div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px;"><span>Câu ${r.index + 1}/${r.questions.length}</span><span class="badge badge-green">Đúng: ${r.score}</span></div>
-      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <div style="font-family:'Nunito',sans-serif;font-size:32px;font-weight:900;">${escapeHtml(cur.item.word)}</div>
+        <span class="game-pos-cue">${escapeHtml(cur.item.cue || `(${cur.item.pos})`)}</span>
         <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(cur.item.word)}">🔊 Nghe</button>
       </div>
+      ${cur.item.exampleHint ? `<div class="en-text" style="font-size:12.5px;color:var(--text-muted);font-style:italic;">💡 Ngữ cảnh: "${escapeHtml(cur.item.exampleHint)}"</div>` : ''}
       <div class="stack-md" style="gap:10px;">
         ${cur.options.map((opt, idx) => {
           let cls = 'quiz-option';
-          if (answered) { if (opt.id === cur.item.id) cls += ' correct'; else if (opt.id === r.selectedId) cls += ' wrong'; }
-          return `<button type="button" class="${cls}" data-quiz-choice="${opt.id}" ${answered ? 'disabled' : ''}><span class="opt-key">${idx + 1}</span><span>${escapeHtml(opt.meaning)}</span></button>`;
+          if (answered) { if (String(opt.id) === String(cur.item.id)) cls += ' correct'; else if (String(opt.id) === String(r.selectedId)) cls += ' wrong'; }
+          return `<button type="button" class="${cls}" data-quiz-choice="${escapeHtml(opt.id)}" ${answered ? 'disabled' : ''}><span class="opt-key">${idx + 1}</span><span>${escapeHtml(opt.meaning)}</span></button>`;
         }).join('')}
       </div>
       ${answered ? `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:12px;border-radius:14px;background:${isRight ? 'var(--green-soft)' : 'var(--rose-soft)'};"><strong style="color:${isRight ? 'var(--green-text)' : 'var(--rose-text)'};">${isRight ? '🎉 Chính xác! +10 XP' : `✗ Đáp án: ${escapeHtml(cur.item.meaning)}`}</strong><button type="button" id="quiz-next-btn" class="btn-3d ${isRight ? 'btn-green' : 'btn-rose'} btn-sm">Tiếp theo →</button></div>` : ''}
@@ -3592,14 +3924,18 @@ function renderWriteGame() {
   const hint = clean.split('').map(ch => ch === ' ' ? ' ' : (shown++ < r.revealCount ? ch : '_')).join('');
   return `
     <div class="card stack-md">
-      <div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px;"><span>Từ ${r.index + 1}/${r.items.length} (${escapeHtml(item.pos)})</span><span class="badge badge-green">Đúng: ${r.score}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;font-size:13px;">
+        <span>Từ ${r.index + 1}/${r.items.length} <span class="game-pos-cue" style="margin-left:6px;">${escapeHtml(item.cue || `(${item.pos})`)}</span></span>
+        <span class="badge badge-green">Đúng: ${r.score}</span>
+      </div>
       <div style="font-family:'Nunito',sans-serif;font-size:23px;font-weight:900;">${escapeHtml(item.meaning)}</div>
+      ${item.exampleHint ? `<div class="en-text" style="font-size:12.5px;color:var(--text-muted);font-style:italic;">💡 Ngữ cảnh: "${escapeHtml(item.exampleHint)}"</div>` : ''}
       <div style="display:flex;gap:8px;align-items:center;"><code class="wb-hint-chip">${escapeHtml(hint)}</code>${!r.feedback ? '<button type="button" id="write-hint-btn" class="btn-3d btn-white btn-sm" style="padding:4px 9px;font-size:11px;">💡 Mở 1 chữ</button>' : ''}</div>
       <form id="write-check-form" style="display:flex;gap:8px;flex-wrap:wrap;">
         <input id="write-answer-input" class="input-field" style="flex:1;" autocomplete="off" placeholder="Nhập từ tiếng Anh..." ${r.feedback ? 'disabled' : ''}>
         ${!r.feedback ? '<button type="submit" class="btn-3d btn-indigo">Kiểm tra</button>' : ''}
       </form>
-      ${r.feedback ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:14px;background:${r.feedback.ok ? 'var(--green-soft)' : 'var(--rose-soft)'};"><strong>${r.feedback.ok ? '🎉 Chuẩn xác! +15 XP' : `✗ Đáp án: ${escapeHtml(item.word)}`}</strong><button type="button" id="write-next-btn" class="btn-3d ${r.feedback.ok ? 'btn-green' : 'btn-rose'} btn-sm">Tiếp theo →</button></div>` : ''}
+      ${r.feedback ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:14px;background:${r.feedback.ok ? 'var(--green-soft)' : 'var(--rose-soft)'};"><strong>${r.feedback.ok ? '🎉 Chuẩn xác! +15 XP' : `✗ Đáp án: ${escapeHtml(item.word)} ${escapeHtml(item.cue || '')}`}</strong><button type="button" id="write-next-btn" class="btn-3d ${r.feedback.ok ? 'btn-green' : 'btn-rose'} btn-sm">Tiếp theo →</button></div>` : ''}
     </div>
   `;
 }
@@ -3613,8 +3949,8 @@ function renderMatchGame() {
     <div class="card stack-md">
       <div style="display:flex;justify-content:space-between;font-weight:800;"><span>🧩 Nối từ tiếng Anh với nghĩa đúng</span><span class="badge badge-indigo">${r.matchedIds.length}/${r.left.length}</span></div>
       <div class="match-grid">
-        <div class="stack-md" style="gap:8px;">${r.left.map(c => `<button type="button" class="match-card ${r.matchedIds.includes(c.id) ? 'matched' : ''} ${r.selectedLeft === c.id ? 'selected' : ''} ${r.wrongPair?.left === c.id ? 'wrong-flash' : ''}" data-match-left="${c.id}" ${r.matchedIds.includes(c.id) ? 'disabled' : ''}>${escapeHtml(c.text)}</button>`).join('')}</div>
-        <div class="stack-md" style="gap:8px;">${r.right.map(c => `<button type="button" class="match-card ${r.matchedIds.includes(c.id) ? 'matched' : ''} ${r.selectedRight === c.id ? 'selected' : ''} ${r.wrongPair?.right === c.id ? 'wrong-flash' : ''}" data-match-right="${c.id}" ${r.matchedIds.includes(c.id) ? 'disabled' : ''}>${escapeHtml(c.text)}</button>`).join('')}</div>
+        <div class="stack-md" style="gap:8px;">${r.left.map(c => `<button type="button" class="match-card ${r.matchedIds.includes(c.id) ? 'matched' : ''} ${r.selectedLeft === c.id ? 'selected' : ''} ${r.wrongPair?.left === c.id ? 'wrong-flash' : ''}" data-match-left="${escapeHtml(c.id)}" ${r.matchedIds.includes(c.id) ? 'disabled' : ''}><span>${escapeHtml(c.text)}</span>${c.cue ? `<span class="match-sub-cue">${escapeHtml(c.cue)}</span>` : ''}</button>`).join('')}</div>
+        <div class="stack-md" style="gap:8px;">${r.right.map(c => `<button type="button" class="match-card ${r.matchedIds.includes(c.id) ? 'matched' : ''} ${r.selectedRight === c.id ? 'selected' : ''} ${r.wrongPair?.right === c.id ? 'wrong-flash' : ''}" data-match-right="${escapeHtml(c.id)}" ${r.matchedIds.includes(c.id) ? 'disabled' : ''}><span>${escapeHtml(c.text)}</span>${c.cue ? `<span class="match-sub-cue">${escapeHtml(c.cue)}</span>` : ''}</button>`).join('')}</div>
       </div>
     </div>
   `;
@@ -3869,7 +4205,7 @@ function render({ scrollToTop = false } = {}) {
     if (stage) {
       const commonOpts = {
         container: stage,
-        getVocabPool: () => getAllVocab(),
+        getVocabPool: () => getPracticePool(),
         isSoundEnabled: () => state.soundEnabled,
         getSpeechRate: () => state.speechRate || 0.92,
         onAwardXp: xp => awardXp(xp)
@@ -4501,16 +4837,9 @@ document.addEventListener('click', async e => {
     const existing = getAllVocab().find(v => v.id === wordId);
     if (!existing) return;
     const usedPos = new Set(getWordAllPosList(existing));
-    const nextPos = ['v', 'n', 'adj', 'adv', 'phr', 'phr v'].find(p => !usedPos.has(p)) || 'v';
+    const nextPos = ['v', 'n', 'adj', 'adv', 'phr', 'phr v'].find(p => !usedPos.has(p)) || 'n';
     playSound('click', state.soundEnabled);
-    openCaptureConfirmModal({
-      word: existing.word,
-      pos: nextPos,
-      ipa: existing.ipa || '',
-      meaning: '',
-      unitLabel: existing.unit || 'Tự thêm',
-      addPosMode: true
-    });
+    openWordModal(existing, { appendBlankSense: true, nextPos });
     return;
   }
 
@@ -4708,13 +5037,13 @@ document.addEventListener('click', async e => {
     if (r === 'mastered') { playSound('correct', state.soundEnabled); if (prev !== 'mastered') awardXp(10, srsBtn); }
     else if (r === 'learning') { playSound('click', state.soundEnabled); if (prev === 'new') awardXp(5, srsBtn); }
     ui.fcFlipped = false;
-    const list = getFilteredVocab();
+    const list = getFlashcardDeck();
     if (list.length) ui.fcIndex = (ui.fcIndex + 1) % list.length;
     updateFlashcardInPlace('next');
     return;
   }
-  if (target.closest('#fc-prev-btn')) { const l = getFilteredVocab(); if (l.length) { ui.fcIndex = (ui.fcIndex - 1 + l.length) % l.length; ui.fcFlipped = false; playSound('click', state.soundEnabled); updateFlashcardInPlace('prev'); } return; }
-  if (target.closest('#fc-next-btn')) { const l = getFilteredVocab(); if (l.length) { ui.fcIndex = (ui.fcIndex + 1) % l.length; ui.fcFlipped = false; playSound('click', state.soundEnabled); updateFlashcardInPlace('next'); } return; }
+  if (target.closest('#fc-prev-btn')) { const l = getFlashcardDeck(); if (l.length) { ui.fcIndex = (ui.fcIndex - 1 + l.length) % l.length; ui.fcFlipped = false; playSound('click', state.soundEnabled); updateFlashcardInPlace('prev'); } return; }
+  if (target.closest('#fc-next-btn')) { const l = getFlashcardDeck(); if (l.length) { ui.fcIndex = (ui.fcIndex + 1) % l.length; ui.fcFlipped = false; playSound('click', state.soundEnabled); updateFlashcardInPlace('next'); } return; }
   const cycBtn = target.closest('[data-cycle-status]');
   if (cycBtn) { const id = Number(cycBtn.dataset.cycleStatus), c = getVocabStatus(id); state.vocabStatus[id] = c === 'new' ? 'learning' : c === 'learning' ? 'mastered' : 'new'; saveState(); render(); return; }
   if (target.closest('#open-add-word-btn')) { openWordModal(null); return; }
@@ -4832,6 +5161,30 @@ document.addEventListener('click', async e => {
     return;
   }
 
+  if (target.closest('#nw-add-sense-btn')) {
+    if (nwExtraSenses.length >= 3) {
+      showToast('Tối đa 4 bảng nghĩa độc lập cho 1 từ.');
+      return;
+    }
+    const primaryPos = document.getElementById('nw-pos')?.value || 'v';
+    const nextPos = primaryPos === 'v' ? 'n' : primaryPos === 'n' ? 'v' : 'n';
+    nwExtraSenses.push({ checked: true, pos: nextPos, ipa: '', meaning: '', example: '', exampleVi: '', tip: '' });
+    renderNwExtraSensePanels();
+    playSound('click', state.soundEnabled);
+    return;
+  }
+
+  const removeExtraBtn = target.closest('[data-nw-remove-extra]');
+  if (removeExtraBtn) {
+    const idx = Number(removeExtraBtn.dataset.nwRemoveExtra);
+    if (!Number.isNaN(idx)) {
+      nwExtraSenses.splice(idx, 1);
+      renderNwExtraSensePanels();
+      playSound('click', state.soundEnabled);
+    }
+    return;
+  }
+
   const pModeBtn = target.closest('[data-practice-mode]');
   if (pModeBtn) { ui.practiceMode = pModeBtn.dataset.practiceMode; render(); return; }
   if (target.closest('#practice-restart-btn') || target.closest('#practice-restart-btn-2')) {
@@ -4840,9 +5193,9 @@ document.addEventListener('click', async e => {
   }
   const qChoice = target.closest('[data-quiz-choice]');
   if (qChoice && ui.quizRound && ui.quizRound.selectedId === null) {
-    const cid = Number(qChoice.dataset.quizChoice), r = ui.quizRound;
+    const cid = String(qChoice.dataset.quizChoice), r = ui.quizRound;
     r.selectedId = cid;
-    if (cid === r.questions[r.index].item.id) { r.score++; playSound('correct', state.soundEnabled); awardXp(10, qChoice); }
+    if (cid === String(r.questions[r.index].item.id)) { r.score++; playSound('correct', state.soundEnabled); awardXp(10, qChoice); }
     else playSound('wrong', state.soundEnabled);
     render(); return;
   }
@@ -4860,8 +5213,8 @@ document.addEventListener('click', async e => {
   const mL = target.closest('[data-match-left]'), mR = target.closest('[data-match-right]');
   if ((mL || mR) && ui.matchRound && !ui.matchRound.finished) {
     const r = ui.matchRound; r.wrongPair = null;
-    if (mL) r.selectedLeft = Number(mL.dataset.matchLeft);
-    if (mR) r.selectedRight = Number(mR.dataset.matchRight);
+    if (mL) r.selectedLeft = String(mL.dataset.matchLeft);
+    if (mR) r.selectedRight = String(mR.dataset.matchRight);
     if (r.selectedLeft !== null && r.selectedRight !== null) {
       if (r.selectedLeft === r.selectedRight) {
         r.matchedIds.push(r.selectedLeft); r.selectedLeft = null; r.selectedRight = null; playSound('match', state.soundEnabled);
@@ -4891,6 +5244,28 @@ document.addEventListener('click', async e => {
 
 document.addEventListener('change', async e => {
   const t = e.target;
+  if (t.id === 'nw-pos' || t.id === 'nw-primary-checked') {
+    syncNwPrimaryBadge();
+    return;
+  }
+  if (t.dataset.nwExtraCheck !== undefined) {
+    const idx = Number(t.dataset.nwExtraCheck);
+    if (nwExtraSenses[idx]) {
+      nwExtraSenses[idx].checked = !!t.checked;
+      t.closest('.nw-sense-card')?.classList.toggle('is-unchecked', !t.checked);
+    }
+    return;
+  }
+  if (t.dataset.nwExtraField === 'pos') {
+    const idx = Number(t.dataset.nwExtraIdx);
+    if (nwExtraSenses[idx]) {
+      nwExtraSenses[idx].pos = t.value;
+      const badge = t.closest('.nw-sense-card')?.querySelector('.badge');
+      const vi = POS_LABEL_VI[t.value] || t.value;
+      if (badge) badge.textContent = `Bảng #${idx + 2} · ${t.value} (${vi})`;
+    }
+    return;
+  }
   if (t.id === 'dash-goal-select') { state.dailyGoal = Number(t.value); saveState(); render(); return; }
   if (t.id === 'page-jump-input') { ui.currentPage = Math.max(1, Math.min(256, Number(t.value) || 1)); ui.studySubTab = 'main'; render(); return; }
   if (t.id === 'pdf-section-select') { ui.currentPage = Number(t.value); ui.studySubTab = 'main'; render(); return; }
@@ -4909,6 +5284,11 @@ document.addEventListener('change', async e => {
 
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.dataset.nwExtraField && t.dataset.nwExtraField !== 'pos') {
+    const idx = Number(t.dataset.nwExtraIdx);
+    if (nwExtraSenses[idx]) nwExtraSenses[idx][t.dataset.nwExtraField] = t.value;
+    return;
+  }
   if (t.id === 'dash-name-input') { state.userName = t.value; saveState(); return; }
   if (t.id === 'comm-search-input') {
     ui.commSearch = t.value; const p = t.selectionStart; render();
@@ -5021,35 +5401,51 @@ document.addEventListener('submit', e => {
   if (form.id === 'add-word-form') {
     e.preventDefault();
     const editIdRaw = document.getElementById('nw-edit-id')?.value?.trim();
-    const word = document.getElementById('nw-word').value.trim(), pos = document.getElementById('nw-pos').value,
-          ipa = (document.getElementById('nw-ipa')?.value || '').trim(),
-          meaning = document.getElementById('nw-meaning').value.trim(),
-          example = document.getElementById('nw-example').value.trim(),
-          exampleVi = (document.getElementById('nw-example-vi')?.value || '').trim(),
-          tip = document.getElementById('nw-tip').value.trim();
-    if (!word || !meaning) return;
+    const word = document.getElementById('nw-word').value.trim();
+    if (!word) return;
 
-    if (editIdRaw) {
-      const editId = Number(editIdRaw);
-      const customIdx = (state.customVocab || []).findIndex(v => v.id === editId);
-      if (customIdx >= 0) {
-        state.customVocab[customIdx] = { ...state.customVocab[customIdx], word, pos, ipa, meaning, example, exampleVi, tip };
-      } else {
-        if (!state.vocabOverrides) state.vocabOverrides = {};
-        state.vocabOverrides[editId] = { word, pos, ipa, meaning, example, exampleVi, tip };
+    const primaryChecked = (1 + nwExtraSenses.length === 1) || !!document.getElementById('nw-primary-checked')?.checked;
+    const collectedSenses = [];
+    if (primaryChecked) {
+      const m1 = (document.getElementById('nw-meaning')?.value || '').trim();
+      if (m1) {
+        collectedSenses.push({
+          pos: document.getElementById('nw-pos')?.value || 'phr',
+          ipa: (document.getElementById('nw-ipa')?.value || '').trim(),
+          meaning: m1,
+          example: (document.getElementById('nw-example')?.value || '').trim(),
+          exampleVi: (document.getElementById('nw-example-vi')?.value || '').trim(),
+          tip: (document.getElementById('nw-tip')?.value || '').trim()
+        });
       }
-      ui.quizRound = null; ui.writeRound = null; ui.matchRound = null;
-      saveState();
-      form.reset();
-      document.getElementById('add-word-modal')?.classList.add('hidden');
-      playSound('correct', state.soundEnabled);
-      showToast(`✏️ Đã cập nhật từ "${word}"!`);
-      render();
+    }
+    nwExtraSenses.forEach(s => {
+      if (s.checked !== false && String(s.meaning || '').trim()) {
+        collectedSenses.push({
+          pos: s.pos || 'n',
+          ipa: (s.ipa || '').trim(),
+          meaning: String(s.meaning || '').trim(),
+          example: (s.example || '').trim(),
+          exampleVi: (s.exampleVi || '').trim(),
+          tip: (s.tip || '').trim()
+        });
+      }
+    });
+
+    if (!collectedSenses.length) {
+      showToast('⚠️ Vui lòng nhập nghĩa tiếng Việt và chọn ít nhất 1 bảng để lưu!');
       return;
     }
 
     const sourceUnit = (document.getElementById('nw-source-unit')?.value || '').trim() || 'Tự thêm';
-    const result = upsertVocabWordOrSense({ word, pos, ipa, meaning, example, exampleVi, tip, sourceUnit });
+    const result = upsertVocabWordWithSenses({
+      word,
+      senses: collectedSenses,
+      sourceUnit,
+      editId: editIdRaw || null
+    });
+    nwExtraSenses = [];
+    renderNwExtraSensePanels();
     ui.fcIndex = 0;
     ui.fcFlipped = false;
     ui.quizRound = null;
@@ -5058,11 +5454,17 @@ document.addEventListener('submit', e => {
     saveState();
     form.reset();
     document.getElementById('add-word-modal')?.classList.add('hidden');
-    awardXp(10);
-    showToast(result.merged
-      ? `➕ Đã bổ sung loại từ (${pos}) vào từ "${result.item.word}"!`
-      : `✨ Đã thêm "${word}" vào Lật thẻ & Mini-Game!`);
+    if (result?.edited) {
+      playSound('correct', state.soundEnabled);
+      showToast(`✏️ Đã cập nhật "${word}" (${result.senseCount} nghĩa)!`);
+    } else {
+      awardXp(10);
+      showToast(result?.merged
+        ? `➕ Đã bổ sung nghĩa vào từ "${result.item.word}" (tổng ${result.senseCount} nghĩa · 1 STT)!`
+        : `✨ Đã thêm "${word}" (${result?.senseCount || 1} nghĩa) vào Lật thẻ & Mini-Game!`);
+    }
     render();
+    refreshMarginVocabCards(true);
     return;
   }
   if (form.id === 'pdf-capture-form') {
@@ -5257,7 +5659,7 @@ document.addEventListener('keydown', e => {
   if (isTyping) return;
 
   if (ui.tab === 'flashcards' && ui.fcView === 'cards') {
-    const list = getFilteredVocab();
+    const list = getFlashcardDeck();
     const card = list[ui.fcIndex];
     if (!card) return;
     if (e.code === 'Space') {
@@ -5494,7 +5896,7 @@ async function init() {
     }
   });
   initMarginVocabRail({
-    getVocabPool: () => getAllVocab(),
+    getVocabPool: () => getPracticePool(),
     getActiveTab: () => ui.tab,
     getSpeechRate: () => state.speechRate || 0.92,
     isSoundEnabled: () => state.soundEnabled

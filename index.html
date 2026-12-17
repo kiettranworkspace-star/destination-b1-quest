@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/styles.css?v=20261218r">
+  <link rel="stylesheet" href="css/styles.css?v=20261218w">
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
@@ -80,9 +80,9 @@
   <!-- Mobile Bottom Navigation Bar -->
   <nav class="mobile-nav" id="mobile-nav-tabs" aria-label="Điều hướng di động"></nav>
 
-  <!-- Add Word Modal -->
+  <!-- Add Word Modal (auto-expands into side-by-side independent sense cards for multi-POS / multi-meaning words) -->
   <div id="add-word-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-word-title">
-    <div class="modal-box">
+    <div id="add-word-modal-box" class="modal-box">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
         <h3 id="add-word-title" style="margin:0;font-size:19px;font-weight:900;">✨ Thêm từ vựng mới</h3>
         <button id="close-add-word-btn" class="icon-btn" type="button" aria-label="Đóng">
@@ -99,52 +99,64 @@
       <form id="add-word-form" class="stack-md">
         <input type="hidden" id="nw-edit-id" value="">
         <input type="hidden" id="nw-source-unit" value="">
-        <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;">
-          <div>
+
+        <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+          <div style="flex:1;min-width:220px;">
             <label style="display:block;font-size:12px;font-weight:800;margin-bottom:5px;">Từ / Cụm tiếng Anh *</label>
-            <input id="nw-word" class="input-field" style="width:100%;" required placeholder="VD: get on with">
+            <input id="nw-word" class="input-field" style="width:100%;" required placeholder="VD: regret, book, get on with">
           </div>
-          <div>
-            <label style="display:block;font-size:12px;font-weight:800;margin-bottom:5px;">Loại từ</label>
-            <select id="nw-pos" class="select-field" style="width:100%;">
-              <option value="v">v (động từ)</option>
-              <option value="n">n (danh từ)</option>
-              <option value="adj">adj (tính từ)</option>
-              <option value="adv">adv (trạng từ)</option>
-              <option value="phr v">phr v (cụm ĐT)</option>
-              <option value="phr">phr (cụm từ)</option>
-              <option value="prep">prep (giới từ)</option>
-              <option value="conj">conj (liên từ)</option>
-              <option value="idiom">idiom (thành ngữ)</option>
-              <option value="n, v">n, v</option>
-              <option value="v, n">v, n</option>
-            </select>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="nw-tip-regen-btn" class="btn-3d btn-white btn-sm" style="padding:8px 11px;font-size:12px;" title="AI tự phân tích toàn bộ loại từ và nghĩa">✨ AI điền đủ nghĩa</button>
+            <button type="button" id="nw-add-sense-btn" class="btn-3d btn-sky btn-sm" style="padding:8px 11px;font-size:12px;" title="Thêm 1 bảng nghĩa / từ loại độc lập bên cạnh">➕ Thêm nghĩa</button>
           </div>
+        </div>
+
+        <div id="nw-multi-banner" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span id="nw-tip-ai-status" style="font-size:12px;font-weight:800;color:var(--indigo-text);"></span>
         </div>
         <div id="nw-pos-chips" class="pos-suggest-chips hidden"></div>
-        <div>
-          <label style="display:block;font-size:12px;font-weight:800;margin-bottom:5px;">Phiên âm IPA Anh-Mỹ (AI tự điền)</label>
-          <input id="nw-ipa" class="input-field" style="width:100%;" placeholder="VD: /ɡet ɑːn wɪð/ (AI tự đề xuất trong 1–3s)">
-        </div>
-        <div>
-          <label style="display:block;font-size:12px;font-weight:800;margin-bottom:5px;">Nghĩa tiếng Việt * (AI tự điền)</label>
-          <input id="nw-meaning" class="input-field" style="width:100%;" required placeholder="VD: hòa hợp, thân thiện với ai (AI tự điền trong 1–3s)">
-        </div>
-        <div>
-          <label style="display:block;font-size:12px;font-weight:800;margin-bottom:5px;">Câu ví dụ tiếng Anh (AI tự điền)</label>
-          <input id="nw-example" class="input-field en-text" style="width:100%;" placeholder="VD: I get on really well with my classmates. (AI tự đề xuất)">
-          <input id="nw-example-vi" class="input-field" style="width:100%;margin-top:6px;font-size:12.5px;" placeholder="→ Dịch nghĩa câu ví dụ (AI tự điền)">
-        </div>
-        <div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;flex-wrap:wrap;">
-            <label style="font-size:12px;font-weight:800;">Mẹo nhớ / Giới từ đi kèm (tùy chọn)</label>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span id="nw-tip-ai-status" style="font-size:11px;font-weight:800;color:var(--indigo-text);"></span>
-              <button type="button" id="nw-tip-regen-btn" class="btn-3d btn-white btn-sm" style="padding:2px 8px;font-size:11px;">✨ AI gợi ý</button>
+
+        <!-- Side-by-side Independent Sense Cards Grid -->
+        <div id="nw-senses-grid" class="nw-senses-grid">
+          <div class="nw-sense-card" id="nw-primary-sense-card">
+            <div class="nw-sense-card-head">
+              <label class="nw-sense-check">
+                <input type="checkbox" id="nw-primary-checked" checked>
+                <span id="nw-primary-badge" class="badge badge-indigo">Nghĩa #1</span>
+              </label>
+              <select id="nw-pos" class="select-field" style="padding:5px 8px;font-size:12px;min-width:130px;">
+                <option value="v">v (động từ)</option>
+                <option value="n">n (danh từ)</option>
+                <option value="adj">adj (tính từ)</option>
+                <option value="adv">adv (trạng từ)</option>
+                <option value="phr v">phr v (cụm ĐT)</option>
+                <option value="phr">phr (cụm từ)</option>
+                <option value="prep">prep (giới từ)</option>
+                <option value="conj">conj (liên từ)</option>
+                <option value="idiom">idiom (thành ngữ)</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Phiên âm IPA Anh-Mỹ</label>
+              <input id="nw-ipa" class="input-field" style="width:100%;" placeholder="VD: /rɪˈɡrɛt/">
+            </div>
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Nghĩa tiếng Việt *</label>
+              <input id="nw-meaning" class="input-field" style="width:100%;" placeholder="VD: cảm thấy hối tiếc, ân hận">
+            </div>
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Câu ví dụ tiếng Anh & Dịch nghĩa</label>
+              <input id="nw-example" class="input-field en-text" style="width:100%;" placeholder="VD: I regret not studying harder.">
+              <input id="nw-example-vi" class="input-field" style="width:100%;margin-top:5px;font-size:12.5px;" placeholder="→ Dịch nghĩa câu ví dụ">
+            </div>
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Mẹo nhớ / Giới từ đi kèm</label>
+              <input id="nw-tip" class="input-field" style="width:100%;" placeholder="VD: Dùng regret + V-ing để nói hối tiếc việc đã làm">
             </div>
           </div>
-          <input id="nw-tip" class="input-field" style="width:100%;" placeholder="Nhập từ ở trên, AI sẽ tự gợi ý mẹo nhớ & giới từ trong 1–3s...">
+          <!-- Additional independent sense panels are injected here as side-by-side grid cards -->
         </div>
+
         <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:4px;">
           <button type="button" id="cancel-add-word-btn" class="btn-3d btn-white btn-sm">✕ Thoát</button>
           <button type="submit" id="add-word-submit-btn" class="btn-3d btn-green btn-sm">+ Lưu từ (+10 XP)</button>
@@ -194,6 +206,6 @@
   <!-- Toast Container -->
   <div id="toast-root"></div>
 
-  <script type="module" src="js/app.js?v=20261218u"></script></script></script></script></script></script></script></script>
+  <script type="module" src="js/app.js?v=20261218w"></script></script></script></script></script></script></script></script></script></script>
 </body>
 </html>

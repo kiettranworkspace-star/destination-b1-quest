@@ -648,79 +648,104 @@ function buildOfflineExampleFallback(word) {
   return `I try to use "${clean}" naturally when I speak English every day.`;
 }
 
+function buildOfflineSensesFallback(word, fallbackPos) {
+  const cleanWord = String(word || '').trim();
+  return (fallbackPos || []).map(item => ({
+    pos: item.pos,
+    ipa: '',
+    meaning: item.note || '',
+    example: buildOfflineExampleFallback(cleanWord),
+    exampleVi: `Tôi cố gắng dùng từ "${cleanWord}" (${item.pos}) một cách tự nhiên khi nói tiếng Anh.`,
+    tip: buildOfflineTipFallback(cleanWord)
+  }));
+}
+
 export async function suggestVocabMemoryTip(word, meaning = '', targetPos = '') {
   const cleanWord = String(word || '').trim();
   const cleanTargetPos = String(targetPos || '').trim().toLowerCase();
-  if (!cleanWord) return { meaning: '', tip: '', ipa: '', example: '', exampleVi: '', posList: [], source: 'none' };
+  if (!cleanWord) return { meaning: '', tip: '', ipa: '', example: '', exampleVi: '', posList: [], senses: [], source: 'none' };
 
   const apiKey = getSavedGeminiKey();
   if (!apiKey) {
     const posList = buildOfflinePosFallback(cleanWord);
-    const matchedPos = cleanTargetPos ? posList.find(p => p.pos === cleanTargetPos) : null;
+    const senses = buildOfflineSensesFallback(cleanWord, posList);
+    const matched = cleanTargetPos ? senses.find(s => s.pos === cleanTargetPos) : senses[0];
+    const primary = matched || senses[0] || { meaning: '', tip: buildOfflineTipFallback(cleanWord), ipa: '', example: buildOfflineExampleFallback(cleanWord), exampleVi: '' };
     return {
-      meaning: matchedPos?.note || posList[0]?.note || '',
-      tip: buildOfflineTipFallback(cleanWord),
-      ipa: '',
-      example: buildOfflineExampleFallback(cleanWord),
-      exampleVi: `Tôi cố gắng dùng từ "${cleanWord}" một cách tự nhiên khi nói tiếng Anh mỗi ngày.`,
+      meaning: primary.meaning,
+      tip: primary.tip,
+      ipa: primary.ipa,
+      example: primary.example,
+      exampleVi: primary.exampleVi,
       posList,
+      senses,
       source: 'offline'
     };
   }
 
   const targetPosInstruction = cleanTargetPos
-    ? `\nƯU TIÊN BẮT BUỘC: Người học đang chọn loại từ "${cleanTargetPos}". Do đó các trường "meaning", "ipa", "example", "exampleVi", "tip" PHẢI viết CHÍNH XÁC theo vai trò loại từ "${cleanTargetPos}" của "${cleanWord}" (đặt "${cleanTargetPos}" lên đầu trong posList nếu hợp lệ).`
+    ? `\nƯU TIÊN: Người học đang chọn/tập trung vào loại từ "${cleanTargetPos}". Hãy đặt nghĩa của loại từ "${cleanTargetPos}" lên ĐẦU TIÊN trong mảng "senses" (và vẫn liệt kê các loại từ/nghĩa phổ biến khác ngay sau nếu từ có nhiều loại từ/nghĩa).`
     : '';
 
-  const prompt = `Phân tích từ/cụm tiếng Anh: "${cleanWord}"${meaning ? ` (nghĩa gợi ý: ${meaning})` : ''}.${targetPosInstruction}
-Trả về ĐÚNG 6 trường sau:
-1. "posList": TẤT CẢ loại từ phổ biến của "${cleanWord}" (tối đa 4 loại${cleanTargetPos ? `, đặt "${cleanTargetPos}" đầu tiên` : ', phổ biến nhất trước'}). Mỗi phần tử:
-   - "pos": CHỈ dùng 1 mã trong: "n", "v", "adj", "adv", "phr v", "phr", "prep", "conj", "idiom"
-   - "note": Nghĩa tiếng Việt ngắn gọn, rõ ràng (2–6 từ) cho đúng loại từ đó.
-2. "meaning": Nghĩa tiếng Việt ngắn gọn, chuẩn xác nhất (${cleanTargetPos ? `theo đúng loại từ "${cleanTargetPos}"` : 'theo loại từ phổ biến đầu tiên trong posList'}).
-3. "ipa": Phiên âm chuẩn Anh-Mỹ (en-US) đặt trong dấu gạch chéo /.../${cleanTargetPos ? ` đúng theo loại từ "${cleanTargetPos}"` : ''}, ví dụ "/ˈtwɛn.ti/" hoặc "/ɡet ɑːn wɪð/".
-4. "example": 1 câu ví dụ tiếng Anh-Mỹ ngắn gọn, tự nhiên, trình độ B1 sử dụng đúng "${cleanWord}"${cleanTargetPos ? ` ở vai trò (${cleanTargetPos})` : ''} (luôn viết HOA đại từ "I").
-5. "exampleVi": Bản dịch tiếng Việt tự nhiên, sát nghĩa của chính câu "example" ở trên.
-6. "tip": CHỌN ĐÚNG 1 ý quan trọng nhất, siêu ngắn gọn (10–18 từ tiếng Việt), ưu tiên ứng dụng gần gũi đời sống/giao tiếp hằng ngày HOẶC 1 bẫy giới từ/bài tập hay gặp nhất (viết HOA giới từ như depend ON, interested IN, + V-ing). Không viết dài dòng.
+  const prompt = `Phân tích TOÀN BỘ các loại từ và nghĩa thông dụng (trình độ A2–B2) của từ/cụm tiếng Anh: "${cleanWord}"${meaning ? ` (nghĩa gợi ý: ${meaning})` : ''}.${targetPosInstruction}
+Quy tắc QUAN TRỌNG:
+- Nếu "${cleanWord}" có nhiều loại từ phổ biến (VD: regret có v & n; address có n & v; present có n, v & adj) HOẶC có 2 nghĩa khác hẳn nhau rất phổ biến trong cùng 1 loại từ (VD: bank (n) = ngân hàng / bờ sông; charge (n) = phí / điện tích), hãy tách mỗi loại từ / nghĩa khác biệt thành 1 phần tử riêng trong mảng "senses" (tối đa 3 phần tử phổ biến nhất, xếp phổ biến nhất lên đầu).
+- Nếu từ chỉ có 1 loại từ & 1 nghĩa chính rõ ràng thì mảng "senses" chỉ có đúng 1 phần tử.
+- Mỗi phần tử trong "senses" PHẢI có đủ 6 trường:
+  1. "pos": CHỈ dùng 1 mã trong: "n", "v", "adj", "adv", "phr v", "phr", "prep", "conj", "idiom"
+  2. "ipa": Phiên âm chuẩn Anh-Mỹ (en-US) đặt trong /.../ đúng theo loại từ đó (VD: "/rɪˈɡrɛt/").
+  3. "meaning": Nghĩa tiếng Việt ngắn gọn, rõ ràng (3–10 từ) cho đúng loại từ/nghĩa đó.
+  4. "example": 1 câu ví dụ tiếng Anh-Mỹ tự nhiên, trình độ B1 sử dụng đúng "${cleanWord}" theo đúng loại từ/nghĩa đó (luôn viết HOA đại từ "I").
+  5. "exampleVi": Bản dịch tiếng Việt tự nhiên, sát nghĩa của chính câu "example" đó.
+  6. "tip": 1 mẹo nhớ / giới từ / ngữ cảnh dùng siêu ngắn gọn (8–16 từ tiếng Việt, viết HOA giới từ như depend ON, + V-ing).
 
 Trả về ONLY valid JSON (không markdown):
-{"posList":[{"pos":"v","note":"..."}],"meaning":"...","ipa":"/.../","example":"...","exampleVi":"...","tip":"..."}`;
+{"senses":[{"pos":"v","ipa":"/.../","meaning":"...","example":"...","exampleVi":"...","tip":"..."}]}`;
 
   try {
     const res = await callGeminiWithAutoFallback(prompt, apiKey, {
-      timeoutMs: 6500,
-      maxOutputTokens: 380,
+      timeoutMs: 9500,
+      maxOutputTokens: 780,
       thinkingBudget: 0
     });
-    const tip = String(res?.tip || '').trim();
-    const ipa = String(res?.ipa || '').trim();
-    const example = String(res?.example || '').trim();
-    const exampleVi = String(res?.exampleVi || '').trim();
-    const aiMeaning = String(res?.meaning || '').trim();
-    const rawList = Array.isArray(res?.posList) ? res.posList : [];
-    const seen = new Set();
-    const posList = rawList
-      .map(item => ({
-        pos: normalizePosCode(item?.pos),
-        note: String(item?.note || '').trim()
+    const rawSenses = Array.isArray(res?.senses) ? res.senses : [];
+    const seenSig = new Set();
+    const senses = rawSenses
+      .map(s => ({
+        pos: normalizePosCode(s?.pos),
+        ipa: String(s?.ipa || '').trim(),
+        meaning: String(s?.meaning || '').trim(),
+        example: String(s?.example || '').trim(),
+        exampleVi: String(s?.exampleVi || '').trim(),
+        tip: String(s?.tip || '').trim() || buildOfflineTipFallback(cleanWord)
       }))
-      .filter(item => {
-        if (seen.has(item.pos)) return false;
-        seen.add(item.pos);
+      .filter(s => {
+        if (!s.meaning) return false;
+        const sig = `${s.pos}::${s.meaning.toLowerCase()}`;
+        if (seenSig.has(sig)) return false;
+        seenSig.add(sig);
         return true;
       })
-      .slice(0, 4);
+      .slice(0, 3);
 
-    if (aiMeaning || tip || ipa || example || posList.length) {
-      const targetItem = cleanTargetPos ? posList.find(p => p.pos === cleanTargetPos) : null;
-      const conciseMeaning = (targetItem?.note || aiMeaning || posList[0]?.note || '').trim();
+    if (senses.length) {
+      if (cleanTargetPos) {
+        const idx = senses.findIndex(s => s.pos === cleanTargetPos);
+        if (idx > 0) {
+          const [picked] = senses.splice(idx, 1);
+          senses.unshift(picked);
+        }
+      }
+      const primary = senses[0];
+      const posList = senses.map(s => ({ pos: s.pos, note: s.meaning }));
       return {
-        meaning: conciseMeaning,
-        tip: tip || buildOfflineTipFallback(cleanWord),
-        ipa,
-        example: example || buildOfflineExampleFallback(cleanWord),
-        exampleVi,
-        posList: posList.length ? posList : buildOfflinePosFallback(cleanWord),
+        meaning: primary.meaning,
+        tip: primary.tip,
+        ipa: primary.ipa,
+        example: primary.example || buildOfflineExampleFallback(cleanWord),
+        exampleVi: primary.exampleVi,
+        posList,
+        senses,
         source: 'gemini'
       };
     }
@@ -728,14 +753,17 @@ Trả về ONLY valid JSON (không markdown):
     // Fallback cleanly if API times out or quota limit hit
   }
   const fallbackPos = buildOfflinePosFallback(cleanWord);
-  const matchedFb = cleanTargetPos ? fallbackPos.find(p => p.pos === cleanTargetPos) : null;
+  const senses = buildOfflineSensesFallback(cleanWord, fallbackPos);
+  const matchedFb = cleanTargetPos ? senses.find(s => s.pos === cleanTargetPos) : senses[0];
+  const primaryFb = matchedFb || senses[0] || { meaning: '', tip: buildOfflineTipFallback(cleanWord), ipa: '', example: buildOfflineExampleFallback(cleanWord), exampleVi: '' };
   return {
-    meaning: matchedFb?.note || fallbackPos[0]?.note || '',
-    tip: buildOfflineTipFallback(cleanWord),
-    ipa: '',
-    example: buildOfflineExampleFallback(cleanWord),
-    exampleVi: `Tôi cố gắng dùng từ "${cleanWord}" một cách tự nhiên khi nói tiếng Anh mỗi ngày.`,
+    meaning: primaryFb.meaning,
+    tip: primaryFb.tip,
+    ipa: primaryFb.ipa,
+    example: primaryFb.example,
+    exampleVi: primaryFb.exampleVi,
     posList: fallbackPos,
+    senses,
     source: 'offline'
   };
 }

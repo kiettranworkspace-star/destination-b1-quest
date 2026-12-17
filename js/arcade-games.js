@@ -132,9 +132,28 @@ export function mountMeteorBlaster({ container, getVocabPool, isSoundEnabled, ge
   function spawnWave() {
     const pool = getVocabPool();
     if (pool.length < 4) return;
-    const picked = shuffle(pool).slice(0, Math.min(4, pool.length));
-    targetWord = picked[0];
-    if (targetTextEl) targetTextEl.textContent = `"${targetWord.meaning}"`;
+    const shuffled = shuffle(pool);
+    targetWord = shuffled[0];
+    const distractors = [];
+    const seenParents = new Set([String(targetWord.parentId ?? targetWord.id)]);
+    for (const cand of shuffled.slice(1)) {
+      const pKey = String(cand.parentId ?? cand.id);
+      if (seenParents.has(pKey)) continue;
+      seenParents.add(pKey);
+      distractors.push(cand);
+      if (distractors.length >= 3) break;
+    }
+    while (distractors.length < 3 && distractors.length + 1 < shuffled.length) {
+      const cand = shuffled.find(c => c.id !== targetWord.id && !distractors.includes(c));
+      if (!cand) break;
+      distractors.push(cand);
+    }
+    const picked = [targetWord, ...distractors];
+    if (targetTextEl) {
+      targetTextEl.textContent = targetWord.isMultiSense
+        ? `"${targetWord.meaning}" ${targetWord.cue || `(${targetWord.pos})`}`
+        : `"${targetWord.meaning}"`;
+    }
 
     const slots = shuffle([0, 1, 2, 3]);
     const baseSpeed = 0.55 + Math.min(1.4, (wave - 1) * 0.14);
@@ -296,12 +315,12 @@ export function mountMeteorBlaster({ container, getVocabPool, isSoundEnabled, ge
         ctx.stroke();
         ctx.restore();
 
-        // Word text
+        // Word text (shows POS tag on multi-sense words like "regret (v)")
         ctx.fillStyle = '#f8fafc';
-        ctx.font = '700 15px "IBM Plex Sans", sans-serif';
+        ctx.font = '700 14.5px "IBM Plex Sans", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(shortMeaning(m.item.word, 19), drawX, m.y);
+        ctx.fillText(shortMeaning(m.item.displayWord || m.item.word, 21), drawX, m.y);
 
         if (m.y + 24 >= H - 64 && m.isTarget) {
           missedTarget = true;
@@ -474,9 +493,21 @@ export function mountVocabSnake({ container, getVocabPool, isSoundEnabled, getSp
   function spawnOrbs() {
     const pool = getVocabPool();
     if (pool.length < 3) return;
-    const picked = shuffle(pool).slice(0, 3);
-    targetItem = picked[0];
-    if (targetWordEl) targetWordEl.textContent = `${targetItem.word} (${targetItem.pos})`;
+    const shuffled = shuffle(pool);
+    targetItem = shuffled[0];
+    const others = [];
+    const seenParents = new Set([String(targetItem.parentId ?? targetItem.id)]);
+    for (const cand of shuffled.slice(1)) {
+      const pKey = String(cand.parentId ?? cand.id);
+      if (seenParents.has(pKey)) continue;
+      seenParents.add(pKey);
+      others.push(cand);
+      if (others.length >= 2) break;
+    }
+    const picked = [targetItem, ...others];
+    if (targetWordEl) {
+      targetWordEl.textContent = `${targetItem.word} ${targetItem.cue || `(${targetItem.pos})`}`;
+    }
 
     const colors = ['#58cc02', '#38bdf8', '#f59e0b'];
     const used = new Set(snake.map(s => `${s.x},${s.y}`));
@@ -700,8 +731,8 @@ export function mountMemoryFlip({ container, getVocabPool, isSoundEnabled, getSp
     const pool = getVocabPool();
     const picked = shuffle(pool).slice(0, Math.min(6, pool.length));
     cards = shuffle([
-      ...picked.map(v => ({ uid: `en-${v.id}`, pairId: v.id, lang: 'en', text: v.word, sub: v.pos, matched: false })),
-      ...picked.map(v => ({ uid: `vi-${v.id}`, pairId: v.id, lang: 'vi', text: shortMeaning(v.meaning, 42), sub: 'Nghĩa Việt', matched: false }))
+      ...picked.map(v => ({ uid: `en-${v.id}`, pairId: String(v.id), lang: 'en', text: v.word, sub: v.cueShort || v.pos, matched: false })),
+      ...picked.map(v => ({ uid: `vi-${v.id}`, pairId: String(v.id), lang: 'vi', text: shortMeaning(v.meaning, 42), sub: v.isMultiSense ? `Nghĩa (${v.pos})` : 'Nghĩa Việt', matched: false }))
     ]);
     flipped = [];
     matchedCount = 0;
