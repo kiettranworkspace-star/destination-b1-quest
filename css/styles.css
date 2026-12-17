@@ -2637,16 +2637,28 @@ main,
   background: transparent;
   cursor: pointer;
   transform-origin: bottom center;
-  animation: binoSway 3.6s ease-in-out infinite;
   filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.22));
+  transition: filter 0.2s ease;
 }
 
 .peeking-bino-btn:hover {
   filter: drop-shadow(0 12px 22px rgba(88, 204, 2, 0.35));
 }
 
+.peeking-bino-btn:hover .peeking-bino-img {
+  animation-duration: 1.5s;
+}
+
 .peeking-bino-btn.bino-hop {
-  animation: binoHop 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: binoHop 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.peeking-bino-dock.pos-rm .peeking-bino-btn.bino-hop {
+  animation: binoHopRm 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.peeking-bino-dock.pos-lm .peeking-bino-btn.bino-hop {
+  animation: binoHopLm 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .peeking-bino-svg,
@@ -2658,6 +2670,9 @@ main,
   background: transparent;
   pointer-events: none;
   user-select: none;
+  transform-origin: 50% 88%;
+  animation: capyIdleAlive 2.7s ease-in-out infinite;
+  will-change: transform;
 }
 
 .peeking-bino-mini-btn {
@@ -2686,6 +2701,21 @@ main,
   transform: scale(1.12);
 }
 
+@keyframes capyIdleAlive {
+  0%, 100% {
+    transform: translateY(3px) rotate(-3.5deg) scale(1.02, 0.975);
+  }
+  25% {
+    transform: translateY(-4px) rotate(0.5deg) scale(0.985, 1.03);
+  }
+  50% {
+    transform: translateY(2px) rotate(3.8deg) scale(1.025, 0.975);
+  }
+  75% {
+    transform: translateY(-5px) rotate(-1deg) scale(0.985, 1.035);
+  }
+}
+
 @keyframes binoSway {
   0%, 100% { transform: translateY(4px) rotate(-4deg); }
   50% { transform: translateY(-5px) rotate(4deg); }
@@ -2696,6 +2726,20 @@ main,
   40% { transform: translateY(-22px) scale(1.1, 0.94); }
   75% { transform: translateY(-5px) scale(0.96, 1.04); }
   100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes binoHopRm {
+  0% { transform: rotate(-28deg) translateY(0) scale(1); }
+  40% { transform: rotate(-28deg) translateY(-18px) scale(1.08, 0.94); }
+  75% { transform: rotate(-28deg) translateY(-4px) scale(0.96, 1.04); }
+  100% { transform: rotate(-28deg) translateY(0) scale(1); }
+}
+
+@keyframes binoHopLm {
+  0% { transform: rotate(28deg) translateY(0) scale(1); }
+  40% { transform: rotate(28deg) translateY(-18px) scale(1.08, 0.94); }
+  75% { transform: rotate(28deg) translateY(-4px) scale(0.96, 1.04); }
+  100% { transform: rotate(28deg) translateY(0) scale(1); }
 }
 
 .peeking-bino-bubble {

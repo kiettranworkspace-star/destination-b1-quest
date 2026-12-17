@@ -126,6 +126,10 @@ export function mountLivingWorld({ isSoundEnabled }) {
     dock.addEventListener('mouseenter', () => { isBinoHovered = true; });
     dock.addEventListener('mouseleave', () => { isBinoHovered = false; });
 
+    binoBtn?.addEventListener('animationend', () => {
+      binoBtn.classList.remove('bino-hop');
+    });
+
     binoBtn?.addEventListener('click', () => {
       isBinoTucked = false;
       dock.classList.remove('is-tucked', 'is-hiding');
