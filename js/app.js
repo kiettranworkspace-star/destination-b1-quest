@@ -1486,12 +1486,41 @@ function pickNextDistinctHeroCapy(currentSrc = ui.heroCapySrc) {
   return CAPY_GALLERY[(curIdx + 1) % CAPY_GALLERY.length];
 }
 
+function smoothSwapCapyImg(imgEl, nextSrc) {
+  if (!imgEl || !nextSrc) return;
+  if (imgEl.dataset.targetSrc === nextSrc || imgEl.getAttribute('src') === nextSrc) return;
+  imgEl.dataset.targetSrc = nextSrc;
+
+  // Preload next image so the dissolve never flashes blank
+  const preloader = new Image();
+  preloader.src = nextSrc;
+
+  const commitSwap = () => {
+    if (imgEl.dataset.targetSrc !== nextSrc) return;
+    imgEl.classList.add('is-swapping');
+    clearTimeout(imgEl._swapTimer);
+    imgEl._swapTimer = setTimeout(() => {
+      if (imgEl.dataset.targetSrc !== nextSrc) return;
+      imgEl.setAttribute('src', nextSrc);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          imgEl.classList.remove('is-swapping');
+        });
+      });
+    }, 300);
+  };
+
+  if (preloader.complete) commitSwap();
+  else {
+    preloader.onload = commitSwap;
+    preloader.onerror = commitSwap;
+  }
+}
+
 function applyHeroCapySrc(nextSrc) {
   ui.heroCapySrc = nextSrc;
   const img = document.querySelector('#owl-mascot-btn img');
-  if (img && img.getAttribute('src') !== nextSrc) {
-    img.setAttribute('src', nextSrc);
-  }
+  if (img) smoothSwapCapyImg(img, nextSrc);
 }
 
 function startHeroCapyRotation() {
@@ -1508,7 +1537,7 @@ function renderNav() {
   const logoImg = document.getElementById('hino-header-capy-img');
   const targetSrc = TAB_CAPY_MOOD[ui.tab] || 'assets/capy-laptop-nobg.png';
   if (logoImg && logoImg.getAttribute('src') !== targetSrc) {
-    logoImg.setAttribute('src', targetSrc);
+    smoothSwapCapyImg(logoImg, targetSrc);
   }
   const unresolvedErrors = state.errors.filter(e => !e.resolved).length;
   const desktop = document.getElementById('desktop-nav-tabs');
@@ -4261,7 +4290,14 @@ document.addEventListener('click', async e => {
     ui.owlQuoteIdx = (ui.owlQuoteIdx + 1) % OWL_QUOTES.length;
     playSound('correct', state.soundEnabled);
     const b = document.getElementById('owl-bubble-text');
-    if (b) b.textContent = OWL_QUOTES[ui.owlQuoteIdx];
+    if (b) {
+      b.classList.add('is-swapping');
+      clearTimeout(b._swapTimer);
+      b._swapTimer = setTimeout(() => {
+        b.textContent = OWL_QUOTES[ui.owlQuoteIdx];
+        requestAnimationFrame(() => b.classList.remove('is-swapping'));
+      }, 220);
+    }
     applyHeroCapySrc(pickNextDistinctHeroCapy(ui.heroCapySrc));
     startHeroCapyRotation();
     return;

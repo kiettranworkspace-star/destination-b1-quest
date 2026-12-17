@@ -519,7 +519,8 @@ button, input, select, textarea {
 
 @media (min-width: 860px) {
   .hero-grid {
-    grid-template-columns: 1.45fr 0.85fr;
+    grid-template-columns: 1.32fr 0.98fr;
+    gap: 22px;
   }
 }
 
@@ -599,45 +600,55 @@ button, input, select, textarea {
   gap: 10px;
 }
 
-/* Owl Mascot Box */
+/* Capybara Hero Mascot Stage (fills right side of hero banner cleanly) */
 .mascot-stage {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  width: 100%;
+  gap: 14px;
 }
 
 .mascot-avatar {
-  width: 144px;
-  height: 144px;
+  width: clamp(205px, 21vw, 255px);
+  height: clamp(205px, 21vw, 255px);
   border-radius: 0;
   background: transparent;
   border: none;
   box-shadow: none;
-  filter: drop-shadow(0 10px 20px rgba(15, 23, 42, 0.24));
+  filter: drop-shadow(0 12px 24px rgba(15, 23, 42, 0.26));
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
 }
 
 .mascot-avatar:hover {
-  transform: scale(1.06);
-  filter: drop-shadow(0 14px 24px rgba(15, 23, 42, 0.3));
+  transform: scale(1.04);
+  filter: drop-shadow(0 16px 28px rgba(15, 23, 42, 0.32));
 }
 
 .mascot-bubble {
   background: #ffffff;
   color: #1e293b;
-  font-size: 12.5px;
-  font-weight: 700;
-  padding: 10px 16px;
-  border-radius: 18px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.5;
+  padding: 14px 20px;
+  border-radius: 20px;
   text-align: center;
-  max-width: 280px;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.18);
   position: relative;
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mascot-bubble.is-swapping {
+  opacity: 0;
+  transform: translateY(4px);
 }
 
 .mascot-bubble::before {
@@ -3598,7 +3609,8 @@ main,
 }
 
 
-/* Frameless Transparent Capybara Cutouts (Header Logo & Daily Hero — matches Idle Capy) */
+/* Frameless Transparent Capybara Cutouts */
+/* Header Logo: calm (no bouncing), soft smooth dissolve when switching tabs */
 .hino-chibi-logo img {
   width: 100%;
   height: 100%;
@@ -3606,14 +3618,20 @@ main,
   display: block;
   border-radius: 0;
   background: transparent;
-  transform-origin: 50% 88%;
-  animation: capyIdleAlive 2.7s ease-in-out infinite;
-  will-change: transform;
+  animation: none;
+  transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.38s ease;
+  will-change: opacity, transform;
+}
+
+.hino-chibi-logo img.is-swapping {
+  opacity: 0;
+  transform: scale(0.95);
+  filter: blur(2.5px);
 }
 
 .mascot-capy-photo {
-  width: 140px;
-  height: 140px;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   border-radius: 0;
   border: none;
@@ -3621,8 +3639,14 @@ main,
   background: transparent;
   display: block;
   transform-origin: 50% 88%;
-  animation: capyIdleAlive 2.7s ease-in-out infinite;
-  will-change: transform;
+  animation: capyIdleAlive 3.2s ease-in-out infinite;
+  transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1), filter 0.4s ease;
+  will-change: opacity, transform;
+}
+
+.mascot-capy-photo.is-swapping {
+  opacity: 0;
+  filter: blur(3px);
 }
 
 
