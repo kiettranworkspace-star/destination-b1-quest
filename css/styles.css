@@ -1425,6 +1425,25 @@ button, input, select, textarea {
   gap: 10px;
 }
 
+.ans-only-grid.is-long-ans {
+  grid-template-columns: 1fr;
+}
+
+.bk-auto-grow {
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  overflow: hidden;
+  min-height: 40px;
+  line-height: 1.45;
+  padding: 9px 11px;
+  font-size: 14px;
+  font-family: inherit;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
 .ans-cell {
   background: var(--surface-subtle);
   border: 2px solid var(--border);

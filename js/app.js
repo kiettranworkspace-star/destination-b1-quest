@@ -2293,14 +2293,16 @@ function renderExercisePagePanel(unit, pageNum) {
       ` : ''}
 
       <div class="stack-md" data-scroll-preserve="exercise-panel" style="max-height:68vh;min-height:460px;overflow-y:auto;padding-right:6px;">
-        ${partsOnPage.map(part => `
+        ${partsOnPage.map(part => {
+          const isLongPart = part.items.some(it => String(it.answer || '').length >= 24);
+          return `
           <div class="stack-md" style="gap:8px;">
             <div class="wb-part-header">
               <span>${escapeHtml(part.title)}</span>
               <span class="badge badge-slate" style="font-size:11px;">${part.items.length} ô</span>
             </div>
 
-            <div class="ans-only-grid">
+            <div class="ans-only-grid ${isLongPart ? 'is-long-ans' : ''}">
               ${part.items.map(it => {
                 const key = `${part.letter}:${it.q}`;
                 const val = draft[key] || '';
@@ -2314,9 +2316,9 @@ function renderExercisePagePanel(unit, pageNum) {
                           data-log-bk-error="${unit.id}" data-log-bk-part="${part.letter}" data-log-bk-q="${it.q}">📝 Lưu lỗi</button>
                       ` : ''}
                     </div>
-                    <input type="text" class="input-field wb-field bk-field en-text" style="padding:9px 11px;font-size:14px;"
+                    <textarea rows="1" class="input-field wb-field bk-field bk-auto-grow en-text"
                       data-bk-unit="${unit.id}" data-bk-key="${key}" data-bk-page="${pageNum}"
-                      placeholder="Câu ${escapeHtml(it.q)}..." value="${escapeHtml(val)}" autocomplete="off">
+                      placeholder="Câu ${escapeHtml(it.q)}..." autocomplete="off">${escapeHtml(val)}</textarea>
                     ${res ? (res.ok
                       ? `<div style="font-size:11.5px;font-weight:900;color:var(--green-text);">✓ Đúng!</div>`
                       : `<div style="font-size:11.5px;font-weight:900;color:var(--rose-text);line-height:1.35;">✗ Sửa: <span class="en-text" style="text-decoration:underline;">${escapeHtml(it.answer)}</span></div>`
@@ -2327,7 +2329,8 @@ function renderExercisePagePanel(unit, pageNum) {
               }).join('')}
             </div>
           </div>
-        `).join('')}
+        `;
+        }).join('')}
       </div>
 
       <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:2px solid var(--border);">
@@ -3753,6 +3756,7 @@ function render({ scrollToTop = false } = {}) {
   lastRenderedTab = ui.tab;
   refreshIcons();
   refreshMarginVocabCards(!isSameTab);
+  autoSizeAllBkFields();
 
   if (ui.tab === 'pdfstudy' && ui.pdfMeta) {
     renderCurrentPdfCanvas().then(() => {
@@ -3805,6 +3809,16 @@ function render({ scrollToTop = false } = {}) {
   } else {
     root.style.minHeight = '';
   }
+}
+
+function autoSizeBkField(el) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${Math.max(40, el.scrollHeight)}px`;
+}
+
+function autoSizeAllBkFields() {
+  document.querySelectorAll('.bk-auto-grow').forEach(autoSizeBkField);
 }
 
 let pdfBoxResizeObserver = null;
@@ -4768,6 +4782,10 @@ document.addEventListener('input', e => {
     const uid = t.dataset.bkUnit, pg = Number(t.dataset.bkPage);
     if (!state.bookDrafts) state.bookDrafts = {};
     if (!state.bookDrafts[uid]) state.bookDrafts[uid] = {};
+    if (t.classList.contains('bk-auto-grow')) {
+      if (/[\r\n]/.test(t.value)) t.value = t.value.replace(/\r?\n/g, ' ');
+      autoSizeBkField(t);
+    }
     state.bookDrafts[uid][t.dataset.bkKey] = t.value;
     saveState();
     const badge = document.getElementById('page-filled-badge');
