@@ -388,12 +388,15 @@ export function refreshMarginVocabCards(pickNew = true) {
   // Show during study/exercise/comm/path/idioms/errors; hide on flashcards & practice to avoid spoiling quizzes
   const shouldShow = !['flashcards', 'practice'].includes(activeTab);
   leftRail.classList.toggle('rail-inactive', !shouldShow);
+  leftRail.classList.toggle('rail-collapsed', shouldShow && marginHidden);
   document.body.classList.toggle('has-left-vocab-rail', shouldShow && !marginHidden);
   if (!shouldShow) return;
 
   if (marginHidden) {
     leftRail.innerHTML = `
-      <button type="button" id="margin-toggle-btn" class="margin-ctrl-pill" title="Hiện 5 từ lướt nhớ">👁️ Hiện 5 từ</button>
+      <div class="margin-ctrl-row">
+        <button type="button" id="margin-toggle-btn" class="margin-ctrl-pill" title="Hiện 5 từ lướt nhớ">👁️ Hiện 5 từ</button>
+      </div>
     `;
     leftRail.dataset.rendered = '';
     return;
