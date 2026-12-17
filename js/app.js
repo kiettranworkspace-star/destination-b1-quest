@@ -15,7 +15,7 @@ import {
 } from './ai-coach.js?v=20261218i';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
 import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards } from './living-world.js?v=20261218g';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards } from './living-world.js?v=20261218k';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -1450,27 +1450,27 @@ function updateHeaderStats() {
 }
 
 const TAB_CAPY_MOOD = {
-  path: 'assets/capy-laptop.jpg',
-  pdfstudy: 'assets/capy-study.png',
-  comm: 'assets/capy-laptop.jpg',
-  idioms: 'assets/capy-camera.png',
-  flashcards: 'assets/capy-camera.png',
-  practice: 'assets/capy-chef.jpg',
-  errors: 'assets/capy-study.png'
+  path: 'assets/capy-laptop-nobg.png',
+  pdfstudy: 'assets/capy-study-nobg.png',
+  comm: 'assets/capy-laptop-nobg.png',
+  idioms: 'assets/capy-camera-nobg.png',
+  flashcards: 'assets/capy-camera-nobg.png',
+  practice: 'assets/capy-chef-nobg.png',
+  errors: 'assets/capy-study-nobg.png'
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-laptop.jpg',
-  'assets/capy-study.png',
-  'assets/capy-camera.png',
-  'assets/capy-chef.jpg'
+  'assets/capy-laptop-nobg.png',
+  'assets/capy-study-nobg.png',
+  'assets/capy-camera-nobg.png',
+  'assets/capy-chef-nobg.png'
 ];
 
 function renderNav() {
   const headerEl = document.getElementById('hino-unified-header');
   if (headerEl) headerEl.setAttribute('data-tab-theme', ui.tab || 'path');
   const logoImg = document.getElementById('hino-header-capy-img');
-  const targetSrc = TAB_CAPY_MOOD[ui.tab] || 'assets/capy-laptop.jpg';
+  const targetSrc = TAB_CAPY_MOOD[ui.tab] || 'assets/capy-laptop-nobg.png';
   if (logoImg && logoImg.getAttribute('src') !== targetSrc) {
     logoImg.setAttribute('src', targetSrc);
   }
@@ -1551,10 +1551,10 @@ function ringSvg(percent, color) {
    TAB 1: DUOLINGO 111-DAY WINDING LEARNING PATH (LỘ TRÌNH NGÀY)
    ============================================================================ */
 const CAPY_STICKERS = {
-  laptop: 'assets/capy-laptop.jpg',
-  study: 'assets/capy-study.png',
-  camera: 'assets/capy-camera.png',
-  chef: 'assets/capy-chef.jpg'
+  laptop: 'assets/capy-laptop-nobg.png',
+  study: 'assets/capy-study-nobg.png',
+  camera: 'assets/capy-camera-nobg.png',
+  chef: 'assets/capy-chef-nobg.png'
 };
 
 function capyMini(type = 'laptop') {

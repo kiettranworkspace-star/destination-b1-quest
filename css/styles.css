@@ -369,7 +369,7 @@ button, input, select, textarea {
 .app-main {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 20px 16px 36px;
+  padding: 20px 16px 110px;
 }
 
 /* Expand Book / Exercise Studio cleanly across the right side now that all 5 vocab cards live on the left */
@@ -608,17 +608,23 @@ button, input, select, textarea {
 }
 
 .mascot-avatar {
-  width: 148px;
-  height: 148px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 25%, #ffffff, #e0e7ff 70%, #c7d2fe 100%);
-  border: 5px solid rgba(255, 255, 255, 0.55);
-  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.25);
+  width: 144px;
+  height: 144px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 10px 20px rgba(15, 23, 42, 0.24));
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: floatSlow 3.4s ease-in-out infinite;
   cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+}
+
+.mascot-avatar:hover {
+  transform: scale(1.06);
+  filter: drop-shadow(0 14px 24px rgba(15, 23, 42, 0.3));
 }
 
 .mascot-bubble {
@@ -2551,7 +2557,7 @@ main,
   z-index: 2;
 }
 
-/* Bigger Corner-Hopping Peeking Bino Companion */
+/* Bottom-Corner Peeking Capybara Companion (Bottom-Right & Bottom-Left Only) */
 .peeking-bino-dock {
   position: fixed;
   z-index: 45;
@@ -2564,7 +2570,7 @@ main,
 
 /* Corner 1: Bottom-Right */
 .peeking-bino-dock.pos-br {
-  right: 18px;
+  right: 10px;
   bottom: -6px;
   align-items: flex-end;
 }
@@ -2573,61 +2579,28 @@ main,
   opacity: 0;
 }
 .peeking-bino-dock.pos-br.is-tucked {
-  transform: translateY(92px);
+  transform: translateY(80px);
 }
 
 /* Corner 2: Bottom-Left */
 .peeking-bino-dock.pos-bl {
-  left: 18px;
+  left: 10px;
   bottom: -6px;
   align-items: flex-start;
 }
 .peeking-bino-dock.pos-bl .peeking-bino-bubble {
   border-radius: 16px 16px 16px 4px;
 }
+.peeking-bino-dock.pos-bl .peeking-bino-mini-btn {
+  left: auto;
+  right: -4px;
+}
 .peeking-bino-dock.pos-bl.is-hiding {
   transform: translateY(130px);
   opacity: 0;
 }
 .peeking-bino-dock.pos-bl.is-tucked {
-  transform: translateY(92px);
-}
-
-/* Corner 3: Right-Edge Side Peek */
-.peeking-bino-dock.pos-rm {
-  right: -18px;
-  bottom: 24vh;
-  align-items: flex-end;
-}
-.peeking-bino-dock.pos-rm .peeking-bino-btn {
-  transform: rotate(-28deg);
-}
-.peeking-bino-dock.pos-rm.is-hiding {
-  transform: translateX(140px);
-  opacity: 0;
-}
-.peeking-bino-dock.pos-rm.is-tucked {
-  transform: translateX(92px);
-}
-
-/* Corner 4: Left-Edge Side Peek */
-.peeking-bino-dock.pos-lm {
-  left: -18px;
-  bottom: 24vh;
-  align-items: flex-start;
-}
-.peeking-bino-dock.pos-lm .peeking-bino-btn {
-  transform: rotate(28deg);
-}
-.peeking-bino-dock.pos-lm .peeking-bino-bubble {
-  border-radius: 16px 16px 16px 4px;
-}
-.peeking-bino-dock.pos-lm.is-hiding {
-  transform: translateX(-140px);
-  opacity: 0;
-}
-.peeking-bino-dock.pos-lm.is-tucked {
-  transform: translateX(-92px);
+  transform: translateY(80px);
 }
 
 @media (max-width: 767px) {
@@ -2636,8 +2609,8 @@ main,
     bottom: 62px;
   }
   .peeking-bino-btn {
-    width: 96px !important;
-    height: 88px !important;
+    width: 84px !important;
+    height: 84px !important;
   }
 }
 
@@ -2649,8 +2622,8 @@ main,
 }
 
 .peeking-bino-btn {
-  width: 130px;
-  height: 130px;
+  width: 110px;
+  height: 110px;
   padding: 0;
   border: none;
   background: transparent;
@@ -2670,14 +2643,6 @@ main,
 
 .peeking-bino-btn.bino-hop {
   animation: binoHop 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.peeking-bino-dock.pos-rm .peeking-bino-btn.bino-hop {
-  animation: binoHopRm 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.peeking-bino-dock.pos-lm .peeking-bino-btn.bino-hop {
-  animation: binoHopLm 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .peeking-bino-svg,
@@ -2745,20 +2710,6 @@ main,
   40% { transform: translateY(-22px) scale(1.1, 0.94); }
   75% { transform: translateY(-5px) scale(0.96, 1.04); }
   100% { transform: translateY(0) scale(1); }
-}
-
-@keyframes binoHopRm {
-  0% { transform: rotate(-28deg) translateY(0) scale(1); }
-  40% { transform: rotate(-28deg) translateY(-18px) scale(1.08, 0.94); }
-  75% { transform: rotate(-28deg) translateY(-4px) scale(0.96, 1.04); }
-  100% { transform: rotate(-28deg) translateY(0) scale(1); }
-}
-
-@keyframes binoHopLm {
-  0% { transform: rotate(28deg) translateY(0) scale(1); }
-  40% { transform: rotate(28deg) translateY(-18px) scale(1.08, 0.94); }
-  75% { transform: rotate(28deg) translateY(-4px) scale(0.96, 1.04); }
-  100% { transform: rotate(28deg) translateY(0) scale(1); }
 }
 
 .peeking-bino-bubble {
@@ -2970,20 +2921,21 @@ main,
 }
 
 .hino-chibi-logo {
-  width: 96px;
-  height: 96px;
+  width: 98px;
+  height: 98px;
   flex-shrink: 0;
-  border-radius: 30px;
-  padding: 5px;
-  background: rgba(255, 255, 255, 0.28);
-  border: 3px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 14px 30px -8px rgba(15, 23, 42, 0.36), 0 0 28px rgba(254, 240, 138, 0.24);
-  animation: charFloat 4s ease-in-out infinite;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.24));
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
 }
 
 .hino-brand-wrap:hover .hino-chibi-logo {
   transform: scale(1.06) rotate(-3deg);
+  filter: drop-shadow(0 12px 22px rgba(15, 23, 42, 0.3));
 }
 
 .hino-chibi-logo svg {
@@ -3377,7 +3329,7 @@ main,
   .hino-chibi-logo {
     width: 72px;
     height: 72px;
-    border-radius: 22px;
+    border-radius: 0;
   }
   .hino-motto {
     font-size: 12px;
@@ -3408,31 +3360,31 @@ main,
 }
 
 
-/* Real Capybara Sticker Photo Framing (Header Logo & Daily Hero) */
+/* Frameless Transparent Capybara Cutouts (Header Logo & Daily Hero — matches Idle Capy) */
 .hino-chibi-logo img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
-  border-radius: 24px;
-  background: #f5f5f0;
-}
-
-@media (max-width: 767px) {
-  .hino-chibi-logo img {
-    border-radius: 17px;
-  }
+  border-radius: 0;
+  background: transparent;
+  transform-origin: 50% 88%;
+  animation: capyIdleAlive 2.7s ease-in-out infinite;
+  will-change: transform;
 }
 
 .mascot-capy-photo {
-  width: 118px;
-  height: 118px;
-  object-fit: cover;
-  border-radius: 26px;
-  border: 3.5px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 12px 26px -8px rgba(15, 23, 42, 0.35);
-  background: #f5f5f0;
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  background: transparent;
   display: block;
+  transform-origin: 50% 88%;
+  animation: capyIdleAlive 2.7s ease-in-out infinite;
+  will-change: transform;
 }
 
 
@@ -3574,16 +3526,17 @@ main,
 
 /* Cute Capybara Mini-Stickers beside Section Headings */
 .capy-mini-sticker {
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  object-fit: cover;
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14);
+  width: 32px;
+  height: 32px;
+  border-radius: 0;
+  object-fit: contain;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 5px rgba(15, 23, 42, 0.18));
   vertical-align: middle;
-  margin-right: 6px;
+  margin-right: 4px;
   flex-shrink: 0;
-  background: #f5f5f0;
+  background: transparent;
 }
 
 .capy-heading-row {

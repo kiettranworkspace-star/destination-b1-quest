@@ -37,8 +37,9 @@ let wanderTimer = null;
 let isBinoHovered = false;
 let isBinoTucked = false;
 let currentCornerIdx = 0;
+let currentPoseIdx = 0;
 
-const CORNERS = ['pos-br', 'pos-bl', 'pos-rm', 'pos-lm'];
+const CORNERS = ['pos-br', 'pos-bl'];
 
 const CORNER_CAPY_ASSETS = [
   'assets/capy-laptop-nobg.png',
@@ -72,9 +73,10 @@ function scheduleNextCornerHop(dock, stayMs = 6800) {
       if (!dock || isBinoTucked) return;
       dock.classList.remove(...CORNERS);
       currentCornerIdx = (currentCornerIdx + 1) % CORNERS.length;
+      currentPoseIdx = (currentPoseIdx + 1) % CORNER_CAPY_ASSETS.length;
       dock.classList.add(CORNERS[currentCornerIdx]);
       const btn = dock.querySelector('#peeking-bino-btn');
-      if (btn) btn.innerHTML = buildCornerCapyImg(currentCornerIdx);
+      if (btn) btn.innerHTML = buildCornerCapyImg(currentPoseIdx);
 
       // Brief pause behind the new edge before peeking out
       wanderTimer = setTimeout(() => {
