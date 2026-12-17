@@ -2870,14 +2870,14 @@ function renderAiCoachSection(lesson) {
                   <span style="font-size:12.5px;font-weight:900;color:var(--indigo-text);">🎙️ Đã ghi nhận câu nói — Kiểm tra trước khi gửi:</span>
                   <span class="badge badge-sky">🎯 Độ rõ nhận diện: ${Math.round((sess.pendingVoice.confidence || 0.85) * 100)}%</span>
                 </div>
-                <div class="voice-confirm-transcript en-text">“${escapeHtml(sess.pendingVoice.text)}”</div>
+                <textarea id="ai-voice-confirm-input" class="voice-confirm-transcript en-text" rows="2" data-ai-voice-edit="${lesson.id}" placeholder="Chỉnh sửa câu tiếng Anh trước khi gửi...">${escapeHtml(sess.pendingVoice.text)}</textarea>
                 <div style="font-size:12px;color:var(--text-secondary);font-weight:700;">
-                  Nếu đúng ý bạn hãy bấm <strong>Xác nhận gửi kết quả</strong>; nếu chưa vừa lòng hãy bấm <strong>Nói lại</strong> nhé!
+                  Bạn có thể <strong>chỉnh sửa trực tiếp ký tự</strong> trong ô trên nếu AI nghe nhầm dấu câu/từ, rồi bấm <strong>Xác nhận gửi kết quả</strong> hoặc <strong>Nói lại</strong>!
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px;">
                   <button type="button" class="btn-3d btn-green btn-sm" data-ai-confirm-voice="${lesson.id}">✅ Xác nhận gửi kết quả</button>
                   <button type="button" class="btn-3d btn-amber btn-sm" data-ai-retry-voice="${lesson.id}">🔄 Nói lại</button>
-                  <button type="button" class="btn-3d btn-white btn-sm" data-speak="${escapeHtml(sess.pendingVoice.text)}" title="Nghe lại câu vừa nhận diện">🔊 Nghe câu này</button>
+                  <button type="button" id="ai-voice-speak-preview" class="btn-3d btn-white btn-sm" data-speak="${escapeHtml(sess.pendingVoice.text)}" title="Nghe lại câu trong ô">🔊 Nghe câu này</button>
                   <button type="button" class="btn-3d btn-white btn-sm" data-ai-cancel-voice="${lesson.id}">✕ Hủy</button>
                 </div>
               </div>
@@ -4464,11 +4464,18 @@ document.addEventListener('click', async e => {
   if (aiConfirmVoiceBtn) {
     const cid = aiConfirmVoiceBtn.dataset.aiConfirmVoice;
     const sess = getAiSession(cid);
-    if (!sess.pendingVoice?.text || sess.evaluating) return;
-    const { text, confidence } = sess.pendingVoice;
+    if (!sess.pendingVoice || sess.evaluating) return;
+    const editedEl = document.getElementById('ai-voice-confirm-input');
+    const finalText = String(editedEl ? editedEl.value : sess.pendingVoice.text).trim();
+    if (!finalText) {
+      showToast('⚠️ Ô câu trả lời đang trống. Hãy nhập nội dung hoặc bấm Nói lại nhé!');
+      editedEl?.focus();
+      return;
+    }
+    const confidence = sess.pendingVoice.confidence;
     sess.pendingVoice = null;
     playSound('click', state.soundEnabled);
-    handleAiUserReply(cid, text, confidence, true);
+    handleAiUserReply(cid, finalText, confidence, true);
     return;
   }
 
@@ -4816,6 +4823,13 @@ document.addEventListener('input', e => {
     return;
   }
   if (t.id === 'unit-note-textarea') { state.unitNotes[t.dataset.noteUnit] = t.value; saveState(); }
+  if (t.id === 'ai-voice-confirm-input') {
+    const cid = t.dataset.aiVoiceEdit;
+    const sess = cid ? getAiSession(cid) : null;
+    if (sess?.pendingVoice) sess.pendingVoice.text = t.value;
+    const speakBtn = document.getElementById('ai-voice-speak-preview');
+    if (speakBtn) speakBtn.dataset.speak = t.value;
+  }
 });
 
 document.addEventListener('submit', e => {
