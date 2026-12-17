@@ -18,13 +18,15 @@ import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeG
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards } from './living-world.js?v=20261217f';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 import {
-  getFirebaseConfig, saveFirebaseConfig, isCloudSyncEnabled, hasBuiltInFirebaseConfig,
-  getSavedAccountSession, isValidGmailAddress,
-  signInWithGoogleCloud, signInWithLocalGmail, signOutAccount,
-  loadAccountProgress, commitAccountProgress, listLocalGmailAccounts
-} from './cloud-auth.js?v=20261217g';
+  isCloudSyncEnabled, isCloudPasswordAuthDisabled,
+  getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
+  getCachedAccountProgressSync, saveCachedAccountProgressSync, popLegacyGmailProgressIfAny,
+  registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
+  loadAccountProgress, commitAccountProgress, listKnownDeviceAccounts
+} from './cloud-auth.js?v=20261217h';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
+const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
 
 const NAV_ITEMS = [
   { id: 'path', label: 'Lộ trình ngày', short: 'Lộ trình', icon: 'map' },
@@ -91,15 +93,22 @@ function createDefaultState() {
   };
 }
 
-let state = loadState();
+let activeAccount = getSavedAccountSession();
+migrateLegacyGmailToGuestIfNeeded();
+let state = activeAccount
+  ? normalizeLoadedState(getCachedAccountProgressSync(activeAccount) || createDefaultState())
+  : loadState();
 let pendingImportData = null;
 let currentDeviceIp = state.deviceIp || '';
-let activeAccount = getSavedAccountSession();
 let hasUnsavedChanges = false;
-let lastCommittedAt = null;
+let lastCommittedAt = state.savedAt || null;
 let pendingExitAction = null;
 let autoSaveTimerId = null;
+let cloudSyncDebounceId = null;
 let isHydratingAccount = false;
+let authModalTab = 'login';
+let authModalError = '';
+let authModalBusy = false;
 
 const ui = {
   tab: 'path',
@@ -149,6 +158,18 @@ function normalizeLoadedState(rawObj) {
   const base = createDefaultState();
   if (!rawObj || typeof rawObj !== 'object') return base;
   const merged = { ...base, ...rawObj };
+  merged.completedDays = Array.isArray(merged.completedDays) ? merged.completedDays : [];
+  merged.completedComm = Array.isArray(merged.completedComm) ? merged.completedComm : [];
+  merged.savedIdiomIds = Array.isArray(merged.savedIdiomIds) ? merged.savedIdiomIds : [];
+  merged.customVocab = Array.isArray(merged.customVocab) ? merged.customVocab : [];
+  merged.deletedVocabIds = Array.isArray(merged.deletedVocabIds) ? merged.deletedVocabIds : [];
+  merged.errors = Array.isArray(merged.errors) ? merged.errors : structuredClone(SEEDED_ERRORS);
+  merged.unlockedStickers = Array.isArray(merged.unlockedStickers) ? merged.unlockedStickers : [];
+  merged.vocabStatus = merged.vocabStatus && typeof merged.vocabStatus === 'object' ? merged.vocabStatus : {};
+  merged.vocabOverrides = merged.vocabOverrides && typeof merged.vocabOverrides === 'object' ? merged.vocabOverrides : {};
+  merged.unitNotes = merged.unitNotes && typeof merged.unitNotes === 'object' ? merged.unitNotes : {};
+  merged.bookDrafts = merged.bookDrafts && typeof merged.bookDrafts === 'object' ? merged.bookDrafts : {};
+  merged.pageScores = merged.pageScores && typeof merged.pageScores === 'object' ? merged.pageScores : {};
   const today = todayKey();
   if (merged.lastActiveDate !== today) {
     const prev = new Date((merged.lastActiveDate || today) + 'T00:00:00');
@@ -163,6 +184,66 @@ function normalizeLoadedState(rawObj) {
   return merged;
 }
 
+function hasMeaningfulProgress(st) {
+  if (!st || typeof st !== 'object') return false;
+  if ((st.xp || 0) > 0) return true;
+  if ((st.completedDays || []).length > 0) return true;
+  if ((st.completedComm || []).length > 0) return true;
+  if ((st.savedIdiomIds || []).length > 0) return true;
+  if (Object.keys(st.vocabStatus || {}).length > 0) return true;
+  if ((st.customVocab || []).length > 0) return true;
+  if (Object.keys(st.vocabOverrides || {}).length > 0) return true;
+  if ((st.deletedVocabIds || []).length > 0) return true;
+  if (Object.keys(st.unitNotes || {}).some(k => String(st.unitNotes[k] || '').trim().length > 0)) return true;
+  if (Object.keys(st.bookDrafts || {}).some(k => Object.keys(st.bookDrafts[k] || {}).length > 0)) return true;
+  if (Object.keys(st.pageScores || {}).length > 0) return true;
+  if ((st.unlockedStickers || []).length > 0) return true;
+  if ((st.streak || 1) > 1) return true;
+  if ((st.errors || []).length !== SEEDED_ERRORS.length) return true;
+  if ((st.errors || []).some(e => e && e.resolved)) return true;
+  if (String(st.userName || '').trim().length > 0) return true;
+  return false;
+}
+
+function clearGuestLocalProgress() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    const toRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(`${STORAGE_KEY}::ip::`)) toRemove.push(k);
+    }
+    toRemove.forEach(k => localStorage.removeItem(k));
+    localStorage.setItem(GUEST_CLAIMED_KEY, new Date().toISOString());
+  } catch (_) {}
+}
+
+function migrateLegacyGmailToGuestIfNeeded() {
+  if (activeAccount) return;
+  const legacyProg = popLegacyGmailProgressIfAny();
+  if (!legacyProg || !hasMeaningfulProgress(legacyProg)) return;
+  try {
+    const existingRaw = localStorage.getItem(STORAGE_KEY);
+    const existing = existingRaw ? JSON.parse(existingRaw) : null;
+    if (!hasMeaningfulProgress(existing)) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(legacyProg));
+    }
+  } catch (_) {}
+}
+
+function resetTransientUiState() {
+  ui.pageGraded = {};
+  ui.wbHintsShown = {};
+  ui.lessonQuizAnswers = {};
+  ui.commQuizAnswers = {};
+  ui.quizRound = null;
+  ui.writeRound = null;
+  ui.matchRound = null;
+  ui.fcIndex = 0;
+  ui.fcFlipped = false;
+  ui.fcOrderIds = null;
+}
+
 function loadState() {
   const base = createDefaultState();
   try {
@@ -174,19 +255,38 @@ function loadState() {
   }
 }
 
+function scheduleCloudSync() {
+  if (!activeAccount || activeAccount.mode !== 'cloud') return;
+  if (cloudSyncDebounceId) clearTimeout(cloudSyncDebounceId);
+  cloudSyncDebounceId = setTimeout(async () => {
+    cloudSyncDebounceId = null;
+    if (activeAccount && hasUnsavedChanges) {
+      await commitActiveAccountNow({ silent: true });
+    }
+  }, 2500);
+}
+
 function saveState() {
   if (isHydratingAccount) return;
   try {
     state.savedAt = new Date().toISOString();
     if (currentDeviceIp) state.deviceIp = currentDeviceIp;
     if (activeAccount) {
-      // Signed-in Gmail account: mark unsaved changes; committed every 1 minute (or on explicit save / exit Yes)
-      hasUnsavedChanges = true;
+      // Immediately persist to THIS account's isolated progress vault (never touches guest progress)
+      const savedIso = saveCachedAccountProgressSync(activeAccount, state);
+      if (activeAccount.mode === 'cloud') {
+        hasUnsavedChanges = true;
+        scheduleCloudSync();
+      } else {
+        lastCommittedAt = savedIso || state.savedAt;
+        hasUnsavedChanges = false;
+      }
       updateAccountHeaderUi();
       return;
     }
     const serialized = JSON.stringify(state);
     localStorage.setItem(STORAGE_KEY, serialized);
+    localStorage.removeItem(GUEST_CLAIMED_KEY);
     if (currentDeviceIp) {
       localStorage.setItem(`${STORAGE_KEY}::ip::${currentDeviceIp}`, serialized);
     }
@@ -213,36 +313,38 @@ function updateAccountHeaderUi() {
 
   if (activeAccount) {
     btn.classList.add('is-signed-in');
-    const shortName = activeAccount.name || activeAccount.email.split('@')[0];
+    const shortName = activeAccount.displayName || activeAccount.username;
     labelEl.textContent = shortName;
-    btn.title = `Đang đăng nhập: ${activeAccount.email} (${activeAccount.mode === 'cloud' ? 'Cloud Sync' : 'Gmail trên thiết bị'}) — Bấm để quản lý`;
+    btn.title = `Đang học bằng tài khoản @${activeAccount.username} (${activeAccount.mode === 'cloud' ? 'Cloud Sync' : 'Lưu tự động trên thiết bị'}) — Bấm để quản lý`;
     if (avatarEl) {
-      avatarEl.innerHTML = activeAccount.photo
-        ? `<img src="${escapeHtml(activeAccount.photo)}" alt="" class="gmail-avatar-img">`
-        : '👤';
+      avatarEl.textContent = '👤';
     }
     if (autoPill && autoText) {
       autoPill.classList.remove('hidden');
       if (hasUnsavedChanges) {
         autoPill.classList.add('is-dirty');
-        autoText.textContent = '🟡 Chưa lưu (tự lưu 1p)';
+        autoText.textContent = '🟡 Đang đồng bộ...';
       } else {
         autoPill.classList.remove('is-dirty');
         const t = formatTimeShort(lastCommittedAt);
-        autoText.textContent = t ? `☁️ Đã lưu ${t}` : '☁️ Đã lưu';
+        autoText.textContent = t ? `✓ Đã lưu ${t}` : '✓ Đã lưu';
       }
     }
   } else {
     btn.classList.remove('is-signed-in');
-    labelEl.textContent = 'Đăng nhập Gmail';
-    btn.title = 'Đăng nhập Gmail để tự động lưu tiến độ mỗi 1 phút';
-    if (avatarEl) avatarEl.textContent = '📧';
+    labelEl.textContent = 'Đăng nhập';
+    btn.title = 'Đăng nhập hoặc tạo tài khoản để học đúng tiến độ của bạn';
+    if (avatarEl) avatarEl.textContent = '👤';
     if (autoPill) autoPill.classList.add('hidden');
   }
 }
 
 async function commitActiveAccountNow({ silent = false } = {}) {
   if (!activeAccount) return false;
+  if (cloudSyncDebounceId) {
+    clearTimeout(cloudSyncDebounceId);
+    cloudSyncDebounceId = null;
+  }
   try {
     const savedIso = await commitAccountProgress(activeAccount, state);
     hasUnsavedChanges = false;
@@ -250,7 +352,7 @@ async function commitActiveAccountNow({ silent = false } = {}) {
     updateAccountHeaderUi();
     if (!silent) {
       playSound('correct', state.soundEnabled);
-      cheerBino(`☁️ Đã lưu tiến độ (${formatTimeShort(lastCommittedAt)})!`);
+      cheerBino(`💾 Đã lưu tiến độ @${activeAccount.username} (${formatTimeShort(lastCommittedAt)})!`);
     }
     return true;
   } catch (err) {
@@ -265,19 +367,19 @@ function startAutoSaveLoop() {
     if (activeAccount && hasUnsavedChanges) {
       const ok = await commitActiveAccountNow({ silent: true });
       if (ok) {
-        cheerBino(`☁️ Đã tự lưu tiến độ lúc ${formatTimeShort(lastCommittedAt)}!`);
+        cheerBino(`☁️ Đã tự đồng bộ tiến độ lúc ${formatTimeShort(lastCommittedAt)}!`);
       }
     }
   }, 60000);
 }
 
 function requestExitOrSwitch(onProceed) {
-  if (activeAccount && hasUnsavedChanges) {
+  if (activeAccount && activeAccount.mode === 'cloud' && hasUnsavedChanges) {
     pendingExitAction = onProceed;
-    const emailEl = document.getElementById('exit-save-email');
+    const userEl = document.getElementById('exit-save-username');
     const lastEl = document.getElementById('exit-save-last-time');
-    if (emailEl) emailEl.textContent = activeAccount.email;
-    if (lastEl) lastEl.textContent = lastCommittedAt ? `lúc ${formatTimeShort(lastCommittedAt)}` : '1 phút trước đó';
+    if (userEl) userEl.textContent = `@${activeAccount.username}`;
+    if (lastEl) lastEl.textContent = lastCommittedAt ? `lúc ${formatTimeShort(lastCommittedAt)}` : 'vừa xong';
     document.getElementById('exit-save-modal')?.classList.remove('hidden');
     refreshIcons();
     return;
@@ -290,133 +392,236 @@ function closeExitSaveModal() {
   pendingExitAction = null;
 }
 
-async function activateGmailSession(session) {
+async function activateAccountSession(session, { isNewRegistration = false, preservedGuestProgress = false } = {}) {
   activeAccount = session;
-  const saved = await loadAccountProgress(session);
-  if (saved) {
+  resetTransientUiState();
+
+  if (isNewRegistration) {
+    // Registration already committed initialProgress (guest progress or clean default)
+    const saved = getCachedAccountProgressSync(session) || state;
     isHydratingAccount = true;
     state = normalizeLoadedState(saved);
     isHydratingAccount = false;
-    lastCommittedAt = saved.savedAt || null;
+    lastCommittedAt = state.savedAt || new Date().toISOString();
     hasUnsavedChanges = false;
-    showToast(`✅ Đã đăng nhập ${session.email} (${state.completedDays.length} ngày · ${state.xp} XP)!`);
+    if (preservedGuestProgress) {
+      showToast(`🎉 Đã tạo tài khoản @${session.username} và giữ nguyên toàn bộ tiến độ hiện có (${state.completedDays.length} ngày · ${state.xp} XP)!`);
+    } else {
+      showToast(`🎉 Đã tạo tài khoản @${session.username}! Tiến độ của bạn sẽ luôn được lưu tự động.`);
+    }
   } else {
-    if (!state.userName && session.name) state.userName = session.name;
-    await commitActiveAccountNow({ silent: true });
-    showToast(`🎉 Đã kích hoạt ${session.email}! Tiến độ sẽ tự động lưu sau mỗi 1 phút.`);
+    // Sign in to an existing account -> load THAT EXACT account's progress!
+    const saved = await loadAccountProgress(session);
+    isHydratingAccount = true;
+    state = saved ? normalizeLoadedState(saved) : createDefaultState();
+    if (!state.userName && session.displayName) state.userName = session.displayName;
+    isHydratingAccount = false;
+    lastCommittedAt = state.savedAt || null;
+    hasUnsavedChanges = false;
+    if (!saved) {
+      await commitActiveAccountNow({ silent: true });
+    }
+    showToast(`✅ Xin chào @${session.username}! Đã tải đúng tiến độ của bạn (${state.completedDays.length} ngày · ${state.xp} XP).`);
   }
+
+  document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'light');
   updateAccountHeaderUi();
-  closeGmailAuthModal();
+  closeAccountAuthModal();
   render();
+  refreshMarginVocabCards(true);
 }
 
-function openGmailAuthModal() {
-  renderGmailAuthModal();
-  document.getElementById('gmail-auth-modal')?.classList.remove('hidden');
+function openAccountAuthModal(preferredTab = null) {
+  authModalError = '';
+  authModalBusy = false;
+  if (preferredTab) {
+    authModalTab = preferredTab;
+  } else if (!activeAccount) {
+    const known = listKnownDeviceAccounts();
+    authModalTab = (hasMeaningfulProgress(state) && known.length === 0) ? 'register' : 'login';
+  }
+  renderAccountAuthModal();
+  document.getElementById('account-auth-modal')?.classList.remove('hidden');
   refreshIcons();
 }
 
-function closeGmailAuthModal() {
-  document.getElementById('gmail-auth-modal')?.classList.add('hidden');
+function closeAccountAuthModal() {
+  document.getElementById('account-auth-modal')?.classList.add('hidden');
+  authModalError = '';
+  authModalBusy = false;
 }
 
-function renderGmailAuthModal() {
-  const body = document.getElementById('gmail-auth-body');
+function renderAccountAuthModal({ prefillUsername = '' } = {}) {
+  const body = document.getElementById('account-auth-body');
   if (!body) return;
-  const cloudReady = isCloudSyncEnabled();
-  const existingCfg = getFirebaseConfig();
-  const savedAccounts = listLocalGmailAccounts();
-
-  const firebaseDetailsHtml = hasBuiltInFirebaseConfig() ? '' : `
-    <details style="margin-top:4px;border:1.5px solid var(--border);border-radius:14px;padding:10px 12px;background:var(--bg-subtle);">
-      <summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:var(--indigo-text);">
-        ☁️ ${cloudReady ? 'Đã kết nối Google Cloud (Firebase) — Đồng bộ mọi thiết bị' : 'Kết nối Google Cloud (Firebase) để đồng bộ nhiều thiết bị'}
-      </summary>
-      <div class="stack-sm" style="margin-top:10px;font-size:12px;color:var(--text-secondary);">
-        <p style="margin:0;">Dán đoạn <strong>Firebase Web Config (JSON)</strong> miễn phí từ Firebase Console (đã bật Google Sign-In & Firestore) để đồng bộ tiến độ giữa điện thoại và máy tính:</p>
-        <textarea id="firebase-cfg-input" class="input-field" rows="4" style="width:100%;font-family:monospace;font-size:11.5px;" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'>${existingCfg ? escapeHtml(JSON.stringify(existingCfg, null, 2)) : ''}</textarea>
-        <div style="display:flex;gap:8px;justify-content:flex-end;">
-          ${existingCfg ? '<button type="button" id="firebase-cfg-clear-btn" class="btn-3d btn-white btn-sm">Xóa cấu hình</button>' : ''}
-          <button type="button" id="firebase-cfg-save-btn" class="btn-3d btn-sky btn-sm">💾 Lưu cấu hình Cloud</button>
-        </div>
-      </div>
-    </details>
-  `;
 
   if (activeAccount) {
-    const modeLabel = activeAccount.mode === 'cloud' ? '☁️ Google Cloud Sync' : '💻 Tài khoản Gmail trên thiết bị';
-    const statusHtml = hasUnsavedChanges
-      ? `<span class="badge badge-amber">🟡 Có thay đổi mới · tự động lưu sau 1 phút</span>`
-      : `<span class="badge badge-green">✓ Đã lưu lúc ${escapeHtml(formatTimeShort(lastCommittedAt) || 'vừa xong')}</span>`;
+    const initial = (activeAccount.displayName || activeAccount.username || 'U').trim().charAt(0).toUpperCase();
+    const modeBadge = activeAccount.mode === 'cloud'
+      ? '<span class="badge badge-indigo">☁️ Đồng bộ Cloud đa thiết bị</span>'
+      : '<span class="badge badge-green">💻 Lưu tự động theo tài khoản</span>';
+    const syncBadge = hasUnsavedChanges
+      ? '<span class="badge badge-amber">🟡 Đang đồng bộ thay đổi...</span>'
+      : `<span class="badge badge-green">✓ Đã lưu ${escapeHtml(formatTimeShort(lastCommittedAt) || 'vừa xong')}</span>`;
+    const vocabMastered = Object.values(state.vocabStatus || {}).filter(v => v === 'mastered').length;
+    const errorHtml = authModalError ? `<div class="auth-error-box">⚠️ ${escapeHtml(authModalError)}</div>` : '';
+
     body.innerHTML = `
-      <div class="gmail-account-card">
-        <div style="font-size:28px;line-height:1;">
-          ${activeAccount.photo ? `<img src="${escapeHtml(activeAccount.photo)}" alt="" style="width:44px;height:44px;border-radius:50%;border:2px solid #6366f1;">` : '📧'}
-        </div>
+      <div class="auth-account-card">
+        <div class="auth-avatar-circle">${escapeHtml(initial)}</div>
         <div style="min-width:0;flex:1;">
-          <div style="font-weight:900;font-size:15px;color:var(--text-primary);">${escapeHtml(activeAccount.name || 'Người học')}</div>
-          <div style="font-size:12.5px;color:var(--indigo-text);font-weight:700;word-break:break-all;">${escapeHtml(activeAccount.email)}</div>
+          <div style="font-weight:900;font-size:15.5px;color:var(--text-primary);">${escapeHtml(activeAccount.displayName || activeAccount.username)}</div>
+          <div style="font-size:12.5px;color:var(--indigo-text);font-weight:800;word-break:break-all;">@${escapeHtml(activeAccount.username)}</div>
           <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
-            <span class="badge badge-indigo">${modeLabel}</span>
-            ${statusHtml}
+            ${modeBadge}
+            ${syncBadge}
           </div>
         </div>
       </div>
+
+      <div class="auth-stats-grid">
+        <div class="auth-stat-chip">📅 Lộ trình: <strong>${(state.completedDays || []).length} / ${DAILY_PLAN.length} ngày</strong></div>
+        <div class="auth-stat-chip">⚡ Kinh nghiệm: <strong>${state.xp || 0} XP</strong></div>
+        <div class="auth-stat-chip">🔥 Chuỗi Streak: <strong>${state.streak || 1} ngày</strong></div>
+        <div class="auth-stat-chip">📚 Từ đã thuộc: <strong>${vocabMastered} từ</strong></div>
+      </div>
+
       <div style="padding:10px 12px;border-radius:12px;background:var(--bg-subtle);border:1.5px solid var(--border);font-size:12.5px;line-height:1.55;color:var(--text-secondary);">
-        <div>⏱️ <strong>Tự động lưu mỗi 1 phút:</strong> Tiến độ học của bạn tự cập nhật vào tài khoản Gmail này mà không cần tải file thủ công.</div>
-        <div style="margin-top:4px;">📂 <strong>Chia sẻ / Học ké tiến độ người khác:</strong> Nút <em>Lưu tiến độ</em> & <em>Add tiến độ</em> trên thanh công cụ vẫn hoạt động bình thường.</div>
+        <div>✅ <strong>Tự động lưu liên tục:</strong> Mọi bài học, điểm XP, từ vựng và ghi chú của bạn đều được lưu riêng cho tài khoản <strong>@${escapeHtml(activeAccount.username)}</strong>.</div>
+        <div style="margin-top:4px;">🔑 Lần sau chỉ cần nhập đúng <strong>tên đăng nhập & mật khẩu</strong> để học tiếp đúng tiến độ này!</div>
       </div>
+
+      ${errorHtml}
+
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" id="gmail-save-now-btn" class="btn-3d btn-green btn-sm" style="flex:1;">💾 Lưu tiến độ ngay</button>
-        <button type="button" id="gmail-signout-btn" class="btn-3d btn-amber btn-sm" style="flex:1;">🚪 Thoát / Đăng xuất</button>
+        <button type="button" id="account-save-now-btn" class="btn-3d btn-green btn-sm" style="flex:1;">💾 Lưu tiến độ ngay</button>
+        <button type="button" id="account-signout-btn" class="btn-3d btn-amber btn-sm" style="flex:1;">🚪 Đăng xuất</button>
       </div>
-      ${firebaseDetailsHtml}
+
+      <details style="border:1.5px solid var(--border);border-radius:14px;padding:10px 12px;background:var(--bg-subtle);">
+        <summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:var(--text-secondary);">🔐 Đổi mật khẩu tài khoản</summary>
+        <form id="account-change-pass-form" class="stack-sm" style="margin-top:10px;">
+          <div>
+            <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Mật khẩu hiện tại</label>
+            <div class="auth-pass-wrap">
+              <input id="auth-cur-pass" type="password" class="input-field" required minlength="6" autocomplete="current-password" placeholder="Nhập mật khẩu hiện tại">
+              <button type="button" class="auth-pass-toggle" data-toggle-pass="auth-cur-pass" aria-label="Hiện/ẩn mật khẩu">👁️</button>
+            </div>
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Mật khẩu mới (ít nhất 6 ký tự)</label>
+            <div class="auth-pass-wrap">
+              <input id="auth-new-pass" type="password" class="input-field" required minlength="6" autocomplete="new-password" placeholder="Nhập mật khẩu mới">
+              <button type="button" class="auth-pass-toggle" data-toggle-pass="auth-new-pass" aria-label="Hiện/ẩn mật khẩu">👁️</button>
+            </div>
+          </div>
+          <button type="submit" class="btn-3d btn-sky btn-sm" style="width:100%;">Cập nhật mật khẩu</button>
+        </form>
+      </details>
     `;
     return;
   }
 
-  const savedListHtml = savedAccounts.length ? `
+  const knownAccounts = listKnownDeviceAccounts();
+  const hasGuestData = hasMeaningfulProgress(state);
+  const errorHtml = authModalError ? `<div class="auth-error-box">⚠️ ${escapeHtml(authModalError)}</div>` : '';
+
+  const tabsHtml = `
+    <div class="auth-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="${authModalTab === 'login'}" class="auth-tab-btn ${authModalTab === 'login' ? 'is-active' : ''}" data-auth-tab="login">
+        🔑 Đăng nhập
+      </button>
+      <button type="button" role="tab" aria-selected="${authModalTab === 'register'}" class="auth-tab-btn ${authModalTab === 'register' ? 'is-active' : ''}" data-auth-tab="register">
+        ✨ Tạo tài khoản mới
+      </button>
+    </div>
+  `;
+
+  if (authModalTab === 'register') {
+    const preserveBanner = hasGuestData ? `
+      <div class="auth-preserve-banner">
+        🎉 <strong>Giữ nguyên tiến độ hiện tại trên thiết bị!</strong><br>
+        Thiết bị này đang có <strong>${(state.completedDays || []).length} ngày hoàn thành · ${state.xp || 0} XP</strong>. Khi bạn tạo tài khoản mới ngay bây giờ, toàn bộ tiến độ này sẽ được chuyển nguyên vẹn vào tài khoản của bạn!
+      </div>
+    ` : `
+      <div style="padding:10px 12px;border-radius:12px;background:var(--indigo-soft);border:1.5px solid #a5b4fc;font-size:12.5px;line-height:1.55;color:var(--indigo-text);font-weight:700;">
+        ✨ Tạo tài khoản web bằng <strong>Tên đăng nhập + Mật khẩu</strong> (không cần Gmail). Mọi tiến độ học tập sẽ được lưu riêng cho tài khoản của bạn!
+      </div>
+    `;
+
+    body.innerHTML = `
+      ${tabsHtml}
+      ${preserveBanner}
+      ${errorHtml}
+      <form id="account-register-form" class="stack-sm">
+        <div>
+          <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Tên đăng nhập *</label>
+          <input id="auth-reg-username" type="text" class="input-field" style="width:100%;" required minlength="3" maxlength="32" autocomplete="username" placeholder="VD: kiettran, minh_anh01 (không dấu, không cách)">
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Tên hiển thị (tùy chọn)</label>
+          <input id="auth-reg-name" type="text" class="input-field" style="width:100%;" maxlength="40" value="${escapeHtml(state.userName || '')}" placeholder="VD: Kiệt Trần">
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Mật khẩu * (tối thiểu 6 ký tự)</label>
+          <div class="auth-pass-wrap">
+            <input id="auth-reg-password" type="password" class="input-field" required minlength="6" maxlength="128" autocomplete="new-password" placeholder="Nhập mật khẩu">
+            <button type="button" class="auth-pass-toggle" data-toggle-pass="auth-reg-password" aria-label="Hiện/ẩn mật khẩu">👁️</button>
+          </div>
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Nhập lại mật khẩu *</label>
+          <div class="auth-pass-wrap">
+            <input id="auth-reg-password2" type="password" class="input-field" required minlength="6" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu để xác nhận">
+            <button type="button" class="auth-pass-toggle" data-toggle-pass="auth-reg-password2" aria-label="Hiện/ẩn mật khẩu">👁️</button>
+          </div>
+        </div>
+        <button type="submit" id="auth-register-submit" class="btn-3d btn-green" style="width:100%;" ${authModalBusy ? 'disabled' : ''}>
+          ${authModalBusy ? '⏳ Đang tạo tài khoản...' : (hasGuestData ? '✨ Tạo tài khoản & Giữ nguyên tiến độ' : '✨ Tạo tài khoản mới')}
+        </button>
+      </form>
+    `;
+    return;
+  }
+
+  const knownListHtml = knownAccounts.length ? `
     <div class="stack-sm">
-      <div style="font-size:12px;font-weight:800;color:var(--text-secondary);">Tài khoản Gmail đã học trên thiết bị này:</div>
-      ${savedAccounts.map(acc => `
-        <div class="gmail-saved-item">
+      <div style="font-size:12px;font-weight:800;color:var(--text-secondary);">Tài khoản đã đăng nhập trên thiết bị này (chọn để điền nhanh tên đăng nhập):</div>
+      ${knownAccounts.map(acc => `
+        <div class="auth-saved-item">
           <div style="min-width:0;">
-            <div style="font-weight:800;color:var(--text-primary);word-break:break-all;">📧 ${escapeHtml(acc.email)}</div>
+            <div style="font-weight:800;color:var(--text-primary);word-break:break-all;">👤 @${escapeHtml(acc.username)} ${acc.displayName && acc.displayName !== acc.username ? `<span style="font-weight:600;color:var(--text-muted);">(${escapeHtml(acc.displayName)})</span>` : ''}</div>
             <div style="font-size:11.5px;color:var(--text-muted);">${acc.daysDone} ngày · ${acc.xp} XP${acc.savedAt ? ` · lưu ${formatTimeShort(acc.savedAt)}` : ''}</div>
           </div>
-          <button type="button" class="btn-3d btn-green btn-sm" data-quick-gmail="${escapeHtml(acc.email)}">Vào học</button>
+          <button type="button" class="btn-3d btn-white btn-sm" data-prefill-username="${escapeHtml(acc.username)}">Chọn</button>
         </div>
       `).join('')}
     </div>
   ` : '';
 
   body.innerHTML = `
+    ${tabsHtml}
     <div style="padding:10px 12px;border-radius:12px;background:var(--indigo-soft);border:1.5px solid #a5b4fc;font-size:12.5px;line-height:1.55;color:var(--indigo-text);font-weight:700;">
-      ✨ Đăng nhập bằng Gmail để mỗi tài khoản tự lưu tiến độ riêng sau mỗi <strong>1 phút</strong>. Khi thoát web nếu có thay đổi chưa lưu, hệ thống sẽ hỏi bạn muốn lưu hay giữ bản lưu gần nhất!
+      🔑 Chỉ cần nhập đúng <strong>Tên đăng nhập</strong> và <strong>Mật khẩu</strong> — hệ thống sẽ tự mở đúng tiến độ học của tài khoản đó (không cần Gmail)!
     </div>
-    ${cloudReady ? `
-      <button type="button" id="gmail-google-cloud-btn" class="btn-3d btn-sky" style="width:100%;">
-        🔵 Đăng nhập bằng Google (Gmail thật) — Đồng bộ mọi thiết bị
+    ${errorHtml}
+    <form id="account-login-form" class="stack-sm">
+      <div>
+        <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Tên đăng nhập *</label>
+        <input id="auth-login-username" type="text" class="input-field" style="width:100%;" required autocomplete="username" value="${escapeHtml(prefillUsername)}" placeholder="Nhập tên đăng nhập của bạn">
+      </div>
+      <div>
+        <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Mật khẩu *</label>
+        <div class="auth-pass-wrap">
+          <input id="auth-login-password" type="password" class="input-field" required minlength="6" autocomplete="current-password" placeholder="Nhập mật khẩu">
+          <button type="button" class="auth-pass-toggle" data-toggle-pass="auth-login-password" aria-label="Hiện/ẩn mật khẩu">👁️</button>
+        </div>
+      </div>
+      <button type="submit" id="auth-login-submit" class="btn-3d btn-green" style="width:100%;" ${authModalBusy ? 'disabled' : ''}>
+        ${authModalBusy ? '⏳ Đang kiểm tra...' : '🔑 Đăng nhập & Học đúng tiến độ'}
       </button>
-      <div style="text-align:center;font-size:11.5px;font-weight:700;color:var(--text-muted);">— hoặc dùng nhanh trên thiết bị này —</div>
-    ` : `
-      <div style="padding:10px 12px;border-radius:12px;background:var(--amber-soft);border:1.5px solid var(--amber);font-size:12px;line-height:1.55;color:var(--amber-text);font-weight:700;">
-        ☁️ Để bật <strong>Đăng nhập Google thật & đồng bộ đa thiết bị</strong>: mở mục <em>Kết nối Google Cloud (Firebase)</em> bên dưới và dán 4 dòng <code>firebaseConfig</code> (hoặc gửi mình để gắn cố định vào web).
-      </div>
-    `}
-    <form id="gmail-local-form" class="stack-sm">
-      <div>
-        <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Địa chỉ Gmail *</label>
-        <input id="gmail-email-input" type="email" class="input-field" style="width:100%;" required placeholder="VD: tenban@gmail.com">
-      </div>
-      <div>
-        <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Tên hiển thị (tùy chọn)</label>
-        <input id="gmail-name-input" type="text" class="input-field" style="width:100%;" placeholder="VD: Kiệt Trần">
-      </div>
-      <button type="submit" class="btn-3d btn-green" style="width:100%;">📧 Đăng nhập Gmail & Bật tự lưu 1 phút</button>
     </form>
-    ${savedListHtml}
-    ${firebaseDetailsHtml}
+    ${knownListHtml}
   `;
 }
 
@@ -430,16 +635,17 @@ async function detectDeviceIp() {
       const data = await res.json();
       if (data?.ip) {
         currentDeviceIp = data.ip;
-        // If this IP already has a saved snapshot newer than current default empty state, restore it automatically
+        // Only restore IP guest cache if NOT signed in AND guest progress wasn't already claimed into an account
         const ipKey = `${STORAGE_KEY}::ip::${currentDeviceIp}`;
         const existingIpRaw = localStorage.getItem(ipKey);
         const mainRaw = localStorage.getItem(STORAGE_KEY);
-        if (!activeAccount && existingIpRaw && !mainRaw) {
-          state = { ...createDefaultState(), ...JSON.parse(existingIpRaw), deviceIp: currentDeviceIp };
+        const guestWasClaimed = !!localStorage.getItem(GUEST_CLAIMED_KEY);
+        if (!activeAccount && existingIpRaw && !mainRaw && !guestWasClaimed) {
+          state = normalizeLoadedState({ ...JSON.parse(existingIpRaw), deviceIp: currentDeviceIp });
           render();
         } else {
           state.deviceIp = currentDeviceIp;
-          if (!activeAccount) saveState();
+          if (!activeAccount && mainRaw) saveState();
         }
         updateDeviceIpUi();
         return;
@@ -456,7 +662,7 @@ async function detectDeviceIp() {
     }
     currentDeviceIp = localId;
     state.deviceIp = currentDeviceIp;
-    if (!activeAccount) saveState();
+    if (!activeAccount && localStorage.getItem(STORAGE_KEY)) saveState();
   }
   updateDeviceIpUi();
 }
@@ -474,7 +680,7 @@ function saveAndDownloadProgress() {
     version: 3,
     exportedAt: new Date().toISOString(),
     deviceIp: currentDeviceIp || state.deviceIp || 'local',
-    accountEmail: activeAccount?.email || '',
+    accountUsername: activeAccount?.username || '',
     progress: state
   };
   const dateTag = todayKey();
@@ -572,7 +778,7 @@ async function applyPendingProgress() {
   closeAddProgressModal();
   playSound('levelup', state.soundEnabled);
   launchConfetti();
-  showToast(`🎉 Đã cập nhật tiến độ thành công${activeAccount ? ` vào ${activeAccount.email}` : ''} (${state.completedDays.length} ngày · ${state.xp} XP)!`);
+  showToast(`🎉 Đã cập nhật tiến độ thành công${activeAccount ? ` vào @${activeAccount.username}` : ''} (${state.completedDays.length} ngày · ${state.xp} XP)!`);
   render();
 }
 
@@ -3595,10 +3801,10 @@ async function renderCurrentPdfCanvas() {
 document.addEventListener('click', async e => {
   const target = e.target;
 
-  // Gmail Account & Auto-Save Buttons
+  // Web Account (Username + Password) Modal Buttons
   if (target.closest('#header-account-btn')) {
     playSound('click', state.soundEnabled);
-    openGmailAuthModal();
+    openAccountAuthModal();
     return;
   }
 
@@ -3607,81 +3813,68 @@ document.addEventListener('click', async e => {
     return;
   }
 
-  if (target.closest('#close-gmail-auth-btn') || target.id === 'gmail-auth-modal') {
-    closeGmailAuthModal();
+  if (target.closest('#close-account-auth-btn') || target.id === 'account-auth-modal') {
+    closeAccountAuthModal();
     return;
   }
 
-  if (target.closest('#gmail-google-cloud-btn')) {
-    const btn = target.closest('#gmail-google-cloud-btn');
-    btn.disabled = true;
-    btn.textContent = '⏳ Đang mở cửa sổ Google...';
-    try {
-      const session = await signInWithGoogleCloud();
-      playSound('levelup', state.soundEnabled);
-      await activateGmailSession(session);
-    } catch (err) {
-      showToast(`❌ ${err?.message || 'Đăng nhập Google chưa thành công.'}`);
-      renderGmailAuthModal();
+  const authTabBtn = target.closest('[data-auth-tab]');
+  if (authTabBtn) {
+    authModalTab = authTabBtn.dataset.authTab === 'register' ? 'register' : 'login';
+    authModalError = '';
+    playSound('click', state.soundEnabled);
+    renderAccountAuthModal();
+    return;
+  }
+
+  const togglePassBtn = target.closest('[data-toggle-pass]');
+  if (togglePassBtn) {
+    const input = document.getElementById(togglePassBtn.dataset.togglePass);
+    if (input) {
+      const showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+      togglePassBtn.textContent = showing ? '👁️' : '🙈';
     }
     return;
   }
 
-  const quickGmailBtn = target.closest('[data-quick-gmail]');
-  if (quickGmailBtn) {
-    const email = quickGmailBtn.dataset.quickGmail;
-    try {
-      const session = signInWithLocalGmail(email);
-      playSound('correct', state.soundEnabled);
-      await activateGmailSession(session);
-    } catch (err) {
-      showToast(`❌ ${err?.message || 'Không thể đăng nhập tài khoản này.'}`);
-    }
+  const prefillBtn = target.closest('[data-prefill-username]');
+  if (prefillBtn) {
+    const username = prefillBtn.dataset.prefillUsername || '';
+    authModalTab = 'login';
+    authModalError = '';
+    renderAccountAuthModal({ prefillUsername: username });
+    document.getElementById('auth-login-password')?.focus();
+    playSound('click', state.soundEnabled);
     return;
   }
 
-  if (target.closest('#gmail-save-now-btn')) {
+  if (target.closest('#account-save-now-btn')) {
     await commitActiveAccountNow({ silent: false });
-    renderGmailAuthModal();
+    renderAccountAuthModal();
     return;
   }
 
-  if (target.closest('#gmail-signout-btn')) {
+  if (target.closest('#account-signout-btn')) {
     requestExitOrSwitch(async () => {
+      // Flush latest state to this account before signing out so 100% progress is preserved
+      await commitActiveAccountNow({ silent: true });
+      const prevUser = activeAccount?.username || '';
       await signOutAccount();
       activeAccount = null;
       hasUnsavedChanges = false;
       lastCommittedAt = null;
+      resetTransientUiState();
       isHydratingAccount = true;
       state = loadState();
       isHydratingAccount = false;
+      document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'light');
       updateAccountHeaderUi();
-      closeGmailAuthModal();
+      closeAccountAuthModal();
       render();
-      showToast('👋 Đã đăng xuất tài khoản Gmail.');
+      refreshMarginVocabCards(true);
+      showToast(`👋 Đã đăng xuất tài khoản @${prevUser}.`);
     });
-    return;
-  }
-
-  if (target.closest('#firebase-cfg-save-btn')) {
-    const raw = document.getElementById('firebase-cfg-input')?.value?.trim() || '';
-    try {
-      const parsed = JSON.parse(raw);
-      if (!parsed.apiKey || !parsed.projectId) throw new Error('Thiếu apiKey hoặc projectId trong JSON.');
-      saveFirebaseConfig(parsed);
-      playSound('correct', state.soundEnabled);
-      showToast('☁️ Đã lưu cấu hình Firebase Cloud! Bạn có thể bấm Đăng nhập bằng Google.');
-      renderGmailAuthModal();
-    } catch (err) {
-      showToast(`❌ JSON cấu hình không hợp lệ: ${err?.message || ''}`);
-    }
-    return;
-  }
-
-  if (target.closest('#firebase-cfg-clear-btn')) {
-    saveFirebaseConfig(null);
-    showToast('🗑️ Đã xóa cấu hình Firebase Cloud.');
-    renderGmailAuthModal();
     return;
   }
 
@@ -3698,7 +3891,6 @@ document.addEventListener('click', async e => {
     const action = pendingExitAction;
     hasUnsavedChanges = false;
     closeExitSaveModal();
-    showToast('🕒 Đã giữ nguyên bản lưu gần nhất (1 phút trước đó).');
     if (typeof action === 'function') await action();
     return;
   }
@@ -4446,7 +4638,13 @@ document.addEventListener('click', async e => {
     return;
   }
   if (target.closest('#reset-progress-btn')) {
-    if (confirm('Đặt lại toàn bộ tiến độ về mặc định?')) { state = createDefaultState(); saveState(); render(); }
+    if (confirm('Đặt lại toàn bộ tiến độ về mặc định?')) {
+      state = createDefaultState();
+      saveState();
+      if (activeAccount) commitActiveAccountNow({ silent: true });
+      render();
+      refreshMarginVocabCards(true);
+    }
   }
 });
 
@@ -4840,49 +5038,157 @@ document.addEventListener('drop', async e => {
   }
 });
 
-// Local Gmail Sign-In Form Submit
+// Web Account Login / Register / Change Password Form Submit
 document.addEventListener('submit', async e => {
-  if (e.target.id === 'gmail-local-form') {
+  if (e.target.id === 'account-login-form') {
     e.preventDefault();
-    const email = document.getElementById('gmail-email-input')?.value?.trim() || '';
-    const name = document.getElementById('gmail-name-input')?.value?.trim() || '';
-    if (!isValidGmailAddress(email)) {
-      showToast('⚠️ Vui lòng nhập đúng địa chỉ @gmail.com (VD: tenban@gmail.com).');
+    if (authModalBusy) return;
+    const username = document.getElementById('auth-login-username')?.value?.trim() || '';
+    const password = document.getElementById('auth-login-password')?.value || '';
+    const uCheck = validateUsername(username);
+    if (!uCheck.ok) {
+      authModalError = uCheck.error;
+      renderAccountAuthModal({ prefillUsername: username });
       return;
     }
+    const pCheck = validatePassword(password);
+    if (!pCheck.ok) {
+      authModalError = pCheck.error;
+      renderAccountAuthModal({ prefillUsername: username });
+      return;
+    }
+
+    authModalError = '';
+    authModalBusy = true;
+    const submitBtn = document.getElementById('auth-login-submit');
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '⏳ Đang kiểm tra...'; }
+
     try {
-      const session = signInWithLocalGmail(email, name);
+      const session = await loginWebAccount({ username: uCheck.username, password: pCheck.password });
+      authModalBusy = false;
       playSound('levelup', state.soundEnabled);
-      await activateGmailSession(session);
+      await activateAccountSession(session, { isNewRegistration: false });
     } catch (err) {
-      showToast(`❌ ${err?.message || 'Đăng nhập thất bại.'}`);
+      authModalBusy = false;
+      authModalError = err?.message || 'Đăng nhập thất bại. Vui lòng thử lại.';
+      renderAccountAuthModal({ prefillUsername: username });
+    }
+    return;
+  }
+
+  if (e.target.id === 'account-register-form') {
+    e.preventDefault();
+    if (authModalBusy) return;
+    const username = document.getElementById('auth-reg-username')?.value?.trim() || '';
+    const displayName = document.getElementById('auth-reg-name')?.value?.trim() || '';
+    const password = document.getElementById('auth-reg-password')?.value || '';
+    const password2 = document.getElementById('auth-reg-password2')?.value || '';
+
+    const uCheck = validateUsername(username);
+    if (!uCheck.ok) {
+      authModalError = uCheck.error;
+      renderAccountAuthModal();
+      const uEl = document.getElementById('auth-reg-username');
+      if (uEl) uEl.value = username;
+      return;
+    }
+    const pCheck = validatePassword(password);
+    if (!pCheck.ok) {
+      authModalError = pCheck.error;
+      renderAccountAuthModal();
+      const uEl = document.getElementById('auth-reg-username');
+      if (uEl) uEl.value = username;
+      return;
+    }
+    if (password !== password2) {
+      authModalError = 'Mật khẩu nhập lại không khớp. Vui lòng kiểm tra lại!';
+      renderAccountAuthModal();
+      const uEl = document.getElementById('auth-reg-username');
+      if (uEl) uEl.value = username;
+      return;
+    }
+
+    authModalError = '';
+    authModalBusy = true;
+    const submitBtn = document.getElementById('auth-register-submit');
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '⏳ Đang tạo tài khoản...'; }
+
+    try {
+      // Preserve existing device guest progress if this device has progress without an account yet!
+      const guestHasProgress = !activeAccount && hasMeaningfulProgress(state);
+      const initialProgress = guestHasProgress
+        ? structuredClone(state)
+        : createDefaultState();
+      if (!initialProgress.userName && displayName) {
+        initialProgress.userName = displayName;
+      }
+
+      const session = await registerWebAccount({
+        username: uCheck.username,
+        password: pCheck.password,
+        displayName: displayName || initialProgress.userName || uCheck.username,
+        initialProgress
+      });
+
+      // Clear guest slot once transferred so future new accounts on this device won't inherit this user's progress
+      if (guestHasProgress) {
+        clearGuestLocalProgress();
+      }
+
+      authModalBusy = false;
+      playSound('levelup', state.soundEnabled);
+      launchConfetti();
+      await activateAccountSession(session, {
+        isNewRegistration: true,
+        preservedGuestProgress: guestHasProgress
+      });
+    } catch (err) {
+      authModalBusy = false;
+      authModalError = err?.message || 'Không thể tạo tài khoản. Vui lòng thử lại.';
+      renderAccountAuthModal();
+      const uEl = document.getElementById('auth-reg-username');
+      if (uEl) uEl.value = username;
+    }
+    return;
+  }
+
+  if (e.target.id === 'account-change-pass-form') {
+    e.preventDefault();
+    const currentPassword = document.getElementById('auth-cur-pass')?.value || '';
+    const newPassword = document.getElementById('auth-new-pass')?.value || '';
+    authModalError = '';
+    try {
+      await changeWebAccountPassword({ currentPassword, newPassword });
+      playSound('correct', state.soundEnabled);
+      showToast('🔐 Đã đổi mật khẩu tài khoản thành công!');
+      renderAccountAuthModal();
+    } catch (err) {
+      authModalError = err?.message || 'Không thể đổi mật khẩu.';
+      renderAccountAuthModal();
     }
   }
 });
 
-// Warn before closing/reloading tab if signed-in Gmail account has unsaved changes (< 1 minute since last auto-save)
-// If user chooses to leave anyway, the committed 1-minute-ago snapshot stays intact!
+// Always flush local account snapshot on page hide / tab close
+window.addEventListener('pagehide', () => {
+  if (activeAccount) {
+    saveCachedAccountProgressSync(activeAccount, state);
+  }
+});
+
+// Warn before closing/reloading tab only if Cloud Sync has pending unsynced changes
 window.addEventListener('beforeunload', e => {
-  if (activeAccount && hasUnsavedChanges) {
-    e.preventDefault();
-    e.returnValue = '';
+  if (activeAccount) {
+    saveCachedAccountProgressSync(activeAccount, state);
+    if (activeAccount.mode === 'cloud' && hasUnsavedChanges) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
   }
 });
 
 async function init() {
   ui.pdfMeta = await getPdfMeta();
-  if (activeAccount) {
-    const saved = await loadAccountProgress(activeAccount);
-    if (saved) {
-      isHydratingAccount = true;
-      state = normalizeLoadedState(saved);
-      isHydratingAccount = false;
-      lastCommittedAt = saved.savedAt || null;
-      hasUnsavedChanges = false;
-    } else {
-      await commitActiveAccountNow({ silent: true });
-    }
-  }
   updateAccountHeaderUi();
   startAutoSaveLoop();
   render();
@@ -4893,6 +5199,29 @@ async function init() {
     getSpeechRate: () => state.speechRate || 0.92,
     isSoundEnabled: () => state.soundEnabled
   });
+
+  // Sync latest cloud snapshot for active account (awaits Firebase authStateReady cleanly)
+  if (activeAccount) {
+    const saved = await loadAccountProgress(activeAccount);
+    if (saved) {
+      const incomingTs = Date.parse(saved.savedAt || 0) || 0;
+      const currentTs = Date.parse(state.savedAt || 0) || 0;
+      if (incomingTs > currentTs || !state.savedAt) {
+        isHydratingAccount = true;
+        state = normalizeLoadedState(saved);
+        isHydratingAccount = false;
+        lastCommittedAt = state.savedAt || null;
+        hasUnsavedChanges = false;
+        document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'light');
+        updateAccountHeaderUi();
+        render();
+        refreshMarginVocabCards(true);
+      }
+    } else {
+      await commitActiveAccountNow({ silent: true });
+    }
+  }
+
   detectDeviceIp();
 }
 

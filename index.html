@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/styles.css?v=20261217f">
+  <link rel="stylesheet" href="css/styles.css?v=20261217h">
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
@@ -43,9 +43,9 @@
       </a>
 
       <div class="header-stats hino-header-stats">
-        <button id="header-account-btn" class="hino-glass-btn btn-account" type="button" title="Đăng nhập Gmail để tự động lưu tiến độ mỗi 1 phút">
-          <span id="header-account-avatar">📧</span>
-          <span id="header-account-label">Đăng nhập Gmail</span>
+        <button id="header-account-btn" class="hino-glass-btn btn-account" type="button" title="Đăng nhập hoặc tạo tài khoản để học đúng tiến độ của bạn">
+          <span id="header-account-avatar">👤</span>
+          <span id="header-account-label">Đăng nhập</span>
         </button>
         <button id="header-save-progress-btn" class="hino-glass-btn btn-save" type="button" title="Lưu tiến độ học & tải file sao lưu">
           <i data-lucide="download" width="15" height="15"></i>
@@ -185,7 +185,7 @@
           <input id="progress-file-input" type="file" accept="application/json,.json" class="sr-only">
         </label>
 
-        <div id="progress-preview-box" class="hidden" style="padding:13px 15px;border-radius:16px;background:var(--green-soft);border:2px solid var(--green);font-size:13px;" class="stack-md"></div>
+        <div id="progress-preview-box" class="hidden stack-md" style="padding:13px 15px;border-radius:16px;background:var(--green-soft);border:2px solid var(--green);font-size:13px;"></div>
 
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1.5px solid var(--border);">
           <button type="button" id="modal-save-now-btn" class="btn-3d btn-white btn-sm">💾 Lưu & tải file hiện tại</button>
@@ -198,16 +198,16 @@
     </div>
   </div>
 
-  <!-- Gmail Account & Auto-Save Modal -->
-  <div id="gmail-auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gmail-auth-title">
-    <div class="modal-box" style="max-width:520px;">
+  <!-- Web Account (Username + Password) Modal -->
+  <div id="account-auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="account-auth-title">
+    <div class="modal-box" style="max-width:500px;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-        <h3 id="gmail-auth-title" style="margin:0;font-size:19px;font-weight:900;">📧 Tài khoản Gmail & Tự động lưu</h3>
-        <button id="close-gmail-auth-btn" class="icon-btn" type="button" aria-label="Đóng">
+        <h3 id="account-auth-title" style="margin:0;font-size:19px;font-weight:900;">👤 Tài khoản học tập HiNo English</h3>
+        <button id="close-account-auth-btn" class="icon-btn" type="button" aria-label="Đóng">
           <i data-lucide="x" width="18" height="18"></i>
         </button>
       </div>
-      <div id="gmail-auth-body" class="stack-md"></div>
+      <div id="account-auth-body" class="stack-md"></div>
     </div>
   </div>
 
@@ -215,21 +215,21 @@
   <div id="exit-save-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exit-save-title">
     <div class="modal-box" style="max-width:460px;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-        <h3 id="exit-save-title" style="margin:0;font-size:18px;font-weight:900;color:var(--amber-text);">⚠️ Lưu tiến độ trước khi thoát?</h3>
+        <h3 id="exit-save-title" style="margin:0;font-size:18px;font-weight:900;color:var(--amber-text);">⚠️ Đồng bộ tiến độ trước khi thoát?</h3>
         <button id="exit-save-close-x" class="icon-btn" type="button" aria-label="Đóng">
           <i data-lucide="x" width="18" height="18"></i>
         </button>
       </div>
       <div class="stack-md" style="font-size:13.5px;line-height:1.6;">
         <p style="margin:0;">
-          Tài khoản <strong id="exit-save-email"></strong> đang có thay đổi mới chưa đến chu kỳ tự lưu 1 phút. Bạn có muốn lưu tiến độ hiện tại không?
+          Tài khoản <strong id="exit-save-username"></strong> đang có thay đổi mới chưa đồng bộ xong. Bạn có muốn lưu ngay trước khi thoát không?
         </p>
         <div style="padding:10px 12px;border-radius:12px;background:var(--amber-soft);border:1.5px solid var(--amber);font-size:12.5px;color:var(--amber-text);font-weight:700;">
-          🕒 Nếu chọn <strong>Không</strong>, tài khoản sẽ giữ nguyên bản lưu gần nhất (<span id="exit-save-last-time">1 phút trước đó</span>).
+          🕒 Lần lưu gần nhất: <span id="exit-save-last-time">vừa xong</span>.
         </div>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
-          <button type="button" id="exit-save-yes-btn" class="btn-3d btn-green" style="width:100%;">✅ Có — Lưu tiến độ hiện tại</button>
-          <button type="button" id="exit-save-no-btn" class="btn-3d btn-amber" style="width:100%;">🕒 Không — Giữ bản lưu gần nhất (1 phút trước)</button>
+          <button type="button" id="exit-save-yes-btn" class="btn-3d btn-green" style="width:100%;">✅ Có — Lưu & đồng bộ ngay</button>
+          <button type="button" id="exit-save-no-btn" class="btn-3d btn-amber" style="width:100%;">🕒 Thoát không đồng bộ thêm</button>
           <button type="button" id="exit-save-cancel-btn" class="btn-3d btn-white btn-sm" style="width:100%;">Ở lại học tiếp</button>
         </div>
       </div>
@@ -239,6 +239,6 @@
   <!-- Toast Container -->
   <div id="toast-root"></div>
 
-  <script type="module" src="js/app.js?v=20261217g"></script>
+  <script type="module" src="js/app.js?v=20261217h"></script>
 </body>
 </html>
