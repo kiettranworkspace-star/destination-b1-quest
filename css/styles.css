@@ -2795,7 +2795,7 @@ main,
 .hino-unified-header {
   position: relative;
   z-index: 40;
-  min-height: 24vh;
+  min-height: 196px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -2861,15 +2861,16 @@ main,
 .hino-brand-wrap {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 18px;
   text-decoration: none;
   color: #ffffff;
-  min-width: 0;
+  flex: 1 1 380px;
+  min-width: 320px;
 }
 
 .hino-chibi-logo {
-  width: 112px;
-  height: 112px;
+  width: 96px;
+  height: 96px;
   flex-shrink: 0;
   border-radius: 30px;
   padding: 5px;
@@ -2955,15 +2956,16 @@ main,
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 7px;
-  flex-wrap: nowrap;
-  flex-shrink: 0;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: 0 1 auto;
+  max-width: 58%;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1100px) {
   .hino-header-stats {
-    flex-wrap: wrap;
-    flex-shrink: 1;
+    max-width: 100%;
+    justify-content: flex-start;
   }
 }
 
@@ -3191,20 +3193,21 @@ main,
 @media (min-width: 1380px) {
   .margin-vocab-rail {
     position: fixed;
-    top: 29vh;
+    top: max(255px, 33vh);
     z-index: 12;
     width: 162px;
     display: flex;
     flex-direction: column;
     gap: 10px;
     pointer-events: none;
+    transition: top 0.12s ease-out;
   }
   .margin-vocab-rail.rail-left {
     left: 12px;
   }
   .margin-vocab-rail.rail-right {
     right: 12px;
-    top: 33vh;
+    top: max(270px, 35vh);
   }
   .margin-vocab-rail.rail-inactive {
     display: none;

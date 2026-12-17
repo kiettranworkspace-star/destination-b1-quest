@@ -364,10 +364,30 @@ export function initMarginVocabRail(getters) {
   refreshMarginVocabCards(true);
 }
 
+function syncMarginRailTop() {
+  const leftRail = document.getElementById('margin-vocab-left');
+  const rightRail = document.getElementById('margin-vocab-right');
+  const header = document.getElementById('hino-unified-header');
+  if (!leftRail || !rightRail || !header) return;
+  const headerBottom = header.getBoundingClientRect().bottom;
+  const safeTop = Math.max(Math.round(headerBottom) + 14, 18);
+  leftRail.style.top = `${safeTop}px`;
+  rightRail.style.top = `${safeTop + 14}px`;
+}
+
+let marginPosBound = false;
+
 export function refreshMarginVocabCards(pickNew = true) {
   const leftRail = document.getElementById('margin-vocab-left');
   const rightRail = document.getElementById('margin-vocab-right');
   if (!leftRail || !rightRail || !marginGetters) return;
+
+  if (!marginPosBound) {
+    marginPosBound = true;
+    window.addEventListener('scroll', syncMarginRailTop, { passive: true });
+    window.addEventListener('resize', syncMarginRailTop, { passive: true });
+  }
+  syncMarginRailTop();
 
   const activeTab = marginGetters.getActiveTab();
   // Show during study/exercise/comm/path/idioms/errors; hide on flashcards & practice to avoid spoiling quizzes
