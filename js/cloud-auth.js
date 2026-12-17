@@ -7,16 +7,20 @@ const AUTH_SESSION_KEY = 'hino_active_gmail_session_v1';
 const FIREBASE_CFG_KEY = 'hino_firebase_web_config_v1';
 const ACCOUNT_DATA_PREFIX = 'hino_gmail_progress_v1_';
 
-// Optional: Embed your public Firebase Web App config here for zero-setup Google Sign-In for all users
-const DEFAULT_FIREBASE_CONFIG = null;
-/* Example:
+// Public Firebase Web App config for zero-setup Google Sign-In & cross-device Firestore sync
 const DEFAULT_FIREBASE_CONFIG = {
-  apiKey: "...",
-  authDomain: "your-app.firebaseapp.com",
-  projectId: "your-app",
-  appId: "..."
+  apiKey: "AIzaSyBSmxnIFRBdvqjkHau8TxopUTK6mePQrCA",
+  authDomain: "eng-hino.firebaseapp.com",
+  projectId: "eng-hino",
+  storageBucket: "eng-hino.firebasestorage.app",
+  messagingSenderId: "155800430405",
+  appId: "1:155800430405:web:ada456aa7f2e19bee4c02c",
+  measurementId: "G-44NLF39NHV"
 };
-*/
+
+export function hasBuiltInFirebaseConfig() {
+  return !!(DEFAULT_FIREBASE_CONFIG && DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId);
+}
 
 let fbApp = null;
 let fbAuth = null;
@@ -192,15 +196,18 @@ export async function commitAccountProgress(session, progressObj) {
       const fb = await ensureFirebase();
       if (fb && session.uid) {
         const ref = fb.mods.fsMod.doc(fb.db, 'hino_users', session.uid);
+        // Strip any undefined values before writing to Firestore
+        const cleanSnapshot = JSON.parse(JSON.stringify(snapshot));
         await fb.mods.fsMod.setDoc(ref, {
           email: session.email,
           name: session.name || '',
-          updatedAt: snapshot.savedAt,
-          progress: snapshot
+          updatedAt: cleanSnapshot.savedAt,
+          progress: cleanSnapshot
         }, { merge: true });
       }
     } catch (err) {
       console.warn('Firestore save warning:', err);
+      throw err;
     }
   }
   return snapshot.savedAt;

@@ -18,11 +18,11 @@ import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeG
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards } from './living-world.js?v=20261217f';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js';
 import {
-  getFirebaseConfig, saveFirebaseConfig, isCloudSyncEnabled,
+  getFirebaseConfig, saveFirebaseConfig, isCloudSyncEnabled, hasBuiltInFirebaseConfig,
   getSavedAccountSession, isValidGmailAddress,
   signInWithGoogleCloud, signInWithLocalGmail, signOutAccount,
   loadAccountProgress, commitAccountProgress, listLocalGmailAccounts
-} from './cloud-auth.js?v=20261217e';
+} from './cloud-auth.js?v=20261217g';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 
@@ -327,7 +327,7 @@ function renderGmailAuthModal() {
   const existingCfg = getFirebaseConfig();
   const savedAccounts = listLocalGmailAccounts();
 
-  const firebaseDetailsHtml = `
+  const firebaseDetailsHtml = hasBuiltInFirebaseConfig() ? '' : `
     <details style="margin-top:4px;border:1.5px solid var(--border);border-radius:14px;padding:10px 12px;background:var(--bg-subtle);">
       <summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:var(--indigo-text);">
         ☁️ ${cloudReady ? 'Đã kết nối Google Cloud (Firebase) — Đồng bộ mọi thiết bị' : 'Kết nối Google Cloud (Firebase) để đồng bộ nhiều thiết bị'}
