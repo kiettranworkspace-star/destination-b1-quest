@@ -264,8 +264,8 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
       if (hideSignTimer) clearTimeout(hideSignTimer);
       const scheduleHide = ms => {
         hideSignTimer = setTimeout(() => {
-          if (isBinoHovered || isSignSaving) {
-            scheduleHide(1200);
+          if (isSignSaving) {
+            scheduleHide(500);
             return;
           }
           hideBackupSign(true);
