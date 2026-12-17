@@ -3079,6 +3079,27 @@ main,
   border-color: rgba(253, 230, 138, 0.85);
 }
 
+.voice-confirm-box {
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--indigo-soft) 0%, var(--surface-subtle) 100%);
+  border: 2px solid var(--indigo);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.voice-confirm-transcript {
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
 .gmail-avatar-img {
   width: 22px;
   height: 22px;

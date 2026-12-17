@@ -12,7 +12,7 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
-} from './ai-coach.js?v=20261217e';
+} from './ai-coach.js?v=20261218b';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
 import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards } from './living-world.js?v=20261218a';
@@ -2408,6 +2408,7 @@ function getAiSession(commId) {
       messages: [],
       listening: false,
       interimText: '',
+      pendingVoice: null, // { text, confidence } waiting for user confirmation before sending
       evaluating: false,
       finished: false,
       sessionSummary: '',
@@ -2835,7 +2836,7 @@ function renderAiCoachSection(lesson) {
         </div>
 
         ${sess.finished ? `
-          <div class="animate-pop" style="padding:18px;border-radius:18px;background:var(--green-soft);border:2px solid var(--green);" class="stack-md">
+          <div class="animate-pop stack-md" style="padding:18px;border-radius:18px;background:var(--green-soft);border:2px solid var(--green);">
             <div style="text-align:center;">
               <div style="font-size:34px;">🏆</div>
               <div style="font-weight:900;font-size:18px;color:var(--green-text);">Hoàn thành phiên trò chuyện thật với Gemini AI! (+30 XP)</div>
@@ -2853,18 +2854,35 @@ function renderAiCoachSection(lesson) {
           </div>
         ` : `
           <!-- Live Mic & Text Input Bar -->
-          <div style="padding:12px;border-radius:16px;background:var(--surface);border:2px solid var(--border);" class="stack-md">
+          <div class="stack-md" style="padding:12px;border-radius:16px;background:var(--surface);border:2px solid var(--border);">
             ${sess.listening ? `
               <div style="font-size:13px;font-weight:800;color:var(--rose-text);">
-                🔴 AI đang lắng nghe giọng Anh-Mỹ của bạn... ${sess.interimText ? `"${escapeHtml(sess.interimText)}"` : '(Hãy nói tự nhiên bằng tiếng Anh)'}
+                🔴 AI đang lắng nghe giọng Anh-Mỹ của bạn... ${sess.interimText ? `"${escapeHtml(sess.interimText)}"` : '(Hãy nói tự nhiên bằng tiếng Anh — nói xong sẽ chờ bạn xác nhận)'}
               </div>
             ` : sess.evaluating ? `
               <div style="font-size:13px;font-weight:800;color:var(--indigo-text);">⏳ Gemini AI đang phân tích câu nói của bạn & chuẩn bị phản hồi thật...</div>
+            ` : sess.pendingVoice ? `
+              <div class="voice-confirm-box animate-pop">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <span style="font-size:12.5px;font-weight:900;color:var(--indigo-text);">🎙️ Đã ghi nhận câu nói — Kiểm tra trước khi gửi:</span>
+                  <span class="badge badge-sky">🎯 Độ rõ nhận diện: ${Math.round((sess.pendingVoice.confidence || 0.85) * 100)}%</span>
+                </div>
+                <div class="voice-confirm-transcript en-text">“${escapeHtml(sess.pendingVoice.text)}”</div>
+                <div style="font-size:12px;color:var(--text-secondary);font-weight:700;">
+                  Nếu đúng ý bạn hãy bấm <strong>Xác nhận gửi kết quả</strong>; nếu chưa vừa lòng hãy bấm <strong>Nói lại</strong> nhé!
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px;">
+                  <button type="button" class="btn-3d btn-green btn-sm" data-ai-confirm-voice="${lesson.id}">✅ Xác nhận gửi kết quả</button>
+                  <button type="button" class="btn-3d btn-amber btn-sm" data-ai-retry-voice="${lesson.id}">🔄 Nói lại</button>
+                  <button type="button" class="btn-3d btn-white btn-sm" data-speak="${escapeHtml(sess.pendingVoice.text)}" title="Nghe lại câu vừa nhận diện">🔊 Nghe câu này</button>
+                  <button type="button" class="btn-3d btn-white btn-sm" data-ai-cancel-voice="${lesson.id}">✕ Hủy</button>
+                </div>
+              </div>
             ` : ''}
 
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <button type="button" class="btn-3d ${sess.listening ? 'mic-btn-recording' : 'btn-green'}" data-ai-mic="${lesson.id}" ${sess.evaluating ? 'disabled' : ''}>
-                ${sess.listening ? '⏹ Dừng nghe' : '🎙️ Bấm để nói'}
+                ${sess.listening ? '⏹ Dừng nghe' : (sess.pendingVoice ? '🎙️ Nói lại câu khác' : '🎙️ Bấm để nói')}
               </button>
               <form id="ai-text-reply-form" data-ai-form="${lesson.id}" style="display:flex;gap:8px;flex:1;min-width:210px;">
                 <input id="ai-reply-input" class="input-field" style="flex:1;" placeholder="Hoặc gõ câu trả lời tiếng Anh của bạn..." autocomplete="off" ${sess.evaluating ? 'disabled' : ''}>
@@ -4339,7 +4357,7 @@ document.addEventListener('click', async e => {
 
   const aiRestartBtn = target.closest('[data-ai-restart]');
   if (aiRestartBtn) {
-    stopVoiceCapture();
+    stopVoiceCapture({ cancel: true });
     delete ui.aiSessions[aiRestartBtn.dataset.aiRestart];
     startRealAiSession(aiRestartBtn.dataset.aiRestart);
     return;
@@ -4407,40 +4425,43 @@ document.addEventListener('click', async e => {
     const cid = aiMicBtn.dataset.aiMic;
     const sess = getAiSession(cid);
     if (sess.listening) {
-      stopVoiceCapture();
-      sess.listening = false;
-      sess.interimText = '';
-      render();
+      // Stop gracefully so any captured speech moves to pendingVoice for confirmation
+      stopVoiceCapture({ cancel: false });
       return;
     }
-    sess.listening = true;
-    sess.interimText = '';
+    startAiVoiceRecording(cid);
+    return;
+  }
+
+  const aiConfirmVoiceBtn = target.closest('[data-ai-confirm-voice]');
+  if (aiConfirmVoiceBtn) {
+    const cid = aiConfirmVoiceBtn.dataset.aiConfirmVoice;
+    const sess = getAiSession(cid);
+    if (!sess.pendingVoice?.text || sess.evaluating) return;
+    const { text, confidence } = sess.pendingVoice;
+    sess.pendingVoice = null;
+    playSound('click', state.soundEnabled);
+    handleAiUserReply(cid, text, confidence, true);
+    return;
+  }
+
+  const aiRetryVoiceBtn = target.closest('[data-ai-retry-voice]');
+  if (aiRetryVoiceBtn) {
+    const cid = aiRetryVoiceBtn.dataset.aiRetryVoice;
+    const sess = getAiSession(cid);
+    sess.pendingVoice = null;
+    playSound('click', state.soundEnabled);
+    startAiVoiceRecording(cid);
+    return;
+  }
+
+  const aiCancelVoiceBtn = target.closest('[data-ai-cancel-voice]');
+  if (aiCancelVoiceBtn) {
+    const cid = aiCancelVoiceBtn.dataset.aiCancelVoice;
+    const sess = getAiSession(cid);
+    sess.pendingVoice = null;
+    playSound('click', state.soundEnabled);
     render();
-    startVoiceCapture({
-      lang: 'en-US',
-      onInterim: txt => {
-        sess.interimText = txt;
-        const box = document.getElementById('ai-coach-section');
-        if (box) render();
-      },
-      onResult: (transcript, conf) => {
-        sess.listening = false;
-        sess.interimText = '';
-        handleAiUserReply(cid, transcript, conf, true);
-      },
-      onError: msg => {
-        sess.listening = false;
-        sess.interimText = '';
-        showToast('⚠️ ' + msg);
-        render();
-      },
-      onEnd: () => {
-        if (sess.listening) {
-          sess.listening = false;
-          render();
-        }
-      }
-    });
     return;
   }
 
@@ -4900,12 +4921,51 @@ async function startRealAiSession(commId) {
   }
 }
 
+function startAiVoiceRecording(cid) {
+  const sess = getAiSession(cid);
+  if (sess.evaluating || sess.finished) return;
+  sess.pendingVoice = null;
+  sess.listening = true;
+  sess.interimText = '';
+  render();
+  startVoiceCapture({
+    lang: 'en-US',
+    onInterim: txt => {
+      sess.interimText = txt;
+      const box = document.getElementById('ai-coach-section');
+      if (box) render();
+    },
+    onResult: (transcript, conf) => {
+      sess.listening = false;
+      sess.interimText = '';
+      // Wait for learner confirmation instead of auto-sending immediately!
+      sess.pendingVoice = { text: transcript, confidence: conf };
+      playSound('click', state.soundEnabled);
+      render();
+    },
+    onError: msg => {
+      sess.listening = false;
+      sess.interimText = '';
+      showToast('⚠️ ' + msg);
+      render();
+    },
+    onEnd: () => {
+      if (sess.listening) {
+        sess.listening = false;
+        sess.interimText = '';
+        render();
+      }
+    }
+  });
+}
+
 async function handleAiUserReply(commId, userText, confidence, viaMic) {
   const lesson = ALL_COMM_LESSONS.find(x => x.id === commId);
   if (!lesson) return;
   const sess = getAiSession(commId);
   if (sess.evaluating || sess.finished) return;
 
+  sess.pendingVoice = null;
   sess.evaluating = true;
   sess.errorMsg = '';
   const turnNumber = sess.turnIdx + 1;

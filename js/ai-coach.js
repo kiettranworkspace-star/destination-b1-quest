@@ -31,15 +31,21 @@ export function isSpeechRecSupported() {
 
 let activeRecognition = null;
 
-export function stopVoiceCapture() {
+export function stopVoiceCapture({ cancel = false } = {}) {
   if (activeRecognition) {
-    try { activeRecognition.stop(); } catch (_) {}
+    const rec = activeRecognition;
     activeRecognition = null;
+    if (cancel) {
+      rec._cancelled = true;
+      try { rec.abort(); } catch (_) {}
+    } else {
+      try { rec.stop(); } catch (_) {}
+    }
   }
 }
 
 export function startVoiceCapture({ lang = 'en-US', onInterim, onResult, onError, onEnd }) {
-  stopVoiceCapture();
+  stopVoiceCapture({ cancel: true });
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
     onError?.('Trình duyệt này chưa hỗ trợ Micro. Bạn hãy dùng Chrome/Edge hoặc gõ câu trả lời bên dưới!');
@@ -50,16 +56,20 @@ export function startVoiceCapture({ lang = 'en-US', onInterim, onResult, onError
   rec.interimResults = true;
   rec.continuous = false;
   rec.maxAlternatives = 1;
+  rec._cancelled = false;
 
   let finalTranscript = '';
+  let latestInterim = '';
   let finalConfidence = 0.85;
+  let hadError = false;
 
   rec.onresult = event => {
+    if (rec._cancelled) return;
     let interim = '';
     for (let i = event.resultIndex; i < event.results.length; i++) {
       const res = event.results[i];
       if (res.isFinal) {
-        finalTranscript += res[0].transcript;
+        finalTranscript += (finalTranscript ? ' ' : '') + res[0].transcript.trim();
         if (typeof res[0].confidence === 'number' && res[0].confidence > 0) {
           finalConfidence = res[0].confidence;
         }
@@ -67,13 +77,14 @@ export function startVoiceCapture({ lang = 'en-US', onInterim, onResult, onError
         interim += res[0].transcript;
       }
     }
-    if (interim) onInterim?.(finalTranscript + interim);
-    if (finalTranscript.trim()) {
-      onResult?.(finalTranscript.trim(), finalConfidence);
-    }
+    latestInterim = interim.trim();
+    const combined = [finalTranscript, latestInterim].filter(Boolean).join(' ').trim();
+    if (combined) onInterim?.(combined);
   };
 
   rec.onerror = event => {
+    if (rec._cancelled || event.error === 'aborted') return;
+    hadError = true;
     const msg = event.error === 'not-allowed'
       ? 'Bạn chưa cấp quyền Micro cho trình duyệt. Hãy bật quyền Micro hoặc gõ câu trả lời.'
       : event.error === 'no-speech'
@@ -83,12 +94,21 @@ export function startVoiceCapture({ lang = 'en-US', onInterim, onResult, onError
   };
 
   rec.onend = () => {
-    activeRecognition = null;
+    if (activeRecognition === rec) activeRecognition = null;
+    if (!rec._cancelled && !hadError) {
+      const captured = [finalTranscript, latestInterim].filter(Boolean).join(' ').trim();
+      if (captured) {
+        onResult?.(captured, finalConfidence);
+      }
+    }
     onEnd?.();
   };
 
   activeRecognition = rec;
-  try { rec.start(); } catch (_) { onError?.('Không thể khởi động Micro.'); }
+  try { rec.start(); } catch (_) {
+    activeRecognition = null;
+    onError?.('Không thể khởi động Micro.');
+  }
   return rec;
 }
 
