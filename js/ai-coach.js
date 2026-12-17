@@ -460,14 +460,17 @@ Role: ${roleDesc}
 Topic: "${lesson.title}" (${lesson.subtitle})
 Target B1 vocabulary for this lesson: ${vocabPreview}
 
-Start a realistic, engaging American English conversation (Turn 1) with a Vietnamese learner at A2–B1 level.
-Keep your opening natural (1–2 sentences, conversational American English) and ask a clear open-ended question so the learner can respond easily.
+Start a realistic, warm American English conversation (Turn 1) with a Vietnamese learner at **solid B1 level** (NOT robotic A1, and NOT dense essay-style B2).
+SPOKEN B1 PACING RULES:
+- Keep "aiEn" natural, punchy, and easy to follow by ear: **1–2 short spoken sentences (~14–24 words total)**.
+- Use real everyday American contractions and natural B1 phrases (e.g., "I've been coming here...", "live nearby", "grab a coffee") — avoid textbook/formal clauses ("Since you are here to...", em-dashes, or double-barreled A-or-B questions).
+- Ask **ONE** clear, natural open-ended question.
 
 Return ONLY valid JSON:
 {
-  "aiEn": "Your natural American English opening (1-2 sentences)",
+  "aiEn": "Your natural everyday spoken American B1 opening (1-2 short sentences, ~14-24 words)",
   "aiVi": "Bản dịch tiếng Việt tự nhiên của câu mở đầu",
-  "hint": "Gợi ý ngắn bằng tiếng Việt + 1 cụm từ tiếng Anh để học viên dễ mở lời"
+  "hint": "Gợi ý ngắn bằng tiếng Việt + 1 cụm từ tiếng Anh B1 tự nhiên để học viên dễ mở lời"
 }`;
 
   return callGeminiWithAutoFallback(prompt, apiKey, { timeoutMs: 8500, maxOutputTokens: 240 });
@@ -507,22 +510,24 @@ STRICT RULES (VIOLATION = FAILURE):
      * Give honest low scores (e.g. scoreVocab 2-4/10 if off-topic; do NOT give 7-9/10 for an irrelevant reply!).
      * In "good": ONLY mention what is genuinely true (e.g. if the sentence is grammatically valid, say "Câu ngắn đúng cấu trúc cơ bản, nhưng đang trả lời lạc đề so với câu hỏi vừa rồi.").
      * In "aiEn": React like a REAL human who noticed the off-topic reply (e.g., gently chuckle/acknowledge what they said, then naturally steer back to your actual question!).
-2. ZERO PHONETICS HALLUCINATION & STRICT "I" vs "i" DISTINCTION:
+2. ZERO PHONETICS HALLUCINATION & SMART "I" CHECK:
    - NEVER invent sounds or letters that do NOT exist in a word (e.g. NEVER say "twenty" has a "th" sound!).
-   - STRICTLY distinguish English pronoun/letter "I" (ALWAYS capitalized "I", pronounced /aɪ/ as a pronoun, or short /ɪ/ vs long /iː/ in words) from Vietnamese "i ngắn" (/i/). If the learner writes lowercase "i" for the English pronoun "I" (e.g., "i am", "i'm"), point out in "grammar" that English pronoun "I" MUST always be capitalized (khác chữ "i" ngắn trong tiếng Việt). Never confuse English "I" with Vietnamese "i" ngắn.
+   - ONLY mention capitalizing English pronoun "I" if the learner TYPED via keyboard AND actually wrote a standalone lowercase "i" (e.g. "i am", "i'm"). Do NOT bring up "I" capitalization if they spoke via mic or already capitalized "I".
    - Double-check every American English (en-US) IPA transcription and sound tip against real English spelling & pronunciation (e.g. twenty = /ˈtwɛn.ti/ or /ˈtwɛn.i/, years = /jɪrz/ ending in /z/).
    - ${viaMic
      ? `The learner SPOKE via mic (clarity ${Math.round((confidence || 0.85) * 100)}%). Coach them on 1-2 real American English sounds/stress/linking from words in their reply or the better version.`
      : 'The learner TYPED (did NOT use mic). Explicitly remind them they typed so you could not hear their real voice yet, give scorePron honestly as a baseline (or max 5-6 if typed), and give 1-2 ACCURATE en-US pronunciation tips for words they should practice aloud via Shadowing.'}
 3. STRICT SPEAKER PERSPECTIVE FOR "betterVersion":
-   - "betterVersion" MUST ONLY be what the LEARNER ("I / My...") should say to answer your last question ("${lastAiMsg}") naturally in spoken American English (1-2 short sentences ready for Shadowing).
+   - "betterVersion" MUST ONLY be what the LEARNER ("I / My...") should say to answer your last question ("${lastAiMsg}") naturally in everyday spoken American B1 English (1–2 crisp sentences, ~10–20 words, ready for Shadowing — natural B1, not overly formal or long).
    - NEVER include the AI's reaction (like "Oh, 20! That's a great age!") inside "betterVersion"!
 4. HONEST SCORES (1–10):
    - Reflect real quality & relevance. Off-topic or very short/broken replies MUST score low (2–5). Only genuinely relevant, natural B1 answers score 8–10.
-5. CONVERSATION REPLY ("aiEn"):
+5. CONVERSATION REPLY ("aiEn") — REAL EVERYDAY SPOKEN B1 (NOT ROBOTIC A1, NOT DENSE B2):
+   - Keep "aiEn" sounding like how real Americans actually speak out loud: **1–2 crisp sentences (~15–26 words total)**.
+   - Use natural B1 grammar & everyday collocations (e.g., Present Perfect, phrasal verbs, contractions like "I've been...", "live nearby", "pretty good") — do NOT dumb it down to choppy A1, and do NOT pack long multi-clause/formal sentences ("Since you're here to..., do you X or did you Y?") into one turn!
    - ${isFinalTurn
-     ? 'Wrap up warmly and naturally in American English (1-2 sentences) reacting directly to what the learner actually said, and write a specific Vietnamese "sessionSummary".'
-     : 'React GENUINELY like a real American speaker to what the learner actually said (1-2 sentences) and ask a clear, natural follow-up question.'}
+     ? 'Wrap up warmly and naturally in spoken American B1 (1-2 short sentences, ~15-24 words) reacting directly to what the learner actually said, and write a specific Vietnamese "sessionSummary".'
+     : 'React GENUINELY like a real American speaker to what the learner actually said (1 short sentence) and ask ONE clear, natural follow-up question (~15-26 words total).'}
 
 Return ONLY a valid JSON object (no markdown fences, no extra text):
 {
