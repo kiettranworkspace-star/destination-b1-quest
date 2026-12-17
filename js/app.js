@@ -626,6 +626,65 @@ function applyGhostPlaceholders(ghost) {
   if (ghostLbl) ghostLbl.textContent = `${ghost.word} (${ghost.meaning})`;
 }
 
+function openCaptureConfirmModal({ word, pos = 'phr', ipa = '', meaning = '', unitLabel = 'Tự thêm' }) {
+  const modal = document.getElementById('add-word-modal');
+  const titleEl = document.getElementById('add-word-title');
+  const submitBtn = document.getElementById('add-word-submit-btn');
+  const editIdEl = document.getElementById('nw-edit-id');
+  const sourceEl = document.getElementById('nw-source-unit');
+  const ghostBar = document.getElementById('nw-ghost-bar');
+  const wordEl = document.getElementById('nw-word');
+  const posEl = document.getElementById('nw-pos');
+  const ipaEl = document.getElementById('nw-ipa');
+  const meaningEl = document.getElementById('nw-meaning');
+  const exampleEl = document.getElementById('nw-example');
+  const tipEl = document.getElementById('nw-tip');
+  const statusEl = document.getElementById('nw-tip-ai-status');
+  if (!modal) return;
+
+  if (aiTipState.nw.timer) clearTimeout(aiTipState.nw.timer);
+  aiTipState.nw = {
+    timer: null,
+    seq: aiTipState.nw.seq + 1,
+    manualMeaning: false,
+    manualTip: false,
+    manualIpa: false,
+    manualExample: false,
+    lastWord: '',
+    tipHistory: [],
+    loading: false
+  };
+  document.getElementById('add-word-form')?.reset();
+  if (ghostBar) ghostBar.style.display = 'none';
+  if (titleEl) titleEl.textContent = '⚡ Xác nhận bắt từ vào Kho Từ Vựng';
+  if (submitBtn) {
+    submitBtn.textContent = '✓ Xác nhận & Lưu từ (+10 XP)';
+    submitBtn.disabled = false;
+  }
+  if (editIdEl) editIdEl.value = '';
+  if (sourceEl) sourceEl.value = unitLabel || 'Tự thêm';
+  if (wordEl) wordEl.value = word || '';
+  if (posEl) {
+    if (!Array.from(posEl.options).some(o => o.value === pos)) {
+      const opt = document.createElement('option');
+      opt.value = pos;
+      opt.textContent = pos;
+      posEl.appendChild(opt);
+    }
+    posEl.value = pos;
+  }
+  if (ipaEl) ipaEl.value = ipa || '';
+  if (meaningEl) meaningEl.value = meaning || '';
+  if (exampleEl) exampleEl.value = '';
+  if (tipEl) tipEl.value = '';
+  if (statusEl) statusEl.textContent = '';
+  renderPosChips('nw', [], '');
+
+  modal.classList.remove('hidden');
+  // Immediately let AI scan & fill all 5 suggestions (POS chips, IPA, concise meaning, example & tip)
+  scheduleAiTipSuggestion('nw', true);
+}
+
 function openWordModal(editItem = null) {
   const modal = document.getElementById('add-word-modal');
   const titleEl = document.getElementById('add-word-title');
@@ -682,6 +741,8 @@ function openWordModal(editItem = null) {
     if (titleEl) titleEl.textContent = '✨ Thêm từ vựng mới';
     if (submitBtn) submitBtn.textContent = '+ Lưu từ (+10 XP)';
     if (editIdEl) editIdEl.value = '';
+    const sourceEl = document.getElementById('nw-source-unit');
+    if (sourceEl) sourceEl.value = '';
   }
   modal.classList.remove('hidden');
   wordEl?.focus();
@@ -1716,7 +1777,10 @@ function renderQuickCapturePanel(unit, sourceLabel = '') {
         </div>
         <input id="cap-tip" class="input-field" style="width:100%;" placeholder="Nhập từ ở trên, AI sẽ tự điền Loại từ, IPA, Ví dụ & Mẹo trong 1–3s...">
       </div>
-      <button type="submit" id="pdf-capture-submit-btn" class="btn-3d btn-green" style="width:100%;">+ Lưu vào Kho Từ Vựng (+10 XP)</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="cap-clear-btn" class="btn-3d btn-white btn-sm" title="Hủy / Xóa từ đang nhập">✕ Thoát</button>
+        <button type="submit" id="pdf-capture-submit-btn" class="btn-3d btn-green" style="flex:1;">+ Lưu vào Kho Từ Vựng (+10 XP)</button>
+      </div>
     </form>
   `;
 }
@@ -3423,15 +3487,8 @@ document.addEventListener('click', async e => {
       showToast(`✓ "${word}" đã có sẵn trong Kho Từ Vựng!`);
       return;
     }
-    const nextId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65) + 1;
-    state.customVocab.unshift({ id: nextId, batch: 0, unit: unitLabel, word, pos, ipa, meaning, example: '', tip: '', isCustom: true });
-    if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [nextId, ...ui.fcOrderIds];
-    ui.quizRound = null; ui.writeRound = null; ui.matchRound = null;
-    saveState();
-    renderNav();
-    playSound('correct', state.soundEnabled);
-    awardXp(10, quickCommSaveBtn);
-    showToast(`⚡ Đã bắt "${word}" vào Lật thẻ & Mini-Game!`);
+    playSound('click', state.soundEnabled);
+    openCaptureConfirmModal({ word, pos, ipa, meaning, unitLabel });
     return;
   }
 
@@ -3653,7 +3710,24 @@ document.addEventListener('click', async e => {
     }
     return;
   }
-  if (target.closest('#close-add-word-btn') || target.closest('#cancel-add-word-btn') || target.id === 'add-word-modal') { document.getElementById('add-word-modal')?.classList.add('hidden'); return; }
+  if (target.closest('#close-add-word-btn') || target.closest('#cancel-add-word-btn') || target.id === 'add-word-modal') {
+    if (aiTipState.nw.timer) { clearTimeout(aiTipState.nw.timer); aiTipState.nw.timer = null; }
+    aiTipState.nw.seq++;
+    setTipSubmitBusy('nw', false);
+    document.getElementById('add-word-modal')?.classList.add('hidden');
+    return;
+  }
+  if (target.closest('#cap-clear-btn')) {
+    if (aiTipState.cap.timer) { clearTimeout(aiTipState.cap.timer); aiTipState.cap.timer = null; }
+    aiTipState.cap = { timer: null, seq: aiTipState.cap.seq + 1, manualMeaning: false, manualTip: false, manualIpa: false, manualExample: false, lastWord: '', tipHistory: [], loading: false };
+    document.getElementById('pdf-capture-form')?.reset();
+    const capSt = document.getElementById('cap-tip-ai-status');
+    if (capSt) capSt.textContent = '';
+    renderPosChips('cap', [], '');
+    setTipSubmitBusy('cap', false);
+    playSound('click', state.soundEnabled);
+    return;
+  }
   if (target.closest('#nw-tip-regen-btn')) { runRegenerateTipOnly('nw'); return; }
   if (target.closest('#cap-tip-regen-btn')) { runRegenerateTipOnly('cap'); return; }
   if (target.closest('#nw-next-ghost-btn')) {
@@ -3924,7 +3998,8 @@ document.addEventListener('submit', e => {
 
     const maxId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65);
     const newId = maxId + 1;
-    state.customVocab.unshift({ id: newId, batch: 0, unit: 'Tự thêm', word, pos, ipa, meaning, example, tip, isCustom: true });
+    const sourceUnit = (document.getElementById('nw-source-unit')?.value || '').trim() || 'Tự thêm';
+    state.customVocab.unshift({ id: newId, batch: 0, unit: sourceUnit, word, pos, ipa, meaning, example, tip, isCustom: true });
     if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [newId, ...ui.fcOrderIds];
     ui.fcIndex = 0;
     ui.fcFlipped = false;

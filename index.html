@@ -102,6 +102,7 @@
       </div>
       <form id="add-word-form" class="stack-md">
         <input type="hidden" id="nw-edit-id" value="">
+        <input type="hidden" id="nw-source-unit" value="">
         <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;">
           <div>
             <label style="display:block;font-size:12px;font-weight:800;margin-bottom:5px;">Từ / Cụm tiếng Anh *</label>
@@ -148,7 +149,7 @@
           <input id="nw-tip" class="input-field" style="width:100%;" placeholder="Nhập từ ở trên, AI sẽ tự gợi ý mẹo nhớ & giới từ trong 1–3s...">
         </div>
         <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:4px;">
-          <button type="button" id="cancel-add-word-btn" class="btn-3d btn-white btn-sm">Hủy</button>
+          <button type="button" id="cancel-add-word-btn" class="btn-3d btn-white btn-sm">✕ Thoát</button>
           <button type="submit" id="add-word-submit-btn" class="btn-3d btn-green btn-sm">+ Lưu từ (+10 XP)</button>
         </div>
       </form>
@@ -195,6 +196,6 @@
   <!-- Toast Container -->
   <div id="toast-root"></div>
 
-  <script type="module" src="js/app.js?v=20261217a"></script></script></script></script>
+  <script type="module" src="js/app.js?v=20261217b"></script></script></script></script>
 </body>
 </html>
