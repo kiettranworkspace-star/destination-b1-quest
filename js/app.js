@@ -76,6 +76,7 @@ function createDefaultState() {
     completedDays: [], // ['day-1', 'day-2', ...]
     completedComm: [], // ['comm-1', ...]
     savedIdiomIds: [], // ['id-001', ...]
+    rememberedIdiomIds: [], // ['id-001', ...] marked as remembered (sinks to bottom & available in Quick Review)
     vocabStatus: {},
     customVocab: [],
     vocabOverrides: {}, // { [id]: { word, pos, ipa, meaning, example, tip } }
@@ -135,6 +136,10 @@ const ui = {
   idiomLevel: 'all', // 'all' | 'easy' | 'medium' | 'hard' | 'saved'
   idiomCategory: 'all',
   idiomSearch: '',
+  idiomReviewOpen: false,
+  idiomReviewIdx: 0,
+  idiomReviewRevealed: false,
+  idiomReviewOrder: null,
   // Flashcards
   fcView: 'cards',
   fcBatch: 'all',
@@ -161,6 +166,7 @@ function normalizeLoadedState(rawObj) {
   merged.completedDays = Array.isArray(merged.completedDays) ? merged.completedDays : [];
   merged.completedComm = Array.isArray(merged.completedComm) ? merged.completedComm : [];
   merged.savedIdiomIds = Array.isArray(merged.savedIdiomIds) ? merged.savedIdiomIds : [];
+  merged.rememberedIdiomIds = Array.isArray(merged.rememberedIdiomIds) ? merged.rememberedIdiomIds : [];
   merged.customVocab = Array.isArray(merged.customVocab) ? merged.customVocab : [];
   merged.deletedVocabIds = Array.isArray(merged.deletedVocabIds) ? merged.deletedVocabIds : [];
   merged.errors = Array.isArray(merged.errors) ? merged.errors : structuredClone(SEEDED_ERRORS);
@@ -190,6 +196,7 @@ function hasMeaningfulProgress(st) {
   if ((st.completedDays || []).length > 0) return true;
   if ((st.completedComm || []).length > 0) return true;
   if ((st.savedIdiomIds || []).length > 0) return true;
+  if ((st.rememberedIdiomIds || []).length > 0) return true;
   if (Object.keys(st.vocabStatus || {}).length > 0) return true;
   if ((st.customVocab || []).length > 0) return true;
   if (Object.keys(st.vocabOverrides || {}).length > 0) return true;
@@ -2608,13 +2615,27 @@ function renderComm() {
 /* ============================================================================
    TAB EXTRA (OPTIONAL): 100 THÀNH NGỮ TIẾNG ANH (DỄ → TRUNG BÌNH → NÂNG CAO)
    ============================================================================ */
+function getIdiomReviewItems() {
+  const rememberedIds = Array.isArray(state.rememberedIdiomIds) ? state.rememberedIdiomIds : [];
+  const rememberedSet = new Set(rememberedIds);
+  const byId = new Map(IDIOMS_100.map(it => [it.id, it]));
+  if (Array.isArray(ui.idiomReviewOrder)) {
+    const valid = ui.idiomReviewOrder.filter(id => rememberedSet.has(id) && byId.has(id));
+    const missing = rememberedIds.filter(id => !valid.includes(id) && byId.has(id));
+    const mergedIds = [...valid, ...missing];
+    if (mergedIds.length) return mergedIds.map(id => byId.get(id));
+  }
+  return IDIOMS_100.filter(it => rememberedSet.has(it.id));
+}
+
 function renderIdioms() {
   const savedSet = new Set(state.savedIdiomIds || []);
+  const rememberedSet = new Set(state.rememberedIdiomIds || []);
   const easyCount = IDIOMS_100.filter(i => i.level === 'easy').length;
   const medCount = IDIOMS_100.filter(i => i.level === 'medium').length;
   const hardCount = IDIOMS_100.filter(i => i.level === 'hard').length;
 
-  const list = IDIOMS_100.filter(item => {
+  const filtered = IDIOMS_100.filter(item => {
     if (ui.idiomLevel === 'saved') {
       if (!savedSet.has(item.id)) return false;
     } else if (ui.idiomLevel !== 'all' && item.level !== ui.idiomLevel) {
@@ -2628,11 +2649,141 @@ function renderIdioms() {
     return true;
   });
 
+  // Unremembered idioms bubble up to the top; remembered idioms dim softly & sink to the bottom!
+  const activeList = filtered.filter(it => !rememberedSet.has(it.id));
+  const rememberedList = filtered.filter(it => rememberedSet.has(it.id));
+
   const levelMeta = {
     easy: { label: '🟢 Dễ (A2–B1)', cls: 'badge-green' },
     medium: { label: '🟡 Trung bình (B1)', cls: 'badge-amber' },
     hard: { label: '🔴 Nâng cao (B1+–B2)', cls: 'badge-rose' }
   };
+
+  const indexMap = new Map(IDIOMS_100.map((it, idx) => [it.id, idx + 1]));
+
+  const renderIdiomCard = item => {
+    const isSaved = savedSet.has(item.id);
+    const isRemembered = rememberedSet.has(item.id);
+    const lm = levelMeta[item.level] || levelMeta.easy;
+    const catObj = IDIOM_CATEGORIES.find(c => c.id === item.category);
+    const num = indexMap.get(item.id) || 1;
+    return `
+      <article class="idiom-card ${isSaved ? 'is-saved' : ''} ${isRemembered ? 'is-remembered' : ''}">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <span class="scene-badge" style="width:38px;height:38px;">${getSceneBadgeSvg(item.category)}</span>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;">
+              <span class="badge ${lm.cls}">${lm.label}</span>
+              ${catObj ? `<span class="badge badge-slate">${catObj.icon} ${escapeHtml(catObj.label)}</span>` : ''}
+              ${isRemembered ? '<span class="badge badge-green">✓ Đã nhớ</span>' : ''}
+            </div>
+          </div>
+          <button type="button" class="icon-btn" style="width:34px;height:34px;color:${isSaved ? '#d97706' : 'var(--text-muted)'};border-color:${isSaved ? 'var(--amber-dark)' : 'var(--border)'};" data-toggle-idiom="${item.id}" title="${isSaved ? 'Bỏ lưu' : 'Lưu thành ngữ yêu thích'}">
+            ${isSaved ? '⭐' : '☆'}
+          </button>
+        </div>
+
+        <div>
+          <div class="idiom-title"><span style="color:var(--text-muted);font-size:13px;font-weight:800;">#${num}</span> ${escapeHtml(item.idiom)}</div>
+          <div class="idiom-literal">Nghĩa đen: "${escapeHtml(item.literal)}"</div>
+        </div>
+
+        <div class="idiom-meaning">💡 Nghĩa bóng: ${escapeHtml(item.meaning)}</div>
+
+        <div class="idiom-example-box">
+          <div class="idiom-example-en">"${escapeHtml(item.example)}"</div>
+          <div class="idiom-example-vi">→ ${escapeHtml(item.exampleVi)}</div>
+        </div>
+
+        <div class="idiom-tip">✨ ${escapeHtml(item.tip)}</div>
+
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:auto;padding-top:4px;">
+          <button type="button" class="btn-3d btn-sky btn-sm" style="flex:1;" data-speak="${escapeHtml(item.idiom + '. ' + item.example)}">🔊 Nghe mẫu</button>
+          <button type="button" class="btn-3d btn-amber btn-sm" data-shadow="${escapeHtml(item.example)}">🔁 Shadow</button>
+          <button type="button" class="btn-3d ${isRemembered ? 'btn-white' : 'btn-green'} btn-sm" data-remember-idiom="${item.id}" title="${isRemembered ? 'Bỏ đánh dấu để đưa lại lên đầu danh sách' : 'Đánh dấu đã nhớ (sẽ xám nhẹ và xếp xuống cuối)'}">
+            ${isRemembered ? '↩️ Học lại' : '✅ Đã nhớ'}
+          </button>
+        </div>
+      </article>
+    `;
+  };
+
+  // Quick Review panel for all remembered idioms
+  let reviewPanelHtml = '';
+  if (ui.idiomReviewOpen) {
+    const revItems = getIdiomReviewItems();
+    if (!revItems.length) {
+      reviewPanelHtml = `
+        <section class="card idiom-review-panel animate-pop" style="text-align:center;padding:28px 20px;">
+          <div style="font-size:32px;margin-bottom:6px;">🧠</div>
+          <h3 style="margin:0 0 6px;font-size:17px;font-weight:900;">Chưa có thành ngữ nào được đánh dấu "Đã nhớ"</h3>
+          <p style="margin:0 0 14px;font-size:13px;color:var(--text-secondary);">Hãy bấm nút <strong>✅ Đã nhớ</strong> trên thẻ thành ngữ bất kỳ để gom vào kho ôn tập nhanh nhé!</p>
+          <button type="button" class="btn-3d btn-white btn-sm" id="idiom-review-close-btn">Đóng khung Review</button>
+        </section>
+      `;
+    } else {
+      const safeIdx = Math.max(0, Math.min(ui.idiomReviewIdx, revItems.length - 1));
+      ui.idiomReviewIdx = safeIdx;
+      const cur = revItems[safeIdx];
+      const curLm = levelMeta[cur.level] || levelMeta.easy;
+      const curCat = IDIOM_CATEGORIES.find(c => c.id === cur.category);
+      const curNum = indexMap.get(cur.id) || 1;
+      reviewPanelHtml = `
+        <section class="card idiom-review-panel stack-md animate-pop">
+          <div class="toolbar-row">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="badge badge-green">🔁 Review đã nhớ</span>
+              <strong style="font-size:14.5px;color:var(--text-primary);">Câu ${safeIdx + 1} / ${revItems.length}</strong>
+              <span class="badge ${curLm.cls}">${curLm.label}</span>
+              ${curCat ? `<span class="badge badge-slate">${curCat.icon} ${escapeHtml(curCat.label)}</span>` : ''}
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn-3d btn-white btn-sm" id="idiom-review-shuffle-btn">🔀 Xáo trộn</button>
+              <button type="button" class="btn-3d btn-white btn-sm" id="idiom-review-close-btn">✕ Đóng Review</button>
+            </div>
+          </div>
+
+          <div class="idiom-review-stage">
+            <div style="font-size:12px;font-weight:800;color:var(--text-muted);">#${curNum} · Thử nhớ lại nghĩa & cách dùng câu này:</div>
+            <div class="idiom-review-headline en-text">${escapeHtml(cur.idiom)}</div>
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
+              <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(cur.idiom + '. ' + cur.example)}">🔊 Nghe mẫu</button>
+              <button type="button" class="btn-3d btn-amber btn-sm" data-shadow="${escapeHtml(cur.example)}">🔁 Shadow</button>
+              <button type="button" class="btn-3d btn-indigo btn-sm" id="idiom-review-reveal-btn">
+                ${ui.idiomReviewRevealed ? '🙈 Ẩn đáp án' : '👁️ Xem nghĩa & ví dụ'}
+              </button>
+            </div>
+
+            ${ui.idiomReviewRevealed ? `
+              <div class="stack-sm animate-pop" style="margin-top:12px;text-align:left;">
+                <div class="idiom-literal">Nghĩa đen: "${escapeHtml(cur.literal)}"</div>
+                <div class="idiom-meaning">💡 Nghĩa bóng: ${escapeHtml(cur.meaning)}</div>
+                <div class="idiom-example-box">
+                  <div class="idiom-example-en">"${escapeHtml(cur.example)}"</div>
+                  <div class="idiom-example-vi">→ ${escapeHtml(cur.exampleVi)}</div>
+                </div>
+                <div class="idiom-tip">✨ ${escapeHtml(cur.tip)}</div>
+              </div>
+            ` : ''}
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-3d btn-white btn-sm" id="idiom-review-prev-btn" ${revItems.length <= 1 ? 'disabled' : ''}>← Câu trước</button>
+            <button type="button" class="btn-3d btn-amber btn-sm" data-remember-idiom="${cur.id}">↩️ Quên rồi — Đưa lên học lại</button>
+            <button type="button" class="btn-3d btn-green btn-sm" id="idiom-review-next-btn" ${revItems.length <= 1 ? 'disabled' : ''}>Câu tiếp →</button>
+          </div>
+
+          <div class="idiom-review-chips">
+            ${revItems.map((it, i) => `
+              <button type="button" class="idiom-review-chip ${i === safeIdx ? 'active' : ''}" data-idiom-review-jump="${i}" title="${escapeHtml(it.meaning)}">
+                ${escapeHtml(it.idiom)}
+              </button>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+  }
 
   return `
     <div class="stack-lg fade-in">
@@ -2641,7 +2792,7 @@ function renderIdioms() {
         theme: 'violet',
         eyebrow: '✨ KHO THAM KHẢO THÊM · KHÔNG BẮT BUỘC · CÚ SAGE HƯỚNG DẪN',
         title: `100 Thành Ngữ Tiếng Anh Thông Dụng (Dễ → Khó)`,
-        desc: `Mục tham khảo mở rộng giúp bạn hiểu người bản xứ nói tự nhiên hơn! Có nghĩa đen thú vị, nghĩa bóng chuẩn, ví dụ giọng Nam Anh-Mỹ & nút ⭐ lưu câu yêu thích (${savedSet.size} đã lưu).`
+        desc: `Mục tham khảo mở rộng giúp bạn hiểu người bản xứ nói tự nhiên hơn! Bấm ✅ Đã nhớ để đẩy câu thuộc xuống cuối & dùng nút 🔁 Review để ôn nhanh (${rememberedSet.size}/${IDIOMS_100.length} đã nhớ · ${savedSet.size} đã lưu).`
       })}
 
       <section class="card card-compact stack-md">
@@ -2653,7 +2804,12 @@ function renderIdioms() {
             <button type="button" class="seg-btn ${ui.idiomLevel === 'hard' ? 'active' : ''}" data-idiom-level="hard">🔴 Nâng cao (${hardCount})</button>
             <button type="button" class="seg-btn ${ui.idiomLevel === 'saved' ? 'active' : ''}" data-idiom-level="saved">⭐ Đã lưu (${savedSet.size})</button>
           </div>
-          <span class="badge badge-indigo">Hiển thị ${list.length} / ${IDIOMS_100.length} câu</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="idiom-review-toggle-btn" class="btn-3d ${ui.idiomReviewOpen ? 'btn-indigo' : 'btn-green'} btn-sm">
+              ${ui.idiomReviewOpen ? `✓ Đang mở Review (${rememberedSet.size})` : `🔁 Review đã nhớ (${rememberedSet.size})`}
+            </button>
+            <span class="badge badge-indigo">Còn học ${activeList.length} · Đã nhớ ${rememberedList.length}</span>
+          </div>
         </div>
 
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
@@ -2666,55 +2822,36 @@ function renderIdioms() {
         <input id="idiom-search-input" class="input-field" style="width:100%;" placeholder="🔎 Tìm thành ngữ tiếng Anh hoặc nghĩa tiếng Việt (VD: piece of cake, dễ, công sở, tiền, thời gian...)" value="${escapeHtml(ui.idiomSearch)}">
       </section>
 
-      ${list.length === 0 ? `
+      ${reviewPanelHtml}
+
+      ${filtered.length === 0 ? `
         <div class="card" style="text-align:center;padding:42px 20px;">
           <div style="font-size:36px;margin-bottom:8px;">🦉</div>
           <h3 style="margin:0 0 8px;">Chưa có thành ngữ nào khớp bộ lọc!</h3>
           <button type="button" class="btn-3d btn-indigo btn-sm" data-idiom-level="all" data-idiom-cat="all">Xem lại tất cả 100 thành ngữ</button>
         </div>
       ` : `
-        <div class="idiom-grid">
-          ${list.map((item, idx) => {
-            const isSaved = savedSet.has(item.id);
-            const lm = levelMeta[item.level] || levelMeta.easy;
-            const catObj = IDIOM_CATEGORIES.find(c => c.id === item.category);
-            return `
-              <article class="idiom-card ${isSaved ? 'is-saved' : ''}">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-                    <span class="scene-badge" style="width:38px;height:38px;">${getSceneBadgeSvg(item.category)}</span>
-                    <div style="display:flex;flex-wrap:wrap;gap:5px;">
-                      <span class="badge ${lm.cls}">${lm.label}</span>
-                      ${catObj ? `<span class="badge badge-slate">${catObj.icon} ${escapeHtml(catObj.label)}</span>` : ''}
-                    </div>
-                  </div>
-                  <button type="button" class="icon-btn" style="width:34px;height:34px;color:${isSaved ? '#d97706' : 'var(--text-muted)'};border-color:${isSaved ? 'var(--amber-dark)' : 'var(--border)'};" data-toggle-idiom="${item.id}" title="${isSaved ? 'Bỏ lưu' : 'Lưu thành ngữ yêu thích'}">
-                    ${isSaved ? '⭐' : '☆'}
-                  </button>
-                </div>
+        ${activeList.length > 0 ? `
+          <div class="idiom-grid">
+            ${activeList.map(renderIdiomCard).join('')}
+          </div>
+        ` : `
+          <div class="card" style="text-align:center;padding:24px 18px;background:var(--green-soft);border-color:var(--green);">
+            <div style="font-size:28px;margin-bottom:4px;">🎉</div>
+            <div style="font-weight:900;font-size:15.5px;color:var(--green-text);">Bạn đã nhớ hết toàn bộ thành ngữ trong mục này!</div>
+            <div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px;">Các câu đã nhớ đang nằm gọn bên dưới — bấm <strong>🔁 Review đã nhớ</strong> để ôn nhanh nhé.</div>
+          </div>
+        `}
 
-                <div>
-                  <div class="idiom-title"><span style="color:var(--text-muted);font-size:13px;font-weight:800;">#${idx + 1}</span> ${escapeHtml(item.idiom)}</div>
-                  <div class="idiom-literal">Nghĩa đen: "${escapeHtml(item.literal)}"</div>
-                </div>
-
-                <div class="idiom-meaning">💡 Nghĩa bóng: ${escapeHtml(item.meaning)}</div>
-
-                <div class="idiom-example-box">
-                  <div class="idiom-example-en">"${escapeHtml(item.example)}"</div>
-                  <div class="idiom-example-vi">→ ${escapeHtml(item.exampleVi)}</div>
-                </div>
-
-                <div class="idiom-tip">✨ ${escapeHtml(item.tip)}</div>
-
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px;">
-                  <button type="button" class="btn-3d btn-sky btn-sm" style="flex:1;" data-speak="${escapeHtml(item.idiom + '. ' + item.example)}">🔊 Nghe mẫu</button>
-                  <button type="button" class="btn-3d btn-amber btn-sm" data-shadow="${escapeHtml(item.example)}">🔁 Shadow</button>
-                </div>
-              </article>
-            `;
-          }).join('')}
-        </div>
+        ${rememberedList.length > 0 ? `
+          <div class="idiom-remembered-divider">
+            <span>✅ Đã nhớ (${rememberedList.length} câu) — Tự động làm xám nhẹ và xếp xuống cuối</span>
+            <button type="button" class="btn-3d btn-white btn-sm" data-idiom-open-review="1" style="padding:4px 10px;font-size:11.5px;">🔁 Ôn nhanh</button>
+          </div>
+          <div class="idiom-grid">
+            ${rememberedList.map(renderIdiomCard).join('')}
+          </div>
+        ` : ''}
       `}
     </div>
   `;
@@ -4292,6 +4429,103 @@ document.addEventListener('click', async e => {
       showToast('⭐ Đã lưu thành ngữ vào mục yêu thích!');
     }
     saveState();
+    render();
+    return;
+  }
+
+  const rememberIdiomBtn = target.closest('[data-remember-idiom]');
+  if (rememberIdiomBtn) {
+    const iid = rememberIdiomBtn.dataset.rememberIdiom;
+    if (!state.rememberedIdiomIds) state.rememberedIdiomIds = [];
+    if (state.rememberedIdiomIds.includes(iid)) {
+      state.rememberedIdiomIds = state.rememberedIdiomIds.filter(x => x !== iid);
+      ui.idiomReviewRevealed = false;
+      playSound('click', state.soundEnabled);
+      showToast('↩️ Đã đưa thành ngữ trở lại đầu danh sách để học lại!');
+    } else {
+      state.rememberedIdiomIds.push(iid);
+      playSound('correct', state.soundEnabled);
+      awardXp(5, rememberIdiomBtn);
+      showToast('✅ Đã đánh dấu nhớ! Thành ngữ được xếp gọn xuống cuối & thêm vào Review.');
+    }
+    saveState();
+    render();
+    return;
+  }
+
+  if (target.closest('#idiom-review-toggle-btn')) {
+    ui.idiomReviewOpen = !ui.idiomReviewOpen;
+    ui.idiomReviewIdx = 0;
+    ui.idiomReviewRevealed = false;
+    playSound('click', state.soundEnabled);
+    render();
+    return;
+  }
+
+  if (target.closest('[data-idiom-open-review]')) {
+    ui.idiomReviewOpen = true;
+    ui.idiomReviewIdx = 0;
+    ui.idiomReviewRevealed = false;
+    playSound('click', state.soundEnabled);
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  if (target.closest('#idiom-review-close-btn')) {
+    ui.idiomReviewOpen = false;
+    ui.idiomReviewRevealed = false;
+    playSound('click', state.soundEnabled);
+    render();
+    return;
+  }
+
+  if (target.closest('#idiom-review-reveal-btn')) {
+    ui.idiomReviewRevealed = !ui.idiomReviewRevealed;
+    playSound('flip', state.soundEnabled);
+    render();
+    return;
+  }
+
+  if (target.closest('#idiom-review-prev-btn')) {
+    const revItems = getIdiomReviewItems();
+    if (revItems.length) {
+      ui.idiomReviewIdx = (ui.idiomReviewIdx - 1 + revItems.length) % revItems.length;
+      ui.idiomReviewRevealed = false;
+      playSound('click', state.soundEnabled);
+      render();
+    }
+    return;
+  }
+
+  if (target.closest('#idiom-review-next-btn')) {
+    const revItems = getIdiomReviewItems();
+    if (revItems.length) {
+      ui.idiomReviewIdx = (ui.idiomReviewIdx + 1) % revItems.length;
+      ui.idiomReviewRevealed = false;
+      playSound('click', state.soundEnabled);
+      render();
+    }
+    return;
+  }
+
+  if (target.closest('#idiom-review-shuffle-btn')) {
+    const revItems = getIdiomReviewItems();
+    if (revItems.length) {
+      ui.idiomReviewOrder = shuffleArr(revItems.map(it => it.id));
+      ui.idiomReviewIdx = 0;
+      ui.idiomReviewRevealed = false;
+      playSound('click', state.soundEnabled);
+      render();
+    }
+    return;
+  }
+
+  const idiomRevJumpBtn = target.closest('[data-idiom-review-jump]');
+  if (idiomRevJumpBtn) {
+    ui.idiomReviewIdx = Number(idiomRevJumpBtn.dataset.idiomReviewJump) || 0;
+    ui.idiomReviewRevealed = false;
+    playSound('click', state.soundEnabled);
     render();
     return;
   }

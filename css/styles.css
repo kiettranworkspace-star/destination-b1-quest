@@ -2004,6 +2004,87 @@ button, input, select, textarea {
   background: linear-gradient(180deg, var(--surface) 0%, rgba(255, 200, 0, 0.06) 100%);
 }
 
+.idiom-card.is-remembered {
+  opacity: 0.6;
+  filter: grayscale(0.55);
+  background: var(--surface-subtle);
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.idiom-card.is-remembered:hover {
+  opacity: 0.94;
+  filter: grayscale(0.12);
+  border-color: var(--green);
+}
+
+.idiom-remembered-divider {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  border: 1.5px dashed var(--border-strong);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.idiom-review-panel {
+  border: 2px solid var(--green);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--green-soft) 100%);
+}
+
+.idiom-review-stage {
+  padding: 20px 18px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  text-align: center;
+}
+
+.idiom-review-headline {
+  margin-top: 6px;
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.idiom-review-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1.5px solid var(--border);
+}
+
+.idiom-review-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.idiom-review-chip:hover {
+  border-color: var(--indigo);
+  color: var(--indigo-text);
+}
+
+.idiom-review-chip.active {
+  background: var(--indigo);
+  border-color: var(--indigo);
+  color: #ffffff;
+}
+
 .idiom-title {
   font-size: 18px;
   font-weight: 800;
