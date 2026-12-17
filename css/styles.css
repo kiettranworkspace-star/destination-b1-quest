@@ -3001,6 +3001,68 @@ main,
   box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.22);
 }
 
+.hino-glass-btn.btn-account {
+  background: rgba(255, 255, 255, 0.96);
+  color: #1e293b;
+  border-color: #ffffff;
+  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.28);
+  max-width: 210px;
+}
+
+.hino-glass-btn.btn-account #header-account-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hino-glass-btn.btn-account.is-signed-in {
+  background: linear-gradient(135deg, #ffffff 0%, #eef2ff 100%);
+  color: #312e81;
+  border-color: #c7d2fe;
+}
+
+.hino-glass-btn.btn-autosave {
+  font-size: 12px;
+  padding: 0 11px;
+  background: rgba(16, 185, 129, 0.28);
+  border-color: rgba(167, 243, 208, 0.65);
+}
+
+.hino-glass-btn.btn-autosave.is-dirty {
+  background: rgba(245, 158, 11, 0.34);
+  border-color: rgba(253, 230, 138, 0.85);
+}
+
+.gmail-avatar-img {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #6366f1;
+}
+
+.gmail-account-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--indigo-soft) 0%, var(--bg-subtle) 100%);
+  border: 1.5px solid #a5b4fc;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gmail-saved-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border);
+  font-size: 12.5px;
+}
+
 /* Integrated Desktop Navigation Inside Unified Header */
 .hino-desktop-nav {
   position: relative;
