@@ -1,6 +1,6 @@
 // Destination B1 Quest — Duolingo 111-Day Path + 256-Page Smart Book Studio + 37 Communication Lessons
 
-import { INITIAL_VOCAB, VOCAB_BATCHES, SEEDED_ERRORS } from './data-vocab.js';
+import { INITIAL_VOCAB, VOCAB_BATCHES, SEEDED_ERRORS } from './data-vocab.js?v=20261217c';
 import { CURRICULUM, REFERENCE_APPENDIX, INTERACTIVE_LESSONS, BOOK_KEYS } from './data-curriculum.js';
 import { THEORY_REAL_EXAMPLES, getBookPageMeta } from './book-pages.js';
 import { ALL_COMM_LESSONS } from './data-comm-all.js?v=20261217a';
@@ -12,7 +12,7 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
-} from './ai-coach.js?v=20261216d';
+} from './ai-coach.js?v=20261217c';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
 import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261215y';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards } from './living-world.js?v=20261216g';
@@ -329,8 +329,8 @@ function getAllVocab() {
 }
 
 const aiTipState = {
-  nw: { timer: null, seq: 0, manualMeaning: false, manualTip: false, manualIpa: false, manualExample: false, lastWord: '', tipHistory: [], loading: false },
-  cap: { timer: null, seq: 0, manualMeaning: false, manualTip: false, manualIpa: false, manualExample: false, lastWord: '', tipHistory: [], loading: false }
+  nw: { timer: null, seq: 0, manualMeaning: false, manualTip: false, manualIpa: false, manualExample: false, manualExampleVi: false, lastWord: '', tipHistory: [], loading: false },
+  cap: { timer: null, seq: 0, manualMeaning: false, manualTip: false, manualIpa: false, manualExample: false, manualExampleVi: false, lastWord: '', tipHistory: [], loading: false }
 };
 
 const POS_LABEL_VI = {
@@ -355,6 +355,7 @@ function getTipDom(kind) {
       ipaEl: document.getElementById('nw-ipa'),
       meaningEl: document.getElementById('nw-meaning'),
       exampleEl: document.getElementById('nw-example'),
+      exampleViEl: document.getElementById('nw-example-vi'),
       tipEl: document.getElementById('nw-tip'),
       statusEl: document.getElementById('nw-tip-ai-status'),
       submitEl: document.getElementById('add-word-submit-btn'),
@@ -368,6 +369,7 @@ function getTipDom(kind) {
     ipaEl: document.getElementById('cap-ipa'),
     meaningEl: document.getElementById('cap-meaning'),
     exampleEl: document.getElementById('cap-example'),
+    exampleViEl: document.getElementById('cap-example-vi'),
     tipEl: document.getElementById('cap-tip'),
     statusEl: document.getElementById('cap-tip-ai-status'),
     submitEl: document.getElementById('pdf-capture-submit-btn'),
@@ -421,7 +423,7 @@ function flashFilledField(el) {
 
 async function runAiTipSuggestion(kind, force = false) {
   const st = aiTipState[kind];
-  const { wordEl, posEl, ipaEl, meaningEl, exampleEl, tipEl, statusEl } = getTipDom(kind);
+  const { wordEl, posEl, ipaEl, meaningEl, exampleEl, exampleViEl, tipEl, statusEl } = getTipDom(kind);
   if (!wordEl || !tipEl) return;
   const word = wordEl.value.trim();
   const meaning = st.manualMeaning ? (meaningEl?.value || '').trim() : '';
@@ -472,6 +474,10 @@ async function runAiTipSuggestion(kind, force = false) {
     if (exampleEl && res?.example && (force || !st.manualExample)) {
       exampleEl.value = res.example;
       flashFilledField(exampleEl);
+    }
+    if (exampleViEl && res?.exampleVi && (force || !st.manualExampleVi)) {
+      exampleViEl.value = res.exampleVi;
+      flashFilledField(exampleViEl);
     }
     if (res?.tip && (force || !st.manualTip)) {
       tipEl.value = res.tip;
@@ -615,6 +621,7 @@ function applyGhostPlaceholders(ghost) {
   const ipaEl = document.getElementById('nw-ipa');
   const meaningEl = document.getElementById('nw-meaning');
   const exampleEl = document.getElementById('nw-example');
+  const exampleViEl = document.getElementById('nw-example-vi');
   const tipEl = document.getElementById('nw-tip');
   const ghostLbl = document.getElementById('nw-ghost-word-label');
 
@@ -638,6 +645,7 @@ function openCaptureConfirmModal({ word, pos = 'phr', ipa = '', meaning = '', un
   const ipaEl = document.getElementById('nw-ipa');
   const meaningEl = document.getElementById('nw-meaning');
   const exampleEl = document.getElementById('nw-example');
+  const exampleViEl = document.getElementById('nw-example-vi');
   const tipEl = document.getElementById('nw-tip');
   const statusEl = document.getElementById('nw-tip-ai-status');
   if (!modal) return;
@@ -676,6 +684,7 @@ function openCaptureConfirmModal({ word, pos = 'phr', ipa = '', meaning = '', un
   if (ipaEl) ipaEl.value = ipa || '';
   if (meaningEl) meaningEl.value = meaning || '';
   if (exampleEl) exampleEl.value = '';
+  if (exampleViEl) exampleViEl.value = '';
   if (tipEl) tipEl.value = '';
   if (statusEl) statusEl.textContent = '';
   renderPosChips('nw', [], '');
@@ -695,6 +704,7 @@ function openWordModal(editItem = null) {
   const ipaEl = document.getElementById('nw-ipa');
   const meaningEl = document.getElementById('nw-meaning');
   const exampleEl = document.getElementById('nw-example');
+  const exampleViEl = document.getElementById('nw-example-vi');
   const tipEl = document.getElementById('nw-tip');
   const statusEl = document.getElementById('nw-tip-ai-status');
   if (!modal) return;
@@ -706,6 +716,7 @@ function openWordModal(editItem = null) {
     manualTip: !!(editItem && editItem.tip),
     manualIpa: !!(editItem && editItem.ipa),
     manualExample: !!(editItem && editItem.example),
+    manualExampleVi: !!(editItem && editItem.exampleVi),
     lastWord: editItem?.word || '',
     loading: false
   };
@@ -732,6 +743,7 @@ function openWordModal(editItem = null) {
     if (ipaEl) ipaEl.value = editItem.ipa || '';
     if (meaningEl) meaningEl.value = editItem.meaning || '';
     if (exampleEl) exampleEl.value = editItem.example || '';
+    if (exampleViEl) exampleViEl.value = editItem.exampleVi || '';
     if (tipEl) tipEl.value = editItem.tip || '';
   } else {
     document.getElementById('add-word-form')?.reset();
@@ -1767,6 +1779,7 @@ function renderQuickCapturePanel(unit, sourceLabel = '') {
         <input id="cap-ipa" class="input-field" placeholder="IPA (AI tự điền)">
       </div>
       <input id="cap-example" class="input-field en-text" placeholder="Câu ví dụ tiếng Anh (AI tự điền trong 1–3s...)">
+      <input id="cap-example-vi" class="input-field" style="font-size:12.5px;" placeholder="→ Dịch nghĩa câu ví dụ (AI tự điền)">
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;flex-wrap:wrap;">
           <label style="font-size:11.5px;font-weight:800;color:var(--text-secondary);">Mẹo nhớ / Giới từ đi kèm (tùy chọn)</label>
@@ -2510,7 +2523,12 @@ function renderFlashcardInnerHtml(card) {
         </div>
         <div style="text-align:center;margin:8px 0;">
           <div style="font-size:25px;font-weight:900;">${escapeHtml(card.meaning)}</div>
-          ${card.example ? `<div class="en-text" style="margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1.5px solid var(--border);font-size:13.5px;font-style:italic;color:var(--text-secondary);">"${escapeHtml(card.example)}"</div>` : ''}
+          ${card.example ? `
+            <div style="margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1.5px solid var(--border);font-size:13.5px;color:var(--text-secondary);">
+              <div class="en-text" style="font-style:italic;">"${escapeHtml(card.example)}"</div>
+              ${card.exampleVi ? `<div style="margin-top:4px;font-size:12.5px;font-weight:700;color:var(--indigo-text);font-style:normal;">→ ${escapeHtml(card.exampleVi)}</div>` : ''}
+            </div>
+          ` : ''}
         </div>
         <div class="stack-md" style="gap:8px;">
           ${card.tip ? `<div style="padding:10px 14px;border-radius:14px;background:var(--amber-soft);color:var(--amber-text);font-size:12.5px;font-weight:700;">💡 ${escapeHtml(card.tip)}</div>` : ''}
@@ -2608,8 +2626,9 @@ function renderVocabTable(list) {
                   </td>
                   <td>
                     <div style="font-weight:800;">${escapeHtml(item.meaning)}</div>
-                    ${item.example ? `<div style="font-size:12px;font-style:italic;color:var(--text-secondary);">"${escapeHtml(item.example)}"</div>` : ''}
-                    ${item.tip ? `<div style="font-size:12px;color:var(--text-muted);">💡 ${escapeHtml(item.tip)}</div>` : ''}
+                    ${item.example ? `<div class="en-text" style="font-size:12px;font-style:italic;color:var(--text-secondary);">"${escapeHtml(item.example)}"</div>` : ''}
+                    ${item.exampleVi ? `<div style="font-size:12px;font-weight:700;color:var(--indigo-text);margin-top:1px;">→ ${escapeHtml(item.exampleVi)}</div>` : ''}
+                    ${item.tip ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">💡 ${escapeHtml(item.tip)}</div>` : ''}
                   </td>
                   <td>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -3912,6 +3931,7 @@ document.addEventListener('input', e => {
     aiTipState.nw.manualTip = false;
     aiTipState.nw.manualIpa = false;
     aiTipState.nw.manualExample = false;
+    aiTipState.nw.manualExampleVi = false;
     aiTipState.nw.tipHistory = [];
     scheduleAiTipSuggestion('nw', false);
     return;
@@ -3919,6 +3939,7 @@ document.addEventListener('input', e => {
   if (t.id === 'nw-meaning') { aiTipState.nw.manualMeaning = true; return; }
   if (t.id === 'nw-ipa') { aiTipState.nw.manualIpa = true; return; }
   if (t.id === 'nw-example') { aiTipState.nw.manualExample = true; return; }
+  if (t.id === 'nw-example-vi') { aiTipState.nw.manualExampleVi = true; return; }
   if (t.id === 'nw-tip') {
     aiTipState.nw.manualTip = true;
     if (aiTipState.nw.timer) { clearTimeout(aiTipState.nw.timer); aiTipState.nw.timer = null; }
@@ -3931,6 +3952,7 @@ document.addEventListener('input', e => {
     aiTipState.cap.manualTip = false;
     aiTipState.cap.manualIpa = false;
     aiTipState.cap.manualExample = false;
+    aiTipState.cap.manualExampleVi = false;
     aiTipState.cap.tipHistory = [];
     scheduleAiTipSuggestion('cap', false);
     return;
@@ -3938,6 +3960,7 @@ document.addEventListener('input', e => {
   if (t.id === 'cap-meaning') { aiTipState.cap.manualMeaning = true; return; }
   if (t.id === 'cap-ipa') { aiTipState.cap.manualIpa = true; return; }
   if (t.id === 'cap-example') { aiTipState.cap.manualExample = true; return; }
+  if (t.id === 'cap-example-vi') { aiTipState.cap.manualExampleVi = true; return; }
   if (t.id === 'cap-tip') {
     aiTipState.cap.manualTip = true;
     if (aiTipState.cap.timer) { clearTimeout(aiTipState.cap.timer); aiTipState.cap.timer = null; }
@@ -3974,17 +3997,20 @@ document.addEventListener('submit', e => {
     const editIdRaw = document.getElementById('nw-edit-id')?.value?.trim();
     const word = document.getElementById('nw-word').value.trim(), pos = document.getElementById('nw-pos').value,
           ipa = (document.getElementById('nw-ipa')?.value || '').trim(),
-          meaning = document.getElementById('nw-meaning').value.trim(), example = document.getElementById('nw-example').value.trim(), tip = document.getElementById('nw-tip').value.trim();
+          meaning = document.getElementById('nw-meaning').value.trim(),
+          example = document.getElementById('nw-example').value.trim(),
+          exampleVi = (document.getElementById('nw-example-vi')?.value || '').trim(),
+          tip = document.getElementById('nw-tip').value.trim();
     if (!word || !meaning) return;
 
     if (editIdRaw) {
       const editId = Number(editIdRaw);
       const customIdx = (state.customVocab || []).findIndex(v => v.id === editId);
       if (customIdx >= 0) {
-        state.customVocab[customIdx] = { ...state.customVocab[customIdx], word, pos, ipa, meaning, example, tip };
+        state.customVocab[customIdx] = { ...state.customVocab[customIdx], word, pos, ipa, meaning, example, exampleVi, tip };
       } else {
         if (!state.vocabOverrides) state.vocabOverrides = {};
-        state.vocabOverrides[editId] = { word, pos, ipa, meaning, example, tip };
+        state.vocabOverrides[editId] = { word, pos, ipa, meaning, example, exampleVi, tip };
       }
       ui.quizRound = null; ui.writeRound = null; ui.matchRound = null;
       saveState();
@@ -3999,7 +4025,7 @@ document.addEventListener('submit', e => {
     const maxId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65);
     const newId = maxId + 1;
     const sourceUnit = (document.getElementById('nw-source-unit')?.value || '').trim() || 'Tự thêm';
-    state.customVocab.unshift({ id: newId, batch: 0, unit: sourceUnit, word, pos, ipa, meaning, example, tip, isCustom: true });
+    state.customVocab.unshift({ id: newId, batch: 0, unit: sourceUnit, word, pos, ipa, meaning, example, exampleVi, tip, isCustom: true });
     if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [newId, ...ui.fcOrderIds];
     ui.fcIndex = 0;
     ui.fcFlipped = false;
@@ -4021,12 +4047,13 @@ document.addEventListener('submit', e => {
           ipa = (document.getElementById('cap-ipa')?.value || '').trim(),
           meaning = document.getElementById('cap-meaning').value.trim(),
           example = (document.getElementById('cap-example')?.value || '').trim(),
+          exampleVi = (document.getElementById('cap-example-vi')?.value || '').trim(),
           tip = document.getElementById('cap-tip').value.trim();
     if (!word || !meaning) return;
     const meta = getBookPageMeta(ui.currentPage, CURRICULUM);
     const sourceLabel = (form.dataset.capSource || '').trim() || meta.unit?.code || `Tr. ${ui.currentPage}`;
     const nextId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65) + 1;
-    state.customVocab.unshift({ id: nextId, batch: 0, unit: sourceLabel, word, pos, ipa, meaning, example, tip, isCustom: true });
+    state.customVocab.unshift({ id: nextId, batch: 0, unit: sourceLabel, word, pos, ipa, meaning, example, exampleVi, tip, isCustom: true });
     if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [nextId, ...ui.fcOrderIds];
     ui.quizRound = null;
     ui.writeRound = null;
