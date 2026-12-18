@@ -13,7 +13,7 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
-} from './ai-coach.js?v=vocab-senses-12';
+} from './ai-coach.js?v=vocab-senses-13';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=home-preview-4';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=vocab-capy-9';
@@ -1435,6 +1435,7 @@ async function runAiTipSuggestion(kind, force = false, targetPos = '') {
 
   const reqSeq = ++st.seq;
   st.lastWord = word;
+  if (kind === 'nw' && nwExtraSenses.length) { nwExtraSenses = []; renderNwExtraSensePanels(); } // bỏ thẻ nghĩa của từ cũ
   if (statusEl) {
     statusEl.textContent = targetPos
       ? `✨ AI đang điền thông tin cho loại từ (${targetPos})...`
@@ -5407,7 +5408,11 @@ document.addEventListener('click', async e => {
     if (ipaEl) { ipaEl.value = g.ipa; flashFilledField(ipaEl); }
     if (meaningEl) { meaningEl.value = g.meaning; flashFilledField(meaningEl); }
     if (exampleEl) { exampleEl.value = g.example; flashFilledField(exampleEl); }
+    const exViEl = document.getElementById('nw-example-vi');
+    if (exViEl) exViEl.value = g.exampleVi || '';
     if (tipEl) { tipEl.value = g.tip; flashFilledField(tipEl); }
+    nwExtraSenses = [];
+    renderNwExtraSensePanels();
     renderPosChips('nw', [{ pos: g.pos, note: g.meaning }], g.pos);
     if (statusEl) { statusEl.textContent = '✨ Đã điền từ gợi ý B1–B2!'; statusEl.style.color = 'var(--green-text)'; }
     setTipSubmitBusy('nw', false);
