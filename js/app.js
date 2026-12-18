@@ -4817,13 +4817,42 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
     }
   }
 
+  const idiomToExerciseCard = (item, num) => ({
+    id: `idiom:${item.id}`,
+    parentId: `idiom:${item.id}`,
+    displayNo: `TN #${num}`,
+    idiomNum: num,
+    isIdiomCard: true,
+    idiomId: item.id,
+    word: item.idiom,
+    pos: 'idiom',
+    ipa: '',
+    meaning: item.meaning,
+    example: item.example || '',
+    exampleVi: item.exampleVi || '',
+    tip: item.literal ? `Nghĩa đen: "${item.literal}". ${item.tip || ''}`.trim() : (item.tip || '')
+  });
+
+  const allIdiomCards = IDIOMS_100.map((it, idx) => idiomToExerciseCard(it, idx + 1));
   const source = isRetry ? customPool : deck;
-  if (!source.length) return null;
+  if (!source.length && !(state.rememberedIdiomIds || []).length) return null;
   const allSenses = expandVocabToSenseItems(getAllVocab());
   const totalTarget = isRetry ? source.length : (20 + Math.floor(Math.random() * 11));
   const bonusExamCount = (!isRetry && mode === 'mix') ? (2 + Math.floor(Math.random() * 2)) : 0; // 2–3 IELTS/TOEIC
   const bonusErrCount = (!isRetry && mode === 'mix') ? 2 : 0; // 2 Error-spotting
-  const vocabTarget = Math.max(1, totalTarget - bonusExamCount - bonusErrCount);
+
+  // Mastered idioms appear occasionally: 33% chance per mastered idiom on every new round
+  let rolledIdiomCards = [];
+  if (!isRetry) {
+    const rememberedSet = new Set(state.rememberedIdiomIds || []);
+    if (rememberedSet.size > 0) {
+      const candidates = allIdiomCards.filter(c => rememberedSet.has(c.idiomId) && Math.random() < 0.33);
+      const idiomCap = Math.max(2, Math.floor(totalTarget * 0.25));
+      rolledIdiomCards = shuffleArr(candidates).slice(0, idiomCap);
+    }
+  }
+
+  const vocabTarget = Math.max(1, totalTarget - bonusExamCount - bonusErrCount - rolledIdiomCards.length);
 
   // Guarantee no word (or multi-sense duplicate of the same word) appears twice in a single round
   const seenKeys = new Set();
@@ -4836,7 +4865,8 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
     if (parentKey) seenKeys.add('p:' + parentKey);
     uniqueSource.push(item);
   }
-  const picked = uniqueSource.slice(0, Math.min(vocabTarget, uniqueSource.length));
+  const pickedVocab = uniqueSource.slice(0, Math.min(vocabTarget, uniqueSource.length));
+  const picked = rolledIdiomCards.length ? shuffleArr([...pickedVocab, ...rolledIdiomCards]) : pickedVocab;
   const mixCycle = ['en2vi', 'vi2en', 'fill', 'listen', 'scramble'];
 
   const questions = picked.map((card, i) => {
@@ -4844,8 +4874,9 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
     if (qType === 'scramble') {
       return buildScrambleQuestion(card, i);
     }
+    const distractorPool = card.isIdiomCard ? allIdiomCards : allSenses;
     const distractors = shuffleArr(
-      allSenses.filter(other =>
+      distractorPool.filter(other =>
         normalizeExText(other.word) !== normalizeExText(card.word) &&
         String(other.meaning || '').trim().toLowerCase() !== String(card.meaning || '').trim().toLowerCase()
       )
@@ -5208,7 +5239,7 @@ function renderVocabExercises(deck) {
     <section class="card fc-ex-card stack-md">
       ${modeBar}
       <div class="fc-ex-meta">
-        <span>Câu <strong>${round.index + 1} / ${round.questions.length}</strong>${(q.type === 'exam' || q.type === 'error') ? '' : ` · <span class="badge badge-indigo">STT ${card.displayNo || card.parentId}</span>`}</span>
+        <span>Câu <strong>${round.index + 1} / ${round.questions.length}</strong>${(q.type === 'exam' || q.type === 'error') ? '' : card.isIdiomCard ? ` · <span class="badge badge-amber">✨ Thành ngữ #${card.idiomNum}</span>` : ` · <span class="badge badge-indigo">STT ${card.displayNo || card.parentId}</span>`}</span>
         <div class="fc-ex-meta-right">
           <span class="badge badge-sky">${typeTag}</span>
           <span class="badge badge-green">Đúng: ${round.score}</span>
