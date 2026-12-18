@@ -17,7 +17,7 @@ import {
 } from './ai-coach.js?v=situations-ai-2';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=vol-split-4';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=capy-idle-24';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=capy-hero-25';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -2161,10 +2161,9 @@ function renderDailyQuestsCard() {
           <span class="section-emoji-badge is-emerald"><i data-lucide="target" width="17" height="17" aria-hidden="true"></i></span>
           <div class="home-section-head-titles">
             <h2 id="home-quests-title">Nhiệm vụ hôm nay</h2>
-            <span class="section-kicker">· Hoàn thành để nhận thưởng XP</span>
           </div>
         </div>
-        <span class="section-pill is-emerald">${questsDone}/${quests.length} hoàn thành <i data-lucide="chevron-down" width="14" height="14" aria-hidden="true"></i></span>
+        <span class="section-pill is-emerald">${questsDone}/${quests.length} xong <i data-lucide="chevron-down" width="14" height="14" aria-hidden="true"></i></span>
       </div>
       <div class="card home-quest-panel">
         <button type="button" id="claim-daily-chest-btn" class="home-chest chest-box" ${!canClaim ? 'disabled' : ''}>
@@ -2931,26 +2930,51 @@ function renderDailyPath() {
   return `
     <div class="hino-home">
       <div class="home-overview">
-        <section class="home-hero hero-banner" aria-labelledby="home-title">
+        <section class="home-hero hero-banner hero-flagship" aria-labelledby="home-title">
+          <div class="hero-mesh-bg" aria-hidden="true"></div>
           <div class="home-hero-copy">
-            <p class="home-hero-kicker hero-pill hero-pill-green">Lộ trình B1 · ${DAILY_PLAN.length} ngày</p>
-            <h1 id="home-title">Học tiếng Anh<br>mỗi ngày.</h1>
-            <p class="home-hero-greeting">${finished ? 'Bạn đã hoàn thành lộ trình B1.' : greeting}</p>
-            <div class="home-today">
-              <span class="home-today-icon"><i data-lucide="book-open" aria-hidden="true"></i></span>
-              <div><strong>Ngày ${curDay.day} · ${escapeHtml(curDay.title)}</strong><span>${escapeHtml(curDay.kind === 'curriculum' ? curDay.subtitle : curDay.pageRangeLabel)}</span></div>
+            <div class="hero-kicker-row">
+              <span class="home-hero-kicker hero-pill hero-pill-green">✨ Lộ trình B1 · ${DAILY_PLAN.length} ngày</span>
+              <span class="hero-status-chip">🔥 ${state.streak || 0} ngày</span>
+              <span class="hero-greeting-chip">👋 ${finished ? 'Đã xong lộ trình B1!' : greeting}</span>
             </div>
-            <button class="home-cta btn-3d btn-green btn-lg" type="button" data-open-day="${curDay.id}">
-              <i data-lucide="play" aria-hidden="true"></i> ${finished ? 'Ôn lại' : 'Bắt đầu'} Ngày ${curDay.day}
-            </button>
+            <h1 id="home-title">Học tiếng Anh<br><span class="hero-title-accent">mỗi ngày.</span></h1>
+            <div class="hero-mission-card">
+              <div class="hero-mission-top">
+                <span class="hero-mission-eyebrow">🎯 BÀI HỌC HÔM NAY</span>
+                <span class="hero-mission-pct">${Math.round((completedDays.size / Math.max(1, DAILY_PLAN.length)) * 100)}% lộ trình</span>
+              </div>
+              <div class="home-today">
+                <span class="home-today-icon"><i data-lucide="book-open" aria-hidden="true"></i></span>
+                <div class="home-today-meta">
+                  <strong>Ngày ${curDay.day} · ${escapeHtml(curDay.title)}</strong>
+                  <span>${escapeHtml(curDay.kind === 'curriculum' ? curDay.subtitle : curDay.pageRangeLabel)}</span>
+                </div>
+              </div>
+              <div class="hero-mission-bar" aria-hidden="true">
+                <i style="width:${Math.max(4, Math.min(100, Math.round((completedDays.size / Math.max(1, DAILY_PLAN.length)) * 100)))}%"></i>
+              </div>
+            </div>
+            <div class="hero-actions-row">
+              <button class="home-cta btn-3d btn-green btn-lg" type="button" data-open-day="${curDay.id}">
+                <i data-lucide="play" aria-hidden="true"></i> ${finished ? 'Ôn lại' : 'Bắt đầu'} Ngày ${curDay.day}
+              </button>
+              <button class="hero-quick-btn" type="button" data-tab="exercises">
+                <i data-lucide="zap" width="16" height="16" aria-hidden="true"></i> Luyện bài tập
+              </button>
+            </div>
           </div>
           <div class="home-hero-art">
-            <button type="button" id="owl-mascot-btn" aria-label="Đổi tạo dáng và lời nhắn của HiNo">
-              <span class="capy-stage-shell" data-capy-placement="hero">
-                <img class="mascot-capy-photo" src="${ui.heroCapySrc}" alt="">
-                ${renderCapyAccessories(getActiveVietnamTheme().id, ui.heroCapySrc, 'hero')}
-              </span>
-            </button>
+            <div class="hero-capy-stage">
+              <span class="hero-capy-aura" aria-hidden="true"></span>
+              <span class="hero-capy-badge" aria-hidden="true">✨ Chạm đổi dáng</span>
+              <button type="button" id="owl-mascot-btn" aria-label="Đổi tạo dáng và lời nhắn của HiNo">
+                <span class="capy-stage-shell" data-capy-placement="hero">
+                  <img class="mascot-capy-photo" src="${ui.heroCapySrc}" alt="">
+                  ${renderCapyAccessories(getActiveVietnamTheme().id, ui.heroCapySrc, 'hero')}
+                </span>
+              </button>
+            </div>
             <p class="mascot-bubble home-mascot-note" id="owl-bubble-text">${OWL_QUOTES[ui.owlQuoteIdx]}</p>
             <p class="mascot-bubble home-birthday-speech">Chúc mừng sinh nhật!</p>
           </div>
