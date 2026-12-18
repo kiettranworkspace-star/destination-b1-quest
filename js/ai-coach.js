@@ -689,21 +689,6 @@ function buildVocabSuggestion(word, senses, source, targetPos) {
   return { ...primary, example: primary.example || buildOfflineExampleFallback(word), posList, senses, source };
 }
 
-// Rút gọn nghĩa tiếng Việt về kiểu từ điển: tối đa 6 từ, bỏ dấu chấm cuối.
-function shortenMeaning(raw) {
-  let t = String(raw || '').trim().split(/[.。]\s/)[0].replace(/[.。\s]+$/, '');
-  const words = n => n.trim().split(/\s+/).filter(Boolean).length;
-  if (words(t) <= 6) return t;
-  const parts = t.split(/\s*[,;]\s*/);
-  let out = '';
-  for (const part of parts) {
-    const next = out ? `${out}, ${part}` : part;
-    if (words(next) > 6) break;
-    out = next;
-  }
-  return out || t.split(/\s+/).slice(0, 6).join(' ');
-}
-
 export async function suggestVocabMemoryTip(word, meaning = '', targetPos = '') {
   const cleanWord = String(word || '').trim();
   const cleanTargetPos = String(targetPos || '').trim().toLowerCase();
@@ -723,7 +708,7 @@ export async function suggestVocabMemoryTip(word, meaning = '', targetPos = '') 
     ? `\nƯU TIÊN: Người học đang chọn/tập trung vào loại từ "${cleanTargetPos}". Hãy đặt nghĩa của loại từ "${cleanTargetPos}" lên ĐẦU TIÊN trong mảng "senses" (và vẫn liệt kê các loại từ/nghĩa phổ biến khác ngay sau nếu từ có nhiều loại từ/nghĩa).`
     : '';
 
-  const prompt = `Chọn các nghĩa cốt lõi, thông dụng ở trình độ A2–B2 của từ/cụm tiếng Anh: "${cleanWord}"${meaning ? ` (nghĩa gợi ý: ${meaning})` : ''}.${targetPosInstruction}
+  const prompt = `Chọn các nghĩa cốt lõi, thông dụng ở trình độ A2–B2 của từ/cụm tiếng Anh: "${cleanWord}"${meaning ? ` (tham khảo: ${meaning} — chỉ để hiểu ngữ cảnh, vẫn phải viết lại nghĩa thật ngắn)` : ''}.${targetPosInstruction}
 Quy tắc QUAN TRỌNG:
 - Mặc định mỗi từ loại có đúng một thẻ. Tối đa 3 thẻ, ưu tiên các từ loại thường gặp rồi mới đến nghĩa thứ hai cùng từ loại.
 - Gộp các cách dùng có thể giải thích bằng cùng một ý gốc: biến thể theo ngữ cảnh, ẩn dụ, vật liệu và sản phẩm gọi theo vật liệu. Đưa cách dùng phụ vào "tip". Ví dụ paper chỉ có một thẻ n (giấy, báo, bài nghiên cứu) và một thẻ v (dán giấy). Endless chỉ có một thẻ adj (kéo dài mãi, vô số).
@@ -731,14 +716,16 @@ Quy tắc QUAN TRỌNG:
 - Mỗi phần tử trong "senses" PHẢI có đủ 7 trường:
   1. "pos": CHỈ dùng 1 mã trong: "n", "v", "adj", "adv", "phr v", "phr", "prep", "conj", "idiom"
   2. "ipa": Phiên âm chuẩn Anh-Mỹ (en-US) đặt trong /.../ đúng theo loại từ đó (VD: "/rɪˈɡrɛt/").
-  3. "meaning": Nghĩa tiếng Việt NGẮN GỌN như từ điển song ngữ: 1–6 từ, là bản dịch thông dụng nhất cho đúng loại từ đó. KHÔNG giải thích, KHÔNG viết thành câu định nghĩa. VD: flower (n) → "bông hoa"; flower (v) → "nở hoa"; keep in touch → "giữ liên lạc". Nếu cần nhiều nghĩa cùng loại từ, nối bằng dấu phẩy ngắn (VD: "giấy, báo").
+  3. "meaning": NGHĨA TỪ ĐIỂN. Chỉ ghi từ/cụm tiếng Việt tương đương, như một mục trong từ điển Anh–Việt bỏ túi. Thường 1–3 từ, tối đa 6. TUYỆT ĐỐI KHÔNG giải thích, KHÔNG mô tả, KHÔNG viết thành câu, KHÔNG dấu chấm cuối. Nếu từ có nhiều nghĩa cùng loại từ thì chỉ chọn nghĩa phổ biến nhất.
+     Đúng: flower (n) → "bông hoa"; flower (v) → "nở hoa"; regret (v) → "hối tiếc"; keep in touch → "giữ liên lạc"; overwhelmed (adj) → "choáng ngợp"; get on with → "hòa thuận với".
+     Sai: "Bộ phận của cây có màu sắc, thường có hương thơm", "Phát triển, nở rộ hoặc đạt đến giai đoạn tốt nhất".
   4. "example": 1 câu ví dụ tiếng Anh-Mỹ tự nhiên, trình độ B1 sử dụng đúng "${cleanWord}" theo đúng loại từ/nghĩa đó (luôn viết HOA đại từ "I").
   5. "exampleVi": Bản dịch tiếng Việt tự nhiên, sát nghĩa của chính câu "example" đó.
   6. "tip": 1 mẹo nhớ / giới từ / ngữ cảnh dùng siêu ngắn gọn (8–16 từ tiếng Việt, viết HOA giới từ như depend ON, + V-ing).
   7. "unrelated": boolean, true chỉ cho nghĩa bổ sung cùng từ loại vượt qua quy tắc nghĩa hoàn toàn độc lập ở trên. Dùng false cho thẻ đầu tiên của mỗi từ loại.
 
 Trả về ONLY valid JSON (không markdown):
-{"senses":[{"pos":"v","ipa":"/.../","meaning":"...","example":"...","exampleVi":"...","tip":"...","unrelated":false}]}`;
+{"senses":[{"pos":"v","ipa":"/.../","meaning":"bông hoa","example":"...","exampleVi":"...","tip":"...","unrelated":false}]}`;
 
   try {
     const res = await callGeminiWithAutoFallback(prompt, apiKey, {
@@ -753,7 +740,7 @@ Trả về ONLY valid JSON (không markdown):
       .map(s => ({
         pos: normalizePosCode(s?.pos),
         ipa: String(s?.ipa || '').trim(),
-        meaning: shortenMeaning(s?.meaning),
+        meaning: String(s?.meaning || '').trim().replace(/[.。]+$/, ''),
         example: String(s?.example || '').trim(),
         exampleVi: String(s?.exampleVi || '').trim(),
         tip: String(s?.tip || '').trim() || buildOfflineTipFallback(cleanWord),
