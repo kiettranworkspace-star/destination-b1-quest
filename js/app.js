@@ -6,7 +6,7 @@ import { THEORY_REAL_EXAMPLES, getBookPageMeta } from './book-pages.js';
 import { ALL_COMM_LESSONS } from './data-comm-all.js?v=20261217a';
 import { DAILY_PLAN, getDayById } from './daily-plan.js?v=20261215x';
 import { IDIOMS_100, IDIOM_CATEGORIES } from './data-idioms.js?v=20261215h';
-import { SITUATIONS } from './data-situations.js?v=1';
+import { SITUATIONS } from './data-situations.js?v=2';
 import { getHeroCharacterSvg, getSceneBadgeSvg } from './illustrations.js?v=20261215y';
 import {
   isSpeechRecSupported, startVoiceCapture, stopVoiceCapture,
@@ -191,7 +191,7 @@ const STUDY_FORM_IDS = [
 ];
 const STUDY_WORD_IDS = ['nw-edit-id', 'nw-source-unit', 'nw-word', 'nw-pos', 'nw-ipa', 'nw-meaning', 'nw-example', 'nw-example-vi', 'nw-tip'];
 const STUDY_FOCUS_IDS = new Set([
-  ...STUDY_FORM_IDS, ...STUDY_WORD_IDS, 'ai-reply-input', 'ai-voice-confirm-input', 'write-answer-input', 'unit-note-textarea',
+  ...STUDY_FORM_IDS, ...STUDY_WORD_IDS, 'ai-reply-input', 'ai-voice-confirm-input', 'scenario-reply-input', 'write-answer-input', 'unit-note-textarea',
   'comm-search-input', 'fc-search-input', 'idiom-search-input'
 ]);
 
@@ -2159,7 +2159,7 @@ function renderHomeShortcuts(vocabCount) {
   const shortcuts = [
     { id: 'pdfstudy', tone: 'indigo', stat: '256 trang', detail: 'Lý thuyết, bài tập và lời giải.' },
     { id: 'comm', tone: 'sky', stat: `${ALL_COMM_LESSONS.length} bài`, detail: 'Luyện nói qua tình huống thực tế.' },
-    { id: 'situations', tone: 'sky', detail: 'Nghe câu bất ngờ và tập đáp ngay.' },
+    { id: 'situations', tone: 'sky', stat: `${SITUATIONS.length} tình huống`, detail: 'Nghe câu bất ngờ và đối đáp 6 lượt.' },
     { id: 'flashcards', tone: 'amber', stat: `${vocabCount} thẻ`, detail: 'Lật thẻ, nghe phát âm và ôn từ.' },
     { id: 'idioms', tone: 'green', stat: `${IDIOMS_100.length} cụm`, detail: 'Hiểu cách dùng qua các ví dụ.' }
   ];
@@ -2230,46 +2230,165 @@ function renderHomeChapter(chapter, days, current, completedDays, bounds, defaul
     </details>`;
 }
 
-function pickRandomSituation(previous = -1) {
-  const count = SITUATIONS.length;
-  const exclude = previous >= 0 && previous < count;
-  const draw = Math.floor(Math.random() * (exclude ? count - 1 : count));
-  return { index: exclude && draw >= previous ? draw + 1 : draw, turn: 0, revealed: false };
+const scenarioVoice = { listening: false, interimText: '' };
+
+function stopScenarioVoice(cancel = true) {
+  if (scenarioVoice.listening) {
+    stopVoiceCapture({ cancel });
+    scenarioVoice.listening = false;
+    scenarioVoice.interimText = '';
+  }
+}
+
+function pickRandomSituation(previous = -1, filter = ui.situation?.filter || 'all') {
+  const validFilter = filter === 'Dễ' || filter === 'Trung bình' ? filter : 'all';
+  const indexed = SITUATIONS.map((item, index) => ({ index, level: item[0] }));
+  const filtered = validFilter === 'all' ? indexed : indexed.filter(item => item.level === validFilter);
+  const pool = filtered.length ? filtered : indexed;
+  const withoutPrev = pool.length > 1 ? pool.filter(item => item.index !== previous) : pool;
+  // Prioritize Easy ('Dễ') when opening for the first time on 'all'
+  const easyFirst = previous < 0 && validFilter === 'all'
+    ? withoutPrev.filter(item => item.level === 'Dễ')
+    : [];
+  const finalPool = easyFirst.length ? easyFirst : withoutPrev;
+  const picked = finalPool[Math.floor(Math.random() * finalPool.length)];
+  return {
+    index: picked.index,
+    turn: 0,
+    revealed: false,
+    filter: validFilter,
+    answers: {},
+    draft: ''
+  };
+}
+
+function submitScenarioAnswer(rawText, viaMic = false) {
+  if (!SITUATIONS[ui.situation?.index]) ui.situation = pickRandomSituation();
+  const clean = String(rawText || '').trim();
+  if (!clean) {
+    showToast('⚠️ Hãy nói hoặc nhập câu trả lời trước khi gửi nhé!');
+    document.getElementById('scenario-reply-input')?.focus();
+    return;
+  }
+  const [, exchanges] = SITUATIONS[ui.situation.index];
+  const current = Math.max(0, Math.min(Number(ui.situation.turn) || 0, exchanges.length - 1));
+  if (!ui.situation.answers || typeof ui.situation.answers !== 'object') ui.situation.answers = {};
+  ui.situation.answers[current] = { text: clean, viaMic: !!viaMic };
+  ui.situation.draft = '';
+  ui.situation.revealed = true;
+  playSound('correct', state.soundEnabled);
+  render();
+  const added = document.querySelector('.scenario-reply:last-child [data-speak]');
+  added?.focus({ preventScroll: true });
+}
+
+function startScenarioVoiceRecording() {
+  if (!SITUATIONS[ui.situation?.index]) ui.situation = pickRandomSituation();
+  if (ui.situation.revealed) return;
+  scenarioVoice.listening = true;
+  scenarioVoice.interimText = '';
+  render();
+  startVoiceCapture({
+    lang: state.accent || 'en-US',
+    onInterim: txt => {
+      if (!scenarioVoice.listening) return;
+      scenarioVoice.interimText = txt;
+      const liveEl = document.getElementById('scenario-mic-live');
+      if (liveEl) {
+        liveEl.innerHTML = txt
+          ? `“${escapeHtml(txt)}”`
+          : '<span class="scenario-mic-hint">Hãy nói bằng tiếng Anh — bấm Dừng &amp; gửi khi nói xong...</span>';
+      }
+    },
+    onResult: transcript => {
+      scenarioVoice.listening = false;
+      scenarioVoice.interimText = '';
+      submitScenarioAnswer(transcript, true);
+    },
+    onError: msg => {
+      scenarioVoice.listening = false;
+      scenarioVoice.interimText = '';
+      showToast('⚠️ ' + msg);
+      render();
+    },
+    onEnd: () => {
+      if (scenarioVoice.listening) {
+        scenarioVoice.listening = false;
+        scenarioVoice.interimText = '';
+        render();
+      }
+    }
+  });
 }
 
 function renderSituations() {
   if (!SITUATIONS[ui.situation?.index]) ui.situation = pickRandomSituation();
-  const { index, turn, revealed } = ui.situation;
+  if (!ui.situation.answers || typeof ui.situation.answers !== 'object') ui.situation.answers = {};
+  if (typeof ui.situation.draft !== 'string') ui.situation.draft = '';
+  const activeFilter = ui.situation.filter === 'Dễ' || ui.situation.filter === 'Trung bình' ? ui.situation.filter : 'all';
+  const { index, turn, revealed, answers, draft } = ui.situation;
   const [level, exchanges] = SITUATIONS[index];
   const current = Math.max(0, Math.min(Number(turn) || 0, exchanges.length - 1));
+  const easyCount = SITUATIONS.filter(([lvl]) => lvl === 'Dễ').length;
+  const medCount = SITUATIONS.length - easyCount;
+  const micSupported = isSpeechRecSupported();
   return `
     <section class="card scenario-page" aria-labelledby="scenario-title">
       <div class="scenario-header">
         <div>
           <h1 id="scenario-title">Luyện phản xạ tình huống</h1>
-          <p>Nghe người đối diện, thử đáp thành tiếng rồi mở câu gợi ý.</p>
+          <p>Nghe người đối diện, nói hoặc nhập câu trả lời của bạn rồi xem câu gợi ý (${exchanges.length} lượt đối đáp).</p>
         </div>
         <button type="button" class="btn-3d btn-white" id="scenario-new"><i data-lucide="shuffle" width="18" height="18" aria-hidden="true"></i> Đổi tình huống</button>
       </div>
       <div class="scenario-step">
         <span class="badge ${level === 'Dễ' ? 'badge-green' : 'badge-amber'}">${level}</span>
         <span>Lượt ${current + 1}/${exchanges.length}</span>
+        <div class="scenario-filters" role="group" aria-label="Lọc độ khó tình huống">
+          <button type="button" class="scenario-filter-btn ${activeFilter === 'all' ? 'active' : ''}" data-scenario-filter="all">Tất cả (${SITUATIONS.length})</button>
+          <button type="button" class="scenario-filter-btn ${activeFilter === 'Dễ' ? 'active' : ''}" data-scenario-filter="Dễ">Dễ (${easyCount})</button>
+          <button type="button" class="scenario-filter-btn ${activeFilter === 'Trung bình' ? 'active' : ''}" data-scenario-filter="Trung bình">Trung bình (${medCount})</button>
+        </div>
       </div>
       <div class="scenario-conversation">
-        ${exchanges.slice(0, current + 1).map(([cue, reply, cueVi, replyVi], n) => `
+        ${exchanges.slice(0, current + 1).map(([cue, reply, cueVi, replyVi], n) => {
+          const userAns = answers[n];
+          return `
           <div class="scenario-bubble">
-            <span class="scenario-speaker">Người đối diện</span>
+            <span class="scenario-speaker">Người đối diện · Lượt ${n + 1}</span>
             <div class="scenario-line"><strong lang="en">${escapeHtml(cue)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(cue)}" aria-label="Nghe câu mở đầu lượt ${n + 1}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
             <details><summary>Xem nghĩa</summary><span>${escapeHtml(cueVi)}</span></details>
           </div>
+          ${userAns ? `
+            <div class="scenario-bubble scenario-user-reply">
+              <span class="scenario-speaker">${userAns.viaMic ? '🎙️ Bạn đã nói' : '⌨️ Bạn đã nhập'}</span>
+              <div class="scenario-line"><strong lang="en">${escapeHtml(userAns.text)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(userAns.text)}" aria-label="Nghe lại câu bạn trả lời lượt ${n + 1}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
+            </div>` : ''}
           ${n < current || revealed ? `
             <div class="scenario-bubble scenario-reply">
               <span class="scenario-speaker">Câu trả lời gợi ý</span>
               <div class="scenario-line"><strong lang="en">${escapeHtml(reply)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(reply)}" aria-label="Nghe câu trả lời lượt ${n + 1}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
               <span>${escapeHtml(replyVi)}</span>
-            </div>` : ''}
-        `).join('')}
+            </div>` : ''}`;
+        }).join('')}
       </div>
+      ${!revealed ? `
+        <div class="scenario-composer">
+          ${scenarioVoice.listening ? `
+            <div class="scenario-mic-live-box" role="status" aria-live="polite">
+              <span class="scenario-mic-dot" aria-hidden="true"></span>
+              <div id="scenario-mic-live">${scenarioVoice.interimText ? `“${escapeHtml(scenarioVoice.interimText)}”` : '<span class="scenario-mic-hint">Hãy nói bằng tiếng Anh — bấm Dừng &amp; gửi khi nói xong...</span>'}</div>
+            </div>` : ''}
+          <form id="scenario-reply-form" class="scenario-input-row">
+            ${micSupported ? `
+              <button type="button" class="btn-3d ${scenarioVoice.listening ? 'mic-btn-recording' : 'btn-green'}" id="scenario-mic-btn" aria-pressed="${scenarioVoice.listening ? 'true' : 'false'}">
+                <i data-lucide="${scenarioVoice.listening ? 'square' : 'mic'}" width="18" height="18" aria-hidden="true"></i>
+                ${scenarioVoice.listening ? 'Dừng & gửi' : 'Nói'}
+              </button>` : ''}
+            <input id="scenario-reply-input" class="input-field" type="text" placeholder="Nhập câu trả lời tiếng Anh của bạn..." autocomplete="off" value="${escapeHtml(draft)}" ${scenarioVoice.listening ? 'disabled' : ''}>
+            <button type="submit" class="btn-3d btn-sky" id="scenario-submit-btn" ${scenarioVoice.listening ? 'disabled' : ''}>Gửi</button>
+          </form>
+        </div>` : ''}
       <div class="scenario-actions">
         ${!revealed ? '<button type="button" class="btn-3d btn-indigo" id="scenario-reveal">Xem câu trả lời gợi ý</button>'
           : current + 1 < exchanges.length ? '<button type="button" class="btn-3d btn-green" id="scenario-continue">Nghe câu tiếp theo</button>'
@@ -4684,6 +4803,7 @@ document.addEventListener('click', async e => {
 
   const navBtn = target.closest('[data-tab]');
   if (navBtn && NAV_ITEMS.some(item => item.id === navBtn.dataset.tab)) {
+    stopScenarioVoice(true);
     ui.tab = navBtn.dataset.tab;
     if (ui.tab === 'comm') { ui.activeCommId = null; ui.activeCommReviewDayId = null; }
     playSound('click', state.soundEnabled);
@@ -4692,19 +4812,42 @@ document.addEventListener('click', async e => {
     return;
   }
 
+  const scenarioFilterBtn = target.closest('[data-scenario-filter]');
+  if (scenarioFilterBtn && ui.tab === 'situations') {
+    stopScenarioVoice(true);
+    const nextFilter = scenarioFilterBtn.dataset.scenarioFilter;
+    ui.situation = pickRandomSituation(ui.situation?.index ?? -1, nextFilter);
+    playSound('click', state.soundEnabled);
+    render();
+    return;
+  }
+
+  const scenarioMicBtn = target.closest('#scenario-mic-btn');
+  if (scenarioMicBtn && ui.tab === 'situations') {
+    if (scenarioVoice.listening) {
+      stopVoiceCapture({ cancel: false });
+      return;
+    }
+    playSound('click', state.soundEnabled);
+    startScenarioVoiceRecording();
+    return;
+  }
+
   const scenarioButton = target.closest('#scenario-new, #scenario-reveal, #scenario-continue, #scenario-another');
   if (scenarioButton && ui.tab === 'situations') {
+    stopScenarioVoice(true);
     if (scenarioButton.id === 'scenario-reveal') ui.situation.revealed = true;
     else if (scenarioButton.id === 'scenario-continue') {
       ui.situation.turn++;
       ui.situation.revealed = false;
+      ui.situation.draft = '';
     } else {
-      ui.situation = pickRandomSituation(ui.situation.index);
+      ui.situation = pickRandomSituation(ui.situation.index, ui.situation.filter || 'all');
     }
     render();
     const added = scenarioButton.id === 'scenario-reveal'
       ? document.querySelector('.scenario-reply:last-child [data-speak]')
-      : [...document.querySelectorAll('.scenario-bubble:not(.scenario-reply) [data-speak]')].at(-1);
+      : [...document.querySelectorAll('.scenario-bubble:not(.scenario-reply):not(.scenario-user-reply) [data-speak]')].at(-1);
     added?.focus({ preventScroll: true });
     if (scenarioButton.id === 'scenario-continue' && added) speakEnglish(added.dataset.speak, state.speechRate || ENGLISH_SPEECH_RATE);
     return;
@@ -5578,6 +5721,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'write-answer-input' && ui.writeRound) { ui.writeRound.answer = t.value; return; }
   if (t.id === 'ai-reply-input' && ui.activeCommId) { getAiSession(ui.activeCommId).draftText = t.value; return; }
+  if (t.id === 'scenario-reply-input' && ui.situation) { ui.situation.draft = t.value; return; }
   if (t.dataset.nwExtraField && t.dataset.nwExtraField !== 'pos') {
     const idx = Number(t.dataset.nwExtraIdx);
     if (nwExtraSenses[idx]) nwExtraSenses[idx][t.dataset.nwExtraField] = t.value;
@@ -5679,6 +5823,13 @@ document.addEventListener('submit', e => {
     const val = document.getElementById('ai-reply-input')?.value?.trim();
     if (!val) return;
     handleAiUserReply(cid, val, 0.9, false);
+    return;
+  }
+
+  if (form.id === 'scenario-reply-form' && ui.tab === 'situations' && ui.situation && !ui.situation.revealed) {
+    e.preventDefault();
+    const val = document.getElementById('scenario-reply-input')?.value || '';
+    submitScenarioAnswer(val, false);
     return;
   }
 
