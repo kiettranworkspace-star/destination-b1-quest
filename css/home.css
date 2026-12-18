@@ -386,6 +386,15 @@
 .capy-garment .collar { fill: var(--cloth-trim); stroke: #30212b; stroke-width: 2.1; }
 .capy-garment .seam { fill: none; stroke: #30212b; stroke-opacity: .62; stroke-width: 2; }
 .capy-garment .button { fill: var(--cloth-accent); stroke: #30212b; stroke-width: 1.5; }
+.capy-garment :is(.winter-rib, .winter-lining, .coat-pocket, .apron-pocket, .coat-button) { stroke: #322727; stroke-width: 2; }
+.capy-garment .winter-rib { fill: #97404b; }
+.capy-garment .winter-lining { fill: #fff0cf; }
+.capy-garment .coat-pocket { fill: color-mix(in srgb, var(--cloth) 74%, #3c292a); }
+.capy-garment .apron-pocket { fill: #c58c58; }
+.capy-garment .coat-button { fill: #e8c28f; }
+.capy-garment .fabric-seam { fill: none; stroke: #322727; stroke-width: 1.8; }
+.capy-garment .fabric-stitch { fill: none; stroke: #40302d; stroke-opacity: .6; stroke-width: 1.3; }
+.capy-garment .winter-pattern { fill: none; stroke: #fff0cf; stroke-width: 1.55; }
 .home-hero-art p.home-birthday-speech { display: none; }
 [data-season-theme="birthday"] .home-hero-art p.home-mascot-note { display: none; }
 [data-season-theme="birthday"] .home-hero-art p.home-birthday-speech {

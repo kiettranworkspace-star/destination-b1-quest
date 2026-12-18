@@ -2,7 +2,7 @@
 // Non-Destructive Capybara Festive Accessories, Silent 2-Min Backup & 5-Min Motivation
 
 import { playSound, speakEnglish, launchConfetti } from './sound-fx.js?v=home-preview-4';
-import { renderCapyGarment } from './capy-wardrobe.js?v=1';
+import { renderCapyGarment } from './capy-wardrobe.js?v=2';
 
 // Lunar calendar windows (2025–2030) for major Vietnamese Lunar festivals
 // Tết Nguyên Đán, Giỗ Tổ Hùng Vương (10/3 ÂL), Lễ Vu Lan (15/7 ÂL), Tết Trung Thu (15/8 ÂL)
