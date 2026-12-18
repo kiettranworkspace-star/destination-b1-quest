@@ -6635,7 +6635,7 @@ document.addEventListener('keydown', e => {
     const list = getFlashcardDeck();
     const card = list[ui.fcIndex];
     if (!card) return;
-    if (e.code === 'Space') {
+    if (e.code === 'Space' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
       ui.fcFlipped = !ui.fcFlipped;
       playSound('flip', state.soundEnabled);
