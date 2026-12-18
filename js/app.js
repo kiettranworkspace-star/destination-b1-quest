@@ -6046,18 +6046,24 @@ document.addEventListener('click', async e => {
   }
 
   // Close volume popover when clicking outside
-  const volWrap = document.getElementById('hino-volume-wrap');
   const volPop = document.getElementById('volume-popover');
-  if (volPop && !volPop.hidden && volWrap && !volWrap.contains(target)) {
+  const soundBtnEl = document.getElementById('sound-toggle-btn');
+  if (volPop && !volPop.hidden && !volPop.contains(target) && !target.closest('#sound-toggle-btn')) {
     volPop.hidden = true;
-    document.getElementById('sound-toggle-btn')?.setAttribute('aria-expanded', 'false');
+    soundBtnEl?.setAttribute('aria-expanded', 'false');
   }
 
-  // Sound Volume Popover & Controls
+  // Sound Volume Popover & Controls (Portal fixed on <body> so it ALWAYS renders above everything)
   if (target.closest('#sound-toggle-btn')) {
-    if (volPop) {
-      volPop.hidden = !volPop.hidden;
-      document.getElementById('sound-toggle-btn')?.setAttribute('aria-expanded', String(!volPop.hidden));
+    if (volPop && soundBtnEl) {
+      const willOpen = volPop.hidden;
+      volPop.hidden = !willOpen;
+      soundBtnEl.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) {
+        const rect = soundBtnEl.getBoundingClientRect();
+        volPop.style.top = `${Math.round(rect.bottom + 10)}px`;
+        volPop.style.right = `${Math.max(12, Math.round(window.innerWidth - rect.right))}px`;
+      }
       updateSoundBtn();
       refreshIcons();
     }
