@@ -3,7 +3,7 @@
 // 2. 🐍 Vocab Snake Quest (HTML5 Canvas Arcade Snake)
 // 3. 🃏 Memory Flip Arena (Interactive 3D Concentration Card Game)
 
-import { playSound, speakEnglish, launchConfetti } from './sound-fx.js';
+import { playSound, speakEnglish, launchConfetti } from './sound-fx.js?v=home-preview-4';
 
 const HS_STORAGE = 'destination_b1_arcade_highscores_v1';
 

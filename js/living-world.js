@@ -1,7 +1,7 @@
 // Destination B1 Quest — Living World Companion, Vietnamese Seasonal/Festival Liquid Glass Engine,
 // Non-Destructive Capybara Festive Accessories, Silent 2-Min Backup & 5-Min Motivation
 
-import { playSound, speakEnglish, launchConfetti } from './sound-fx.js?v=20261216b';
+import { playSound, speakEnglish, launchConfetti } from './sound-fx.js?v=home-preview-4';
 
 // Lunar calendar windows (2025–2030) for major Vietnamese Lunar festivals
 // Tết Nguyên Đán, Giỗ Tổ Hùng Vương (10/3 ÂL), Lễ Vu Lan (15/7 ÂL), Tết Trung Thu (15/8 ÂL)
@@ -156,7 +156,7 @@ export const ALL_VIETNAM_THEMES = [
     bgImage: 'assets/seasons/bg-summer.jpg',
     particles: ['🎈', '✨', '🌈', '⭐'],
     cheers: [
-      'Chúc mừng 1/6 thật hồn nhiên vui vẻ! Vừa học vừa chơi Mini-Game cùng Capy nhé 🎈🌈'
+      'Chúc mừng 1/6 thật vui! Học vài câu tiếng Anh mới cùng Capy nhé 🎈🌈'
     ]
   },
   {
@@ -312,104 +312,84 @@ export function getActiveVietnamTheme(dateObj = new Date(), ignoreOverride = fal
   return THEME_BY_ID.winter;
 }
 
-const CAPY_OUTFIT_PALETTES = {
-  birthday: ['#a855f7', '#f9a8d4', '#fff1b9', 'star'],
-  tet: ['#d42132', '#fbbf24', '#fff1d0', 'flower'],
-  christmas: ['#d32645', '#318454', '#fff9e8', 'snow'],
-  newyear: ['#5940aa', '#ffd159', '#fff4cd', 'star'],
-  valentine: ['#cf426d', '#f9a8d4', '#fff1f5', 'heart'],
-  womensday: ['#ae4d78', '#f6a6c5', '#fff4d2', 'flower'],
-  hungkings: ['#a84630', '#e1a447', '#fff2d5', 'leaf'],
-  national: ['#d8252a', '#ffd54a', '#fff0ae', 'star'],
-  childrensday: ['#1589bb', '#f49b3d', '#fff3a6', 'star'],
-  vulan: ['#8156af', '#eda7c4', '#fff6ef', 'flower'],
-  midautumn: ['#c04b2d', '#ffae42', '#fff0a5', 'moon'],
-  halloween: ['#583384', '#f3923f', '#fff3d0', 'moon'],
-  teachersday: ['#33497c', '#e1a83f', '#fff1c9', 'star'],
-  spring: ['#4c9357', '#f2a4b8', '#fff0a5', 'flower'],
-  summer: ['#208da8', '#f8a64c', '#fff7bc', 'star'],
-  autumn: ['#ab5533', '#e9a353', '#fff0c9', 'leaf'],
-  winter: ['#3f64a0', '#92c6ed', '#f4fcff', 'snow']
+// Garment geometry is drawn in a centered 40×40 space, then fitted to each pose.
+const PIECES = {
+  party: ['head', '<path d="M-16 12 2-19 16 12Q0 17-16 12Z"/><path d="m-7 0 15-5m-20 13 26-8" class="trim"/><circle cy="-19" cx="2" r="4" class="accent"/>'],
+  crown: ['head', '<path d="m-18-9 10 7 8-13 8 13 10-7-4 22h-28Z"/><path d="M-13 7h26" class="trim"/><circle r="3" class="accent"/>'],
+  santa: ['head', '<path d="M-18 9Q-12-18 3-16 13-17 20 0l-10-4 0 13Z"/><rect x="-20" y="5" width="34" height="8" rx="4" class="trim"/><circle cx="19" r="5" class="trim"/>'],
+  beret: ['head', '<path d="M-18 9Q-19-9 0-12 20-14 19 4l-8 8Z"/><path d="m0-12 2-5M-13 8l27-5" class="trim"/>'],
+  grad: ['head', '<path d="M-10-1v12q10 6 20 0V-1"/><path d="m-20-3 20-10 20 10L0 7Z"/><path d="M15 0v13" class="trim"/><circle cx="15" cy="14" r="2" class="accent"/>'],
+  bucket: ['head', '<path d="m-12 4 3-15h18l3 15 8 7q-20 7-40 0Z"/><path d="M-12 4h24" class="trim"/>'],
+  turban: ['head', '<path d="M-19 8q-2-14 15-17Q12-13 18 0l1 9Z"/><path d="m-16 3 25-10M-9 9 25-8" class="trim"/><circle cx="8" cy="1" r="4" class="accent"/>'],
+  witch: ['head', '<path d="M-19 11h38l-9-6L2-15l-6-5-6 24Z"/><path d="M-10 5h20" class="trim"/><rect x="-3" y="2" width="6" height="6" class="accent"/>'],
+  ear: ['side', '<path d="M-16 6q0-27 32-23v16" fill="none" class="outline"/><rect x="8" y="-3" width="11" height="20" rx="5"/><path d="M14 1v11" class="trim"/>'],
+  bow: ['chest', '<path d="M0-3-17-11v22L0 4l17 7v-22Z"/><rect x="-5" y="-5" width="10" height="10" rx="3" class="accent"/>'],
+  tie: ['chest', '<path d="M-5-16h10l-2 7 5 20-8 7-8-7 5-20Z"/><path d="m-4 4 9-6m-10 14 12-7" class="trim"/>'],
+  scarf: ['chest', '<path d="M-18-9Q0-2 18-9v8L9 3l3 14-7 2-5-15q-9 0-18-5Z"/><path d="m-12-6 0 7M6-4v7m0 9 4-1" class="trim"/>'],
+  apron: ['chest', '<path d="M-12-15h24l-2 7 6 21q-17 8-32 0l6-21Z"/><path d="M-7 2h14l-2 8h-10Z" class="accent"/>'],
+  collar: ['chest', '<path d="m-17-13 17 6 17-6-6 22L0 2l-11 7Z"/><circle r="4" cy="-3" class="accent"/>'],
+  medal: ['chest', '<path d="m-14-16 8 18 6-4 6 4 8-18Z"/><circle cy="10" r="8" class="accent"/><path d="M0 6v8m-4-4h8" class="trim"/>'],
+  blossom: ['side', '<path d="M0-7c-14-14-21 5-9 8-15 9 2 22 9 8 7 14 24 1 9-8C21-2 14-21 0-7Z"/><circle r="5" class="accent"/>'],
+  holly: ['side', '<path d="m0 0-17-12 2 7-4 4 9 5L0 3 16-15l-2 8 5 3-8 9Z"/><circle cx="-4" cy="3" r="4" class="accent"/><circle cx="4" cy="4" r="4" class="accent"/>'],
+  feather: ['side', '<path d="M-10 15Q-16-10 13-18 12 7-10 15Z"/><path d="m-13 18 22-31m-13 17 13-3" class="trim"/>'],
+  glasses: ['eyes', '<path d="M-18-4q6-7 14 0l4 3 4-3q8-7 14 0 0 12-8 12-6 0-10-8-4 8-10 8-8 0-8-12Z"/><path d="m-15-1 5-2M8 0l5-3" class="trim"/>'],
+  flag: ['prop', '<path d="M-13 17v-34" class="outline"/><path d="M-12-15q13-5 26 0v16q-13-5-26 0Z"/><path d="m2-13 2 4 5 1-4 3 1 4-4-3-5 3 2-4-4-3 5-1Z" class="accent"/>'],
+  gift: ['prop', '<rect x="-14" y="-8" width="28" height="22" rx="3"/><path d="M-16-9h32v7h-32Z" class="trim"/><path d="M0-9v23m0-23q-19-12-12-13 7-2 12 13 5-15 12-13 7 1-12 13" class="outline"/>'],
+  lantern: ['prop', '<path d="M0-17v5m0 24v6" class="outline"/><ellipse rx="13" ry="12"/><path d="M-5-9v18M5-9v18" class="trim"/>'],
+  pumpkin: ['prop', '<path d="M0-10v-6" class="outline"/><path d="M0-8q17-9 17 6 0 17-17 14-17 3-17-14 0-15 17-6Z"/><path d="m-9 0 3-4 3 4m6 0 3-4 3 4m-13 4h8" class="trim"/>'],
+  envelope: ['prop', '<rect x="-15" y="-10" width="30" height="20" rx="2"/><path d="m-14-8 14 11 14-11" class="trim"/><circle cy="2" r="3" class="accent"/>'],
+  cake: ['prop', '<path d="M-16-2h32v15h-32Z"/><path d="M-16 1q4 6 8 0 4 6 8 0 4 6 8 0 4 6 8 0" class="trim"/><path d="M0-2v-9" class="outline"/><path d="M-3-13Q1-23 4-13Z" class="accent"/>'],
+  ball: ['prop', '<circle r="14"/><path d="M0-13q-15 14 0 26M-13 0q16-6 26 0" class="trim"/>'],
+  cup: ['prop', '<path d="M9-6q14 0 8 9-2 5-8 5" fill="none" class="outline"/><path d="M-13-10h25L8 11h-16Z"/><path d="M-7-3h13" class="trim"/>'],
+  book: ['prop', '<path d="M0-9q-9-6-17-2v23q9-4 17 0 8-4 17 0v-23q-8-4-17 2Z"/><path d="M0-9v20m-13-14 8 1m10 0 8-1" class="trim"/>'],
+  pinwheel: ['prop', '<path d="M0 0v18" class="outline"/><path d="M0 0-13-14 0-15ZM0 0l15-13v13ZM0 0l13 14H0ZM0 0l-15 13V0Z"/><circle r="3" class="accent"/>'],
+  leaf: ['side', '<path d="M-13 10q-7-22 24-25 6 22-24 25Z"/><path d="m-15 13 22-23M-5 5l6 2" class="trim"/>'],
+  shell: ['prop', '<path d="M-15 6Q-20-11 0-13q20 2 15 19L6 14H-6Z"/><path d="m-11-6 9 17M0-10v21M11-6 2 11" class="trim"/>'],
+  mitt: ['prop', '<path d="M-9 13-14-2q-2-6 4-8l4 5v-10q12-7 19 2l-1 24Z"/><path d="M-8 6h18" class="trim"/>']
 };
 
-const CAPY_OUTFIT_MARKS = {
-  star: '<path d="M0-8 2.5-2.5 8-2 4 2 5 8 0 5-5 8-4 2-8-2-2.5-2.5Z"/>',
-  flower: '<path d="M0-8C4-9 6-6 4-3 8-5 10 0 7 2 8 6 4 8 1 5-2 9-6 7-6 4-10 4-10-2-6-3-8-7-3-10 0-8Z"/>',
-  snow: '<path d="M-8-1H-2V-8H2V-1L7-5 9-2 4 2 8 5 6 8 2 5V9H-2V4L-7 7-9 4-5 1H-8Z"/>',
-  heart: '<path d="M0 8C-7 4-11-1-7-6-4-9-1-6 0-4 3-10 10-8 9-2 9 2 4 6 0 8Z"/>',
-  leaf: '<path d="M-8 7C-9-4 0-7 9-8 8 1 5 8-7 7Z"/><path d="M-6 6 5-4" stroke="#5c352b" stroke-width="1.2"/>',
-  moon: '<path d="M5-8A8.8 8.8 0 1 0 8 5 7 7 0 0 1 5-8Z"/>'
+// In order: laptop, study, camera and chef. Each entry is a single accessory.
+const OUTFITS = {
+  birthday:     ['#9d52db','#ff9acb','#fff1b9','party','bow','pinwheel','cake'],
+  tet:          ['#d42132','#fbbf24','#fff1d0','turban','envelope','blossom','apron'],
+  christmas:    ['#cb2440','#459353','#fff9e8','santa','holly','gift','mitt'],
+  newyear:      ['#493ca1','#ffd159','#fff4cd','crown','medal','bow','cup'],
+  valentine:    ['#c93871','#f9a8d4','#fff1f5','envelope','blossom','glasses','bow'],
+  womensday:    ['#a54573','#f6a6c5','#fff4d2','blossom','scarf','envelope','collar'],
+  hungkings:    ['#a84630','#e1a447','#fff2d5','medal','feather','turban','book'],
+  national:     ['#d8252a','#ffd54a','#fff0ae','flag','collar','medal','scarf'],
+  childrensday: ['#1589bb','#f49b3d','#fff3a6','pinwheel','ball','party','envelope'],
+  vulan:        ['#8156af','#eda7c4','#fff6ef','collar','lantern','leaf','blossom'],
+  midautumn:    ['#bd482d','#ffc45a','#fff0a5','lantern','crown','shell','gift'],
+  halloween:    ['#583384','#f3923f','#fff3d0','witch','pumpkin','tie','lantern'],
+  teachersday:  ['#33497c','#e1a83f','#fff1c9','grad','book','collar','tie'],
+  spring:       ['#4c9357','#f2a4b8','#fff0a5','leaf','beret','feather','shell'],
+  summer:       ['#208da8','#f8a64c','#fff7bc','bucket','glasses','ball','pinwheel'],
+  autumn:       ['#ab5533','#e9a353','#fff0c9','beret','leaf','scarf','pumpkin'],
+  winter:       ['#3f64a0','#92c6ed','#f4fcff','ear','mitt','cup','medal']
 };
 
-function capyOutfitMark(symbol, color, x, y, scale = 1) {
-  return `<g fill="${color}" transform="translate(${x} ${y}) scale(${scale})">${CAPY_OUTFIT_MARKS[symbol]}</g>`;
-}
+const POSE_FITS = {
+  laptop: { index: 0, head: [108,30,.94], side: [153,45,.65], chest: [95,120,.61], eyes: [101,68,1.1], prop: [48,151,.63] },
+  study: { index: 1, head: [113,29,.94], side: [159,46,.72], chest: [128,121,.64], eyes: [91,64,1.1], prop: [151,153,.67] },
+  camera: { index: 2, head: [106,38,.94], side: [156,58,.65], chest: [142,119,.72], eyes: [89,77,1.05], prop: [155,145,.75] },
+  chef: { index: 3, head: [108,29,.53], side: [143,56,.63], chest: [145,113,.70], eyes: [105,70,1.06], prop: [154,132,.72] }
+};
 
-function renderPoseOutfit(themeId, src, placement) {
-  const pose = src.match(/capy-(laptop|study|camera|chef)-nobg\.png/)?.[1];
-  const palette = CAPY_OUTFIT_PALETTES[themeId];
-  if (!pose || !palette) return '';
-  const [main, accent, light, symbol] = palette;
-  const mark = (x, y, scale, color = light) => capyOutfitMark(symbol, color, x, y, scale);
-  const corner = placement === 'corner';
-  const birthday = themeId === 'birthday';
-
-  if (placement === 'brand') {
-    const [x, y] = { laptop: [158, 49], study: [156, 43], camera: [157, 56], chef: [95, 33] }[pose];
-    return `<circle cx="${x}" cy="${y}" r="11" fill="${main}" stroke="#241a24" stroke-width="3"/>${mark(x, y, .82)}`;
-  }
-
-  if (pose === 'laptop') {
-    const headwear = corner
-      ? `<path d="M74 46Q82 10 110 12T155 46" fill="none" stroke="#241a24" stroke-width="6"/>
-         <path d="M74 46Q82 10 110 12T155 46" fill="none" stroke="${accent}" stroke-width="3.5"/>
-         <rect x="67" y="42" width="13" height="20" rx="6" fill="${main}" stroke="#241a24" stroke-width="3"/>
-         <rect x="150" y="42" width="13" height="20" rx="6" fill="${main}" stroke="#241a24" stroke-width="3"/>`
-      : birthday
-        ? `<path d="M77 36 98 6 126 35Q105 43 77 36Z" fill="${main}" stroke="#241a24" stroke-width="3.4" stroke-linejoin="round"/>
-           <circle cx="98" cy="7" r="4" fill="${accent}"/>${mark(102, 26, .6)}`
-        : `<path d="M76 38Q78 17 86 14Q106 2 125 19L138 33 79 43Z" fill="${main}" stroke="#241a24" stroke-width="4"/>
-           <path d="M75 38Q105 29 135 34L138 44Q107 38 77 49Z" fill="${light}" stroke="#241a24" stroke-width="3.5" stroke-linejoin="round"/>
-           <circle cx="131" cy="22" r="6" fill="${accent}" stroke="#241a24" stroke-width="3"/>`;
-    return `${headwear}
-      <g transform="rotate(-9 57 152)"><rect x="45" y="142" width="24" height="19" rx="5" fill="${main}" stroke="#3d2631" stroke-width="2"/>${mark(57, 151, .7)}</g>`;
-  }
-
-  if (pose === 'study') {
-    const accessory = corner
-      ? `<path d="M139 106 152 112 167 106 166 126 152 120 140 127Z" fill="${main}" stroke="#241a24" stroke-width="3" stroke-linejoin="round"/>
-         <circle cx="152" cy="116" r="5" fill="${accent}" stroke="#241a24" stroke-width="2"/>`
-      : `<path d="M131 45Q136 27 156 28 170 29 175 42 162 40 149 49Z" fill="${main}" stroke="#241a24" stroke-width="3.3"/>
-         <path d="M136 44Q152 37 168 39" stroke="${accent}" stroke-width="3.3" stroke-linecap="round"/>${mark(161, 33, .57)}`;
-    return `${accessory}
-      <path d="M144 144 157 146 155 162 149 157 143 160Z" fill="${accent}" stroke="#241a24" stroke-width="2.5"/>
-      ${mark(148, 151, .52, main)}`;
-  }
-
-  if (pose === 'camera') {
-    return `
-      ${corner
-        ? `<path d="M142 48Q158 43 166 57L149 63Z" fill="${main}" stroke="#241a24" stroke-width="3"/><circle cx="158" cy="54" r="3" fill="${light}"/>`
-        : `<path d="M129 51Q144 42 163 48L166 57Q149 52 132 60Z" fill="${main}" stroke="#241a24" stroke-width="3"/>${mark(150, 51, .55)}`}
-      <path d="M146 109Q135 131 110 145L113 154Q139 145 157 114Z" fill="${main}" stroke="#241a24" stroke-width="3.5"/>
-      <path d="M149 115Q135 137 114 148" fill="none" stroke="${accent}" stroke-width="2.3"/>
-      <rect x="22" y="144" width="19" height="13" rx="3" fill="${accent}" stroke="#241a24" stroke-width="2"/>
-      ${mark(31, 150, .46, main)}`;
-  }
-
-  // The chef keeps the original toque and piping bag. The outfit sits beside the lifted paw.
-  return `
-    <path d="M80 35Q96 32 113 35L113 39Q97 37 81 40Z" fill="${main}" stroke="#241a24" stroke-width="2"/>
-    ${mark(105, 34, .55, accent)}
-    ${corner
-      ? `<path d="M127 116Q140 122 153 113L150 125Q139 131 128 126Z" fill="${main}" stroke="#241a24" stroke-width="3"/>
-         <path d="M145 123 152 136 145 140 138 127Z" fill="${accent}" stroke="#241a24" stroke-width="2.5"/>`
-      : `<path d="M123 120 148 116 152 145 125 146Z" fill="${main}" stroke="#241a24" stroke-width="3"/>
-         <path d="M128 133H147L145 141H131Z" fill="${accent}" stroke="#241a24" stroke-width="2"/>${mark(139, 135, .48, light)}`}`;
+function renderPoseOutfit(themeId, src) {
+  const pose = POSE_FITS[src.match(/capy-(laptop|study|camera|chef)-nobg\.png/)?.[1]];
+  const outfit = OUTFITS[themeId];
+  if (!pose || !outfit) return '';
+  const [main, accent, light] = outfit;
+  const pieceName = outfit[pose.index + 3];
+  const [anchor, piece] = PIECES[pieceName];
+  const [x, y, scale] = pose[anchor];
+  return `<g class="capy-piece" data-piece="${pieceName}" style="--outfit-main:${main};--outfit-accent:${accent};--outfit-light:${light}"
+    transform="translate(${x} ${y}) scale(${scale})">${piece}</g>`;
 }
 
 export function renderCapyAccessories(themeId, src, placement) {
-  const outfit = renderPoseOutfit(themeId, src, placement);
+  const outfit = renderPoseOutfit(themeId, src);
   const overlay = outfit ? `<svg class="capy-acc-overlay" viewBox="0 0 200 200" fill="none" aria-hidden="true">${outfit}</svg>` : '';
   const thought = themeId === 'birthday' && placement !== 'brand'
     ? '<span class="capy-birthday-thought"><img src="assets/birthday-portrait.png" alt="Ảnh sinh nhật 13/09"></span>'

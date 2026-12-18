@@ -6,6 +6,7 @@ import { THEORY_REAL_EXAMPLES, getBookPageMeta } from './book-pages.js';
 import { ALL_COMM_LESSONS } from './data-comm-all.js?v=20261217a';
 import { DAILY_PLAN, getDayById } from './daily-plan.js?v=20261215x';
 import { IDIOMS_100, IDIOM_CATEGORIES } from './data-idioms.js?v=20261215h';
+import { SITUATIONS } from './data-situations.js?v=1';
 import { getHeroCharacterSvg, getSceneBadgeSvg } from './illustrations.js?v=20261215y';
 import {
   isSpeechRecSupported, startVoiceCapture, stopVoiceCapture,
@@ -13,9 +14,9 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
 } from './ai-coach.js?v=20261218w';
-import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
-import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-3';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=home-preview-3';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=home-preview-4';
+import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=home-preview-4';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -23,7 +24,7 @@ import {
   getCachedAccountProgressSync, saveCachedAccountProgressSync, popLegacyGmailProgressIfAny,
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, listKnownDeviceAccounts
-} from './cloud-auth.js?v=home-preview-3';
+} from './cloud-auth.js?v=home-preview-4';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -32,10 +33,9 @@ const NAV_ITEMS = [
   { id: 'path', label: 'Lộ trình ngày', short: 'Lộ trình', icon: 'map' },
   { id: 'pdfstudy', label: 'Học trang sách', short: 'Trang sách', icon: 'book-open' },
   { id: 'comm', label: 'Giao tiếp', short: 'Giao tiếp', icon: 'message-circle' },
+  { id: 'situations', label: 'Tình huống', short: 'Tình huống', icon: 'messages-square' },
   { id: 'idioms', label: 'Thành ngữ (100)', short: 'Thành ngữ', icon: 'sparkles' },
-  { id: 'flashcards', label: 'Từ vựng (65)', short: 'Từ vựng', icon: 'layers' },
-  { id: 'practice', label: 'Mini-Game', short: 'Game', icon: 'gamepad-2' },
-  { id: 'errors', label: 'Sổ lỗi', short: 'Sổ lỗi', icon: 'bookmark-check' }
+  { id: 'flashcards', label: 'Từ vựng (65)', short: 'Từ vựng', icon: 'layers' }
 ];
 
 const RANKS = [
@@ -50,7 +50,7 @@ const RANKS = [
 const OWL_QUOTES = [
   '"Nhịp vàng: 2 ngày giáo trình (2–3 trang/ngày) + 1 ngày giao tiếp thực chiến!"',
   '"Trang lý thuyết có ví dụ thực tế tiếng Việt; trang bài tập chỉ cần điền đáp án rồi bấm Chấm!"',
-  '"Đừng sợ sai! Sai câu nào hệ thống tự sửa đáp án chuẩn & lưu thẳng vào Sổ lỗi!"',
+  '"Sai câu nào, đọc lại lời giải rồi thử một lần nữa nhé!"',
   '"Mở miệng đọc to 5 mẫu câu giao tiếp mỗi 3 ngày để phản xạ tự nhiên nơi công sở!"'
 ];
 
@@ -71,7 +71,7 @@ function createDefaultState() {
     lastActiveDate: todayKey(),
     soundEnabled: true,
     accent: 'en-US',
-    speechRate: 0.92,
+    speechRate: ENGLISH_SPEECH_RATE,
     theme: 'light',
     completedDays: [], // ['day-1', 'day-2', ...]
     completedComm: [], // ['comm-1', ...]
@@ -142,6 +142,7 @@ const ui = {
   commSearch: '',
   activeCommId: null, // null = grid list, 'comm-1' = lesson detail
   activeCommReviewDayId: null, // e.g. 'day-13' = spaced communication review day
+  situation: null,
   commQuizAnswers: {},
   aiSessions: {}, // { [commId]: { started, turnIdx, messages: [], listening, interimText, evaluating, finished, showKeyConfig } }
   // 100 Idioms Reference (Optional)
@@ -177,7 +178,7 @@ const ui = {
 const STUDY_UI_KEYS = [
   'tab', 'pathFilter', 'homeSettingsOpen', 'homeStickersOpen', 'currentPage', 'activeDayId', 'studySubTab',
   'pageGraded', 'wbHintsShown', 'lessonQuizAnswers', 'commFilter', 'commSearch', 'activeCommId',
-  'activeCommReviewDayId', 'commQuizAnswers', 'idiomLevel', 'idiomCategory', 'idiomSearch',
+  'activeCommReviewDayId', 'commQuizAnswers', 'situation', 'idiomLevel', 'idiomCategory', 'idiomSearch',
   'idiomReviewOpen', 'idiomReviewIdx', 'idiomReviewRevealed', 'idiomReviewOrder', 'fcView',
   'fcBatch', 'fcStatus', 'fcSort', 'fcSearch', 'fcIndex', 'fcFlipped', 'fcOrderIds',
   'practiceMode', 'practiceBatch', 'practiceFairShuffle', 'quizRound', 'writeRound', 'matchRound',
@@ -198,6 +199,8 @@ function normalizeLoadedState(rawObj) {
   const base = createDefaultState();
   if (!rawObj || typeof rawObj !== 'object') return base;
   const merged = { ...base, ...rawObj };
+  if (Number(merged.speechRate) === 0.92) merged.speechRate = ENGLISH_SPEECH_RATE;
+  if (Number(merged.speechRate) === 0.78) merged.speechRate = 0.88;
   merged.completedDays = Array.isArray(merged.completedDays) ? merged.completedDays : [];
   merged.completedComm = Array.isArray(merged.completedComm) ? merged.completedComm : [];
   merged.savedIdiomIds = Array.isArray(merged.savedIdiomIds) ? merged.savedIdiomIds : [];
@@ -1898,7 +1901,7 @@ function updateSoundBtn() {
     btn.style.opacity = state.soundEnabled ? '1' : '0.6';
   }
   const sp = document.getElementById('speed-val-label');
-  if (sp) sp.textContent = `${state.speechRate || 0.92}x`;
+  if (sp) sp.textContent = `${state.speechRate || ENGLISH_SPEECH_RATE}x`;
 }
 
 function updateHeaderStats() {
@@ -2004,7 +2007,6 @@ function renderNav() {
   if (logoImg && logoImg.getAttribute('src') !== targetSrc) {
     smoothSwapCapyImg(logoImg, targetSrc);
   }
-  const unresolvedErrors = state.errors.filter(e => !e.resolved).length;
   const desktop = document.getElementById('desktop-nav-tabs');
   const mobile = document.getElementById('mobile-nav-tabs');
 
@@ -2014,27 +2016,24 @@ function renderNav() {
       <button type="button" class="nav-tab ${ui.tab === item.id ? 'active' : ''}" data-tab="${item.id}" ${ui.tab === item.id ? 'aria-current="page"' : ''}>
         <i data-lucide="${item.icon}" width="17" height="17" aria-hidden="true"></i>
         <span>${item.id === 'flashcards' ? `Từ vựng (${vocabCount})` : item.label}</span>
-        ${item.id === 'errors' && unresolvedErrors > 0 ? `<span class="nav-badge">${unresolvedErrors}</span>` : ''}
       </button>
     `).join('');
   }
   if (mobile) {
-    const primaryTabs = NAV_ITEMS.filter(item => ['path', 'pdfstudy', 'comm', 'flashcards'].includes(item.id));
-    const extraTabs = NAV_ITEMS.filter(item => !primaryTabs.includes(item));
+    const moreTabs = NAV_ITEMS.filter(item => ['idioms', 'flashcards'].includes(item.id));
     const mobileButton = item => `
       <button type="button" class="mobile-tab ${ui.tab === item.id ? 'active' : ''}" data-tab="${item.id}" ${ui.tab === item.id ? 'aria-current="page"' : ''}>
         <i data-lucide="${item.icon}" width="20" height="20" aria-hidden="true"></i>
         <span>${item.short}</span>
-        ${item.id === 'errors' && unresolvedErrors > 0 ? `<span class="nav-badge">${unresolvedErrors}</span>` : ''}
       </button>
     `;
     mobile.innerHTML = `
-      ${primaryTabs.map(mobileButton).join('')}
+      ${NAV_ITEMS.filter(item => !moreTabs.includes(item)).map(mobileButton).join('')}
       <details id="mobile-more-menu">
-        <summary class="mobile-tab ${extraTabs.some(item => item.id === ui.tab) ? 'active' : ''}">
+        <summary class="mobile-tab ${moreTabs.some(item => item.id === ui.tab) ? 'active' : ''}">
           <i data-lucide="ellipsis" width="20" height="20" aria-hidden="true"></i><span>Thêm</span>
         </summary>
-        <div class="mobile-more-panel">${extraTabs.map(mobileButton).join('')}</div>
+        <div class="mobile-more-panel">${moreTabs.map(mobileButton).join('')}</div>
       </details>
     `;
   }
@@ -2094,7 +2093,7 @@ function renderDailyQuestsCard() {
   const quests = [
     { icon: '⚡', tone: 'amber', label: 'Kiếm 30 XP', value: state.dailyXp || 0, goal: 30, unit: 'XP' },
     { icon: '🃏', tone: 'indigo', label: 'Ôn thẻ hoặc thêm từ', value: state.todayVocabActions || 0, goal: 3, unit: 'từ' },
-    { icon: '🎮', tone: 'sky', label: 'Làm bài, luyện nói hoặc chơi game', value: state.todayStudyActions || 0, goal: 1, unit: 'lượt' }
+    { icon: '📘', tone: 'sky', label: 'Làm bài hoặc luyện nói', value: state.todayStudyActions || 0, goal: 1, unit: 'lượt' }
   ];
   const questsDone = quests.filter(({ value, goal }) => value >= goal).length;
   const claimedToday = state.chestClaimedDate === today;
@@ -2157,10 +2156,9 @@ function renderHomeShortcuts(vocabCount) {
   const shortcuts = [
     { id: 'pdfstudy', tone: 'indigo', stat: '256 trang', detail: 'Lý thuyết, bài tập và lời giải.' },
     { id: 'comm', tone: 'sky', stat: `${ALL_COMM_LESSONS.length} bài`, detail: 'Luyện nói qua tình huống thực tế.' },
+    { id: 'situations', tone: 'sky', detail: 'Nghe câu bất ngờ và tập đáp ngay.' },
     { id: 'flashcards', tone: 'amber', stat: `${vocabCount} thẻ`, detail: 'Lật thẻ, nghe phát âm và ôn từ.' },
-    { id: 'idioms', tone: 'green', stat: `${IDIOMS_100.length} cụm`, detail: 'Hiểu cách dùng qua các ví dụ.' },
-    { id: 'practice', tone: 'rose', detail: 'Chơi trò chơi để luyện phản xạ.' },
-    { id: 'errors', tone: 'indigo', detail: 'Xem lại và luyện các câu đã làm sai.' }
+    { id: 'idioms', tone: 'green', stat: `${IDIOMS_100.length} cụm`, detail: 'Hiểu cách dùng qua các ví dụ.' }
   ];
 
   return `
@@ -2175,7 +2173,7 @@ function renderHomeShortcuts(vocabCount) {
                 <span class="home-skill-icon btn-${tone}"><i data-lucide="${icon}" aria-hidden="true"></i></span>
                 ${stat ? `<span class="badge badge-${tone}">${stat}</span>` : ''}
               </span>
-              <span class="home-shortcut-copy"><strong>${id === 'practice' ? 'Mini-Game' : short}</strong><span>${detail}</span></span>
+              <span class="home-shortcut-copy"><strong>${short}</strong><span>${detail}</span></span>
             </button>`;
         }).join('')}
       </div>
@@ -2227,6 +2225,54 @@ function renderHomeChapter(chapter, days, current, completedDays, bounds, defaul
         }).join('')}
       </ol>
     </details>`;
+}
+
+function pickRandomSituation(previous = -1) {
+  const count = SITUATIONS.length;
+  const exclude = previous >= 0 && previous < count;
+  const draw = Math.floor(Math.random() * (exclude ? count - 1 : count));
+  return { index: exclude && draw >= previous ? draw + 1 : draw, turn: 0, revealed: false };
+}
+
+function renderSituations() {
+  if (!SITUATIONS[ui.situation?.index]) ui.situation = pickRandomSituation();
+  const { index, turn, revealed } = ui.situation;
+  const [level, exchanges] = SITUATIONS[index];
+  const current = Math.max(0, Math.min(Number(turn) || 0, exchanges.length - 1));
+  return `
+    <section class="card scenario-page" aria-labelledby="scenario-title">
+      <div class="scenario-header">
+        <div>
+          <h1 id="scenario-title">Luyện phản xạ tình huống</h1>
+          <p>Nghe người đối diện, thử đáp thành tiếng rồi mở câu gợi ý.</p>
+        </div>
+        <button type="button" class="btn-3d btn-white" id="scenario-new"><i data-lucide="shuffle" width="18" height="18" aria-hidden="true"></i> Đổi tình huống</button>
+      </div>
+      <div class="scenario-step">
+        <span class="badge ${level === 'Dễ' ? 'badge-green' : 'badge-amber'}">${level}</span>
+        <span>Lượt ${current + 1}/${exchanges.length}</span>
+      </div>
+      <div class="scenario-conversation">
+        ${exchanges.slice(0, current + 1).map(([cue, reply, cueVi, replyVi], n) => `
+          <div class="scenario-bubble">
+            <span class="scenario-speaker">Người đối diện</span>
+            <div class="scenario-line"><strong lang="en">${escapeHtml(cue)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(cue)}" aria-label="Nghe câu mở đầu lượt ${n + 1}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
+            <details><summary>Xem nghĩa</summary><span>${escapeHtml(cueVi)}</span></details>
+          </div>
+          ${n < current || revealed ? `
+            <div class="scenario-bubble scenario-reply">
+              <span class="scenario-speaker">Câu trả lời gợi ý</span>
+              <div class="scenario-line"><strong lang="en">${escapeHtml(reply)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(reply)}" aria-label="Nghe câu trả lời lượt ${n + 1}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
+              <span>${escapeHtml(replyVi)}</span>
+            </div>` : ''}
+        `).join('')}
+      </div>
+      <div class="scenario-actions">
+        ${!revealed ? '<button type="button" class="btn-3d btn-indigo" id="scenario-reveal">Xem câu trả lời gợi ý</button>'
+          : current + 1 < exchanges.length ? '<button type="button" class="btn-3d btn-green" id="scenario-continue">Nghe câu tiếp theo</button>'
+          : '<button type="button" class="btn-3d btn-green" id="scenario-another">Luyện tình huống khác</button>'}
+      </div>
+    </section>`;
 }
 
 function renderDailyPath() {
@@ -2285,6 +2331,7 @@ function renderDailyPath() {
               </span>
             </button>
             <p class="mascot-bubble home-mascot-note" id="owl-bubble-text">${OWL_QUOTES[ui.owlQuoteIdx]}</p>
+            <p class="mascot-bubble home-birthday-speech">Chúc mừng sinh nhật!</p>
           </div>
         </section>
 
@@ -2807,10 +2854,6 @@ function renderExercisePagePanel(unit, pageNum) {
                   <div class="ans-cell ${res ? (res.ok ? 'correct' : 'wrong') : ''}">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
                       <span class="badge ${res ? (res.ok ? 'badge-green' : 'badge-rose') : 'badge-indigo'}">${escapeHtml(part.letter)}${escapeHtml(it.q)}</span>
-                      ${res && !res.ok ? `
-                        <button type="button" class="btn-3d btn-white btn-sm" style="padding:2px 6px;font-size:10px;"
-                          data-log-bk-error="${unit.id}" data-log-bk-part="${part.letter}" data-log-bk-q="${it.q}">📝 Lưu lỗi</button>
-                      ` : ''}
                     </div>
                     <textarea rows="1" class="input-field wb-field bk-field bk-auto-grow en-text"
                       data-bk-unit="${unit.id}" data-bk-key="${key}" data-bk-page="${pageNum}"
@@ -3729,7 +3772,7 @@ function renderFlashcards() {
         theme: 'amber',
         eyebrow: '⭐ FLASHY · THẺ LẬT DỌC ÊM MẮT KHÔNG GIẬT',
         title: `Kho Từ Vựng Trọng Tâm (${allVocab.length} từ · ${expandVocabToSenseItems(allVocab).length} nghĩa)`,
-        desc: 'Từ có nhiều nghĩa/từ loại được giữ gọn 1 STT trong danh sách, nhưng tách thành các thẻ & câu hỏi độc lập kèm gợi ý loại từ khi lật thẻ và chơi game!'
+        desc: 'Từ có nhiều nghĩa/từ loại được giữ gọn 1 STT trong danh sách, nhưng tách thành các thẻ & câu hỏi độc lập kèm gợi ý loại từ khi lật thẻ!'
       })}
       <section class="card card-compact">
         <div class="toolbar-row">
@@ -3750,7 +3793,7 @@ function renderFlashcards() {
             </select>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-            <span class="badge badge-sky" style="padding:7px 11px;">🇺🇸 Giọng Nam Anh-Mỹ · ${state.speechRate || 0.92}x</span>
+            <span class="badge badge-sky" style="padding:7px 11px;">🇺🇸 Giọng Anh–Mỹ · ${state.speechRate || ENGLISH_SPEECH_RATE}x</span>
             <button type="button" id="fc-shuffle-btn" class="btn-3d btn-amber btn-sm"><i data-lucide="shuffle" width="15" height="15"></i> Trộn thẻ</button>
             <button type="button" id="open-add-word-btn" class="btn-3d btn-green btn-sm"><i data-lucide="plus" width="15" height="15"></i> Thêm từ mới</button>
             ${(state.deletedVocabIds || []).length > 0 ? `<button type="button" id="restore-deleted-vocab-btn" class="btn-3d btn-white btn-sm" title="Khôi phục các từ đã xóa khỏi ôn tập">♻️ Khôi phục (${state.deletedVocabIds.length})</button>` : ''}
@@ -4392,10 +4435,9 @@ function render({ scrollToTop = false } = {}) {
   if (ui.tab === 'path') root.innerHTML = renderDailyPath();
   else if (ui.tab === 'pdfstudy') root.innerHTML = renderPdfStudy();
   else if (ui.tab === 'comm') root.innerHTML = renderComm();
+  else if (ui.tab === 'situations') root.innerHTML = renderSituations();
   else if (ui.tab === 'idioms') root.innerHTML = renderIdioms();
   else if (ui.tab === 'flashcards') root.innerHTML = renderFlashcards();
-  else if (ui.tab === 'practice') root.innerHTML = renderPractice();
-  else if (ui.tab === 'errors') root.innerHTML = renderErrors();
   renderedStudyKey = studyContextKey();
   if (activeAccount) writeStudyFields(STUDY_FORM_IDS, ui.studyFormDrafts[renderedStudyKey]);
 
@@ -4429,7 +4471,7 @@ function render({ scrollToTop = false } = {}) {
         container: stage,
         getVocabPool: () => getPracticePool(),
         isSoundEnabled: () => state.soundEnabled,
-        getSpeechRate: () => state.speechRate || 0.92,
+        getSpeechRate: () => state.speechRate || ENGLISH_SPEECH_RATE,
         onAwardXp: xp => awardXp(xp),
         checkpoint: activeAccount ? structuredClone(ui.arcadeCheckpoints[ui.practiceMode] || null) : null,
         onCheckpointChange: queueStudySessionSave
@@ -4638,12 +4680,30 @@ document.addEventListener('click', async e => {
   }
 
   const navBtn = target.closest('[data-tab]');
-  if (navBtn) {
+  if (navBtn && NAV_ITEMS.some(item => item.id === navBtn.dataset.tab)) {
     ui.tab = navBtn.dataset.tab;
     if (ui.tab === 'comm') { ui.activeCommId = null; ui.activeCommReviewDayId = null; }
     playSound('click', state.soundEnabled);
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  const scenarioButton = target.closest('#scenario-new, #scenario-reveal, #scenario-continue, #scenario-another');
+  if (scenarioButton && ui.tab === 'situations') {
+    if (scenarioButton.id === 'scenario-reveal') ui.situation.revealed = true;
+    else if (scenarioButton.id === 'scenario-continue') {
+      ui.situation.turn++;
+      ui.situation.revealed = false;
+    } else {
+      ui.situation = pickRandomSituation(ui.situation.index);
+    }
+    render();
+    const added = scenarioButton.id === 'scenario-reveal'
+      ? document.querySelector('.scenario-reply:last-child [data-speak]')
+      : [...document.querySelectorAll('.scenario-bubble:not(.scenario-reply) [data-speak]')].at(-1);
+    added?.focus({ preventScroll: true });
+    if (scenarioButton.id === 'scenario-continue' && added) speakEnglish(added.dataset.speak, state.speechRate || ENGLISH_SPEECH_RATE);
     return;
   }
 
@@ -4769,13 +4829,13 @@ document.addEventListener('click', async e => {
   }
 
   if (target.closest('#speed-toggle-btn')) {
-    const speeds = [0.78, 0.92, 1.05];
-    const curIdx = speeds.indexOf(Number(state.speechRate) || 0.92);
+    const speeds = [0.88, ENGLISH_SPEECH_RATE, 1.05];
+    const curIdx = speeds.indexOf(Number(state.speechRate) || ENGLISH_SPEECH_RATE);
     state.speechRate = speeds[(curIdx + 1) % speeds.length];
     saveState();
     updateSoundBtn();
     playSound('click', state.soundEnabled);
-    showToast(`🇺🇸 Giọng Nam Anh-Mỹ · Tốc độ Shadowing: ${state.speechRate}x`);
+    showToast(`🇺🇸 Giọng Anh–Mỹ · Tốc độ Shadowing: ${state.speechRate}x`);
     if (ui.tab === 'flashcards') render();
     return;
   }
@@ -4783,14 +4843,14 @@ document.addEventListener('click', async e => {
   const speakBtn = target.closest('[data-speak]');
   if (speakBtn) {
     e.stopPropagation();
-    speakEnglish(speakBtn.dataset.speak, state.speechRate || 0.92);
+    speakEnglish(speakBtn.dataset.speak, state.speechRate || ENGLISH_SPEECH_RATE);
     return;
   }
 
   const shadowBtn = target.closest('[data-shadow]');
   if (shadowBtn) {
     e.stopPropagation();
-    speakShadowing(shadowBtn.dataset.shadow, state.speechRate || 0.92, msg => showToast(msg));
+    speakShadowing(shadowBtn.dataset.shadow, state.speechRate || ENGLISH_SPEECH_RATE, msg => showToast(msg));
     return;
   }
 
@@ -4886,34 +4946,6 @@ document.addEventListener('click', async e => {
     saveState();
     playSound('click', state.soundEnabled);
     render();
-    return;
-  }
-
-  // Log Wrong Book Answer to Error Notebook
-  const logBkBtn = target.closest('[data-log-bk-error]');
-  if (logBkBtn) {
-    const uid = logBkBtn.dataset.logBkError;
-    const partL = logBkBtn.dataset.logBkPart;
-    const qN = logBkBtn.dataset.logBkQ;
-    const bk = BOOK_KEYS[uid];
-    const part = bk?.parts.find(p => p.letter === partL);
-    const it = part?.items.find(x => x.q === qN);
-    const uObj = CURRICULUM.find(c => c.id === uid);
-    if (it) {
-      const userTyped = (((state.bookDrafts || {})[uid] || {})[`${partL}:${qN}`] || '').trim() || '(bỏ trống)';
-      state.errors.unshift({
-        id: `err-${Date.now()}`,
-        unit: `${uObj?.code || uid} · Tr. ${part.page} · Bài ${partL}${qN}`,
-        wrong: userTyped,
-        correct: it.answer,
-        note: `${part.title} · Đáp án gốc Tr. ${bk.answerPage}`,
-        resolved: false
-      });
-      saveState();
-      showToast(`📝 Đã lưu câu ${partL}${qN} vào Sổ lỗi!`);
-      renderNav();
-      refreshIcons();
-    }
     return;
   }
 
@@ -5311,7 +5343,7 @@ document.addEventListener('click', async e => {
   if (delWordBtn) {
     const id = Number(delWordBtn.dataset.deleteWord);
     const item = getAllVocab().find(v => v.id === id);
-    if (item && confirm(`Xóa "${item.word}" khỏi danh sách ôn tập & Mini-Game?`)) {
+    if (item && confirm(`Xóa "${item.word}" khỏi danh sách ôn tập?`)) {
       if (!state.deletedVocabIds) state.deletedVocabIds = [];
       if (!state.deletedVocabIds.includes(id)) state.deletedVocabIds.push(id);
       if (item.isCustom) state.customVocab = (state.customVocab || []).filter(v => v.id !== id);
@@ -5717,7 +5749,7 @@ document.addEventListener('submit', e => {
       awardXp(10);
       showToast(result?.merged
         ? `➕ Đã bổ sung nghĩa vào từ "${result.item.word}" (tổng ${result.senseCount} nghĩa · 1 STT)!`
-        : `✨ Đã thêm "${word}" (${result?.senseCount || 1} nghĩa) vào Lật thẻ & Mini-Game!`);
+        : `✨ Đã thêm "${word}" (${result?.senseCount || 1} nghĩa) vào Lật thẻ!`);
     }
     render();
     refreshMarginVocabCards(true);
@@ -5748,7 +5780,7 @@ document.addEventListener('submit', e => {
     setTipSubmitBusy('cap', false);
     renderNav();
     awardXp(10, form);
-    showToast(`⚡ Đã lưu "${word}" vào Lật thẻ & Mini-Game!`);
+    showToast(`⚡ Đã lưu "${word}" vào Lật thẻ!`);
     return;
   }
   if (form.id === 'add-error-form') {
@@ -5777,7 +5809,7 @@ async function startRealAiSession(commId) {
     sess.messages = [{ role: 'ai', turn: 1, en: open.aiEn, vi: open.aiVi, hint: open.hint }];
     sess.evaluating = false;
     render();
-    if (state.soundEnabled && open.aiEn) speakEnglish(open.aiEn, state.speechRate || 0.92);
+    if (state.soundEnabled && open.aiEn) speakEnglish(open.aiEn, state.speechRate || ENGLISH_SPEECH_RATE);
   } catch (err) {
     if (ui.aiSessions[commId] !== sess) return;
     sess.evaluating = false;
@@ -5893,7 +5925,7 @@ async function handleAiUserReply(commId, userText, confidence, viaMic) {
     }
 
     render();
-    if (state.soundEnabled && res.aiEn) speakEnglish(res.aiEn, state.speechRate || 0.92);
+    if (state.soundEnabled && res.aiEn) speakEnglish(res.aiEn, state.speechRate || ENGLISH_SPEECH_RATE);
     setTimeout(() => {
       const feed = document.getElementById('ai-chat-feed');
       if (feed) feed.scrollTop = feed.scrollHeight;
@@ -5952,7 +5984,7 @@ document.addEventListener('keydown', e => {
       ui.fcFlipped = false;
       updateFlashcardInPlace('prev');
     } else if (e.key.toLowerCase() === 's') {
-      speakEnglish(card.word, state.speechRate || 0.92);
+      speakEnglish(card.word, state.speechRate || ENGLISH_SPEECH_RATE);
     }
   }
 });
@@ -6184,7 +6216,7 @@ async function init() {
   initMarginVocabRail({
     getVocabPool: () => getPracticePool(),
     getActiveTab: () => ui.tab,
-    getSpeechRate: () => state.speechRate || 0.92,
+    getSpeechRate: () => state.speechRate || ENGLISH_SPEECH_RATE,
     isSoundEnabled: () => state.soundEnabled
   });
 
