@@ -2340,41 +2340,23 @@ function renderHomeShortcuts(vocabCount) {
             </span>
           </button>`).join('')}
 
-        <button class="skill-card-ex" type="button" data-tab="exercises">
-          <div class="ex-left">
-            <div class="ex-head">
-              <span class="ex-icon"><i data-lucide="clipboard-check" width="21" height="21" aria-hidden="true"></i></span>
-              <div class="ex-title-wrap">
-                <strong class="ex-title">Bài tập phản xạ &amp; IELTS / TOEIC</strong>
-                <div class="ex-title-row">
-                  <span class="ex-badge">8 dạng bài</span>
-                  <span class="ex-badge-hot">⚡ 20–30 câu ngẫu nhiên/lượt</span>
-                </div>
-              </div>
+        <button class="skill-card-ex is-vip-card" type="button" data-tab="exercises">
+          <div class="ex-vip-top">
+            <div class="ex-title-row">
+              <span class="ex-badge-hot">⚡ 8 DẠNG BÀI</span>
+              <span class="ex-badge">${IELTS_TOEIC_DRILLS.length} IELTS/TOEIC</span>
+              <span class="ex-badge">${ERROR_SPOT_DRILLS.length} Sửa lỗi</span>
             </div>
-            <p class="ex-desc">Trắc nghiệm Anh–Việt, điền từ nhanh, nghe chọn, ghép câu phản xạ, sửa lỗi sai &amp; đề bẫy IELTS / TOEIC.</p>
-            <div class="ex-chips">
-              <span class="ex-chip">🎲 Hỗn hợp</span>
-              <span class="ex-chip">🇬🇧 Anh–Việt</span>
-              <span class="ex-chip">⚡ Điền từ</span>
-              <span class="ex-chip">🎧 Nghe chọn</span>
-              <span class="ex-chip">🧩 Ghép câu</span>
-              <span class="ex-chip">🔎 Sửa lỗi</span>
-              <span class="ex-chip is-exam">🎓 IELTS / TOEIC</span>
-            </div>
+            <strong class="ex-title">Bài tập phản xạ &amp; IELTS / TOEIC</strong>
+            <p class="ex-desc">Trắc nghiệm, điền từ, nghe chọn, sửa lỗi sai &amp; đề bẫy thi thật.</p>
           </div>
-          <div class="ex-right">
-            <div class="ex-stats-row">
-              <div class="ex-stat-box"><span class="ex-stat-num">${vocabCount}</span><span class="ex-stat-lbl">Từ vựng</span></div>
-              <div class="ex-stat-box"><span class="ex-stat-num">${IELTS_TOEIC_DRILLS.length}</span><span class="ex-stat-lbl">IELTS / TOEIC</span></div>
-              <div class="ex-stat-box"><span class="ex-stat-num">${ERROR_SPOT_DRILLS.length}</span><span class="ex-stat-lbl">Sửa lỗi sai</span></div>
-            </div>
+          <div class="ex-vip-foot">
             <span class="ex-cta">Làm bài tập ngay <i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
           </div>
           <img class="ex-capy-corner" src="assets/capy-study-nobg.png" alt="" aria-hidden="true" />
         </button>
 
-        <div class="skill-hero-wrap">
+        <div class="skill-hero-wrap is-vip-card">
           <button class="skill-hero" type="button" data-tab="situations">
             <span class="skill-hero-circuits" aria-hidden="true">
               <svg viewBox="0 0 760 150" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
@@ -2407,19 +2389,15 @@ function renderHomeShortcuts(vocabCount) {
               <span class="skill-hero-pills">
                 <span class="hero-tag-hot">
                   <img class="capy-robo-peek" src="assets/capy-robo-peek.png?v=1" alt="" aria-hidden="true" />
-                  ⚡ AI TƯƠNG TÁC THẬT
+                  ⚡ AI TƯƠNG TÁC
                 </span>
                 <span class="hero-tag-glass">${SITUATIONS.length} tình huống</span>
                 <span class="hero-tag-glass">6 lượt</span>
               </span>
               <strong class="skill-hero-title">Phản xạ Tình huống 1-1 với AI</strong>
-              <span class="skill-hero-desc">Nói bằng micro hoặc nhập câu trả lời của bạn — AI phản hồi tự nhiên theo đúng ý và chấm điểm cuối bài.</span>
+              <span class="skill-hero-desc">Nói micro hoặc nhập câu — AI đối thoại tự nhiên &amp; chấm điểm.</span>
             </span>
             <span class="skill-hero-right">
-              <span class="mini-chat-preview" aria-hidden="true">
-                <span class="mini-bubble mini-bubble-ai">🔊 "Could you take a picture of us?"</span>
-                <span class="mini-bubble mini-bubble-user">🎙️ "Sure! Vertical or horizontal?"</span>
-              </span>
               <span class="hero-cta-btn">🎙️ Bắt đầu đối thoại <i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
             </span>
           </button>
@@ -3006,11 +2984,11 @@ function renderDailyPath() {
           <div class="home-honor-board is-featured" aria-label="Bảng vàng thành tích và mục tiêu danh hiệu">
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
-              <span class="honor-title">🏅 BẢNG VÀNG DANH HIỆU</span>
+              <span class="honor-title">🏅 BẢNG VÀNG</span>
               <div class="honor-head-right">
                 <span class="honor-level-pill">Cấp ${rank.level}/${rank.totalLevels}</span>
                 <button type="button" class="honor-roadmap-btn" id="toggle-honor-roadmap-btn" aria-expanded="${ui.honorRoadmapOpen ? 'true' : 'false'}" title="Xem trước toàn bộ 14 danh hiệu & mốc XP target">
-                  <span>${ui.honorRoadmapOpen ? 'Thu gọn ▴' : 'Xem 14 mốc ▾'}</span>
+                  <span>${ui.honorRoadmapOpen ? 'Thu gọn ▴' : '14 mốc ▾'}</span>
                 </button>
               </div>
             </div>
@@ -6498,7 +6476,7 @@ document.addEventListener('click', async e => {
     }
     honorBtn.setAttribute('aria-expanded', ui.honorRoadmapOpen ? 'true' : 'false');
     const lbl = honorBtn.querySelector('span');
-    if (lbl) lbl.textContent = ui.honorRoadmapOpen ? 'Thu gọn ▴' : 'Xem 14 mốc ▾';
+    if (lbl) lbl.textContent = ui.honorRoadmapOpen ? 'Thu gọn ▴' : '14 mốc ▾';
     return;
   }
 
