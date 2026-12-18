@@ -13,7 +13,7 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
-} from './ai-coach.js?v=vocab-capy-9';
+} from './ai-coach.js?v=vocab-senses-10';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=home-preview-4';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=vocab-capy-9';

@@ -598,6 +598,10 @@ const REVIEWED_VOCAB = {
     example: 'The meeting seemed endless.', exampleVi: 'Cuộc họp tưởng chừng kéo dài mãi.',
     tip: 'endless meetings = họp mãi. endless possibilities = vô số khả năng.'
   }],
+  paper: [
+    { pos: 'n', ipa: '/ˈpeɪpər/', meaning: 'Giấy. Tùy ngữ cảnh: báo, bài nghiên cứu.', example: 'Write your name on a piece of paper.', exampleVi: 'Viết tên bạn lên một tờ giấy.', tip: 'a piece of paper = một tờ giấy. the morning paper = báo buổi sáng. a research paper = bài nghiên cứu.' },
+    { pos: 'v', ipa: '/ˈpeɪpər/', meaning: 'Dán giấy lên tường', example: 'We plan to paper the bedroom walls.', exampleVi: 'Chúng tôi định dán giấy lên tường phòng ngủ.', tip: 'paper the walls = dán giấy lên tường.' }
+  ],
   bank: [
     { pos: 'n', ipa: '/bæŋk/', meaning: 'Ngân hàng', example: 'I need to go to the bank.', exampleVi: 'Tôi cần đến ngân hàng.', tip: 'open a bank account = mở tài khoản ngân hàng.' },
     { pos: 'n', ipa: '/bæŋk/', meaning: 'Bờ sông', example: 'We sat on the bank of the river.', exampleVi: 'Chúng tôi ngồi bên bờ sông.', tip: 'on the bank of a river = ở bên bờ sông.' }
@@ -704,21 +708,22 @@ export async function suggestVocabMemoryTip(word, meaning = '', targetPos = '') 
     ? `\nƯU TIÊN: Người học đang chọn/tập trung vào loại từ "${cleanTargetPos}". Hãy đặt nghĩa của loại từ "${cleanTargetPos}" lên ĐẦU TIÊN trong mảng "senses" (và vẫn liệt kê các loại từ/nghĩa phổ biến khác ngay sau nếu từ có nhiều loại từ/nghĩa).`
     : '';
 
-  const prompt = `Phân tích TOÀN BỘ các loại từ và nghĩa thông dụng (trình độ A2–B2) của từ/cụm tiếng Anh: "${cleanWord}"${meaning ? ` (nghĩa gợi ý: ${meaning})` : ''}.${targetPosInstruction}
+  const prompt = `Chọn các nghĩa cốt lõi, thông dụng ở trình độ A2–B2 của từ/cụm tiếng Anh: "${cleanWord}"${meaning ? ` (nghĩa gợi ý: ${meaning})` : ''}.${targetPosInstruction}
 Quy tắc QUAN TRỌNG:
-- Nếu "${cleanWord}" có nhiều loại từ phổ biến (VD: regret có v & n; address có n & v; present có n, v & adj) HOẶC có 2 nghĩa khác hẳn nhau rất phổ biến trong cùng 1 loại từ (VD: bank (n) = ngân hàng / bờ sông; charge (n) = phí / điện tích), hãy tách mỗi loại từ / nghĩa khác biệt thành 1 phần tử riêng trong mảng "senses" (tối đa 3 phần tử phổ biến nhất, xếp phổ biến nhất lên đầu).
-- Nếu từ chỉ có 1 loại từ & 1 nghĩa chính rõ ràng thì mảng "senses" chỉ có đúng 1 phần tử.
-- Gộp cách dịch tương đương, nghĩa bóng nhẹ hoặc cách dùng cùng nghĩa gốc vào một thẻ. Đưa cách dùng theo ngữ cảnh vào trường "tip". Ví dụ "endless meeting" (cuộc họp kéo dài mãi) và "endless possibilities" (vô số khả năng) chung một thẻ adj. Giữ các nghĩa khác hẳn nhau như "bank" (ngân hàng, bờ sông) thành hai thẻ n.
-- Mỗi phần tử trong "senses" PHẢI có đủ 6 trường:
+- Mặc định mỗi từ loại có đúng một thẻ. Tối đa 3 thẻ, ưu tiên các từ loại thường gặp rồi mới đến nghĩa thứ hai cùng từ loại.
+- Gộp các cách dùng có thể giải thích bằng cùng một ý gốc: biến thể theo ngữ cảnh, ẩn dụ, vật liệu và sản phẩm gọi theo vật liệu. Đưa cách dùng phụ vào "tip". Ví dụ paper chỉ có một thẻ n (giấy, báo, bài nghiên cứu) và một thẻ v (dán giấy). Endless chỉ có một thẻ adj (kéo dài mãi, vô số).
+- Chỉ lặp lại cùng từ loại khi nghĩa mới hoàn toàn độc lập với tất cả nghĩa đã liệt kê của loại đó, như bank (n) = ngân hàng và bờ sông. Nếu còn phân vân, gộp chung.
+- Mỗi phần tử trong "senses" PHẢI có đủ 7 trường:
   1. "pos": CHỈ dùng 1 mã trong: "n", "v", "adj", "adv", "phr v", "phr", "prep", "conj", "idiom"
   2. "ipa": Phiên âm chuẩn Anh-Mỹ (en-US) đặt trong /.../ đúng theo loại từ đó (VD: "/rɪˈɡrɛt/").
   3. "meaning": Nghĩa tiếng Việt ngắn gọn, rõ ràng (3–10 từ) cho đúng loại từ/nghĩa đó.
   4. "example": 1 câu ví dụ tiếng Anh-Mỹ tự nhiên, trình độ B1 sử dụng đúng "${cleanWord}" theo đúng loại từ/nghĩa đó (luôn viết HOA đại từ "I").
   5. "exampleVi": Bản dịch tiếng Việt tự nhiên, sát nghĩa của chính câu "example" đó.
   6. "tip": 1 mẹo nhớ / giới từ / ngữ cảnh dùng siêu ngắn gọn (8–16 từ tiếng Việt, viết HOA giới từ như depend ON, + V-ing).
+  7. "unrelated": boolean, true chỉ cho nghĩa bổ sung cùng từ loại vượt qua quy tắc nghĩa hoàn toàn độc lập ở trên. Dùng false cho thẻ đầu tiên của mỗi từ loại.
 
 Trả về ONLY valid JSON (không markdown):
-{"senses":[{"pos":"v","ipa":"/.../","meaning":"...","example":"...","exampleVi":"...","tip":"..."}]}`;
+{"senses":[{"pos":"v","ipa":"/.../","meaning":"...","example":"...","exampleVi":"...","tip":"...","unrelated":false}]}`;
 
   try {
     const res = await callGeminiWithAutoFallback(prompt, apiKey, {
@@ -728,6 +733,7 @@ Trả về ONLY valid JSON (không markdown):
     });
     const rawSenses = Array.isArray(res?.senses) ? res.senses : [];
     const seenSig = new Set();
+    const seenPos = new Set();
     const senses = rawSenses
       .map(s => ({
         pos: normalizePosCode(s?.pos),
@@ -735,13 +741,15 @@ Trả về ONLY valid JSON (không markdown):
         meaning: String(s?.meaning || '').trim(),
         example: String(s?.example || '').trim(),
         exampleVi: String(s?.exampleVi || '').trim(),
-        tip: String(s?.tip || '').trim() || buildOfflineTipFallback(cleanWord)
+        tip: String(s?.tip || '').trim() || buildOfflineTipFallback(cleanWord),
+        unrelated: s?.unrelated === true
       }))
       .filter(s => {
         if (!s.meaning) return false;
         const sig = `${s.pos}::${s.meaning.normalize('NFC').toLowerCase().replace(/[\p{P}\s]+/gu, ' ').trim()}`;
-        if (seenSig.has(sig)) return false;
+        if (seenSig.has(sig) || (seenPos.has(s.pos) && !s.unrelated)) return false;
         seenSig.add(sig);
+        seenPos.add(s.pos);
         return true;
       })
       .slice(0, 3);
