@@ -378,6 +378,14 @@
 .capy-piece .trim { fill: var(--outfit-light); stroke: var(--outfit-light); stroke-width: 2.3; }
 .capy-piece .accent { fill: var(--outfit-accent); stroke-width: 1.5; }
 .capy-piece .outline { fill: none; stroke-width: 2.6; }
+.capy-piece .lens { fill: var(--outfit-light); fill-opacity: .23; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.capy-piece .glint { fill: none; stroke: #fff; stroke-opacity: .74; stroke-width: 1.2; }
+.capy-garment { stroke-linecap: round; stroke-linejoin: round; }
+.capy-garment .cloth { fill: var(--cloth); }
+.capy-garment .cloth-edge { fill: none; stroke: #30212b; stroke-width: 3.1; }
+.capy-garment .collar { fill: var(--cloth-trim); stroke: #30212b; stroke-width: 2.1; }
+.capy-garment .seam { fill: none; stroke: #30212b; stroke-opacity: .62; stroke-width: 2; }
+.capy-garment .button { fill: var(--cloth-accent); stroke: #30212b; stroke-width: 1.5; }
 .home-hero-art p.home-birthday-speech { display: none; }
 [data-season-theme="birthday"] .home-hero-art p.home-mascot-note { display: none; }
 [data-season-theme="birthday"] .home-hero-art p.home-birthday-speech {

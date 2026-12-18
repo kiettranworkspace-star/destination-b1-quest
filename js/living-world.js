@@ -2,6 +2,7 @@
 // Non-Destructive Capybara Festive Accessories, Silent 2-Min Backup & 5-Min Motivation
 
 import { playSound, speakEnglish, launchConfetti } from './sound-fx.js?v=home-preview-4';
+import { renderCapyGarment } from './capy-wardrobe.js?v=1';
 
 // Lunar calendar windows (2025–2030) for major Vietnamese Lunar festivals
 // Tết Nguyên Đán, Giỗ Tổ Hùng Vương (10/3 ÂL), Lễ Vu Lan (15/7 ÂL), Tết Trung Thu (15/8 ÂL)
@@ -332,7 +333,8 @@ const PIECES = {
   blossom: ['side', '<path d="M0-7c-14-14-21 5-9 8-15 9 2 22 9 8 7 14 24 1 9-8C21-2 14-21 0-7Z"/><circle r="5" class="accent"/>'],
   holly: ['side', '<path d="m0 0-17-12 2 7-4 4 9 5L0 3 16-15l-2 8 5 3-8 9Z"/><circle cx="-4" cy="3" r="4" class="accent"/><circle cx="4" cy="4" r="4" class="accent"/>'],
   feather: ['side', '<path d="M-10 15Q-16-10 13-18 12 7-10 15Z"/><path d="m-13 18 22-31m-13 17 13-3" class="trim"/>'],
-  glasses: ['eyes', '<path d="M-18-4q6-7 14 0l4 3 4-3q8-7 14 0 0 12-8 12-6 0-10-8-4 8-10 8-8 0-8-12Z"/><path d="m-15-1 5-2M8 0l5-3" class="trim"/>'],
+  glasses: ['eyes', '<path class="outline" d="M-6 0Q0-4 6 0"/><rect class="lens" x="-23" y="-7" width="17" height="14" rx="5"/><rect class="lens" x="6" y="-7" width="17" height="14" rx="5"/><path class="glint" d="m-20-1 4-3M9-1l4-3"/>'],
+  coin: ['prop', '<circle r="15" class="accent"/><circle r="10" class="outline"/><path d="M-4-4h8v8h-8Z" class="trim"/>'],
   flag: ['prop', '<path d="M-13 17v-34" class="outline"/><path d="M-12-15q13-5 26 0v16q-13-5-26 0Z"/><path d="m2-13 2 4 5 1-4 3 1 4-4-3-5 3 2-4-4-3 5-1Z" class="accent"/>'],
   gift: ['prop', '<rect x="-14" y="-8" width="28" height="22" rx="3"/><path d="M-16-9h32v7h-32Z" class="trim"/><path d="M0-9v23m0-23q-19-12-12-13 7-2 12 13 5-15 12-13 7 1-12 13" class="outline"/>'],
   lantern: ['prop', '<path d="M0-17v5m0 24v6" class="outline"/><ellipse rx="13" ry="12"/><path d="M-5-9v18M5-9v18" class="trim"/>'],
@@ -351,7 +353,7 @@ const PIECES = {
 // In order: laptop, study, camera and chef. Each entry is a single accessory.
 const OUTFITS = {
   birthday:     ['#9d52db','#ff9acb','#fff1b9','party','bow','pinwheel','cake'],
-  tet:          ['#d42132','#fbbf24','#fff1d0','turban','envelope','blossom','apron'],
+  tet:          ['#d42132','#fbbf24','#fff1d0','turban','envelope','blossom','coin'],
   christmas:    ['#cb2440','#459353','#fff9e8','santa','holly','gift','mitt'],
   newyear:      ['#493ca1','#ffd159','#fff4cd','crown','medal','bow','cup'],
   valentine:    ['#c93871','#f9a8d4','#fff1f5','envelope','blossom','glasses','bow'],
@@ -370,26 +372,28 @@ const OUTFITS = {
 };
 
 const POSE_FITS = {
-  laptop: { index: 0, head: [108,30,.94], side: [153,45,.65], chest: [95,120,.61], eyes: [101,68,1.1], prop: [48,151,.63] },
-  study: { index: 1, head: [113,29,.94], side: [159,46,.72], chest: [128,121,.64], eyes: [91,64,1.1], prop: [151,153,.67] },
-  camera: { index: 2, head: [106,38,.94], side: [156,58,.65], chest: [142,119,.72], eyes: [89,77,1.05], prop: [155,145,.75] },
-  chef: { index: 3, head: [108,29,.53], side: [143,56,.63], chest: [145,113,.70], eyes: [105,70,1.06], prop: [154,132,.72] }
+  laptop: { index: 0, head: [148,35,1.02], side: [155,48,.88], chest: [95,130,.74], eyes: [101,69,1.58,1.08], prop: [175,116,.94] },
+  study: { index: 1, head: [147,31,1.02], side: [157,47,.9], chest: [112,126,.84], eyes: [93,63,2.47,1.12], prop: [174,111,.91] },
+  camera: { index: 2, head: [141,42,1.04], side: [159,56,.87], chest: [141,136,.84], eyes: [97,78,2.04,1.1], prop: [176,105,.93] },
+  chef: { index: 3, head: [135,35,.86], side: [145,53,.85], chest: [134,131,.73], eyes: [107,69,1.72,1.1], prop: [172,123,.95] }
 };
 
-function renderPoseOutfit(themeId, src) {
-  const pose = POSE_FITS[src.match(/capy-(laptop|study|camera|chef)-nobg\.png/)?.[1]];
+function renderPoseOutfit(themeId, src, placement) {
+  const poseId = src?.match(/capy-(laptop|study|camera|chef)-nobg\.png/)?.[1];
+  const pose = POSE_FITS[poseId];
   const outfit = OUTFITS[themeId];
   if (!pose || !outfit) return '';
   const [main, accent, light] = outfit;
   const pieceName = outfit[pose.index + 3];
   const [anchor, piece] = PIECES[pieceName];
-  const [x, y, scale] = pose[anchor];
-  return `<g class="capy-piece" data-piece="${pieceName}" style="--outfit-main:${main};--outfit-accent:${accent};--outfit-light:${light}"
-    transform="translate(${x} ${y}) scale(${scale})">${piece}</g>`;
+  const [x, y, scaleX, scaleY = scaleX] = pose[anchor];
+  const garment = renderCapyGarment(themeId, poseId, placement, [main, accent, light], pose.index);
+  return `${garment}<g class="capy-piece" data-piece="${pieceName}" style="--outfit-main:${main};--outfit-accent:${accent};--outfit-light:${light}"
+    transform="translate(${x} ${y}) scale(${scaleX} ${scaleY})">${piece}</g>`;
 }
 
 export function renderCapyAccessories(themeId, src, placement) {
-  const outfit = renderPoseOutfit(themeId, src);
+  const outfit = renderPoseOutfit(themeId, src, placement);
   const overlay = outfit ? `<svg class="capy-acc-overlay" viewBox="0 0 200 200" fill="none" aria-hidden="true">${outfit}</svg>` : '';
   const thought = themeId === 'birthday' && placement !== 'brand'
     ? '<span class="capy-birthday-thought"><img src="assets/birthday-portrait.png" alt="Ảnh sinh nhật 13/09"></span>'
