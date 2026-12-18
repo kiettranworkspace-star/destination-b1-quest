@@ -882,7 +882,8 @@
 /* ============================================================================
    Vocab Reflex Exercises ("Bài tập" sub-tab inside Từ vựng)
    ============================================================================ */
-.fc-ex-card { max-width: 780px; margin: 0 auto; width: 100%; }
+#exercise-stage-host { min-height: 440px; }
+.fc-ex-card { max-width: 780px; margin: 0 auto; width: 100%; min-height: 430px; }
 .fc-ex-modes { display: flex; flex-wrap: wrap; gap: 7px; }
 .fc-ex-mode-btn {
   padding: 7px 13px; border-radius: 999px; border: 1.5px solid var(--border);

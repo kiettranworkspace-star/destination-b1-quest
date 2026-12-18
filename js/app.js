@@ -15,7 +15,7 @@ import {
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
 } from './ai-coach.js?v=situations-ai-2';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=ai-tts-1';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=male-tts-2';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=vocab-capy-9';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
@@ -36,7 +36,8 @@ const NAV_ITEMS = [
   { id: 'comm', label: 'Giao tiếp', short: 'Giao tiếp', icon: 'message-circle' },
   { id: 'situations', label: 'Tình huống', short: 'Tình huống', icon: 'messages-square' },
   { id: 'idioms', label: 'Thành ngữ (100)', short: 'Thành ngữ', icon: 'sparkles' },
-  { id: 'flashcards', label: 'Từ vựng (65)', short: 'Từ vựng', icon: 'layers' }
+  { id: 'flashcards', label: 'Từ vựng (65)', short: 'Từ vựng', icon: 'layers' },
+  { id: 'exercises', label: 'Bài tập', short: 'Bài tập', icon: 'clipboard-check' }
 ];
 
 const RANKS = [
@@ -1850,7 +1851,7 @@ function awardXp(amount, anchorEl = null) {
   state.xp += amount;
   state.dailyXp = (state.dailyXp || 0) + amount;
   state.todayStudyActions = (state.todayStudyActions || 0) + 1;
-  if (ui.tab === 'flashcards' || amount === 10) {
+  if (ui.tab === 'flashcards' || ui.tab === 'exercises' || amount === 10) {
     state.todayVocabActions = (state.todayVocabActions || 0) + 1;
   }
   state.lastActiveDate = todayKey();
@@ -1923,6 +1924,7 @@ const TAB_CAPY_MOOD = {
   comm: 'assets/capy-laptop-nobg.png',
   idioms: 'assets/capy-camera-nobg.png',
   flashcards: 'assets/capy-camera-nobg.png',
+  exercises: 'assets/capy-study-nobg.png',
   practice: 'assets/capy-chef-nobg.png',
   errors: 'assets/capy-study-nobg.png'
 };
@@ -2026,7 +2028,7 @@ function renderNav() {
     `).join('');
   }
   if (mobile) {
-    const moreTabs = NAV_ITEMS.filter(item => ['idioms', 'flashcards'].includes(item.id));
+    const moreTabs = NAV_ITEMS.filter(item => ['idioms', 'flashcards', 'exercises'].includes(item.id));
     const mobileButton = item => `
       <button type="button" class="mobile-tab ${ui.tab === item.id ? 'active' : ''}" data-tab="${item.id}" ${ui.tab === item.id ? 'aria-current="page"' : ''}>
         <i data-lucide="${item.icon}" width="20" height="20" aria-hidden="true"></i>
@@ -2224,6 +2226,19 @@ function renderHomeShortcuts(vocabCount) {
       progLabel: 'Đã ghi nhớ',
       progText: `${idiomDone}/${IDIOMS_100.length} cụm`,
       pct: idiomPct
+    },
+    {
+      id: 'exercises',
+      theme: 'rose',
+      wide: true,
+      title: 'Bài tập phản xạ & IELTS / TOEIC',
+      icon: 'clipboard-check',
+      stat: '6 dạng bài',
+      detail: 'Trắc nghiệm Anh–Việt, Việt–Anh, điền từ nhanh, nghe chọn & đề bẫy IELTS / TOEIC.',
+      tags: ['Anh–Việt / Việt–Anh', 'Điền từ nhanh', '🎓 IELTS / TOEIC'],
+      progLabel: 'Kho câu hỏi sẵn sàng',
+      progText: `${vocabCount} từ + ${IELTS_TOEIC_DRILLS.length} câu thi`,
+      pct: Math.min(100, Math.round((masteredVocab / Math.max(1, vocabCount)) * 100))
     }
   ];
 
@@ -2234,14 +2249,14 @@ function renderHomeShortcuts(vocabCount) {
           <span class="section-emoji-badge"><i data-lucide="compass" width="17" height="17" aria-hidden="true"></i></span>
           <div class="home-section-head-titles">
             <h2 id="home-shortcuts-title">Học theo kỹ năng</h2>
-            <span class="section-kicker">· Chọn 1 trong 5 chế độ bên dưới</span>
+            <span class="section-kicker">· Chọn 1 trong 6 chế độ bên dưới</span>
           </div>
         </div>
-        <span class="section-pill">5 kỹ năng <i data-lucide="chevron-down" width="14" height="14" aria-hidden="true"></i></span>
+        <span class="section-pill">6 kỹ năng <i data-lucide="chevron-down" width="14" height="14" aria-hidden="true"></i></span>
       </div>
       <div class="home-shortcut-grid">
         ${coreSkills.map(s => `
-          <button class="skill-card theme-${s.theme}" type="button" data-tab="${s.id}">
+          <button class="skill-card theme-${s.theme}${s.wide ? ' skill-card-wide' : ''}" type="button" data-tab="${s.id}">
             <i class="skill-card-wm" data-lucide="${s.icon}" width="76" height="76" aria-hidden="true"></i>
             <span class="skill-top">
               <span class="skill-top-left">
@@ -4291,6 +4306,34 @@ function getFlashcardDeck() {
 }
 
 
+
+const IELTS_TOEIC_DRILLS = [
+  { tag: 'TOEIC Part 5 · Giới từ', prompt: 'The success of the project depends ________ how well the team communicates.', options: ['on', 'in', 'at', 'of'], answer: 0, vi: 'Thành công của dự án phụ thuộc vào mức độ giao tiếp của cả nhóm.', tip: 'Cụm cố định: depend ON sth/sb (phụ thuộc vào). Rất hay ra trong TOEIC Part 5.' },
+  { tag: 'TOEIC Part 5 · Động từ + V-ing', prompt: 'We look forward to ________ from you by the end of this week.', options: ['hearing', 'hear', 'heard', 'be heard'], answer: 0, vi: 'Chúng tôi mong nhận được phản hồi từ bạn vào cuối tuần này.', tip: 'Bẫy kinh điển TOEIC/IELTS: "look forward to" có "to" là giới từ → sau nó luôn là V-ing!' },
+  { tag: 'TOEIC Part 5 · Liên từ', prompt: '________ the heavy rain, the outdoor event started on schedule.', options: ['Despite', 'Although', 'Because', 'However'], answer: 0, vi: 'Mặc dù trời mưa to, sự kiện ngoài trời vẫn bắt đầu đúng lịch.', tip: 'Despite + Cụm danh từ (the heavy rain), còn Although + Mệnh đề (S + V).' },
+  { tag: 'TOEIC Part 5 · Từ loại', prompt: 'Ms. Linh is ________ for managing all client accounts in Ho Chi Minh City.', options: ['responsible', 'responsibility', 'responsibly', 'respond'], answer: 0, vi: 'Chị Linh chịu trách nhiệm quản lý toàn bộ khách hàng tại TP.HCM.', tip: 'Sau động từ "is" cần tính từ: be responsible FOR + V-ing/N (chịu trách nhiệm về).' },
+  { tag: 'IELTS Paraphrase', prompt: 'In IELTS Reading, "a sharp rise in electricity costs" is closest in meaning to:', options: ['a rapid increase in power bills', 'a slight drop in energy use', 'a stable price for fuel', 'a delayed payment for utilities'], answer: 0, vi: '"a sharp rise" = tăng mạnh/nhanh, "electricity costs" = hóa đơn tiền điện.', tip: 'IELTS Reading luôn dùng paraphrase: sharp rise = rapid increase; electricity costs = power bills.' },
+  { tag: 'TOEIC Part 5 · Collocation', prompt: 'Before signing the contract, please ________ attention to the delivery terms.', options: ['pay', 'make', 'do', 'take'], answer: 0, vi: 'Trước khi ký hợp đồng, vui lòng chú ý đến các điều khoản giao hàng.', tip: 'Cụm cố định: pay attention to (chú ý tới) — không dùng make/do.' },
+  { tag: 'TOEIC Part 5 · Giới từ', prompt: 'Over 40 candidates applied ________ the marketing coordinator position.', options: ['for', 'to', 'at', 'with'], answer: 0, vi: 'Hơn 40 ứng viên đã nộp đơn cho vị trí điều phối viên marketing.', tip: 'Phân biệt nhanh: apply FOR a job (vị trí) · apply TO a company (công ty).' },
+  { tag: 'IELTS Writing · Từ nối', prompt: 'Traffic congestion has worsened; ________, many commuters now prefer the metro.', options: ['as a result', 'in spite of', 'in addition to', 'even though'], answer: 0, vi: 'Kẹt xe ngày càng tệ hơn; kết quả là nhiều người đi làm nay chọn tàu điện.', tip: 'Dùng "as a result" / "consequently" để nối nguyên nhân → kết quả cực ăn điểm IELTS Writing.' },
+  { tag: 'TOEIC Part 5 · Bẫy thì', prompt: 'The quarterly sales report ________ by the finance team yesterday afternoon.', options: ['was finalized', 'finalized', 'is finalizing', 'has finalized'], answer: 0, vi: 'Báo cáo doanh số quý đã được phòng tài chính hoàn thiện chiều hôm qua.', tip: 'Có "by the finance team" (bị động) + "yesterday" (quá khứ đơn) → was finalized.' },
+  { tag: 'TOEIC Part 5 · Ngữ cảnh', prompt: 'All employees must submit their travel ________ before Friday to get reimbursed.', options: ['receipts', 'recipes', 'receptions', 'recitals'], answer: 0, vi: 'Toàn bộ nhân viên phải nộp hóa đơn công tác trước thứ Sáu để được hoàn tiền.', tip: 'Bẫy từ gần âm TOEIC: receipt (hóa đơn) ≠ recipe (công thức nấu ăn).' },
+  { tag: 'IELTS Listening · Paraphrase', prompt: 'Speaker says: "We had to put off the workshop until next month." What happened?', options: ['The workshop was postponed.', 'The workshop was cancelled forever.', 'The workshop started earlier.', 'The workshop moved online.'], answer: 0, vi: '"put off" = trì hoãn sang lúc khác = postpone.', tip: 'Cụm động từ vàng IELTS: put off = postpone (hoãn lại) ≠ call off = cancel (hủy hẳn).' },
+  { tag: 'TOEIC Part 5 · Cụm cố định', prompt: 'The manager is currently away, so Minh is ________ charge of the office.', options: ['in', 'on', 'at', 'under'], answer: 0, vi: 'Quản lý hiện đang đi vắng nên Minh đang phụ trách văn phòng.', tip: 'Cụm cố định: be IN charge of sth (phụ trách việc gì).' },
+  { tag: 'TOEIC Part 5 · Từ loại', prompt: 'The new cooling system runs much more ________ than the old model.', options: ['efficiently', 'efficient', 'efficiency', 'efficiencies'], answer: 0, vi: 'Hệ thống làm mát mới vận hành hiệu quả hơn nhiều so với mẫu cũ.', tip: 'Bổ nghĩa cho động từ thường "runs" cần trạng từ đuôi -ly → efficiently.' },
+  { tag: 'IELTS Paraphrase', prompt: 'Which phrase best paraphrases "reduce the amount of waste we produce"?', options: ['cut down on household garbage', 'run out of storage space', 'come up with a new product', 'take up a new hobby'], answer: 0, vi: '"cut down on" = cắt giảm = reduce.', tip: 'IELTS rất thích đổi động từ học thuật (reduce) sang phrasal verb (cut down on).' },
+  { tag: 'TOEIC Part 5 · Ngữ cảnh', prompt: 'Could you please ________ that the meeting room projector is working properly?', options: ['ensure', 'insure', 'assure', 'endure'], answer: 0, vi: 'Bạn vui lòng đảm bảo máy chiếu phòng họp đang hoạt động bình thường nhé.', tip: 'Phân biệt kinh điển: ensure + that (đảm bảo điều gì) · insure (mua bảo hiểm) · assure + sb (trấn an ai).' },
+  { tag: 'TOEIC Part 5 · Động từ', prompt: 'The HR department decided to ________ a survey on remote work satisfaction.', options: ['conduct', 'make', 'say', 'build'], answer: 0, vi: 'Phòng Nhân sự quyết định tiến hành một khảo sát về mức độ hài lòng khi làm việc từ xa.', tip: 'Collocation chuẩn TOEIC/IELTS: conduct / carry out a survey (tiến hành khảo sát).' },
+  { tag: 'TOEIC Part 5 · Giới từ thời gian', prompt: 'The train arrived right ________ time, even though the weather was terrible.', options: ['on', 'at', 'by', 'for'], answer: 0, vi: 'Chuyến tàu đến đúng giờ dù thời tiết rất xấu.', tip: 'on time = đúng giờ theo lịch trình · in time = kịp lúc trước khi quá muộn.' },
+  { tag: 'IELTS Reading · Collocation', prompt: 'Regular exercise plays a vital ________ in maintaining mental health.', options: ['role', 'rule', 'roll', 'route'], answer: 0, vi: 'Tập thể dục đều đặn đóng vai trò thiết yếu trong việc duy trì sức khỏe tinh thần.', tip: 'Cụm tủ IELTS Writing & Reading: play a vital/crucial role in + V-ing.' },
+  { tag: 'TOEIC Part 5 · Nguyên nhân', prompt: 'Flight VN240 was delayed ________ technical maintenance.', options: ['due to', 'because', 'since', 'although'], answer: 0, vi: 'Chuyến bay VN240 bị hoãn do bảo trì kỹ thuật.', tip: 'due to / because of + Cụm danh từ (technical maintenance); because/since + Mệnh đề.' },
+  { tag: 'TOEIC Part 5 · Ngữ cảnh', prompt: 'Customers who book early are ________ for a 15% discount.', options: ['eligible', 'capable', 'available', 'suitable'], answer: 0, vi: 'Khách hàng đặt sớm đủ điều kiện nhận ưu đãi giảm 15%.', tip: 'Cụm cực hay gặp TOEIC: be eligible FOR sth (đủ điều kiện hưởng quyền lợi gì).' },
+  { tag: 'IELTS Speaking/Listening', prompt: 'If someone says "I can\'t make it to dinner tonight", what do they mean?', options: ['They cannot attend dinner tonight.', 'They do not know how to cook.', 'They forgot to book a table.', 'They already ate dinner.'], answer: 0, vi: '"can\'t make it" = không thể tham dự/có mặt được.', tip: 'Cụm giao tiếp & IELTS Listening Part 1 cực phổ biến: make it = đến dự được.' },
+  { tag: 'TOEIC Part 5 · Giới từ', prompt: 'Good insulation prevents heat ________ entering the building.', options: ['from', 'to', 'with', 'against'], answer: 0, vi: 'Cách nhiệt tốt giúp ngăn nhiệt truyền vào bên trong tòa nhà.', tip: 'Cấu trúc cố định: prevent sb/sth FROM + V-ing (ngăn không cho làm gì).' },
+  { tag: 'TOEIC Part 5 · Từ loại', prompt: 'Thank you for your prompt ________ to our quotation request.', options: ['response', 'respond', 'responsive', 'responsively'], answer: 0, vi: 'Cảm ơn bạn đã phản hồi nhanh chóng yêu cầu báo giá của chúng tôi.', tip: 'Sau tính từ sở hữu + tính từ (your prompt ___) cần danh từ → response.' },
+  { tag: 'IELTS Paraphrase', prompt: 'In IELTS, "affordable housing" is most closely paraphrased as:', options: ['reasonably priced homes', 'luxury apartments', 'temporary shelters', 'empty buildings'], answer: 0, vi: 'affordable = giá cả phải chăng = reasonably priced.', tip: 'Từ vựng lõi IELTS Band 6.5+: affordable = reasonably priced / within one\'s budget.' }
+];
+
 function normalizeExText(s) {
   return String(s || '')
     .toLowerCase()
@@ -4327,6 +4370,47 @@ function buildClozeSentence(card) {
 }
 
 function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', customPool = null) {
+  if (mode === 'exam') {
+    const pickedExams = shuffleArr(Array.isArray(customPool) && customPool.length ? customPool : IELTS_TOEIC_DRILLS).slice(0, 10);
+    const questions = pickedExams.map((ex, i) => {
+      const correctText = ex.options[ex.answer];
+      const opts = shuffleArr(ex.options.map((text, idx) => ({
+        id: `exam-${i}-${idx}`,
+        isCorrect: text === correctText,
+        word: text,
+        meaning: text,
+        label: text
+      })));
+      return {
+        type: 'exam',
+        examItem: ex,
+        card: {
+          id: `exam-${i}`,
+          displayNo: i + 1,
+          word: ex.prompt.replace(/_{3,}/g, correctText),
+          meaning: ex.vi,
+          example: ex.prompt.replace(/_{3,}/g, correctText),
+          exampleVi: ex.vi,
+          tip: ex.tip
+        },
+        options: opts,
+        selectedIdx: -1,
+        answered: false,
+        correct: false
+      };
+    });
+    return {
+      mode: 'exam',
+      questions,
+      index: 0,
+      score: 0,
+      streak: 0,
+      bestStreak: 0,
+      xpEarned: 0,
+      missedCards: [],
+      finished: false
+    };
+  }
   const source = Array.isArray(customPool) && customPool.length ? customPool : deck;
   if (!source.length) return null;
   const allSenses = expandVocabToSenseItems(getAllVocab());
@@ -4393,6 +4477,25 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
   };
 }
 
+let fcExAutoTimer = null;
+function clearFcExAutoTimer() {
+  if (fcExAutoTimer) {
+    clearTimeout(fcExAutoTimer);
+    fcExAutoTimer = null;
+  }
+}
+
+function updateExerciseInPlace() {
+  const host = document.getElementById('exercise-stage-host');
+  if (!host) { render(); return; }
+  const prevH = host.offsetHeight;
+  if (prevH > 0) host.style.minHeight = `${Math.max(440, prevH)}px`;
+  host.innerHTML = renderVocabExercises(expandVocabToSenseItems(getAllVocab()));
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
+
 function answerVocabExerciseOption(optIdx) {
   const round = ui.fcExerciseRound;
   if (!round || round.finished) return;
@@ -4401,6 +4504,7 @@ function answerVocabExerciseOption(optIdx) {
   const opt = q.options[optIdx];
   if (!opt) return;
 
+  clearFcExAutoTimer();
   q.selectedIdx = optIdx;
   q.answered = true;
   q.correct = !!opt.isCorrect;
@@ -4412,14 +4516,24 @@ function answerVocabExerciseOption(optIdx) {
     round.xpEarned += 10;
     playSound('correct', state.soundEnabled);
     awardXp(10);
+    updateExerciseInPlace();
+    const curIdx = round.index;
+    fcExAutoTimer = setTimeout(() => {
+      fcExAutoTimer = null;
+      if (ui.tab === 'exercises' && ui.fcExerciseRound === round && round.index === curIdx) {
+        advanceVocabExercise();
+      }
+    }, 420);
   } else {
     round.streak = 0;
-    round.missedCards.push(q.card);
+    round.missedCards.push(q.type === 'exam' ? q.examItem : q.card);
     playSound('wrong', state.soundEnabled);
-  }
-  render();
-  if (q.type === 'vi2en' || q.type === 'listen') {
-    speakEnglish(q.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
+    updateExerciseInPlace();
+    if (q.type === 'vi2en' || q.type === 'listen') {
+      speakEnglish(q.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
+    } else if (q.type === 'exam') {
+      speakEnglish(q.card.example, state.speechRate || ENGLISH_SPEECH_RATE);
+    }
   }
 }
 
@@ -4436,6 +4550,7 @@ function submitVocabExerciseFill(rawVal) {
     return;
   }
 
+  clearFcExAutoTimer();
   const normUser = normalizeExText(clean);
   const normExp = normalizeExText(q.expectedAnswer);
   const normAlt = normalizeExText(q.altAnswer);
@@ -4450,21 +4565,30 @@ function submitVocabExerciseFill(rawVal) {
     round.xpEarned += 15;
     playSound('correct', state.soundEnabled);
     awardXp(15);
+    updateExerciseInPlace();
+    const curIdx = round.index;
+    fcExAutoTimer = setTimeout(() => {
+      fcExAutoTimer = null;
+      if (ui.tab === 'exercises' && ui.fcExerciseRound === round && round.index === curIdx) {
+        advanceVocabExercise();
+      }
+    }, 420);
   } else {
     round.streak = 0;
     round.missedCards.push(q.card);
     playSound('wrong', state.soundEnabled);
+    updateExerciseInPlace();
+    speakEnglish(q.card.example || q.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
   }
-  render();
-  speakEnglish(q.card.example || q.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
 }
 
 function advanceVocabExercise() {
+  clearFcExAutoTimer();
   const round = ui.fcExerciseRound;
   if (!round || round.finished) return;
   if (round.index + 1 < round.questions.length) {
     round.index++;
-    render();
+    updateExerciseInPlace();
     const nextQ = round.questions[round.index];
     if (nextQ?.type === 'listen') {
       speakEnglish(nextQ.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
@@ -4477,7 +4601,7 @@ function advanceVocabExercise() {
       playSound('levelup', state.soundEnabled);
       launchConfetti();
     }
-    render();
+    updateExerciseInPlace();
   }
 }
 
@@ -4494,7 +4618,8 @@ function renderVocabExercises(deck) {
     { id: 'en2vi', label: '🇬🇧→🇻🇳 Anh – Việt' },
     { id: 'vi2en', label: '🇻🇳→🇬🇧 Việt – Anh' },
     { id: 'fill', label: '⚡ Điền từ nhanh' },
-    { id: 'listen', label: '🎧 Nghe & Chọn' }
+    { id: 'listen', label: '🎧 Nghe & Chọn' },
+    { id: 'exam', label: '🎓 IELTS / TOEIC' }
   ];
 
   const modeBar = `
@@ -4519,16 +4644,30 @@ function renderVocabExercises(deck) {
           <div class="fc-ex-missed">
             <h4>⚠️ Từ cần xem lại (${round.missedCards.length} từ)</h4>
             <div class="fc-ex-missed-list">
-              ${round.missedCards.map(c => `
-                <div class="fc-ex-missed-row">
-                  <div>
-                    <strong class="en-text">${escapeHtml(c.word)}</strong>
-                    <span class="badge badge-indigo">STT ${c.displayNo || c.parentId}</span>
-                    <span class="fc-ex-missed-vi">— ${escapeHtml(c.meaning)}</span>
-                  </div>
-                  <button type="button" class="icon-btn" data-speak="${escapeHtml(c.word)}" aria-label="Nghe lại ${escapeHtml(c.word)}"><i data-lucide="volume-2" width="16" height="16"></i></button>
-                </div>
-              `).join('')}
+              ${round.missedCards.map(c => {
+                if (c.prompt && Array.isArray(c.options)) {
+                  const ans = c.options[c.answer];
+                  const fullSent = c.prompt.replace(/_{3,}/g, ans);
+                  return `
+                    <div class="fc-ex-missed-row">
+                      <div>
+                        <span class="badge badge-amber">${escapeHtml(c.tag)}</span>
+                        <strong class="en-text">${escapeHtml(ans)}</strong>
+                        <span class="fc-ex-missed-vi">— ${escapeHtml(c.tip)}</span>
+                      </div>
+                      <button type="button" class="icon-btn" data-speak="${escapeHtml(fullSent)}" aria-label="Nghe lại câu mẫu"><i data-lucide="volume-2" width="16" height="16"></i></button>
+                    </div>`;
+                }
+                return `
+                  <div class="fc-ex-missed-row">
+                    <div>
+                      <strong class="en-text">${escapeHtml(c.word)}</strong>
+                      <span class="badge badge-indigo">STT ${c.displayNo || c.parentId}</span>
+                      <span class="fc-ex-missed-vi">— ${escapeHtml(c.meaning)}</span>
+                    </div>
+                    <button type="button" class="icon-btn" data-speak="${escapeHtml(c.word)}" aria-label="Nghe lại ${escapeHtml(c.word)}"><i data-lucide="volume-2" width="16" height="16"></i></button>
+                  </div>`;
+              }).join('')}
             </div>
           </div>` : ''}
         <div class="fc-ex-actions">
@@ -4541,7 +4680,8 @@ function renderVocabExercises(deck) {
   const q = round.questions[round.index];
   const card = q.card;
   const pct = Math.round(((round.index + 1) / round.questions.length) * 100);
-  const typeTag = q.type === 'en2vi' ? '🇬🇧→🇻🇳 Chọn nghĩa tiếng Việt'
+  const typeTag = q.type === 'exam' ? `🎓 ${q.examItem.tag}`
+    : q.type === 'en2vi' ? '🇬🇧→🇻🇳 Chọn nghĩa tiếng Việt'
     : q.type === 'vi2en' ? '🇻🇳→🇬🇧 Chọn từ tiếng Anh'
     : q.type === 'fill' ? '⚡ Điền từ nhanh vào ngữ cảnh'
     : '🎧 Nghe phát âm & Chọn đáp án';
@@ -4556,7 +4696,7 @@ function renderVocabExercises(deck) {
     <section class="card fc-ex-card stack-md">
       ${modeBar}
       <div class="fc-ex-meta">
-        <span>Câu <strong>${round.index + 1} / ${round.questions.length}</strong> · <span class="badge badge-indigo">STT ${card.displayNo || card.parentId}</span></span>
+        <span>Câu <strong>${round.index + 1} / ${round.questions.length}</strong>${q.type === 'exam' ? '' : ` · <span class="badge badge-indigo">STT ${card.displayNo || card.parentId}</span>`}</span>
         <div class="fc-ex-meta-right">
           <span class="badge badge-sky">${typeTag}</span>
           <span class="badge badge-green">Đúng: ${round.score}</span>
@@ -4566,7 +4706,10 @@ function renderVocabExercises(deck) {
       <div class="progress-track" style="height:9px;background:var(--border);"><div class="progress-fill" style="width:${pct}%"></div></div>
 
       <div class="fc-ex-prompt">
-        ${q.type === 'en2vi' ? `
+        ${q.type === 'exam' ? `
+          <div class="fc-ex-prompt-kicker">Dạng bài hay gặp trong đề thi IELTS / TOEIC:</div>
+          <div class="fc-ex-cloze en-text">${escapeHtml(q.examItem.prompt)}</div>
+        ` : q.type === 'en2vi' ? `
           <div class="fc-ex-prompt-kicker">Từ tiếng Anh này có nghĩa là gì?</div>
           <div class="fc-ex-prompt-main en-text">${escapeHtml(card.word)}</div>
           <div class="fc-ex-prompt-sub">
@@ -4583,7 +4726,7 @@ function renderVocabExercises(deck) {
           <div style="display:flex;justify-content:center;gap:10px;margin:8px 0;">
             <button type="button" class="btn-3d btn-sky" data-speak="${escapeHtml(card.word)}"><i data-lucide="volume-2" width="18" height="18"></i> Nghe phát âm (phím S)</button>
           </div>
-          ${q.answered ? `<div class="fc-ex-prompt-sub"><strong class="en-text">${escapeHtml(card.word)}</strong> ${card.ipa ? `<span>${escapeHtml(card.ipa)}</span>` : ''}</div>` : ''}
+          ${q.answered && !q.correct ? `<div class="fc-ex-prompt-sub"><strong class="en-text">${escapeHtml(card.word)}</strong> ${card.ipa ? `<span>${escapeHtml(card.ipa)}</span>` : ''}</div>` : ''}
         ` : `
           <div class="fc-ex-prompt-kicker">${q.maskedSentence ? 'Điền từ tiếng Anh thích hợp vào chỗ trống:' : 'Gõ nhanh từ tiếng Anh tương ứng với nghĩa sau:'}</div>
           ${q.maskedSentence
@@ -4617,7 +4760,7 @@ function renderVocabExercises(deck) {
             return `
               <button type="button" class="${cls}" data-fc-ex-opt="${idx}" ${q.answered ? 'disabled' : ''}>
                 <span class="fc-ex-opt-key">${idx + 1}</span>
-                <span class="fc-ex-opt-text ${q.type === 'vi2en' ? 'en-text' : ''}">${escapeHtml(opt.label)}</span>
+                <span class="fc-ex-opt-text ${q.type === 'vi2en' || q.type === 'exam' ? 'en-text' : ''}">${escapeHtml(opt.label)}</span>
               </button>`;
           }).join('')}
         </div>
@@ -4626,7 +4769,7 @@ function renderVocabExercises(deck) {
       ${q.answered ? `
         <div class="fc-ex-feedback ${q.correct ? 'ok' : 'bad'}">
           <div class="fc-ex-feedback-head">
-            <strong>${q.correct ? '✅ Chính xác!' : `❌ Chưa đúng — Đáp án: ${escapeHtml(q.type === 'fill' ? q.expectedAnswer : q.type === 'en2vi' ? card.meaning : card.word)}`}</strong>
+            <strong>${q.correct ? '✅ Chính xác!' : `❌ Chưa đúng — Đáp án: ${escapeHtml(q.type === 'exam' ? q.examItem.options[q.examItem.answer] : q.type === 'fill' ? q.expectedAnswer : q.type === 'en2vi' ? card.meaning : card.word)}`}</strong>
             <button type="button" class="icon-btn" data-speak="${escapeHtml(card.example || card.word)}" aria-label="Nghe ví dụ"><i data-lucide="volume-2" width="16" height="16"></i></button>
           </div>
           ${card.example ? `<div class="en-text" style="font-style:italic;font-size:13px;">"${escapeHtml(card.example)}"${card.exampleVi ? ` <span style="font-style:normal;color:var(--indigo-text);font-weight:700;">→ ${escapeHtml(card.exampleVi)}</span>` : ''}</div>` : ''}
@@ -4637,6 +4780,23 @@ function renderVocabExercises(deck) {
         </div>
       ` : ''}
     </section>`;
+}
+
+function renderExercisesTab() {
+  const allVocab = getAllVocab();
+  const deck = expandVocabToSenseItems(allVocab);
+  return `
+    <div class="stack-lg fade-in">
+      ${renderTabHeroBanner({
+        character: 'bino',
+        theme: 'indigo',
+        eyebrow: '📝 BÀI TẬP PHẢN XẠ & LUYỆN THI',
+        title: `Bài Tập Phản Xạ Tiếng Anh (${deck.length} từ · ${IELTS_TOEIC_DRILLS.length} câu IELTS/TOEIC)`,
+        desc: 'Luyện phản xạ giao tiếp qua trắc nghiệm Anh–Việt, Việt–Anh, điền từ nhanh, nghe chọn và mục luyện dạng bẫy hay gặp trong IELTS, TOEIC.'
+      })}
+      <div id="exercise-stage-host">${renderVocabExercises(deck)}</div>
+    </div>
+  `;
 }
 
 function renderFlashcards() {
@@ -4660,9 +4820,8 @@ function renderFlashcards() {
         <div class="toolbar-row">
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
             <div class="segmented">
-              <button type="button" class="seg-btn ${ui.fcView === 'cards' ? 'active' : ''}" data-fc-view="cards">🃏 Lật thẻ SRS (${deck.length})</button>
+              <button type="button" class="seg-btn ${ui.fcView !== 'table' ? 'active' : ''}" data-fc-view="cards">🃏 Lật thẻ SRS (${deck.length})</button>
               <button type="button" class="seg-btn ${ui.fcView === 'table' ? 'active' : ''}" data-fc-view="table">📋 Danh sách (${allVocab.length})</button>
-              <button type="button" class="seg-btn ${ui.fcView === 'exercises' ? 'active' : ''}" data-fc-view="exercises">📝 Bài tập</button>
             </div>
             <select id="fc-status-select" class="select-field">
               <option value="all" ${ui.fcStatus === 'all' ? 'selected' : ''}>Mọi trạng thái</option>
@@ -4683,7 +4842,7 @@ function renderFlashcards() {
           </div>
         </div>
       </section>
-      ${ui.fcView === 'cards' ? renderFlashcardStage(current, deck.length, pct) : ui.fcView === 'exercises' ? renderVocabExercises(deck) : renderVocabTable(filtered)}
+      ${ui.fcView === 'table' ? renderVocabTable(filtered) : renderFlashcardStage(current, deck.length, pct)}
     </div>
   `;
 }
@@ -5175,7 +5334,7 @@ function normalizeAnswer(str) {
 
 function expandContractions(norm) {
   const pairs = [
-    [/\bcan't\b/g, 'cannot'], [/\bcan not\b/g, 'cannot'], [/\bwon't\b/g, 'will not'],
+    [/\bcan\'t\b/g, 'cannot'], [/\bcan not\b/g, 'cannot'], [/\bwon't\b/g, 'will not'],
     [/\bdon't\b/g, 'do not'], [/\bdoesn't\b/g, 'does not'], [/\bdidn't\b/g, 'did not'],
     [/\bisn't\b/g, 'is not'], [/\baren't\b/g, 'are not'], [/\bwasn't\b/g, 'was not'], [/\bweren't\b/g, 'were not'],
     [/\bhaven't\b/g, 'have not'], [/\bhasn't\b/g, 'has not'], [/\bhadn't\b/g, 'had not'],
@@ -5321,6 +5480,7 @@ function render({ scrollToTop = false } = {}) {
   else if (ui.tab === 'situations') root.innerHTML = renderSituations();
   else if (ui.tab === 'idioms') root.innerHTML = renderIdioms();
   else if (ui.tab === 'flashcards') root.innerHTML = renderFlashcards();
+  else if (ui.tab === 'exercises') root.innerHTML = renderExercisesTab();
   renderedStudyKey = studyContextKey();
   if (activeAccount) writeStudyFields(STUDY_FORM_IDS, ui.studyFormDrafts[renderedStudyKey]);
 
@@ -6291,11 +6451,12 @@ document.addEventListener('click', async e => {
   }
 
   const fcExModeBtn = target.closest('[data-fc-ex-mode]');
-  if (fcExModeBtn && ui.tab === 'flashcards') {
+  if (fcExModeBtn && ui.tab === 'exercises') {
+    clearFcExAutoTimer();
     ui.fcExerciseMode = fcExModeBtn.dataset.fcExMode;
-    ui.fcExerciseRound = createVocabExerciseRound(expandVocabToSenseItems(getFilteredVocab()), ui.fcExerciseMode);
+    ui.fcExerciseRound = createVocabExerciseRound(expandVocabToSenseItems(getAllVocab()), ui.fcExerciseMode);
     playSound('click', state.soundEnabled);
-    render();
+    updateExerciseInPlace();
     const curQ = ui.fcExerciseRound?.questions?.[0];
     if (curQ?.type === 'listen') speakEnglish(curQ.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
     else if (curQ?.type === 'fill') document.getElementById('fc-ex-input')?.focus({ preventScroll: true });
@@ -6303,35 +6464,37 @@ document.addEventListener('click', async e => {
   }
 
   const fcExOptBtn = target.closest('[data-fc-ex-opt]');
-  if (fcExOptBtn && ui.tab === 'flashcards' && ui.fcView === 'exercises') {
+  if (fcExOptBtn && ui.tab === 'exercises') {
     answerVocabExerciseOption(Number(fcExOptBtn.dataset.fcExOpt));
     return;
   }
 
-  if (target.closest('#fc-ex-hint-btn') && ui.tab === 'flashcards' && ui.fcView === 'exercises') {
+  if (target.closest('#fc-ex-hint-btn') && ui.tab === 'exercises') {
     const q = ui.fcExerciseRound?.questions?.[ui.fcExerciseRound.index];
-    if (q) { q.hintShown = true; render(); document.getElementById('fc-ex-input')?.focus({ preventScroll: true }); }
+    if (q) { q.hintShown = true; updateExerciseInPlace(); document.getElementById('fc-ex-input')?.focus({ preventScroll: true }); }
     return;
   }
 
-  if (target.closest('#fc-ex-next-btn') && ui.tab === 'flashcards' && ui.fcView === 'exercises') {
+  if (target.closest('#fc-ex-next-btn') && ui.tab === 'exercises') {
     advanceVocabExercise();
     return;
   }
 
-  if (target.closest('#fc-ex-new-round') && ui.tab === 'flashcards' && ui.fcView === 'exercises') {
-    ui.fcExerciseRound = createVocabExerciseRound(expandVocabToSenseItems(getFilteredVocab()), ui.fcExerciseMode || 'mix');
+  if (target.closest('#fc-ex-new-round') && ui.tab === 'exercises') {
+    clearFcExAutoTimer();
+    ui.fcExerciseRound = createVocabExerciseRound(expandVocabToSenseItems(getAllVocab()), ui.fcExerciseMode || 'mix');
     playSound('click', state.soundEnabled);
-    render();
+    updateExerciseInPlace();
     return;
   }
 
-  if (target.closest('#fc-ex-retry-missed') && ui.tab === 'flashcards' && ui.fcView === 'exercises') {
+  if (target.closest('#fc-ex-retry-missed') && ui.tab === 'exercises') {
+    clearFcExAutoTimer();
     const missed = ui.fcExerciseRound?.missedCards || [];
     if (missed.length) {
       ui.fcExerciseRound = createVocabExerciseRound(missed, ui.fcExerciseMode || 'mix', missed);
       playSound('click', state.soundEnabled);
-      render();
+      updateExerciseInPlace();
     }
     return;
   }
@@ -6718,7 +6881,7 @@ document.addEventListener('submit', e => {
     return;
   }
 
-  if (form.id === 'fc-ex-fill-form' && ui.tab === 'flashcards' && ui.fcView === 'exercises') {
+  if (form.id === 'fc-ex-fill-form' && ui.tab === 'exercises') {
     e.preventDefault();
     const val = document.getElementById('fc-ex-input')?.value || '';
     submitVocabExerciseFill(val);
@@ -7049,7 +7212,7 @@ document.addEventListener('keydown', e => {
 
   if (isTyping) return;
 
-  if (ui.tab === 'flashcards' && ui.fcView === 'exercises' && ui.fcExerciseRound && !ui.fcExerciseRound.finished) {
+  if (ui.tab === 'exercises' && ui.fcExerciseRound && !ui.fcExerciseRound.finished) {
     const q = ui.fcExerciseRound.questions[ui.fcExerciseRound.index];
     if (!q) return;
     if (!q.answered && q.type !== 'fill' && ['1', '2', '3', '4'].includes(e.key)) {
@@ -7063,7 +7226,8 @@ document.addEventListener('keydown', e => {
       return;
     }
     if (e.key.toLowerCase() === 's') {
-      speakEnglish(q.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
+      const txt = q.type === 'exam' ? q.examItem?.prompt?.replace(/_{2,}/g, 'blank') : q.card?.word;
+      if (txt) speakEnglish(txt, state.speechRate || ENGLISH_SPEECH_RATE);
       return;
     }
   }
@@ -7072,11 +7236,14 @@ document.addEventListener('keydown', e => {
     const list = getFlashcardDeck();
     const card = list[ui.fcIndex];
     if (!card) return;
-    if (e.code === 'Space' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    if (e.code === 'Space' || e.key === 'ArrowDown') {
       e.preventDefault();
       ui.fcFlipped = !ui.fcFlipped;
       playSound('flip', state.soundEnabled);
       document.querySelector('#flashcard-flip-zone .flashcard-inner')?.classList.toggle('flipped', ui.fcFlipped);
+    } else if (e.key === 'ArrowUp' || e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      speakEnglish(card.word, state.speechRate || ENGLISH_SPEECH_RATE);
     } else if (e.key === 'ArrowRight') {
       ui.fcIndex = (ui.fcIndex + 1) % list.length;
       ui.fcFlipped = false;
@@ -7085,8 +7252,6 @@ document.addEventListener('keydown', e => {
       ui.fcIndex = (ui.fcIndex - 1 + list.length) % list.length;
       ui.fcFlipped = false;
       updateFlashcardInPlace('prev');
-    } else if (e.key.toLowerCase() === 's') {
-      speakEnglish(card.word, state.speechRate || ENGLISH_SPEECH_RATE);
     }
   }
 });

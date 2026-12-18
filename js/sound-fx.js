@@ -67,33 +67,41 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   window.speechSynthesis.addEventListener('voiceschanged', loadV);
 }
 
-// Prioritize genuinely natural neural/online voices over robotic legacy SAPI voices (David/Mark/Zira)
-const NATURAL_US_VOICE_PRIORITY = [
+// Strictly prioritize natural American/English MALE voices (avoiding female defaults like Google US English / Aria / Zira)
+const NATURAL_US_MALE_VOICE_PRIORITY = [
   /andrew.*online|andrew.*natural/i,
-  /aria.*online|aria.*natural/i,
-  /ava.*online|ava.*natural/i,
   /brian.*online|brian.*natural/i,
-  /jenny.*online|jenny.*natural/i,
   /guy.*online|guy.*natural/i,
-  /emma.*online|emma.*natural/i,
   /christopher.*online|christopher.*natural/i,
-  /online.*natural|natural.*online/i,
-  /google\s+us\s+english/i,
-  /samantha.*enhanced|ava.*premium|zoe.*premium|alex|allison.*enhanced/i,
-  /natural|neural|premium|enhanced/i
+  /eric.*online|eric.*natural|roger.*online|steffan.*online|davis.*online|tony.*online|jason.*online|brandon.*online/i,
+  /alex|nathan.*enhanced|evan.*enhanced|tom.*enhanced|aaron/i,
+  /microsoft\s+mark/i,
+  /microsoft\s+david/i,
+  /google\s+uk\s+english\s+male/i,
+  /\bmale\b/i
 ];
+
+const FEMALE_VOICE_RE = /\b(female|aria|ava|jenny|emma|zira|samantha|susan|hazel|catherine|victoria|karen|moira|tessa|fiona|allison|zoe|sonia|libby|maisie|michelle|ana|sarah|joanna|salli|kimberly|kendra|ivy)\b|google\s+us\s+english/i;
 
 export function pickAmericanMaleVoice() {
   if (!('speechSynthesis' in window)) return { voice: null, isNatural: false };
   const voices = cachedVoices.length ? cachedVoices : (window.speechSynthesis.getVoices() || []);
-  const usVoices = voices.filter(v => /^en[-_]US$/i.test(v.lang));
-  const pool = usVoices.length ? usVoices : voices.filter(v => /^en/i.test(v.lang));
+  const enVoices = voices.filter(v => /^en/i.test(v.lang));
+  const usVoices = enVoices.filter(v => /^en[-_]US$/i.test(v.lang));
 
-  for (const re of NATURAL_US_VOICE_PRIORITY) {
-    const match = pool.find(v => re.test(v.name));
-    if (match) return { voice: match, isNatural: true };
+  // Search US voices first, then all English voices, for explicit male voices
+  for (const re of NATURAL_US_MALE_VOICE_PRIORITY) {
+    const usMatch = usVoices.find(v => re.test(v.name) && !FEMALE_VOICE_RE.test(v.name));
+    if (usMatch) return { voice: usMatch, isNatural: /online|natural|neural|premium|enhanced|google/i.test(usMatch.name) };
+    const enMatch = enVoices.find(v => re.test(v.name) && !FEMALE_VOICE_RE.test(v.name));
+    if (enMatch) return { voice: enMatch, isNatural: /online|natural|neural|premium|enhanced|google/i.test(enMatch.name) };
   }
-  const fallback = pool.find(v => v.default) || pool[0] || null;
+
+  // Fallback: any non-female US/English voice
+  const nonFemale = usVoices.find(v => !FEMALE_VOICE_RE.test(v.name)) || enVoices.find(v => !FEMALE_VOICE_RE.test(v.name));
+  if (nonFemale) return { voice: nonFemale, isNatural: false };
+
+  const fallback = usVoices.find(v => v.default) || usVoices[0] || enVoices[0] || null;
   return { voice: fallback, isNatural: false };
 }
 
@@ -116,7 +124,7 @@ function cleanTextForEnglishSpeech(text) {
 // Gemini Native AI TTS Engine (Natural Human-like Voice across the entire app)
 // ============================================================================
 const GEMINI_KEY_STORAGE = 'dest_b1_gemini_api_key_v1';
-const GEMINI_TTS_VOICE = 'Puck'; // Warm, natural, conversational American English voice
+const GEMINI_TTS_VOICE = 'Charon'; // Clear, natural, conversational American English male voice
 const GEMINI_TTS_FALLBACK_MODELS = [
   'gemini-2.5-flash-preview-tts',
   'gemini-3.1-flash-tts-preview'
@@ -217,7 +225,7 @@ async function synthesizeGeminiAudioUrl(cleanText, signal) {
   if (ttsAudioCache.has(cacheKey)) return ttsAudioCache.get(cacheKey);
 
   const models = await resolveTtsModels(apiKey, signal);
-  const promptText = `Read the following English text naturally like a warm, friendly native American English speaker in everyday conversation. Read ONLY the exact text below with natural rhythm and intonation:\n${cleanText}`;
+  const promptText = `Read the following English text naturally like a warm, friendly native American English male speaker in everyday conversation. Read ONLY the exact text below with natural rhythm and intonation:\n${cleanText}`;
 
   for (const model of models.slice(0, 2)) {
     try {
