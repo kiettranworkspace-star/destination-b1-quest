@@ -2269,9 +2269,9 @@ function renderHomeShortcuts(vocabCount) {
       wide: true,
       title: 'Bài tập phản xạ & IELTS / TOEIC',
       icon: 'clipboard-check',
-      stat: '6 dạng bài',
+      stat: '8 dạng bài',
       detail: 'Trắc nghiệm Anh–Việt, Việt–Anh, điền từ nhanh, nghe chọn & đề bẫy IELTS / TOEIC.',
-      tags: ['Anh–Việt / Việt–Anh', 'Điền từ nhanh', '🎓 IELTS / TOEIC'],
+      tags: ['Anh–Việt / Điền từ', '🧩 Ghép câu · 🔎 Sửa lỗi', '🎓 100 câu IELTS / TOEIC'],
       progLabel: 'Kho câu hỏi sẵn sàng',
       progText: `${vocabCount} từ + ${IELTS_TOEIC_DRILLS.length} câu thi`,
       pct: Math.min(100, Math.round((masteredVocab / Math.max(1, vocabCount)) * 100))
@@ -4446,6 +4446,131 @@ const IELTS_TOEIC_DRILLS = [
   {"tag": "IELTS Speaking · Idiom", "prompt": "If a project is 'a piece of cake' for you, it is:", "options": ["very easy to do", "too sweet to finish", "shared among ten people", "celebrated at a bakery"], "answer": 0, "vi": "a piece of cake = dễ như ăn bánh.", "tip": "Idiom quen thuộc trong giao tiếp & IELTS Speaking Part 1–2."}
 ];
 
+const ERROR_SPOT_DRILLS = [
+  {"tag": "Sửa lỗi · Tính từ -ed/-ing", "prompt": "She is very interesting in learning how to negotiate in English.", "options": ["interesting → interested", "very → much", "in → on", "learning → learn"], "answer": 0, "correctSentence": "She is very interested in learning how to negotiate in English.", "vi": "Cô ấy rất hứng thú với việc học cách đàm phán bằng tiếng Anh.", "tip": "Diễn tả cảm xúc của người dùng đuôi -ed (interested in), tính chất sự vật mới dùng -ing."},
+  {"tag": "Sửa lỗi · Động từ + V-ing", "prompt": "I am really looking forward to meet your design team next Monday.", "options": ["meet → meeting", "looking → look", "to → for", "next Monday → on next Monday"], "answer": 0, "correctSentence": "I am really looking forward to meeting your design team next Monday.", "tip": "Cụm cố định: look forward to + V-ing (to ở đây là giới từ).", "vi": "Tôi rất mong được gặp đội thiết kế của bạn vào thứ Hai tới."},
+  {"tag": "Sửa lỗi · Liên từ", "prompt": "Despite it rained heavily all morning, the outdoor workshop went smoothly.", "options": ["Despite → Although", "rained → raining", "heavily → heavy", "went → goes"], "answer": 0, "correctSentence": "Although it rained heavily all morning, the outdoor workshop went smoothly.", "vi": "Mặc dù trời mưa to suốt buổi sáng, buổi hội thảo ngoài trời vẫn diễn ra suôn sẻ.", "tip": "Despite + Cụm danh từ / V-ing; có chủ ngữ + động từ (it rained) phải dùng Although / Even though."},
+  {"tag": "Sửa lỗi · Cấu trúc suggest", "prompt": "My manager suggested me to double-check the budget before sending it.", "options": ["suggested me to double-check → suggested double-checking", "before sending → before to send", "the budget → a budget", "My manager → Manager of me"], "answer": 0, "correctSentence": "My manager suggested double-checking the budget before sending it.", "vi": "Quản lý khuyên tôi kiểm tra lại ngân sách hai lần trước khi gửi.", "tip": "KHÔNG dùng suggest + sb + to V! Dùng suggest + V-ing hoặc suggest that + S + V(nguyên mẫu)."},
+  {"tag": "Sửa lỗi · Danh từ không đếm được", "prompt": "Could you give me some useful advices for my upcoming job interview?", "options": ["advices → advice", "some → any", "useful → usefully", "for → to"], "answer": 0, "correctSentence": "Could you give me some useful advice for my upcoming job interview?", "vi": "Bạn có thể cho tôi vài lời khuyên hữu ích cho buổi phỏng vấn sắp tới không?", "tip": "advice, information, equipment, furniture là danh từ KHÔNG đếm được → không thêm 's'."},
+  {"tag": "Sửa lỗi · Trạng từ & Tính từ", "prompt": "Our technician solved the air conditioning problem very quick.", "options": ["quick → quickly", "solved → solving", "problem → problems", "the → a"], "answer": 0, "correctSentence": "Our technician solved the air conditioning problem very quickly.", "vi": "Kỹ thuật viên của chúng tôi đã xử lý sự cố máy lạnh rất nhanh chóng.", "tip": "Bổ nghĩa cho động từ thường 'solved' phải dùng trạng từ (quickly), không dùng tính từ (quick)."},
+  {"tag": "Sửa lỗi · Giới từ thừa", "prompt": "Let's discuss about the marketing timeline during this afternoon's meeting.", "options": ["discuss about → discuss", "during → while", "timeline → timelines", "Let's → Let"], "answer": 0, "correctSentence": "Let's discuss the marketing timeline during this afternoon's meeting.", "vi": "Hãy thảo luận về tiến độ marketing trong cuộc họp chiều nay.", "tip": "discuss là ngoại động từ đi thẳng với tân ngữ (discuss sth), KHÔNG đi kèm 'about'."},
+  {"tag": "Sửa lỗi · Hòa hợp chủ-vị", "prompt": "The number of online shoppers have increased dramatically this year.", "options": ["have → has", "online → on-line", "dramatically → dramatic", "this year → in this year"], "answer": 0, "correctSentence": "The number of online shoppers has increased dramatically this year.", "vi": "Số lượng người mua sắm trực tuyến đã tăng mạnh trong năm nay.", "tip": "'The number of + N số nhiều' chia động từ SỐ ÍT (has); còn 'A number of' mới chia số nhiều."},
+  {"tag": "Sửa lỗi · Hiện tại hoàn thành", "prompt": "I have worked at this company since five years.", "options": ["since → for", "have worked → worked", "at → on", "five years → five year"], "answer": 0, "correctSentence": "I have worked at this company for five years.", "vi": "Tôi đã làm việc tại công ty này được năm năm.", "tip": "for + khoảng thời gian (five years); since + mốc thời gian (2021)."},
+  {"tag": "Sửa lỗi · Động từ khuyết thiếu", "prompt": "You must to wear a safety helmet when entering the construction site.", "options": ["must to wear → must wear", "when entering → when enter", "a safety helmet → safety helmet", "the construction site → construction site"], "answer": 0, "correctSentence": "You must wear a safety helmet when entering the construction site.", "vi": "Bạn phải đội mũ bảo hộ khi bước vào công trường.", "tip": "Sau động từ khuyết thiếu (must, should, can, will) luôn là động từ nguyên mẫu KHÔNG 'to'."},
+  {"tag": "Sửa lỗi · Because vs Because of", "prompt": "The flight was postponed because the severe tropical storm.", "options": ["because → because of", "was postponed → postponed", "severe → severely", "the → a"], "answer": 0, "correctSentence": "The flight was postponed because of the severe tropical storm.", "vi": "Chuyến bay bị hoãn do cơn bão nhiệt đới mạnh.", "tip": "because of / due to + Cụm danh từ; because + Mệnh đề (S + V)."},
+  {"tag": "Sửa lỗi · So sánh hơn", "prompt": "This new inverter model is more cheaper and quieter than the old one.", "options": ["more cheaper → cheaper", "quieter → more quiet", "than → then", "the old one → old one"], "answer": 0, "correctSentence": "This new inverter model is cheaper and quieter than the old one.", "vi": "Mẫu inverter mới này rẻ hơn và êm hơn mẫu cũ.", "tip": "Không dùng so sánh kép 'more cheaper' — tính từ ngắn chỉ thêm '-er' (cheaper)."},
+  {"tag": "Sửa lỗi · Used to", "prompt": "After living in Saigon for a year, he is used to drive in heavy traffic.", "options": ["drive → driving", "living → live", "for → since", "in → on"], "answer": 0, "correctSentence": "After living in Saigon for a year, he is used to driving in heavy traffic.", "vi": "Sau một năm sống ở Sài Gòn, anh ấy đã quen với việc lái xe trong lúc kẹt xe.", "tip": "be/get used to + V-ing (quen với việc gì) ≠ used to + V (đã từng làm gì trong quá khứ)."},
+  {"tag": "Sửa lỗi · Mệnh đề quan hệ", "prompt": "The client which called you ten minutes ago left a message at reception.", "options": ["which → who", "called → calling", "ago → before", "at → in"], "answer": 0, "correctSentence": "The client who called you ten minutes ago left a message at reception.", "vi": "Vị khách gọi cho bạn mười phút trước đã để lại lời nhắn ở quầy lễ tân.", "tip": "Thay cho danh từ chỉ người (The client) dùng 'who' hoặc 'that', không dùng 'which'."},
+  {"tag": "Sửa lỗi · Câu điều kiện", "prompt": "If I will have enough free time this weekend, I will visit my grandparents.", "options": ["will have → have", "enough free time → free time enough", "will visit → visit", "this weekend → on this weekend"], "answer": 0, "correctSentence": "If I have enough free time this weekend, I will visit my grandparents.", "vi": "Nếu cuối tuần này có đủ thời gian rảnh, tôi sẽ về thăm ông bà.", "tip": "Trong mệnh đề điều kiện If loại 1, chia Hiện tại đơn (If I have), KHÔNG dùng 'will' sau If."},
+  {"tag": "Sửa lỗi · Make / Let", "prompt": "The strict deadline made the entire team to work overtime on Friday.", "options": ["to work → work", "made → did", "entire → entirely", "on Friday → in Friday"], "answer": 0, "correctSentence": "The strict deadline made the entire team work overtime on Friday.", "vi": "Hạn chót gắt gao khiến cả nhóm phải tăng ca vào thứ Sáu.", "tip": "Cấu trúc chủ động: make / let + sb + V(nguyên mẫu không to)."},
+  {"tag": "Sửa lỗi · Spend time", "prompt": "Many young professionals spend too much time to scroll through social media.", "options": ["to scroll → scrolling", "too much → too many", "through → on", "professionals → professional"], "answer": 0, "correctSentence": "Many young professionals spend too much time scrolling through social media.", "vi": "Nhiều người đi làm trẻ dành quá nhiều thời gian lướt mạng xã hội.", "tip": "Cấu trúc cố định: spend + time/money + (on) + V-ing."},
+  {"tag": "Sửa lỗi · Giới từ cố định", "prompt": "The final price depends in how many units you order at once.", "options": ["depends in → depends on", "how many → how much", "units → unit", "at once → in once"], "answer": 0, "correctSentence": "The final price depends on how many units you order at once.", "vi": "Giá cuối cùng phụ thuộc vào số lượng máy bạn đặt cùng lúc.", "tip": "Cụm cố định: depend ON (phụ thuộc vào)."},
+  {"tag": "Sửa lỗi · Danh từ không đếm được", "prompt": "We need to buy some new equipments for the audio recording room.", "options": ["equipments → equipment", "to buy → buying", "for → to", "some → any"], "answer": 0, "correctSentence": "We need to buy some new equipment for the audio recording room.", "vi": "Chúng tôi cần mua vài thiết bị mới cho phòng thu âm.", "tip": "equipment (thiết bị) không đếm được trong tiếng Anh → không bao giờ thêm 's'."},
+  {"tag": "Sửa lỗi · Câu gián tiếp", "prompt": "Could you tell me where is the nearest subway station located?", "options": ["where is the nearest subway station → where the nearest subway station is", "Could → Can to", "nearest → most near", "located → locating"], "answer": 0, "correctSentence": "Could you tell me where the nearest subway station is located?", "vi": "Bạn có thể chỉ cho tôi ga tàu điện ngầm gần nhất ở đâu không?", "tip": "Câu hỏi gián tiếp sau 'Could you tell me' giữ trật tự xuôi (S + V), KHÔNG đảo ngữ 'is' lên trước."},
+  {"tag": "Sửa lỗi · Too vs Enough", "prompt": "This presentation slide is not enough clear for people sitting at the back.", "options": ["enough clear → clear enough", "for → to", "sitting → sit", "at the back → on the back"], "answer": 0, "correctSentence": "This presentation slide is not clear enough for people sitting at the back.", "vi": "Slide thuyết trình này chưa đủ rõ cho người ngồi phía sau.", "tip": "Vị trí chuẩn: Tính từ/Trạng từ + ENOUGH (clear enough); còn ENOUGH + Danh từ (enough time)."},
+  {"tag": "Sửa lỗi · Mặc dù ... nhưng", "prompt": "Although the hotel was quite expensive, but the service was disappointing.", "options": ["but → (bỏ 'but')", "Although → Despite", "quite → quiet", "disappointing → disappointed"], "answer": 0, "correctSentence": "Although the hotel was quite expensive, the service was disappointing.", "tip": "Lỗi người Việt hay mắc nhất: đã dùng 'Although' thì KHÔNG dùng 'but' trong cùng một câu!"},
+  {"tag": "Sửa lỗi · Stop + V-ing / to V", "prompt": "He stopped to drink coffee after 4 PM so he could sleep better at night.", "options": ["to drink → drinking", "after → since", "could → can", "better → best"], "answer": 0, "correctSentence": "He stopped drinking coffee after 4 PM so he could sleep better at night.", "vi": "Anh ấy bỏ uống cà phê sau 4 giờ chiều để tối ngủ ngon hơn.", "tip": "stop + V-ing = dừng/bỏ hẳn việc gì · stop + to V = dừng lại để làm việc khác."},
+  {"tag": "Sửa lỗi · Every / Each", "prompt": "Every employees in the office must complete the annual security training.", "options": ["employees → employee", "must → musts", "complete → completing", "annual → annually"], "answer": 0, "correctSentence": "Every employee in the office must complete the annual security training.", "vi": "Mọi nhân viên trong văn phòng phải hoàn thành khóa đào tạo bảo mật thường niên.", "tip": "Every / Each + Danh từ SỐ ÍT (employee)."},
+  {"tag": "Sửa lỗi · Giới từ thời gian", "prompt": "Our team always has a quick stand-up meeting in Monday mornings.", "options": ["in → on", "has → have", "quick → quickly", "mornings → morning"], "answer": 0, "correctSentence": "Our team always has a quick stand-up meeting on Monday mornings.", "vi": "Nhóm chúng tôi luôn họp nhanh đầu tuần vào các sáng thứ Hai.", "tip": "Có tên thứ trong tuần (Monday mornings) luôn dùng giới từ ON."},
+  {"tag": "Sửa lỗi · Chủ ngữ V-ing", "prompt": "Learn a new language consistently require patience and daily practice.", "options": ["Learn ... require → Learning ... requires", "consistently → consistent", "daily → day", "practice → practices"], "answer": 0, "correctSentence": "Learning a new language consistently requires patience and daily practice.", "vi": "Việc học một ngôn ngữ mới đều đặn đòi hỏi sự kiên nhẫn và luyện tập mỗi ngày.", "tip": "Động từ làm chủ ngữ phải ở dạng V-ing (Learning) và chia động từ số ít (requires)."},
+  {"tag": "Sửa lỗi · Giới từ thừa", "prompt": "The new supervisor entered into the conference room right at nine o'clock.", "options": ["entered into → entered", "right at → right in", "conference → conferencing", "o'clock → hours"], "answer": 0, "correctSentence": "The new supervisor entered the conference room right at nine o'clock.", "vi": "Người giám sát mới bước vào phòng họp đúng chín giờ.", "tip": "enter + địa điểm (bước vào đâu) KHÔNG dùng 'into' (enter into chỉ dùng cho ký kết hợp đồng/thỏa thuận)."},
+  {"tag": "Sửa lỗi · Phân biệt Make / Do", "prompt": "Before buying a laptop, you should make some research on battery life.", "options": ["make → do", "Before buying → Before to buy", "on → in", "life → lives"], "answer": 0, "correctSentence": "Before buying a laptop, you should do some research on battery life.", "vi": "Trước khi mua laptop, bạn nên tìm hiểu trước về thời lượng pin.", "tip": "Collocation chuẩn: do research (nghiên cứu/tìm hiểu), không dùng 'make research'."},
+  {"tag": "Sửa lỗi · There is / are", "prompt": "There is several important updates we need to share with the clients.", "options": ["is → are", "several → much", "to share → sharing", "with → to"], "answer": 0, "correctSentence": "There are several important updates we need to share with the clients.", "vi": "Có vài cập nhật quan trọng chúng ta cần chia sẻ với khách hàng.", "tip": "'several important updates' là danh từ số nhiều → phải dùng 'There are'."},
+  {"tag": "Sửa lỗi · Giới từ với married", "prompt": "My older brother got married with his college classmate last autumn.", "options": ["with → to", "got → was", "older → elder of", "last autumn → in last autumn"], "answer": 0, "correctSentence": "My older brother got married to his college classmate last autumn.", "vi": "Anh trai tôi kết hôn với bạn học đại học vào mùa thu năm ngoái.", "tip": "Cụm cố định: be/get married TO sb (không dùng 'with')."}
+];
+
+const SCRAMBLE_FALLBACK_SENTENCES = [
+  {"en": "Could you send me the updated quote by Friday?", "vi": "Bạn có thể gửi tôi bảng báo giá cập nhật trước thứ Sáu không?"},
+  {"en": "I really appreciate your quick response to my email.", "vi": "Tôi rất cảm kích việc bạn phản hồi email nhanh chóng."},
+  {"en": "Let me double check the schedule and get back to you.", "vi": "Để tôi kiểm tra lại lịch trình rồi báo lại cho bạn nhé."},
+  {"en": "We should book the meeting room in advance.", "vi": "Chúng ta nên đặt phòng họp trước."},
+  {"en": "This air conditioner saves a lot of electricity every month.", "vi": "Chiếc máy lạnh này tiết kiệm rất nhiều điện mỗi tháng."},
+  {"en": "Would you mind turning the volume up a little bit?", "vi": "Bạn có phiền tăng âm lượng lên một chút không?"},
+  {"en": "I am trying to practice speaking English every single day.", "vi": "Tôi đang cố gắng luyện nói tiếng Anh mỗi ngày."},
+  {"en": "The traffic is much heavier than usual this evening.", "vi": "Giao thông tối nay đông hơn bình thường nhiều."},
+  {"en": "Please let us know if you need any further assistance.", "vi": "Vui lòng cho chúng tôi biết nếu bạn cần hỗ trợ thêm."},
+  {"en": "They decided to postpone the outdoor event until next week.", "vi": "Họ quyết định hoãn sự kiện ngoài trời sang tuần sau."}
+];
+
+function buildScrambleQuestion(card, idx) {
+  let rawEn = String(card?.example || '').trim().replace(/^["']|["']$/g, '');
+  let rawVi = String(card?.exampleVi || card?.meaning || '').trim();
+  let words = rawEn.split(/\s+/).filter(Boolean);
+  if (words.length < 4 || words.length > 13) {
+    const fb = SCRAMBLE_FALLBACK_SENTENCES[idx % SCRAMBLE_FALLBACK_SENTENCES.length];
+    rawEn = fb.en;
+    rawVi = fb.vi;
+    words = rawEn.split(/\s+/).filter(Boolean);
+  }
+  const poolTokens = shuffleArr(words.map((w, i) => ({ id: i, text: w })));
+  return {
+    type: 'scramble',
+    card: card || { id: `sc-${idx}`, displayNo: idx + 1, word: rawEn, meaning: rawVi, example: rawEn, exampleVi: rawVi, tip: 'Chú ý trật tự Chủ ngữ → Động từ → Tân ngữ → Trạng ngữ.' },
+    targetSentence: rawEn,
+    targetVi: rawVi,
+    poolTokens,
+    pickedTokenIds: [],
+    answered: false,
+    correct: false
+  };
+}
+
+function makeExamQuestion(ex, i) {
+  const correctText = ex.options[ex.answer];
+  const opts = shuffleArr(ex.options.map((text, idx) => ({
+    id: `exam-${i}-${idx}`,
+    isCorrect: text === correctText,
+    word: text,
+    meaning: text,
+    label: text
+  })));
+  return {
+    type: 'exam',
+    examItem: ex,
+    card: {
+      id: `exam-${i}`,
+      displayNo: i + 1,
+      word: ex.prompt.replace(/_{3,}/g, correctText),
+      meaning: ex.vi,
+      example: ex.prompt.replace(/_{3,}/g, correctText),
+      exampleVi: ex.vi,
+      tip: ex.tip
+    },
+    options: opts,
+    selectedIdx: -1,
+    answered: false,
+    correct: false
+  };
+}
+
+function makeErrorQuestion(er, i) {
+  const correctText = er.options[er.answer];
+  const opts = shuffleArr(er.options.map((text, idx) => ({
+    id: `err-${i}-${idx}`,
+    isCorrect: text === correctText,
+    word: text,
+    meaning: text,
+    label: text
+  })));
+  return {
+    type: 'error',
+    errorItem: er,
+    card: {
+      id: `err-${i}`,
+      displayNo: i + 1,
+      word: er.correctSentence,
+      meaning: er.vi,
+      example: er.correctSentence,
+      exampleVi: er.vi,
+      tip: er.tip
+    },
+    options: opts,
+    selectedIdx: -1,
+    answered: false,
+    correct: false
+  };
+}
+
 function normalizeExText(s) {
   return String(s || '')
     .toLowerCase()
@@ -4482,52 +4607,56 @@ function buildClozeSentence(card) {
 }
 
 function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', customPool = null) {
+  const isRetry = Array.isArray(customPool) && customPool.length > 0;
   if (mode === 'exam') {
-    const examTarget = Array.isArray(customPool) && customPool.length ? customPool.length : (20 + Math.floor(Math.random() * 11));
-    const pickedExams = shuffleArr(Array.isArray(customPool) && customPool.length ? customPool : IELTS_TOEIC_DRILLS).slice(0, examTarget);
-    const questions = pickedExams.map((ex, i) => {
-      const correctText = ex.options[ex.answer];
-      const opts = shuffleArr(ex.options.map((text, idx) => ({
-        id: `exam-${i}-${idx}`,
-        isCorrect: text === correctText,
-        word: text,
-        meaning: text,
-        label: text
-      })));
-      return {
-        type: 'exam',
-        examItem: ex,
-        card: {
-          id: `exam-${i}`,
-          displayNo: i + 1,
-          word: ex.prompt.replace(/_{3,}/g, correctText),
-          meaning: ex.vi,
-          example: ex.prompt.replace(/_{3,}/g, correctText),
-          exampleVi: ex.vi,
-          tip: ex.tip
-        },
-        options: opts,
-        selectedIdx: -1,
-        answered: false,
-        correct: false
-      };
-    });
+    const examTarget = isRetry ? customPool.length : (20 + Math.floor(Math.random() * 11));
+    const pickedExams = shuffleArr(isRetry ? customPool : IELTS_TOEIC_DRILLS).slice(0, examTarget);
     return {
       mode: 'exam',
-      questions,
-      index: 0,
-      score: 0,
-      streak: 0,
-      bestStreak: 0,
-      xpEarned: 0,
-      missedCards: [],
-      finished: false
+      questions: pickedExams.map((ex, i) => makeExamQuestion(ex, i)),
+      index: 0, score: 0, streak: 0, bestStreak: 0, xpEarned: 0, missedCards: [], finished: false
     };
   }
-  const source = Array.isArray(customPool) && customPool.length ? customPool : deck;
+  if (mode === 'error') {
+    const errTarget = isRetry ? customPool.length : (20 + Math.floor(Math.random() * 11));
+    const pickedErrs = shuffleArr(isRetry ? customPool : ERROR_SPOT_DRILLS).slice(0, Math.min(errTarget, isRetry ? customPool.length : ERROR_SPOT_DRILLS.length));
+    return {
+      mode: 'error',
+      questions: pickedErrs.map((er, i) => makeErrorQuestion(er, i)),
+      index: 0, score: 0, streak: 0, bestStreak: 0, xpEarned: 0, missedCards: [], finished: false
+    };
+  }
+
+  // Handle retry pool that may contain mixed exam/error/vocab items
+  if (isRetry) {
+    const retryExam = customPool.filter(c => c && c.prompt && Array.isArray(c.options) && !c.correctSentence);
+    const retryErr = customPool.filter(c => c && c.prompt && Array.isArray(c.options) && c.correctSentence);
+    const retryVocab = customPool.filter(c => c && !c.prompt);
+    if (retryExam.length || retryErr.length) {
+      const qs = [
+        ...retryExam.map((ex, i) => makeExamQuestion(ex, i)),
+        ...retryErr.map((er, i) => makeErrorQuestion(er, i))
+      ];
+      if (retryVocab.length) {
+        const sub = createVocabExerciseRound(deck, mode === 'mix' ? 'mix' : mode, retryVocab);
+        if (sub?.questions?.length) qs.push(...sub.questions);
+      }
+      return {
+        mode,
+        questions: shuffleArr(qs),
+        index: 0, score: 0, streak: 0, bestStreak: 0, xpEarned: 0, missedCards: [], finished: false
+      };
+    }
+  }
+
+  const source = isRetry ? customPool : deck;
   if (!source.length) return null;
   const allSenses = expandVocabToSenseItems(getAllVocab());
-  const targetCount = Array.isArray(customPool) && customPool.length ? customPool.length : (20 + Math.floor(Math.random() * 11));
+  const totalTarget = isRetry ? source.length : (20 + Math.floor(Math.random() * 11));
+  const bonusExamCount = (!isRetry && mode === 'mix') ? (2 + Math.floor(Math.random() * 2)) : 0; // 2–3 IELTS/TOEIC
+  const bonusErrCount = (!isRetry && mode === 'mix') ? 2 : 0; // 2 Error-spotting
+  const vocabTarget = Math.max(1, totalTarget - bonusExamCount - bonusErrCount);
+
   // Guarantee no word (or multi-sense duplicate of the same word) appears twice in a single round
   const seenKeys = new Set();
   const uniqueSource = [];
@@ -4539,11 +4668,14 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
     if (parentKey) seenKeys.add('p:' + parentKey);
     uniqueSource.push(item);
   }
-  const picked = uniqueSource.slice(0, Math.min(targetCount, uniqueSource.length));
-  const mixCycle = ['en2vi', 'vi2en', 'fill', 'listen'];
+  const picked = uniqueSource.slice(0, Math.min(vocabTarget, uniqueSource.length));
+  const mixCycle = ['en2vi', 'vi2en', 'fill', 'listen', 'scramble'];
 
   const questions = picked.map((card, i) => {
     const qType = mode === 'mix' ? mixCycle[i % mixCycle.length] : mode;
+    if (qType === 'scramble') {
+      return buildScrambleQuestion(card, i);
+    }
     const distractors = shuffleArr(
       allSenses.filter(other =>
         normalizeExText(other.word) !== normalizeExText(card.word) &&
@@ -4589,6 +4721,22 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
     };
   });
 
+  if (!isRetry && mode === 'mix') {
+    const bonusExams = shuffleArr(IELTS_TOEIC_DRILLS).slice(0, bonusExamCount).map((ex, i) => makeExamQuestion(ex, 100 + i));
+    const bonusErrs = shuffleArr(ERROR_SPOT_DRILLS).slice(0, bonusErrCount).map((er, i) => makeErrorQuestion(er, 200 + i));
+    const finalQuestions = shuffleArr([...questions, ...bonusExams, ...bonusErrs]);
+    return {
+      mode,
+      questions: finalQuestions,
+      index: 0,
+      score: 0,
+      streak: 0,
+      bestStreak: 0,
+      xpEarned: 0,
+      missedCards: [],
+      finished: false
+    };
+  }
   return {
     mode,
     questions,
@@ -4633,7 +4781,7 @@ function answerVocabExerciseOption(optIdx) {
   const round = ui.fcExerciseRound;
   if (!round || round.finished) return;
   const q = round.questions[round.index];
-  if (!q || q.answered || q.type === 'fill') return;
+  if (!q || q.answered || q.type === 'fill' || q.type === 'scramble') return;
   const opt = q.options[optIdx];
   if (!opt) return;
 
@@ -4659,12 +4807,12 @@ function answerVocabExerciseOption(optIdx) {
     }, 3000);
   } else {
     round.streak = 0;
-    round.missedCards.push(q.type === 'exam' ? q.examItem : q.card);
+    round.missedCards.push(q.type === 'exam' ? q.examItem : q.type === 'error' ? q.errorItem : q.card);
     playSound('wrong', state.soundEnabled);
     updateExerciseInPlace();
     if (q.type === 'vi2en' || q.type === 'listen') {
       speakEnglish(q.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
-    } else if (q.type === 'exam') {
+    } else if (q.type === 'exam' || q.type === 'error') {
       speakEnglish(q.card.example, state.speechRate || ENGLISH_SPEECH_RATE);
     }
   }
@@ -4715,6 +4863,51 @@ function submitVocabExerciseFill(rawVal) {
   }
 }
 
+function submitVocabExerciseScramble() {
+  const round = ui.fcExerciseRound;
+  if (!round || round.finished) return;
+  const q = round.questions[round.index];
+  if (!q || q.answered || q.type !== 'scramble') return;
+  if (!q.pickedTokenIds.length) {
+    showToast('⚠️ Hãy bấm chọn các từ để ghép thành câu trước nhé!');
+    return;
+  }
+  clearFcExAutoTimer();
+  const built = q.pickedTokenIds
+    .map(id => q.poolTokens.find(t => t.id === id)?.text || '')
+    .join(' ')
+    .trim();
+  const normBuilt = normalizeExText(built);
+  const normTarget = normalizeExText(q.targetSentence);
+  q.userSentence = built;
+  q.answered = true;
+  q.correct = normBuilt === normTarget;
+
+  if (q.correct) {
+    round.score++;
+    round.streak++;
+    round.bestStreak = Math.max(round.bestStreak, round.streak);
+    round.xpEarned += 15;
+    playSound('correct', state.soundEnabled);
+    awardXp(15);
+    updateExerciseInPlace();
+    speakEnglish(q.targetSentence, state.speechRate || ENGLISH_SPEECH_RATE);
+    const curIdx = round.index;
+    fcExAutoTimer = setTimeout(() => {
+      fcExAutoTimer = null;
+      if (ui.tab === 'exercises' && ui.fcExerciseRound === round && round.index === curIdx) {
+        advanceVocabExercise();
+      }
+    }, 3000);
+  } else {
+    round.streak = 0;
+    round.missedCards.push(q.card);
+    playSound('wrong', state.soundEnabled);
+    updateExerciseInPlace();
+    speakEnglish(q.targetSentence, state.speechRate || ENGLISH_SPEECH_RATE);
+  }
+}
+
 function advanceVocabExercise() {
   clearFcExAutoTimer();
   const round = ui.fcExerciseRound;
@@ -4752,6 +4945,8 @@ function renderVocabExercises(deck) {
     { id: 'vi2en', label: '🇻🇳→🇬🇧 Việt – Anh' },
     { id: 'fill', label: '⚡ Điền từ nhanh' },
     { id: 'listen', label: '🎧 Nghe & Chọn' },
+    { id: 'scramble', label: '🧩 Ghép câu' },
+    { id: 'error', label: '🔎 Sửa lỗi sai' },
     { id: 'exam', label: '🎓 IELTS / TOEIC' }
   ];
 
@@ -4814,6 +5009,8 @@ function renderVocabExercises(deck) {
   const card = q.card;
   const pct = Math.round(((round.index + 1) / round.questions.length) * 100);
   const typeTag = q.type === 'exam' ? `🎓 ${q.examItem.tag}`
+    : q.type === 'error' ? `🔎 ${q.errorItem.tag}`
+    : q.type === 'scramble' ? '🧩 Ghép câu phản xạ'
     : q.type === 'en2vi' ? '🇬🇧→🇻🇳 Chọn nghĩa tiếng Việt'
     : q.type === 'vi2en' ? '🇻🇳→🇬🇧 Chọn từ tiếng Anh'
     : q.type === 'fill' ? '⚡ Điền từ nhanh vào ngữ cảnh'
@@ -4829,7 +5026,7 @@ function renderVocabExercises(deck) {
     <section class="card fc-ex-card stack-md">
       ${modeBar}
       <div class="fc-ex-meta">
-        <span>Câu <strong>${round.index + 1} / ${round.questions.length}</strong>${q.type === 'exam' ? '' : ` · <span class="badge badge-indigo">STT ${card.displayNo || card.parentId}</span>`}</span>
+        <span>Câu <strong>${round.index + 1} / ${round.questions.length}</strong>${(q.type === 'exam' || q.type === 'error') ? '' : ` · <span class="badge badge-indigo">STT ${card.displayNo || card.parentId}</span>`}</span>
         <div class="fc-ex-meta-right">
           <span class="badge badge-sky">${typeTag}</span>
           <span class="badge badge-green">Đúng: ${round.score}</span>
@@ -4842,6 +5039,12 @@ function renderVocabExercises(deck) {
         ${q.type === 'exam' ? `
           <div class="fc-ex-prompt-kicker">Dạng bài hay gặp trong đề thi IELTS / TOEIC:</div>
           <div class="fc-ex-cloze en-text">${escapeHtml(q.examItem.prompt)}</div>
+        ` : q.type === 'error' ? `
+          <div class="fc-ex-prompt-kicker">Tìm chỗ sai & cách sửa đúng trong câu sau:</div>
+          <div class="fc-ex-cloze en-text">${escapeHtml(q.errorItem.prompt)}</div>
+        ` : q.type === 'scramble' ? `
+          <div class="fc-ex-prompt-kicker">Bấm ghép các từ bên dưới thành câu tiếng Anh hoàn chỉnh:</div>
+          <div class="fc-ex-prompt-main">${escapeHtml(q.targetVi)}</div>
         ` : q.type === 'en2vi' ? `
           <div class="fc-ex-prompt-kicker">Từ tiếng Anh này có nghĩa là gì?</div>
           <div class="fc-ex-prompt-main en-text">${escapeHtml(card.word)}</div>
@@ -4882,6 +5085,29 @@ function renderVocabExercises(deck) {
             <button type="submit" class="btn-3d btn-green">Kiểm tra</button>
           ` : ''}
         </form>
+      ` : q.type === 'scramble' ? `
+        <div class="fc-sc-wrap">
+          <div class="fc-sc-dropzone ${q.answered ? (q.correct ? 'is-ok' : 'is-bad') : ''}">
+            ${q.pickedTokenIds.length
+              ? q.pickedTokenIds.map((tid, pos) => {
+                  const tok = q.poolTokens.find(t => t.id === tid);
+                  return `<button type="button" class="fc-sc-chip is-picked en-text" data-fc-sc-unpick="${pos}" ${q.answered ? 'disabled' : ''}>${escapeHtml(tok?.text || '')}</button>`;
+                }).join('')
+              : '<span class="fc-sc-placeholder">Bấm vào từng từ bên dưới để ghép thành câu...</span>'}
+          </div>
+          <div class="fc-sc-bank">
+            ${q.poolTokens.map(tok => {
+              const used = q.pickedTokenIds.includes(tok.id);
+              return `<button type="button" class="fc-sc-chip en-text ${used ? 'is-used' : ''}" data-fc-sc-pick="${tok.id}" ${used || q.answered ? 'disabled' : ''}>${escapeHtml(tok.text)}</button>`;
+            }).join('')}
+          </div>
+          ${!q.answered ? `
+            <div class="fc-sc-actions">
+              <button type="button" class="btn-3d btn-white btn-sm" id="fc-sc-clear-btn">↺ Xóa chọn</button>
+              <button type="button" class="btn-3d btn-green" id="fc-sc-check-btn">Kiểm tra câu</button>
+            </div>
+          ` : ''}
+        </div>
       ` : `
         <div class="fc-ex-options">
           ${q.options.map((opt, idx) => {
@@ -4893,7 +5119,7 @@ function renderVocabExercises(deck) {
             return `
               <button type="button" class="${cls}" data-fc-ex-opt="${idx}" ${q.answered ? 'disabled' : ''}>
                 <span class="fc-ex-opt-key">${idx + 1}</span>
-                <span class="fc-ex-opt-text ${q.type === 'vi2en' || q.type === 'exam' ? 'en-text' : ''}">${escapeHtml(opt.label)}</span>
+                <span class="fc-ex-opt-text ${q.type === 'vi2en' || q.type === 'exam' || q.type === 'error' ? 'en-text' : ''}">${escapeHtml(opt.label)}</span>
               </button>`;
           }).join('')}
         </div>
@@ -4902,7 +5128,7 @@ function renderVocabExercises(deck) {
       ${q.answered ? `
         <div class="fc-ex-feedback ${q.correct ? 'ok' : 'bad'}">
           <div class="fc-ex-feedback-head">
-            <strong>${q.correct ? '✅ Chính xác!' : `❌ Chưa đúng — Đáp án: ${escapeHtml(q.type === 'exam' ? q.examItem.options[q.examItem.answer] : q.type === 'fill' ? q.expectedAnswer : q.type === 'en2vi' ? card.meaning : card.word)}`}</strong>
+            <strong>${q.correct ? '✅ Chính xác!' : `❌ Chưa đúng — Đáp án: ${escapeHtml(q.type === 'exam' ? q.examItem.options[q.examItem.answer] : q.type === 'error' ? q.errorItem.options[q.errorItem.answer] : q.type === 'scramble' ? q.targetSentence : q.type === 'fill' ? q.expectedAnswer : q.type === 'en2vi' ? card.meaning : card.word)}`}</strong>
             <button type="button" class="icon-btn" data-speak="${escapeHtml(card.example || card.word)}" aria-label="Nghe ví dụ"><i data-lucide="volume-2" width="16" height="16"></i></button>
           </div>
           ${card.example ? `<div class="en-text" style="font-style:italic;font-size:13px;">"${escapeHtml(card.example)}"${card.exampleVi ? ` <span style="font-style:normal;color:var(--indigo-text);font-weight:700;">→ ${escapeHtml(card.exampleVi)}</span>` : ''}</div>` : ''}
@@ -6657,6 +6883,41 @@ document.addEventListener('click', async e => {
     answerVocabExerciseOption(Number(fcExOptBtn.dataset.fcExOpt));
     return;
   }
+  const scPickBtn = target.closest('[data-fc-sc-pick]');
+  if (scPickBtn && ui.tab === 'exercises') {
+    const q = ui.fcExerciseRound?.questions?.[ui.fcExerciseRound.index];
+    const tid = Number(scPickBtn.dataset.fcScPick);
+    if (q && q.type === 'scramble' && !q.answered && !q.pickedTokenIds.includes(tid)) {
+      q.pickedTokenIds.push(tid);
+      playSound('click', state.soundEnabled);
+      updateExerciseInPlace();
+    }
+    return;
+  }
+  const scUnpickBtn = target.closest('[data-fc-sc-unpick]');
+  if (scUnpickBtn && ui.tab === 'exercises') {
+    const q = ui.fcExerciseRound?.questions?.[ui.fcExerciseRound.index];
+    const pos = Number(scUnpickBtn.dataset.fcScUnpick);
+    if (q && q.type === 'scramble' && !q.answered && pos >= 0 && pos < q.pickedTokenIds.length) {
+      q.pickedTokenIds.splice(pos, 1);
+      playSound('click', state.soundEnabled);
+      updateExerciseInPlace();
+    }
+    return;
+  }
+  if (target.closest('#fc-sc-clear-btn') && ui.tab === 'exercises') {
+    const q = ui.fcExerciseRound?.questions?.[ui.fcExerciseRound.index];
+    if (q && q.type === 'scramble' && !q.answered) {
+      q.pickedTokenIds = [];
+      playSound('click', state.soundEnabled);
+      updateExerciseInPlace();
+    }
+    return;
+  }
+  if (target.closest('#fc-sc-check-btn') && ui.tab === 'exercises') {
+    submitVocabExerciseScramble();
+    return;
+  }
 
   if (target.closest('#fc-ex-hint-btn') && ui.tab === 'exercises') {
     const q = ui.fcExerciseRound?.questions?.[ui.fcExerciseRound.index];
@@ -7427,7 +7688,8 @@ document.addEventListener('keydown', e => {
   if (ui.tab === 'exercises' && ui.fcExerciseRound && !ui.fcExerciseRound.finished) {
     const q = ui.fcExerciseRound.questions[ui.fcExerciseRound.index];
     if (!q) return;
-    if (!q.answered && q.type !== 'fill' && ['1', '2', '3', '4'].includes(e.key)) {
+    if (!q.answered && q.type === 'scramble' && e.key === 'Enter') { e.preventDefault(); submitVocabExerciseScramble(); return; }
+    if (!q.answered && q.type !== 'fill' && q.type !== 'scramble' && ['1', '2', '3', '4'].includes(e.key)) {
       e.preventDefault();
       answerVocabExerciseOption(Number(e.key) - 1);
       return;
