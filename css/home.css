@@ -6,7 +6,9 @@
   outline-offset: 3px;
 }
 
-.hino-preview .hino-unified-header { min-height: 0; overflow: visible; }
+.hino-preview .hino-unified-header { min-height: 0; overflow: visible; position: relative; z-index: 900; }
+.hino-preview .hino-header-inner { position: relative; z-index: 40; }
+.hino-preview .hino-desktop-nav { position: relative; z-index: 10; }
 .hino-preview .hino-header-inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto;
@@ -954,12 +956,12 @@ html { scrollbar-gutter: stable; }
 /* ============================================================================
    Header Volume Booster Popover (0% - 250%)
    ============================================================================ */
-.hino-volume-wrap { position: relative; display: inline-flex; align-items: center; }
+.hino-volume-wrap { position: relative; z-index: 60; display: inline-flex; align-items: center; }
 .hino-volume-popover {
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
-  z-index: 1200;
+  z-index: 9999;
   width: 288px;
   padding: 14px 15px;
   border-radius: 18px;
