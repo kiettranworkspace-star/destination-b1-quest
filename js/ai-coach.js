@@ -689,6 +689,21 @@ function buildVocabSuggestion(word, senses, source, targetPos) {
   return { ...primary, example: primary.example || buildOfflineExampleFallback(word), posList, senses, source };
 }
 
+// Rút gọn nghĩa tiếng Việt về kiểu từ điển: tối đa 6 từ, bỏ dấu chấm cuối.
+function shortenMeaning(raw) {
+  let t = String(raw || '').trim().split(/[.。]\s/)[0].replace(/[.。\s]+$/, '');
+  const words = n => n.trim().split(/\s+/).filter(Boolean).length;
+  if (words(t) <= 6) return t;
+  const parts = t.split(/\s*[,;]\s*/);
+  let out = '';
+  for (const part of parts) {
+    const next = out ? `${out}, ${part}` : part;
+    if (words(next) > 6) break;
+    out = next;
+  }
+  return out || t.split(/\s+/).slice(0, 6).join(' ');
+}
+
 export async function suggestVocabMemoryTip(word, meaning = '', targetPos = '') {
   const cleanWord = String(word || '').trim();
   const cleanTargetPos = String(targetPos || '').trim().toLowerCase();
@@ -738,7 +753,7 @@ Trả về ONLY valid JSON (không markdown):
       .map(s => ({
         pos: normalizePosCode(s?.pos),
         ipa: String(s?.ipa || '').trim(),
-        meaning: String(s?.meaning || '').trim(),
+        meaning: shortenMeaning(s?.meaning),
         example: String(s?.example || '').trim(),
         exampleVi: String(s?.exampleVi || '').trim(),
         tip: String(s?.tip || '').trim() || buildOfflineTipFallback(cleanWord),
