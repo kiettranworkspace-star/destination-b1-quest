@@ -699,6 +699,10 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
   }
 
   const sameDay = older.lastActiveDate && newer.lastActiveDate && older.lastActiveDate === newer.lastActiveDate;
+  // A background XP sync can be newer than the last actual study interaction.
+  const latestSession = (Date.parse(newer.studySession?.updatedAt) || 0) >= (Date.parse(older.studySession?.updatedAt) || 0)
+    ? newer.studySession || older.studySession
+    : older.studySession;
 
   return {
     ...older,
@@ -720,6 +724,7 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
     vocabOverrides: mergedVocabOverrides,
     unitNotes: mergedUnitNotes,
     bookDrafts: mergedBookDrafts,
+    studySession: latestSession || null,
     pageScores: mergedPageScores,
     errors: [...errMap.values()],
     savedAt: new Date(Math.max(localTs, cloudTs, Date.now())).toISOString()
@@ -730,8 +735,6 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
 export async function loadAccountProgress(session) {
   const username = normalizeUsername(session?.username);
   if (!username) return null;
-
-  const localData = getCachedAccountProgressSync(username);
 
   if (session.mode === 'cloud' && !cloudPasswordAuthDisabled) {
     try {
@@ -747,6 +750,7 @@ export async function loadAccountProgress(session) {
           if (snap.exists()) {
             const cloudData = snap.data()?.progress || null;
             if (cloudData) {
+              const localData = getCachedAccountProgressSync(username);
               const cloudSavedAt = cloudData.savedAt || '';
               lastKnownCloudSavedAtByUser.set(username, cloudSavedAt);
 
@@ -775,7 +779,7 @@ export async function loadAccountProgress(session) {
     }
   }
 
-  return localData;
+  return getCachedAccountProgressSync(username);
 }
 
 // Commit progress snapshot to account's local vault and (when in cloud mode) Firestore.
@@ -784,6 +788,7 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
   const username = normalizeUsername(session?.username);
   if (!username || !progressObj) return null;
 
+  const cachedAtStart = getCachedAccountProgressSync(username)?.savedAt;
   let finalProgress = {
     ...progressObj,
     accountUsername: username,
@@ -834,8 +839,10 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
     }
   }
 
-  // Always save final snapshot to this account's local vault
-  saveCachedAccountProgressSync(session, finalProgress);
+  // Preserve edits made while the cloud write was in flight.
+  if (getCachedAccountProgressSync(username)?.savedAt === cachedAtStart) {
+    saveCachedAccountProgressSync(session, finalProgress);
+  }
 
   // Also update account metadata timestamp
   try {

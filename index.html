@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HiNo English — Học Tiếng Anh Thông Minh & Tự Nhiên</title>
-  <meta name="description" content="HiNo English — Nền tảng học tiếng Anh miễn phí không cần đăng nhập: Lộ trình 111 ngày, 256 trang sách PDF, 48 bài Giao tiếp AI, 100 Thành ngữ, Lật thẻ & 3 Game thực tế.">
+  <meta name="description" content="HiNo English — Lộ trình B1 trong 121 ngày, học 256 trang sách, luyện giao tiếp, ôn từ vựng và chơi mini-game.">
   <meta property="og:title" content="HiNo English — Học Tiếng Anh Thông Minh & Tự Nhiên">
   <meta property="og:description" content="HiNo English — Mỗi ngày 15 phút chinh phục giao tiếp & ngữ pháp tiếng Anh tự nhiên.">
   <meta property="og:type" content="website">
@@ -16,37 +16,31 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/styles.css?v=20261218z">
+  <link rel="stylesheet" href="css/home.css?v=home-preview-3">
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 </head>
-<body>
+<body class="hino-preview" data-screen="path">
   <!-- Unified Color-Morphing Hero Header (HiNo English) -->
   <header id="hino-unified-header" class="top-header hino-unified-header" data-tab-theme="path">
     <div class="header-inner hino-header-inner">
       <a href="#dashboard" id="brand-home-btn" class="brand-wrap hino-brand-wrap">
         <!-- Large Real Zalo-Style Capybara Logo (mood syncs per tab) -->
-        <div class="hino-chibi-logo" aria-hidden="true">
+        <div class="hino-chibi-logo" data-capy-placement="brand" aria-hidden="true">
           <img id="hino-header-capy-img" src="assets/capy-laptop-nobg.png" alt="HiNo English Capybara" />
         </div>
 
         <div class="hino-brand-copy">
-          <div class="hino-eyebrow">
-            <span class="hino-live-dot"></span>
-            <span>HINO ENGLISH · AI & GAMIFIED STUDIO</span>
-          </div>
           <div class="hino-title-row">
             <span class="hino-brand-title">HiNo <span class="hino-accent-word">English</span></span>
-          </div>
-          <div class="hino-motto">
-            Mỗi ngày <strong>15 phút</strong> — <strong>Tự tin giao tiếp</strong> & làm chủ tiếng Anh thật tự nhiên ✨
           </div>
         </div>
       </a>
 
+      <button class="hino-eyebrow hino-glass-btn" type="button" aria-label="Đổi giao diện theo mùa">
+        <span class="home-season-icon" aria-hidden="true">🍃</span>
+        <span class="home-season-name">Giao diện theo mùa</span>
+      </button>
       <div class="header-stats hino-header-stats">
-        <button id="header-account-btn" class="hino-glass-btn btn-account" type="button" title="Đăng nhập hoặc tạo tài khoản để học đúng tiến độ của bạn">
-          <span id="header-account-avatar">👤</span>
-          <span id="header-account-label">Đăng nhập</span>
-        </button>
         <div class="hino-stat-pill" id="header-streak-pill" title="Chuỗi ngày học liên tiếp">
           <span>🔥</span>
           <span id="header-streak-val">1 ngày</span>
@@ -66,6 +60,10 @@
           <i data-lucide="moon" width="18" height="18"></i>
         </button>
       </div>
+      <button id="header-account-btn" class="hino-glass-btn btn-account" type="button" title="Đăng nhập hoặc tạo tài khoản để học đúng tiến độ của bạn">
+        <span id="header-account-avatar">👤</span>
+        <span id="header-account-label">Đăng nhập</span>
+      </button>
     </div>
 
     <!-- Integrated Desktop Navigation Bar (inside Unified Header) -->
@@ -206,6 +204,6 @@
   <!-- Toast Container -->
   <div id="toast-root"></div>
 
-  <script type="module" src="js/app.js?v=20261218z"></script>
+  <script type="module" src="js/app.js?v=home-preview-3"></script>
 </body>
 </html>

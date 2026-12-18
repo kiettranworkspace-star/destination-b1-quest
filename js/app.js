@@ -14,8 +14,8 @@ import {
   suggestVocabMemoryTip, suggestAnotherVocabTip
 } from './ai-coach.js?v=20261218w';
 import { playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=20261216b';
-import { mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=20261218w';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, buildCapyAccessoryOverlaySvg } from './living-world.js?v=20261218z';
+import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-3';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=home-preview-3';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -23,7 +23,7 @@ import {
   getCachedAccountProgressSync, saveCachedAccountProgressSync, popLegacyGmailProgressIfAny,
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, listKnownDeviceAccounts
-} from './cloud-auth.js?v=20261218u';
+} from './cloud-auth.js?v=home-preview-3';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -84,6 +84,7 @@ function createDefaultState() {
     errors: structuredClone(SEEDED_ERRORS),
     unitNotes: {},
     bookDrafts: {}, // { [unitId]: { 'A:1': value } }
+    studySession: null,
     pageScores: {}, // { [pageNum]: { score, total, pct } }
     pdfOffset: 0,
     pdfZoom: 1.0,
@@ -101,6 +102,8 @@ let state = activeAccount
   : loadState();
 let currentDeviceIp = state.deviceIp || '';
 let hasUnsavedChanges = false;
+let hasUncommittedProgressEdits = false;
+let activeAccountCommit = null;
 let lastCommittedAt = state.savedAt || null;
 let pendingExitAction = null;
 let autoSaveTimerId = null;
@@ -109,13 +112,22 @@ let isHydratingAccount = false;
 let authModalTab = 'login';
 let authModalError = '';
 let authModalBusy = false;
+let accountChangeRevision = 0;
+let studySaveTimer = null;
+let studyRestoreInProgress = false;
+let renderedStudyKey = '';
+let lastStudyFocus = null;
+let studyModalDraft = null;
 
 const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-laptop-nobg.png',
+  heroCapySrc: 'assets/capy-study-nobg.png',
   // Path
-  pathFilter: 'all', // 'all' | 'curriculum' | 'comm' | 'todo'
+  pathFilter: 'all',
+  pathChapterOpen: new Map(),
+  homeSettingsOpen: false,
+  homeStickersOpen: false,
   // Page-by-page Book Studio (Tr. 1..256)
   currentPage: 6,
   activeDayId: 'day-1',
@@ -151,13 +163,36 @@ const ui = {
   fcOrderIds: null,
   // Practice & Real Playable Arcade Games
   practiceMode: 'meteor', // 'meteor' | 'snake' | 'memory' | 'quiz' | 'write' | 'match'
+  practiceBatch: 'all',
   practiceFairShuffle: { seenIds: [], cycleShuffles: 0 },
   quizRound: null,
   writeRound: null,
   matchRound: null,
   // Errors
-  errorFilter: 'all'
+  errorFilter: 'all',
+  studyFormDrafts: {},
+  arcadeCheckpoints: {}
 };
+
+const STUDY_UI_KEYS = [
+  'tab', 'pathFilter', 'homeSettingsOpen', 'homeStickersOpen', 'currentPage', 'activeDayId', 'studySubTab',
+  'pageGraded', 'wbHintsShown', 'lessonQuizAnswers', 'commFilter', 'commSearch', 'activeCommId',
+  'activeCommReviewDayId', 'commQuizAnswers', 'idiomLevel', 'idiomCategory', 'idiomSearch',
+  'idiomReviewOpen', 'idiomReviewIdx', 'idiomReviewRevealed', 'idiomReviewOrder', 'fcView',
+  'fcBatch', 'fcStatus', 'fcSort', 'fcSearch', 'fcIndex', 'fcFlipped', 'fcOrderIds',
+  'practiceMode', 'practiceBatch', 'practiceFairShuffle', 'quizRound', 'writeRound', 'matchRound',
+  'errorFilter', 'studyFormDrafts', 'arcadeCheckpoints'
+];
+const STUDY_UI_DEFAULTS = structuredClone(Object.fromEntries(STUDY_UI_KEYS.map(key => [key, ui[key]])));
+const STUDY_FORM_IDS = [
+  'cap-word', 'cap-pos', 'cap-ipa', 'cap-meaning', 'cap-example', 'cap-example-vi', 'cap-tip',
+  'err-unit', 'err-wrong', 'err-correct', 'err-note'
+];
+const STUDY_WORD_IDS = ['nw-edit-id', 'nw-source-unit', 'nw-word', 'nw-pos', 'nw-ipa', 'nw-meaning', 'nw-example', 'nw-example-vi', 'nw-tip'];
+const STUDY_FOCUS_IDS = new Set([
+  ...STUDY_FORM_IDS, ...STUDY_WORD_IDS, 'ai-reply-input', 'ai-voice-confirm-input', 'write-answer-input', 'unit-note-textarea',
+  'comm-search-input', 'fc-search-input', 'idiom-search-input'
+]);
 
 function normalizeLoadedState(rawObj) {
   const base = createDefaultState();
@@ -239,16 +274,211 @@ function migrateLegacyGmailToGuestIfNeeded() {
 }
 
 function resetTransientUiState() {
-  ui.pageGraded = {};
-  ui.wbHintsShown = {};
-  ui.lessonQuizAnswers = {};
-  ui.commQuizAnswers = {};
-  ui.quizRound = null;
-  ui.writeRound = null;
-  ui.matchRound = null;
-  ui.fcIndex = 0;
-  ui.fcFlipped = false;
-  ui.fcOrderIds = null;
+  if (studySaveTimer) clearTimeout(studySaveTimer);
+  studySaveTimer = null;
+  renderedStudyKey = '';
+  lastStudyFocus = null;
+  studyModalDraft = null;
+  ui.aiSessions = {};
+  stopVoiceCapture({ cancel: true });
+  stopActiveArcadeGame();
+  document.getElementById('add-word-modal')?.classList.add('hidden');
+  for (const draft of Object.values(aiTipState)) {
+    if (draft.timer) clearTimeout(draft.timer);
+    draft.seq++;
+  }
+  Object.assign(ui, structuredClone(STUDY_UI_DEFAULTS), { pathChapterOpen: new Map() });
+  lastRenderedTab = null;
+}
+
+function studyContextKey() {
+  if (ui.tab === 'pdfstudy') return `pdfstudy:${ui.currentPage}:${ui.studySubTab}`;
+  if (ui.tab === 'comm') return `comm:${ui.activeCommId || ui.activeCommReviewDayId || 'list'}`;
+  if (ui.tab === 'practice') return `practice:${ui.practiceMode}`;
+  return ui.tab;
+}
+
+function readStudyFields(ids) {
+  const values = {};
+  for (const id of ids) {
+    const field = document.getElementById(id);
+    if (field) values[id] = field.value;
+  }
+  return values;
+}
+
+function writeStudyFields(ids, values) {
+  if (!values || typeof values !== 'object') return;
+  for (const id of ids) {
+    const field = document.getElementById(id);
+    if (field && typeof values[id] === 'string') field.value = values[id];
+  }
+}
+
+function rememberStudyFormDrafts() {
+  if (!activeAccount || !renderedStudyKey || studyRestoreInProgress) return;
+  const values = readStudyFields(STUDY_FORM_IDS);
+  if (Object.values(values).some(value => value.trim())) ui.studyFormDrafts[renderedStudyKey] = values;
+  else delete ui.studyFormDrafts[renderedStudyKey];
+}
+
+function rememberArcadeCheckpoint() {
+  if (!activeAccount || studyRestoreInProgress) return;
+  const mode = renderedStudyKey.split(':')[1];
+  if (!renderedStudyKey.startsWith('practice:') || !['meteor', 'snake', 'memory'].includes(mode)) return;
+  const checkpoint = getActiveArcadeCheckpoint();
+  if (checkpoint) ui.arcadeCheckpoints[mode] = checkpoint;
+  else delete ui.arcadeCheckpoints[mode];
+}
+
+function describeStudyFocus(field) {
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement)) return null;
+  let target;
+  if (field.dataset.bkUnit) target = { book: field.dataset.bkUnit, page: field.dataset.bkPage, question: field.dataset.bkKey };
+  else if (field.dataset.nwExtraField) target = { sense: field.dataset.nwExtraIdx, field: field.dataset.nwExtraField };
+  else if (STUDY_FOCUS_IDS.has(field.id)) target = { id: field.id };
+  if (!target) return null;
+  return { ...target, context: renderedStudyKey, start: field.selectionStart, end: field.selectionEnd };
+}
+
+function restoreStudyFocus(focus) {
+  if (!focus || focus.context !== renderedStudyKey) return;
+  let field = focus.id && STUDY_FOCUS_IDS.has(focus.id) ? document.getElementById(focus.id) : null;
+  if (focus.book) field = [...document.querySelectorAll('[data-bk-unit]')].find(el =>
+    el.dataset.bkUnit === focus.book && el.dataset.bkPage === focus.page && el.dataset.bkKey === focus.question);
+  if (focus.field) field = [...document.querySelectorAll('[data-nw-extra-field]')].find(el =>
+    el.dataset.nwExtraIdx === focus.sense && el.dataset.nwExtraField === focus.field);
+  if (!field || field.disabled || !field.getClientRects().length) return;
+  field.focus({ preventScroll: true });
+  if (field.selectionStart !== null && Number.isInteger(focus.start) && Number.isInteger(focus.end)) {
+    field.setSelectionRange?.(focus.start, focus.end);
+  }
+}
+
+function snapshotAiSessions() {
+  const entries = Object.entries(ui.aiSessions).filter(([, session]) =>
+    session.started || session.pendingVoice || session.draftText || session.interimText || session.replyInFlight);
+  entries.sort(([a], [b]) => Number(a === ui.activeCommId) - Number(b === ui.activeCommId));
+  return Object.fromEntries(entries.slice(-5).map(([id, session]) => [id, {
+    started: session.started,
+    turnIdx: session.turnIdx,
+    maxTurns: session.maxTurns,
+    messages: session.messages,
+    pendingVoice: session.pendingVoice,
+    draftText: session.replyInFlight || session.draftText || session.interimText || '',
+    finished: session.finished,
+    sessionSummary: session.sessionSummary
+  }]));
+}
+
+function readStudyScroll(root) {
+  return {
+    top: Math.round(window.scrollY),
+    panels: Object.fromEntries([...root.querySelectorAll('[data-scroll-preserve], #ai-chat-feed')].map(el => [
+      el.dataset.scrollPreserve || el.id, [Math.round(el.scrollTop), Math.round(el.scrollLeft)]
+    ]))
+  };
+}
+
+function queueStudySessionSave() {
+  if (!activeAccount || isHydratingAccount || studyRestoreInProgress) return;
+  if (studySaveTimer) clearTimeout(studySaveTimer);
+  studySaveTimer = setTimeout(flushStudySession, 250);
+}
+
+function flushStudySession() {
+  if (studySaveTimer) clearTimeout(studySaveTimer);
+  studySaveTimer = null;
+  const root = document.getElementById('app-root');
+  if (!activeAccount || isHydratingAccount || studyRestoreInProgress || !root || !renderedStudyKey) return;
+  rememberStudyFormDrafts();
+  rememberArcadeCheckpoint();
+  const activeFocus = describeStudyFocus(document.activeElement);
+  if (activeFocus) lastStudyFocus = activeFocus;
+  const wordModalOpen = !document.getElementById('add-word-modal').classList.contains('hidden');
+  const matchRound = ui.matchRound && {
+    ...ui.matchRound,
+    activeElapsedMs: Math.max(0, Date.now() - ui.matchRound.startedAt)
+  };
+  const view = {
+    ...Object.fromEntries(STUDY_UI_KEYS.map(key => [key, ui[key]])),
+    matchRound,
+    pathChapterOpen: [...ui.pathChapterOpen],
+    aiSessions: snapshotAiSessions()
+  };
+  const snapshot = {
+    version: 1,
+    view,
+    scroll: readStudyScroll(root),
+    focus: lastStudyFocus?.context === renderedStudyKey ? lastStudyFocus : null,
+    wordModal: wordModalOpen ? {
+      values: readStudyFields(STUDY_WORD_IDS),
+      checked: document.getElementById('nw-primary-checked').checked,
+      extraSenses: nwExtraSenses
+    } : null
+  };
+  const previous = state.studySession;
+  const payload = JSON.stringify(snapshot);
+  if (previous) {
+    const { updatedAt, ...previousSnapshot } = previous;
+    if (payload === JSON.stringify(previousSnapshot)) return;
+  }
+  state.studySession = { ...JSON.parse(payload), updatedAt: new Date().toISOString() };
+  saveState({ studyOnly: true });
+}
+
+function restoreAccountStudySession() {
+  const snapshot = state.studySession;
+  const view = snapshot?.version === 1 ? snapshot.view : null;
+  if (!view || !NAV_ITEMS.some(item => item.id === view.tab)) return null;
+  for (const key of STUDY_UI_KEYS) {
+    if (Object.hasOwn(view, key)) ui[key] = view[key];
+  }
+  ui.currentPage = Math.max(1, Math.min(256, Math.trunc(Number(ui.currentPage) || 6)));
+  if (!['main','notes','capture'].includes(ui.studySubTab)) ui.studySubTab = 'main';
+  if (ui.quizRound && !ui.quizRound.questions?.[ui.quizRound.index]) ui.quizRound = null;
+  if (ui.writeRound && !ui.writeRound.items?.[ui.writeRound.index]) ui.writeRound = null;
+  if (ui.matchRound && !Array.isArray(ui.matchRound.left)) ui.matchRound = null;
+  if (ui.matchRound) ui.matchRound.startedAt = Date.now() - (Number(ui.matchRound.activeElapsedMs) || 0);
+  ui.studyFormDrafts ||= {};
+  ui.arcadeCheckpoints ||= {};
+  ui.pathChapterOpen = new Map((Array.isArray(view.pathChapterOpen) ? view.pathChapterOpen : []).filter(entry => Array.isArray(entry) && typeof entry[1] === 'boolean'));
+  for (const [id, saved] of Object.entries(view.aiSessions || {})) {
+    if (saved && Array.isArray(saved.messages) && ALL_COMM_LESSONS.some(lesson => lesson.id === id)) {
+      Object.assign(getAiSession(id), saved, { evaluating: false, listening: false, interimText: '', testingKey: false });
+    }
+  }
+  studyModalDraft = snapshot.wordModal;
+  return snapshot;
+}
+
+function renderAccountStudySession(snapshot) {
+  if (!snapshot) { render({ scrollToTop: true }); return; }
+  studyRestoreInProgress = true;
+  render();
+  if (studyModalDraft?.values) {
+    const { values, checked, extraSenses } = studyModalDraft;
+    openWordModal(getAllVocab().find(word => String(word.id) === values['nw-edit-id']) || null);
+    writeStudyFields(STUDY_WORD_IDS, values);
+    document.getElementById('nw-primary-checked').checked = checked !== false;
+    nwExtraSenses = Array.isArray(extraSenses) ? extraSenses.slice(0, 3) : [];
+    renderNwExtraSensePanels();
+    studyModalDraft = null;
+  }
+  const session = activeAccount;
+  const context = renderedStudyKey;
+  requestAnimationFrame(() => {
+    if (activeAccount === session && renderedStudyKey === context) {
+      for (const el of document.querySelectorAll('#app-root [data-scroll-preserve], #ai-chat-feed')) {
+        const pos = snapshot.scroll?.panels?.[el.dataset.scrollPreserve || el.id];
+        if (Array.isArray(pos)) { el.scrollTop = Number(pos[0]) || 0; el.scrollLeft = Number(pos[1]) || 0; }
+      }
+      window.scrollTo({ top: Math.max(0, Number(snapshot.scroll?.top) || 0), behavior: 'instant' });
+      lastStudyFocus = snapshot.focus || null;
+      restoreStudyFocus(lastStudyFocus);
+    }
+    studyRestoreInProgress = false;
+  });
 }
 
 function loadState() {
@@ -273,16 +503,18 @@ function scheduleCloudSync() {
   }, 2500);
 }
 
-function saveState() {
+function saveState({ studyOnly = false } = {}) {
   if (isHydratingAccount) return;
   try {
     state.savedAt = new Date().toISOString();
     if (currentDeviceIp) state.deviceIp = currentDeviceIp;
     if (activeAccount) {
+      accountChangeRevision++;
       // Immediately persist to THIS account's isolated progress vault (never touches guest progress)
       const savedIso = saveCachedAccountProgressSync(activeAccount, state);
       if (activeAccount.mode === 'cloud') {
         hasUnsavedChanges = true;
+        if (!studyOnly) hasUncommittedProgressEdits = true;
         scheduleCloudSync();
       } else {
         lastCommittedAt = savedIso || state.savedAt;
@@ -347,13 +579,29 @@ function updateAccountHeaderUi() {
 }
 
 async function commitActiveAccountNow({ silent = false, skipRemoteMerge = false } = {}) {
-  if (!activeAccount) return false;
+  const session = activeAccount;
+  if (!session) return false;
+  flushStudySession();
+  if (activeAccountCommit?.session === session) {
+    const previousResult = await activeAccountCommit.promise;
+    if (activeAccount !== session || !hasUnsavedChanges || !previousResult) return previousResult;
+    return commitActiveAccountNow({ silent, skipRemoteMerge });
+  }
   if (cloudSyncDebounceId) {
     clearTimeout(cloudSyncDebounceId);
     cloudSyncDebounceId = null;
   }
+  const revision = accountChangeRevision;
+  const operation = { session, promise: null };
+  operation.promise = commitAccountProgress(session, structuredClone(state), { skipRemoteMerge });
+  activeAccountCommit = operation;
   try {
-    const res = await commitAccountProgress(activeAccount, state, { skipRemoteMerge });
+    const res = await operation.promise;
+    if (activeAccount !== session) return false;
+    if (revision !== accountChangeRevision) {
+      scheduleCloudSync();
+      return true;
+    }
     const savedIso = typeof res === 'string' ? res : res?.savedAt;
     if (res?.mergedProgress) {
       isHydratingAccount = true;
@@ -363,6 +611,7 @@ async function commitActiveAccountNow({ silent = false, skipRemoteMerge = false 
       refreshMarginVocabCards(true);
     }
     hasUnsavedChanges = false;
+    hasUncommittedProgressEdits = false;
     lastCommittedAt = savedIso || new Date().toISOString();
     updateAccountHeaderUi();
     if (!silent) {
@@ -373,6 +622,8 @@ async function commitActiveAccountNow({ silent = false, skipRemoteMerge = false 
   } catch (err) {
     if (!silent) showToast(`⚠️ Lỗi lưu tài khoản: ${err?.message || 'Thử lại sau.'}`);
     return false;
+  } finally {
+    if (activeAccountCommit === operation) activeAccountCommit = null;
   }
 }
 
@@ -387,7 +638,8 @@ function startAutoSaveLoop() {
 }
 
 function requestExitOrSwitch(onProceed) {
-  if (activeAccount && activeAccount.mode === 'cloud' && hasUnsavedChanges) {
+  flushStudySession();
+  if (activeAccount && activeAccount.mode === 'cloud' && hasUncommittedProgressEdits) {
     pendingExitAction = onProceed;
     const userEl = document.getElementById('exit-save-username');
     const lastEl = document.getElementById('exit-save-last-time');
@@ -407,7 +659,10 @@ function closeExitSaveModal() {
 
 async function activateAccountSession(session, { isNewRegistration = false, preservedGuestProgress = false } = {}) {
   activeAccount = session;
+  isHydratingAccount = true;
   resetTransientUiState();
+  hasUncommittedProgressEdits = false;
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   if (isNewRegistration) {
     // Registration already committed initialProgress (guest progress or clean default)
@@ -440,7 +695,7 @@ async function activateAccountSession(session, { isNewRegistration = false, pres
   document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'light');
   updateAccountHeaderUi();
   closeAccountAuthModal();
-  render();
+  renderAccountStudySession(restoreAccountStudySession());
   refreshMarginVocabCards(true);
 }
 
@@ -1684,7 +1939,7 @@ function pickNextDistinctHeroCapy(currentSrc = ui.heroCapySrc) {
 
 function smoothSwapCapyImg(imgEl, nextSrc) {
   if (!imgEl || !nextSrc) return;
-  if (imgEl.dataset.targetSrc === nextSrc || imgEl.getAttribute('src') === nextSrc) return;
+  if ((imgEl.dataset.targetSrc || imgEl.getAttribute('src')) === nextSrc) return;
   imgEl.dataset.targetSrc = nextSrc;
 
   // Preload next image so the dissolve never flashes blank
@@ -1700,10 +1955,10 @@ function smoothSwapCapyImg(imgEl, nextSrc) {
     imgEl._swapTimer = setTimeout(() => {
       if (imgEl.dataset.targetSrc !== nextSrc) return;
       imgEl.setAttribute('src', nextSrc);
+      refreshCapyAccessories(imgEl.parentElement);
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           imgEl.classList.remove('is-swapping');
-          accEl?.classList.remove('is-swapping');
         });
       });
     }, 300);
@@ -1733,18 +1988,16 @@ function startHeroCapyRotation() {
 function renderNav() {
   const headerEl = document.getElementById('hino-unified-header');
   if (headerEl) headerEl.setAttribute('data-tab-theme', ui.tab || 'path');
+  document.body.dataset.screen = ui.tab;
   const logoWrap = document.querySelector('.hino-chibi-logo');
   const season = getActiveVietnamTheme();
   if (logoWrap && !logoWrap.querySelector('.capy-acc-overlay')) {
-    const accSvg = buildCapyAccessoryOverlaySvg(season.id);
-    if (accSvg) {
-      logoWrap.style.position = 'relative';
-      logoWrap.insertAdjacentHTML('beforeend', accSvg);
-    }
+    refreshCapyAccessories(logoWrap, season.id);
   }
   const eyebrowText = document.querySelector('.hino-eyebrow span:last-child');
   if (eyebrowText) {
-    eyebrowText.textContent = `${season.icon} ${season.shortLabel.toUpperCase()} · HINO ENGLISH STUDIO`;
+    eyebrowText.textContent = season.shortLabel;
+    eyebrowText.previousElementSibling.textContent = season.icon;
   }
   const logoImg = document.getElementById('hino-header-capy-img');
   const targetSrc = TAB_CAPY_MOOD[ui.tab] || 'assets/capy-laptop-nobg.png';
@@ -1758,21 +2011,32 @@ function renderNav() {
   if (desktop) {
     const vocabCount = getAllVocab().length;
     desktop.innerHTML = NAV_ITEMS.map(item => `
-      <button type="button" class="nav-tab ${ui.tab === item.id ? 'active' : ''}" data-tab="${item.id}">
-        <i data-lucide="${item.icon}" width="17" height="17"></i>
+      <button type="button" class="nav-tab ${ui.tab === item.id ? 'active' : ''}" data-tab="${item.id}" ${ui.tab === item.id ? 'aria-current="page"' : ''}>
+        <i data-lucide="${item.icon}" width="17" height="17" aria-hidden="true"></i>
         <span>${item.id === 'flashcards' ? `Từ vựng (${vocabCount})` : item.label}</span>
         ${item.id === 'errors' && unresolvedErrors > 0 ? `<span class="nav-badge">${unresolvedErrors}</span>` : ''}
       </button>
     `).join('');
   }
   if (mobile) {
-    mobile.innerHTML = NAV_ITEMS.map(item => `
-      <button type="button" class="mobile-tab ${ui.tab === item.id ? 'active' : ''}" data-tab="${item.id}">
-        <i data-lucide="${item.icon}" width="19" height="19"></i>
+    const primaryTabs = NAV_ITEMS.filter(item => ['path', 'pdfstudy', 'comm', 'flashcards'].includes(item.id));
+    const extraTabs = NAV_ITEMS.filter(item => !primaryTabs.includes(item));
+    const mobileButton = item => `
+      <button type="button" class="mobile-tab ${ui.tab === item.id ? 'active' : ''}" data-tab="${item.id}" ${ui.tab === item.id ? 'aria-current="page"' : ''}>
+        <i data-lucide="${item.icon}" width="20" height="20" aria-hidden="true"></i>
         <span>${item.short}</span>
-        ${item.id === 'errors' && unresolvedErrors > 0 ? `<span class="nav-badge" style="position:absolute;top:2px;right:8px;padding:0 5px;font-size:9px;">${unresolvedErrors}</span>` : ''}
+        ${item.id === 'errors' && unresolvedErrors > 0 ? `<span class="nav-badge">${unresolvedErrors}</span>` : ''}
       </button>
-    `).join('');
+    `;
+    mobile.innerHTML = `
+      ${primaryTabs.map(mobileButton).join('')}
+      <details id="mobile-more-menu">
+        <summary class="mobile-tab ${extraTabs.some(item => item.id === ui.tab) ? 'active' : ''}">
+          <i data-lucide="ellipsis" width="20" height="20" aria-hidden="true"></i><span>Thêm</span>
+        </summary>
+        <div class="mobile-more-panel">${extraTabs.map(mobileButton).join('')}</div>
+      </details>
+    `;
   }
 }
 
@@ -1811,21 +2075,8 @@ function owlSvgMarkup() {
   `;
 }
 
-function ringSvg(percent, color) {
-  const r = 24;
-  const circ = 2 * Math.PI * r;
-  const offset = circ - (Math.min(100, Math.max(0, percent)) / 100) * circ;
-  return `
-    <svg class="ring-svg" viewBox="0 0 60 60" aria-hidden="true">
-      <circle class="ring-bg" cx="30" cy="30" r="${r}"></circle>
-      <circle class="ring-fg" cx="30" cy="30" r="${r}" stroke="${color}"
-        stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"></circle>
-    </svg>
-  `;
-}
-
 /* ============================================================================
-   TAB 1: DUOLINGO 111-DAY WINDING LEARNING PATH (LỘ TRÌNH NGÀY)
+   TAB 1: 121-DAY LEARNING PATH (LỘ TRÌNH NGÀY)
    ============================================================================ */
 const CAPY_STICKERS = {
   laptop: 'assets/capy-laptop-nobg.png',
@@ -1840,287 +2091,252 @@ function capyMini(type = 'laptop') {
 
 function renderDailyQuestsCard() {
   const today = todayKey();
-  const xpNow = state.dailyXp || 0;
-  const vocabNow = state.todayVocabActions || 0;
-  const studyNow = state.todayStudyActions || 0;
-
-  const q1Done = xpNow >= 30;
-  const q2Done = vocabNow >= 3;
-  const q3Done = studyNow >= 1;
-  const questsDone = [q1Done, q2Done, q3Done].filter(Boolean).length;
+  const quests = [
+    { icon: '⚡', tone: 'amber', label: 'Kiếm 30 XP', value: state.dailyXp || 0, goal: 30, unit: 'XP' },
+    { icon: '🃏', tone: 'indigo', label: 'Ôn thẻ hoặc thêm từ', value: state.todayVocabActions || 0, goal: 3, unit: 'từ' },
+    { icon: '🎮', tone: 'sky', label: 'Làm bài, luyện nói hoặc chơi game', value: state.todayStudyActions || 0, goal: 1, unit: 'lượt' }
+  ];
+  const questsDone = quests.filter(({ value, goal }) => value >= goal).length;
   const claimedToday = state.chestClaimedDate === today;
-  const canClaim = questsDone >= 1 && !claimedToday;
+  const canClaim = questsDone > 0 && !claimedToday;
   const unlocked = new Set(state.unlockedStickers || []);
 
   return `
-    <section class="card stack-md">
-      <div class="toolbar-row">
-        <div>
-          <h2 style="margin:0;font-size:18px;font-weight:900;" class="capy-heading-row">${capyMini('laptop')} Nhiệm vụ hôm nay & Rương Kho Báu (${questsDone}/3)</h2>
-          <div style="font-size:12.5px;color:var(--text-muted);">Hoàn thành ít nhất 1 nhiệm vụ bất kỳ để mở Rương nhận <strong>+50 XP</strong> & sưu tầm <strong>Huy hiệu độc quyền</strong>!</div>
-        </div>
-        <span class="badge ${claimedToday ? 'badge-green' : canClaim ? 'badge-amber' : 'badge-indigo'}">
-          ${claimedToday ? '✓ Đã mở rương hôm nay' : canClaim ? '🎁 Rương đã sẵn sàng!' : '🔥 Đang tiến hành'}
-        </span>
+    <section class="home-quests" aria-labelledby="home-quests-title">
+      <div class="home-section-head">
+        <h2 id="home-quests-title" class="capy-heading-row">${capyMini('laptop')} Nhiệm vụ hôm nay</h2>
+        <span class="badge ${questsDone ? 'badge-green' : 'badge-indigo'}">${questsDone}/${quests.length} hoàn thành</span>
       </div>
-
-      <div class="daily-quest-grid">
-        <div class="stack-md" style="gap:8px;">
-          <div class="quest-row ${q1Done ? 'done' : ''}">
-            <span>⚡ Kiếm 30 XP hôm nay</span>
-            <span class="badge ${q1Done ? 'badge-green' : 'badge-slate'}">${Math.min(xpNow, 30)}/30 XP ${q1Done ? '✓' : ''}</span>
-          </div>
-          <div class="quest-row ${q2Done ? 'done' : ''}">
-            <span>🃏 Ôn thẻ hoặc bắt thêm 3 từ mới</span>
-            <span class="badge ${q2Done ? 'badge-green' : 'badge-slate'}">${Math.min(vocabNow, 3)}/3 từ ${q2Done ? '✓' : ''}</span>
-          </div>
-          <div class="quest-row ${q3Done ? 'done' : ''}">
-            <span>🎮 Làm 1 bài tập / giao tiếp / chơi 1 ván Game</span>
-            <span class="badge ${q3Done ? 'badge-green' : 'badge-slate'}">${Math.min(studyNow, 1)}/1 lượt ${q3Done ? '✓' : ''}</span>
-          </div>
-        </div>
-
-        <div class="chest-box">
-          <button type="button" id="claim-daily-chest-btn" class="chest-icon-btn ${canClaim ? 'ready' : ''}" ${!canClaim ? 'disabled' : ''} title="${claimedToday ? 'Đã mở rương hôm nay!' : canClaim ? 'Bấm để mở Rương Kho Báu!' : 'Hoàn thành 1 nhiệm vụ để mở khóa rương'}">
-            ${claimedToday ? '📭' : '🎁'}
-          </button>
-          <div style="font-weight:900;font-size:13.5px;color:var(--text-primary);">
-            ${claimedToday ? 'Đã nhận quà hôm nay!' : canClaim ? 'Bấm mở Rương (+50 XP)!' : 'Rương Kho Báu Ngày'}
-          </div>
-          <div style="font-size:11.5px;color:var(--text-muted);">
-            ${claimedToday ? 'Quay lại ngày mai săn huy hiệu tiếp!' : canClaim ? 'Mở khóa thêm 1 Huy hiệu mới ✨' : 'Xong 1 nhiệm vụ là mở được ngay'}
-          </div>
-        </div>
-      </div>
-
-      <div class="sticker-shelf">
-        <span style="font-size:12px;font-weight:900;color:var(--text-secondary);align-self:center;margin-right:4px;">🏅 Bộ sưu tập (${unlocked.size}/${COLLECTIBLE_STICKERS.length}):</span>
-        ${COLLECTIBLE_STICKERS.map(st => `
-          <span class="sticker-pill ${unlocked.has(st.id) ? 'unlocked' : ''}" title="${escapeHtml(st.desc)}">
-            ${unlocked.has(st.id) ? st.icon : '🔒'} ${escapeHtml(st.name)}
+      <div class="card home-quest-panel">
+        <button type="button" id="claim-daily-chest-btn" class="home-chest chest-box" ${!canClaim ? 'disabled' : ''}>
+          <span class="home-chest-copy">
+            <strong>Rương kho báu</strong>
+            <span class="home-chest-reward">+50 XP và 1 huy hiệu</span>
+            <span class="badge ${claimedToday ? 'badge-green' : canClaim ? 'badge-amber' : 'badge-indigo'}">
+              ${claimedToday ? 'Đã nhận thưởng' : canClaim ? 'Mở rương' : 'Hoàn thành 1 nhiệm vụ'}
+            </span>
           </span>
-        `).join('')}
+          <span class="chest-icon-btn ${canClaim ? 'ready' : ''}" aria-hidden="true">${claimedToday ? '📭' : '🎁'}</span>
+        </button>
+        <ul class="home-quest-list">
+          ${quests.map(({ icon, tone, label, value, goal, unit }) => `
+            <li class="quest-row home-quest-row ${value >= goal ? 'done' : ''}">
+              <span class="badge badge-${value >= goal ? 'green' : tone} home-quest-icon" aria-hidden="true">${value >= goal ? '✓' : icon}</span>
+              <div class="home-quest-task">
+                <div><span>${label}</span><strong class="badge ${value >= goal ? 'badge-green' : 'badge-slate'}">${Math.min(value, goal)}/${goal} ${unit}</strong></div>
+                <progress value="${Math.min(value, goal)}" max="${goal}" aria-label="Tiến độ nhiệm vụ ${label}"></progress>
+              </div>
+            </li>`).join('')}
+        </ul>
+        <details class="home-settings home-stickers" ${ui.homeStickersOpen ? 'open' : ''}>
+          <summary><i data-lucide="award" aria-hidden="true"></i> Huy hiệu (${unlocked.size}/${COLLECTIBLE_STICKERS.length}) <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+          <div class="sticker-shelf">
+            ${COLLECTIBLE_STICKERS.map(st => `
+              <span class="sticker-pill ${unlocked.has(st.id) ? 'unlocked' : ''}" title="${escapeHtml(st.desc)}">
+                ${unlocked.has(st.id) ? st.icon : '🔒'} ${escapeHtml(st.name)}
+              </span>`).join('')}
+          </div>
+        </details>
       </div>
-    </section>
-  `;
+    </section>`;
+}
+
+function renderHomeMetric({ icon, label, value, total, tone }) {
+  const percent = Math.min(100, Math.round(value / Math.max(1, total) * 100));
+  return `
+    <div class="home-metric">
+      <span class="home-icon home-tone-${tone}"><i data-lucide="${icon}" aria-hidden="true"></i></span>
+      <div class="home-metric-copy">
+        <div class="home-metric-text"><span>${label}</span><strong>${value}<small> / ${total}</small></strong></div>
+        <progress value="${percent}" max="100" aria-label="${label}">${percent}%</progress>
+      </div>
+    </div>`;
+}
+
+function renderHomeShortcuts(vocabCount) {
+  const shortcuts = [
+    { id: 'pdfstudy', tone: 'indigo', stat: '256 trang', detail: 'Lý thuyết, bài tập và lời giải.' },
+    { id: 'comm', tone: 'sky', stat: `${ALL_COMM_LESSONS.length} bài`, detail: 'Luyện nói qua tình huống thực tế.' },
+    { id: 'flashcards', tone: 'amber', stat: `${vocabCount} thẻ`, detail: 'Lật thẻ, nghe phát âm và ôn từ.' },
+    { id: 'idioms', tone: 'green', stat: `${IDIOMS_100.length} cụm`, detail: 'Hiểu cách dùng qua các ví dụ.' },
+    { id: 'practice', tone: 'rose', detail: 'Chơi trò chơi để luyện phản xạ.' },
+    { id: 'errors', tone: 'indigo', detail: 'Xem lại và luyện các câu đã làm sai.' }
+  ];
+
+  return `
+    <section class="home-shortcuts" aria-labelledby="home-shortcuts-title">
+      <div class="home-section-head"><h2 id="home-shortcuts-title" class="capy-heading-row">${capyMini('study')} Học theo kỹ năng</h2></div>
+      <div class="home-shortcut-grid">
+        ${shortcuts.map(({ id, tone, stat, detail }) => {
+          const { short, icon } = NAV_ITEMS.find(item => item.id === id);
+          return `
+            <button class="home-shortcut comm-card" type="button" data-tab="${id}">
+              <span class="home-shortcut-top">
+                <span class="home-skill-icon btn-${tone}"><i data-lucide="${icon}" aria-hidden="true"></i></span>
+                ${stat ? `<span class="badge badge-${tone}">${stat}</span>` : ''}
+              </span>
+              <span class="home-shortcut-copy"><strong>${id === 'practice' ? 'Mini-Game' : short}</strong><span>${detail}</span></span>
+            </button>`;
+        }).join('')}
+      </div>
+    </section>`;
+}
+
+function renderHomeChapter(chapter, days, current, completedDays, bounds, defaultOpenChapter) {
+  const { first, last, done } = bounds;
+  const count = last.day - first.day + 1;
+  const chapterOpen = ui.pathChapterOpen.get(chapter) ?? chapter === defaultOpenChapter;
+  const range = count === 1 ? `Ngày ${first.day}` : `Ngày ${first.day}–${last.day}`;
+  const topic = first.code === last.code ? first.code : `${first.code} → ${last.code}`;
+
+  return `
+    <details class="home-chapter" data-path-chapter="${chapter}" ${chapterOpen ? 'open' : ''}>
+      <summary class="chapter-banner chapter-tone-${(chapter - 1) % 5}">
+        <span class="home-chapter-title"><small>Chặng ${chapter} · ${range}</small><strong>${escapeHtml(topic)}</strong></span>
+        <span class="home-chapter-end"><span class="hero-pill home-chapter-count" aria-label="${done} trên ${count} ngày đã hoàn thành">${done}/${count} ngày xong</span>
+          <i class="home-chapter-chevron" data-lucide="chevron-down" aria-hidden="true"></i></span>
+      </summary>
+      <ol class="home-days duo-path-wrap">
+        ${days.map((day, offset) => {
+          const isDone = completedDays.has(day.id);
+          const isCurrent = day.id === current.id && !isDone;
+          const kind = day.kind === 'curriculum' ? day.unitType : day.code;
+          const tone = day.kind === 'comm' ? (day.category === 'office' ? 'sky' : 'amber')
+            : day.kind === 'comm-review' ? 'indigo' : ({ Vocabulary: 'green', Review: 'amber', 'Progress Test': 'rose' }[kind] || 'indigo');
+          const node = isDone ? 'done' : isCurrent ? 'current'
+            : day.kind === 'comm-review' ? 'comm-review' : day.kind === 'comm' ? (day.category === 'office' ? 'comm-office' : 'comm') : 'upcoming';
+          const icon = isDone ? '✓' : day.kind === 'comm-review' ? '🔁' : day.icon || `N${day.day}`;
+          return `
+            <li id="path-node-${day.id}" class="duo-node-row duo-offset-${offset % 4}">
+              <button type="button" class="home-day" data-open-day="${day.id}" ${isCurrent ? 'aria-current="step"' : ''}>
+                <span class="duo-node-btn node-${node}">
+                  ${isCurrent ? '<span class="duo-start-tag">BẮT ĐẦU</span>' : ''}
+                  <span class="home-day-mark" aria-hidden="true">${icon}</span><span class="home-day-label">Ngày ${day.day}</span>
+                </span>
+                <span class="duo-node-card ${isDone ? 'is-done' : isCurrent ? 'is-current' : ''}">
+                  <span class="home-day-meta">
+                    <span class="badge badge-${tone}">${escapeHtml(kind)}</span>
+                    <span class="badge badge-slate">${escapeHtml(day.pageRangeLabel)}</span>
+                    ${isDone ? '<span class="badge badge-green home-day-status">✓ Đã xong</span>' : ''}
+                  </span>
+                  <strong>${escapeHtml(day.title)}</strong>
+                  <span class="home-day-description">${escapeHtml(day.subtitle)}</span>
+                </span>
+              </button>
+            </li>`;
+        }).join('')}
+      </ol>
+    </details>`;
 }
 
 function renderDailyPath() {
+  if (ui.heroCapySrc === getCornerCapySrc()) ui.heroCapySrc = pickNextDistinctHeroCapy(ui.heroCapySrc);
   const curDay = getCurrentDayObj();
+  const completedDays = new Set(state.completedDays);
   const rank = getRankInfo(state.xp);
-  const doneDays = state.completedDays.length;
-  const donePct = Math.round((doneDays / DAILY_PLAN.length) * 100);
-  const commDone = state.completedComm.length;
-  const commPct = Math.round((commDone / ALL_COMM_LESSONS.length) * 100);
   const allVocab = getAllVocab();
   const masteredVocab = allVocab.filter(v => getVocabStatus(v.id) === 'mastered').length;
-  const vocabPct = Math.round((masteredVocab / Math.max(1, allVocab.length)) * 100);
-  const dailyGoalPct = Math.min(100, Math.round(((state.dailyXp || 0) / state.dailyGoal) * 100));
+  const dailyXp = state.dailyXp || 0;
+  const finished = completedDays.size === DAILY_PLAN.length;
   const greeting = state.userName.trim() ? `Chào ${escapeHtml(state.userName.trim())}!` : 'Chào mừng bạn!';
-
-  const commReviewCount = DAILY_PLAN.filter(d => d.kind === 'comm-review').length;
-  const filteredDays = DAILY_PLAN.filter(d => {
-    if (ui.pathFilter === 'curriculum') return d.kind === 'curriculum';
-    if (ui.pathFilter === 'comm') return d.kind === 'comm';
-    if (ui.pathFilter === 'comm-review') return d.kind === 'comm-review';
-    if (ui.pathFilter === 'todo') return !state.completedDays.includes(d.id);
-    return true;
-  });
-
-  // Group into Chapters of 9 days (3 cycles of 2 curriculum + 1 comm)
+  const filters = [
+    { id: 'all', label: `Tất cả (${DAILY_PLAN.length})` },
+    { id: 'curriculum', label: 'Giáo trình' },
+    { id: 'comm', label: 'Giao tiếp' },
+    { id: 'comm-review', label: 'Ôn giao tiếp' },
+    { id: 'todo', label: 'Chưa học' }
+  ];
+  const chapterBounds = new Map();
   const chapters = new Map();
-  for (const d of filteredDays) {
-    if (!chapters.has(d.chapter)) chapters.set(d.chapter, []);
-    chapters.get(d.chapter).push(d);
+  for (const day of DAILY_PLAN) {
+    if (!chapterBounds.has(day.chapter)) chapterBounds.set(day.chapter, { first: day, done: 0 });
+    const bounds = chapterBounds.get(day.chapter);
+    bounds.last = day;
+    if (completedDays.has(day.id)) bounds.done += 1;
+    const matches = ui.pathFilter === 'all' || ui.pathFilter === day.kind
+      || (ui.pathFilter === 'todo' && !completedDays.has(day.id));
+    if (!matches) continue;
+    if (!chapters.has(day.chapter)) chapters.set(day.chapter, []);
+    chapters.get(day.chapter).push(day);
   }
+  const defaultOpenChapter = chapters.has(curDay.chapter) ? curDay.chapter : chapters.keys().next().value;
 
   return `
-    <div class="stack-lg fade-in">
-      <!-- Gamified Hero Banner -->
-      <section class="hero-banner">
-        <div class="hero-grid">
-          <div>
-            <div class="hero-pills">
-              <span class="hero-pill">${rank.current.icon} ${rank.current.title} · ${state.xp} XP</span>
-              <span class="hero-pill hero-pill-green">📅 2 ngày giáo trình + 1 ngày giao tiếp</span>
+    <div class="hino-home">
+      <div class="home-overview">
+        <section class="home-hero hero-banner" aria-labelledby="home-title">
+          <div class="home-hero-copy">
+            <p class="home-hero-kicker hero-pill hero-pill-green">Lộ trình B1 · ${DAILY_PLAN.length} ngày</p>
+            <h1 id="home-title">Học tiếng Anh<br>mỗi ngày.</h1>
+            <p class="home-hero-greeting">${finished ? 'Bạn đã hoàn thành lộ trình B1.' : greeting}</p>
+            <div class="home-today">
+              <span class="home-today-icon"><i data-lucide="book-open" aria-hidden="true"></i></span>
+              <div><strong>Ngày ${curDay.day} · ${escapeHtml(curDay.title)}</strong><span>${escapeHtml(curDay.kind === 'curriculum' ? curDay.subtitle : curDay.pageRangeLabel)}</span></div>
             </div>
-            <h1 class="hero-title">${greeting} Lộ trình ${DAILY_PLAN.length} ngày chinh phục B1 & Giao tiếp</h1>
-            <p class="hero-desc">
-              Bài hôm nay: <strong style="color:#FEF08A;">Ngày ${curDay.day} · ${escapeHtml(curDay.title)}</strong> (${escapeHtml(curDay.pageRangeLabel)}).
-              Mỗi ngày 2 trang sách (gộp 3 trang cuối nếu Unit lẻ), xen kẽ Giao tiếp & <strong>${commReviewCount} ngày Ôn tập Giao tiếp định kỳ</strong>!
-            </p>
-
-            <div class="hero-xp-bar-wrap">
-              <div class="hero-xp-meta">
-                <span>${rank.next ? `Còn ${rank.next.min - state.xp} XP lên ${rank.next.icon} ${rank.next.title}` : '👑 Đã đạt hạng tối đa!'}</span>
-                <span>Mục tiêu hôm nay: ${state.dailyXp || 0}/${state.dailyGoal} XP (${dailyGoalPct}%)</span>
-              </div>
-              <div class="progress-track">
-                <div class="progress-fill" style="width:${rank.pct}%"></div>
-              </div>
-            </div>
-
-            <div class="hero-actions">
-              <button type="button" class="btn-3d btn-green btn-lg" data-open-day="${curDay.id}">
-                ▶ Bắt đầu Ngày ${curDay.day}
-              </button>
-              <button type="button" class="btn-3d btn-amber" data-tab="comm">
-                🗣️ Giao tiếp AI (48)
-              </button>
-              <button type="button" class="btn-3d btn-sky" data-tab="pdfstudy">
-                📖 Trang sách (256 tr.)
-              </button>
-              <button type="button" class="btn-3d btn-white" data-tab="idioms">
-                ✨ 100 Thành ngữ
-              </button>
-            </div>
+            <button class="home-cta btn-3d btn-green btn-lg" type="button" data-open-day="${curDay.id}">
+              <i data-lucide="play" aria-hidden="true"></i> ${finished ? 'Ôn lại' : 'Bắt đầu'} Ngày ${curDay.day}
+            </button>
           </div>
-
-          <div class="mascot-stage">
-            <div class="mascot-avatar" id="owl-mascot-btn" title="Nhấn vào Capybara HiNo để đổi tạo dáng & câu động viên! (Tự đổi mỗi 10 giây)">
-              <span class="capy-stage-shell">
-                <img class="mascot-capy-photo char-float" src="${ui.heroCapySrc === getCornerCapySrc() ? (ui.heroCapySrc = pickNextDistinctHeroCapy(ui.heroCapySrc)) : ui.heroCapySrc}" alt="HiNo Capybara" />
-                ${buildCapyAccessoryOverlaySvg(getActiveVietnamTheme().id)}
+          <div class="home-hero-art">
+            <button type="button" id="owl-mascot-btn" aria-label="Đổi tạo dáng và lời nhắn của HiNo">
+              <span class="capy-stage-shell" data-capy-placement="hero">
+                <img class="mascot-capy-photo" src="${ui.heroCapySrc}" alt="">
+                ${renderCapyAccessories(getActiveVietnamTheme().id, ui.heroCapySrc, 'hero')}
               </span>
-            </div>
-            <div class="mascot-bubble" id="owl-bubble-text">${OWL_QUOTES[ui.owlQuoteIdx]}</div>
+            </button>
+            <p class="mascot-bubble home-mascot-note" id="owl-bubble-text">${OWL_QUOTES[ui.owlQuoteIdx]}</p>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- Quick Bar + KPIs -->
-      <section class="kpi-grid">
-        <div class="kpi-card">
-          <div>
-            <div class="kpi-label" style="color:var(--green-text);">Lộ trình 111 ngày</div>
-            <div class="kpi-value">${doneDays} / ${DAILY_PLAN.length}</div>
-            <div class="kpi-sub">Hoàn thành ${donePct}% lộ trình</div>
+        <section class="card home-progress" aria-labelledby="home-progress-title">
+          <div class="home-panel-head">
+            <h2 id="home-progress-title">Tiến độ của bạn</h2>
+            <span class="home-rank">${rank.current.icon} <span>${rank.current.title}</span></span>
           </div>
-          ${ringSvg(donePct, '#58CC02')}
-        </div>
-
-        <div class="kpi-card">
-          <div>
-            <div class="kpi-label" style="color:var(--sky-text);">Giao tiếp thực chiến</div>
-            <div class="kpi-value">${commDone} / ${ALL_COMM_LESSONS.length}</div>
-            <div class="kpi-sub">30 Hằng ngày · 18 Văn phòng · AI nói</div>
+          <div class="home-metrics">
+            ${renderHomeMetric({ icon: 'map', label: 'Lộ trình B1', value: completedDays.size, total: DAILY_PLAN.length, tone: 'green' })}
+            ${renderHomeMetric({ icon: 'message-circle', label: 'Giao tiếp', value: state.completedComm.length, total: ALL_COMM_LESSONS.length, tone: 'blue' })}
+            ${renderHomeMetric({ icon: 'layers', label: 'Từ vựng đã nhớ', value: masteredVocab, total: allVocab.length, tone: 'amber' })}
           </div>
-          ${ringSvg(commPct, '#1CB0F6')}
-        </div>
-
-        <div class="kpi-card">
-          <div>
-            <div class="kpi-label" style="color:var(--indigo-text);">Kho từ vựng B1</div>
-            <div class="kpi-value">${masteredVocab} / ${allVocab.length}</div>
-            <div class="kpi-sub">65 từ trọng tâm + SRS</div>
+          <div class="home-goal">
+            <div class="home-metric-text"><span>Mục tiêu hôm nay</span><strong>${dailyXp}<small> / ${state.dailyGoal} XP</small></strong></div>
+            <progress value="${Math.min(dailyXp, state.dailyGoal)}" max="${state.dailyGoal}" aria-label="Mục tiêu XP hôm nay"></progress>
           </div>
-          ${ringSvg(vocabPct, '#6366F1')}
-        </div>
-
-        <div class="kpi-card">
-          <div>
-            <div class="kpi-label" style="color:var(--amber-text);">Tùy chỉnh nhanh</div>
-            <input id="dash-name-input" class="input-field" style="width:100%;margin-top:4px;padding:7px 10px;font-size:12.5px;" placeholder="Tên của bạn..." value="${escapeHtml(state.userName)}">
-            <div style="margin-top:6px;">
-              <select id="dash-goal-select" class="select-field" style="width:100%;padding:6px 10px;font-size:12px;">
-                <option value="30" ${state.dailyGoal === 30 ? 'selected' : ''}>Mục tiêu: 30 XP/ngày</option>
-                <option value="60" ${state.dailyGoal === 60 ? 'selected' : ''}>Mục tiêu: 60 XP/ngày</option>
-                <option value="100" ${state.dailyGoal === 100 ? 'selected' : ''}>Mục tiêu: 100 XP/ngày</option>
+          <details class="home-settings" ${ui.homeSettingsOpen ? 'open' : ''}>
+            <summary><i data-lucide="sliders-horizontal" aria-hidden="true"></i> Tùy chỉnh mục tiêu <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+            <div class="home-settings-fields">
+              <span class="home-rank-next">${rank.next ? `Còn ${rank.next.min - state.xp} XP lên hạng ${rank.next.title}` : 'Đã đạt hạng tối đa'}<progress value="${rank.pct}" max="100" aria-label="Tiến độ lên hạng"></progress></span>
+              <label for="dash-name-input">Tên hiển thị</label>
+              <input id="dash-name-input" class="input-field" placeholder="Tên của bạn" value="${escapeHtml(state.userName)}">
+              <label for="dash-goal-select">Mục tiêu XP mỗi ngày</label>
+              <select id="dash-goal-select" class="select-field">
+                ${[30, 60, 100].map(goal => `<option value="${goal}" ${state.dailyGoal === goal ? 'selected' : ''}>${goal} XP/ngày</option>`).join('')}
               </select>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Daily Quests, Mystery Treasure Chest & Collectible Sticker Showcase -->
-      ${renderDailyQuestsCard()}
-
-      <!-- Path Filter Bar -->
-      <section class="card card-compact">
-        <div class="toolbar-row">
-          <div class="segmented" style="flex-wrap:wrap;">
-            <button type="button" class="seg-btn ${ui.pathFilter === 'all' ? 'active' : ''}" data-path-filter="all">🗺️ Tất cả (${DAILY_PLAN.length} ngày)</button>
-            <button type="button" class="seg-btn ${ui.pathFilter === 'curriculum' ? 'active' : ''}" data-path-filter="curriculum">📖 Giáo trình (74)</button>
-            <button type="button" class="seg-btn ${ui.pathFilter === 'comm' ? 'active' : ''}" data-path-filter="comm">🗣️ Giao tiếp (37)</button>
-            <button type="button" class="seg-btn ${ui.pathFilter === 'comm-review' ? 'active' : ''}" data-path-filter="comm-review">🔁 Ôn giao tiếp (${commReviewCount})</button>
-            <button type="button" class="seg-btn ${ui.pathFilter === 'todo' ? 'active' : ''}" data-path-filter="todo">⏳ Chưa học</button>
-          </div>
-
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-3d btn-indigo btn-sm" id="jump-current-day-btn">📍 Cuộn tới Ngày ${curDay.day}</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Duolingo Winding Chapters -->
-      <div class="stack-lg">
-        ${Array.from(chapters.entries()).map(([chapNum, daysInChap]) => {
-          const firstD = daysInChap[0].day;
-          const lastD = daysInChap[daysInChap.length - 1].day;
-          const chapDone = daysInChap.filter(d => state.completedDays.includes(d.id)).length;
-          const toneIdx = (chapNum - 1) % 5;
-          return `
-            <section class="stack-md">
-              <div class="chapter-banner chapter-tone-${toneIdx}">
-                <div>
-                  <div style="font-size:11.5px;font-weight:900;text-transform:uppercase;opacity:0.9;">CHẶNG ${chapNum} · NGÀY ${firstD} – NGÀY ${lastD}</div>
-                  <div style="font-family:'Nunito',sans-serif;font-size:19px;font-weight:900;">
-                    ${escapeHtml(daysInChap[0].code)} → ${escapeHtml(daysInChap[daysInChap.length - 1].code)}
-                  </div>
-                </div>
-                <span class="hero-pill">${chapDone}/${daysInChap.length} ngày xong</span>
-              </div>
-
-              <div class="duo-path-wrap">
-                ${daysInChap.map((d, idx) => {
-                  const isDone = state.completedDays.includes(d.id);
-                  const isCur = d.id === curDay.id;
-                  const offsetClass = `duo-offset-${idx % 4}`;
-                  let nodeCls = 'node-upcoming';
-                  let nodeIcon = d.kind === 'comm' ? (d.icon || '🗣️') : d.kind === 'comm-review' ? '🔁' : `N${d.day}`;
-                  if (isDone) {
-                    nodeCls = 'node-done';
-                    nodeIcon = '✓';
-                  } else if (isCur) {
-                    nodeCls = 'node-current';
-                  } else if (d.kind === 'comm-review') {
-                    nodeCls = 'node-comm-review';
-                  } else if (d.kind === 'comm') {
-                    nodeCls = d.category === 'office' ? 'node-comm-office' : 'node-comm';
-                  }
-                  const badgeCls = d.kind === 'comm-review'
-                    ? 'badge-indigo'
-                    : d.kind === 'comm'
-                      ? (d.category === 'office' ? 'badge-sky' : 'badge-amber')
-                      : (d.unitType === 'Vocabulary' ? 'badge-green' : d.unitType === 'Review' ? 'badge-amber' : d.unitType === 'Progress Test' ? 'badge-rose' : 'badge-indigo');
-
-                  return `
-                    <div class="duo-node-row ${offsetClass}" id="path-node-${d.id}">
-                      <button type="button" class="duo-node-btn ${nodeCls}" data-open-day="${d.id}" aria-label="Mở Ngày ${d.day}">
-                        ${isCur ? '<span class="duo-start-tag">BẮT ĐẦU</span>' : ''}
-                        <span style="font-size:${isDone || d.kind === 'comm' || d.kind === 'comm-review' ? '24px' : '19px'};line-height:1;">${nodeIcon}</span>
-                        <span style="font-size:10px;opacity:0.92;margin-top:2px;">Ngày ${d.day}</span>
-                      </button>
-
-                      <div class="duo-node-card ${isCur ? 'is-current' : ''} ${isDone ? 'is-done' : ''}" data-open-day="${d.id}">
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
-                          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                            <span class="badge ${badgeCls}">${d.kind === 'comm' || d.kind === 'comm-review' ? d.code : d.unitType}</span>
-                            <span class="badge badge-slate">${escapeHtml(d.pageRangeLabel)}</span>
-                          </div>
-                          ${isDone ? '<span class="badge badge-green">✓ Đã xong</span>' : ''}
-                        </div>
-                        <div style="font-weight:900;font-size:15px;color:var(--text-primary);">${escapeHtml(d.title)}</div>
-                        <div style="font-size:12.5px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(d.subtitle)}</div>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </section>
-          `;
-        }).join('')}
+          </details>
+        </section>
       </div>
+
+      <div class="home-discover">
+        ${renderHomeShortcuts(allVocab.length)}
+        ${renderDailyQuestsCard()}
+      </div>
+
+      <section class="home-path" aria-labelledby="home-path-title">
+        <div class="card card-compact home-path-controls">
+          <div class="home-path-head">
+            <div><h2 id="home-path-title">Lộ trình ${DAILY_PLAN.length} ngày</h2><p>2 ngày giáo trình, 1 ngày giao tiếp, xen kẽ các buổi ôn tập.</p></div>
+            <button class="home-jump btn-3d btn-indigo btn-sm" type="button" id="jump-current-day-btn"><i data-lucide="locate-fixed" aria-hidden="true"></i> Đến Ngày ${curDay.day}</button>
+          </div>
+          <div class="home-filters segmented" role="group" aria-label="Lọc lộ trình" data-scroll-preserve="path-filters">
+            ${filters.map(({ id, label }) => `<button type="button" class="seg-btn ${ui.pathFilter === id ? 'active' : ''}" data-path-filter="${id}" aria-pressed="${ui.pathFilter === id}">${label}</button>`).join('')}
+          </div>
+        </div>
+        <div class="home-chapters">
+          ${Array.from(chapters, ([chapter, days]) => renderHomeChapter(chapter, days, curDay, completedDays, chapterBounds.get(chapter), defaultOpenChapter)).join('')
+            || '<p class="card">Bạn đã hoàn thành tất cả các ngày trong lộ trình.</p>'}
+        </div>
+      </section>
     </div>
   `;
 }
@@ -2686,6 +2902,7 @@ function getAiSession(commId) {
   if (!ui.aiSessions[commId]) {
     ui.aiSessions[commId] = {
       started: false,
+      draftText: '',
       turnIdx: 0,
       maxTurns: 4,
       messages: [],
@@ -3301,7 +3518,7 @@ function renderAiCoachSection(lesson) {
                 ${sess.listening ? '⏹ Ngưng & ghi nhận' : (sess.pendingVoice ? '🎙️ Nói lại câu khác' : '🎙️ Bấm để nói')}
               </button>
               <form id="ai-text-reply-form" data-ai-form="${lesson.id}" style="display:flex;gap:8px;flex:1;min-width:210px;">
-                <input id="ai-reply-input" class="input-field" style="flex:1;" placeholder="Hoặc gõ câu trả lời tiếng Anh của bạn..." autocomplete="off" ${sess.evaluating ? 'disabled' : ''}>
+                <input id="ai-reply-input" class="input-field" style="flex:1;" placeholder="Hoặc gõ câu trả lời tiếng Anh của bạn..." autocomplete="off" value="${escapeHtml(sess.draftText || '')}" ${sess.evaluating ? 'disabled' : ''}>
                 <button type="submit" class="btn-3d btn-indigo btn-sm" ${sess.evaluating ? 'disabled' : ''}>Gửi →</button>
               </form>
             </div>
@@ -3932,7 +4149,7 @@ function renderWriteGame() {
       ${item.exampleHint ? `<div class="en-text" style="font-size:12.5px;color:var(--text-muted);font-style:italic;">💡 Ngữ cảnh: "${escapeHtml(item.exampleHint)}"</div>` : ''}
       <div style="display:flex;gap:8px;align-items:center;"><code class="wb-hint-chip">${escapeHtml(hint)}</code>${!r.feedback ? '<button type="button" id="write-hint-btn" class="btn-3d btn-white btn-sm" style="padding:4px 9px;font-size:11px;">💡 Mở 1 chữ</button>' : ''}</div>
       <form id="write-check-form" style="display:flex;gap:8px;flex-wrap:wrap;">
-        <input id="write-answer-input" class="input-field" style="flex:1;" autocomplete="off" placeholder="Nhập từ tiếng Anh..." ${r.feedback ? 'disabled' : ''}>
+        <input id="write-answer-input" class="input-field" style="flex:1;" autocomplete="off" placeholder="Nhập từ tiếng Anh..." value="${escapeHtml(r.answer || '')}" ${r.feedback ? 'disabled' : ''}>
         ${!r.feedback ? '<button type="submit" class="btn-3d btn-indigo">Kiểm tra</button>' : ''}
       </form>
       ${r.feedback ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:14px;background:${r.feedback.ok ? 'var(--green-soft)' : 'var(--rose-soft)'};"><strong>${r.feedback.ok ? '🎉 Chuẩn xác! +15 XP' : `✗ Đáp án: ${escapeHtml(item.word)} ${escapeHtml(item.cue || '')}`}</strong><button type="button" id="write-next-btn" class="btn-3d ${r.feedback.ok ? 'btn-green' : 'btn-rose'} btn-sm">Tiếp theo →</button></div>` : ''}
@@ -4143,12 +4360,15 @@ function gradeExercisePage(unitId, pageNum, anchorEl = null) {
 let lastRenderedTab = null;
 
 function render({ scrollToTop = false } = {}) {
+  rememberStudyFormDrafts();
+  rememberArcadeCheckpoint();
   stopActiveArcadeGame();
   const root = document.getElementById('app-root');
   if (!root) return;
 
   const isSameTab = lastRenderedTab === ui.tab;
   const shouldPreserve = !scrollToTop && isSameTab;
+  const oldFocus = shouldPreserve ? describeStudyFocus(document.activeElement) : null;
 
   // Capture exact window & inner container scroll positions BEFORE replacing DOM
   const prevWinX = window.scrollX;
@@ -4176,6 +4396,8 @@ function render({ scrollToTop = false } = {}) {
   else if (ui.tab === 'flashcards') root.innerHTML = renderFlashcards();
   else if (ui.tab === 'practice') root.innerHTML = renderPractice();
   else if (ui.tab === 'errors') root.innerHTML = renderErrors();
+  renderedStudyKey = studyContextKey();
+  if (activeAccount) writeStudyFields(STUDY_FORM_IDS, ui.studyFormDrafts[renderedStudyKey]);
 
   // Prevent whole-page fade-in flash when updating in-place on the same tab
   if (shouldPreserve) {
@@ -4208,7 +4430,9 @@ function render({ scrollToTop = false } = {}) {
         getVocabPool: () => getPracticePool(),
         isSoundEnabled: () => state.soundEnabled,
         getSpeechRate: () => state.speechRate || 0.92,
-        onAwardXp: xp => awardXp(xp)
+        onAwardXp: xp => awardXp(xp),
+        checkpoint: activeAccount ? structuredClone(ui.arcadeCheckpoints[ui.practiceMode] || null) : null,
+        onCheckpointChange: queueStudySessionSave
       };
       if (ui.practiceMode === 'meteor') mountMeteorBlaster(commonOpts);
       else if (ui.practiceMode === 'snake') mountVocabSnake(commonOpts);
@@ -4238,6 +4462,8 @@ function render({ scrollToTop = false } = {}) {
   } else {
     root.style.minHeight = '';
   }
+  if (activeAccount && oldFocus) restoreStudyFocus(oldFocus);
+  queueStudySessionSave();
 }
 
 function autoSizeBkField(el) {
@@ -4288,6 +4514,17 @@ async function renderCurrentPdfCanvas() {
 
 document.addEventListener('click', async e => {
   const target = e.target;
+  const mobileMore = document.getElementById('mobile-more-menu');
+  if (mobileMore?.open && !mobileMore.contains(target)) mobileMore.open = false;
+
+  const homeDisclosure = target.closest('.hino-home summary')?.parentElement;
+  if (homeDisclosure?.dataset.pathChapter) {
+    ui.pathChapterOpen.set(Number(homeDisclosure.dataset.pathChapter), !homeDisclosure.open);
+  } else if (homeDisclosure?.classList.contains('home-stickers')) {
+    ui.homeStickersOpen = !homeDisclosure.open;
+  } else if (homeDisclosure?.classList.contains('home-settings')) {
+    ui.homeSettingsOpen = !homeDisclosure.open;
+  }
 
   // Web Account (Username + Password) Modal Buttons
   if (target.closest('#header-account-btn')) {
@@ -4351,6 +4588,7 @@ document.addEventListener('click', async e => {
       await signOutAccount();
       activeAccount = null;
       hasUnsavedChanges = false;
+      hasUncommittedProgressEdits = false;
       lastCommittedAt = null;
       resetTransientUiState();
       isHydratingAccount = true;
@@ -4359,7 +4597,8 @@ document.addEventListener('click', async e => {
       document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'light');
       updateAccountHeaderUi();
       closeAccountAuthModal();
-      render();
+      if ('scrollRestoration' in history) history.scrollRestoration = 'auto';
+      render({ scrollToTop: true });
       refreshMarginVocabCards(true);
       showToast(`👋 Đã đăng xuất tài khoản @${prevUser}.`);
     });
@@ -4378,6 +4617,7 @@ document.addEventListener('click', async e => {
   if (target.closest('#exit-save-no-btn')) {
     const action = pendingExitAction;
     hasUnsavedChanges = false;
+    hasUncommittedProgressEdits = false;
     closeExitSaveModal();
     if (typeof action === 'function') await action();
     return;
@@ -4407,7 +4647,7 @@ document.addEventListener('click', async e => {
     return;
   }
 
-  // Open a Day from the 111-Day Duolingo Path
+  // Open a day from the learning path.
   const openDayBtn = target.closest('[data-open-day]');
   if (openDayBtn) {
     const dayObj = getDayById(openDayBtn.dataset.openDay);
@@ -4454,7 +4694,19 @@ document.addEventListener('click', async e => {
   // Jump to current day on path
   if (target.closest('#jump-current-day-btn')) {
     const cur = getCurrentDayObj();
-    document.getElementById(`path-node-${cur.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    let row = document.getElementById(`path-node-${cur.id}`);
+    if (!row) {
+      ui.pathFilter = 'all';
+      render();
+      row = document.getElementById(`path-node-${cur.id}`);
+    }
+    row.closest('details').open = true;
+    ui.pathChapterOpen.set(cur.chapter, true);
+    requestAnimationFrame(() => {
+      row.querySelector('button').focus({ preventScroll: true });
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+      row.scrollIntoView({ behavior: motion, block: 'center' });
+    });
     return;
   }
 
@@ -4464,6 +4716,7 @@ document.addEventListener('click', async e => {
     ui.pathFilter = pf.dataset.pathFilter;
     playSound('click', state.soundEnabled);
     render();
+    document.querySelector(`[data-path-filter="${ui.pathFilter}"]`)?.focus({ preventScroll: true });
     return;
   }
 
@@ -5207,7 +5460,7 @@ document.addEventListener('click', async e => {
   if (target.closest('#write-hint-btn') && ui.writeRound) { ui.writeRound.revealCount++; render(); return; }
   if (target.closest('#write-next-btn') && ui.writeRound) {
     if (ui.writeRound.index + 1 >= ui.writeRound.items.length) ui.writeRound.finished = true;
-    else { ui.writeRound.index++; ui.writeRound.revealCount = 1; ui.writeRound.feedback = null; }
+    else { ui.writeRound.index++; ui.writeRound.revealCount = 1; ui.writeRound.feedback = null; ui.writeRound.answer = ''; }
     render(); return;
   }
   const mL = target.closest('[data-match-left]'), mR = target.closest('[data-match-right]');
@@ -5284,6 +5537,8 @@ document.addEventListener('change', async e => {
 
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.id === 'write-answer-input' && ui.writeRound) { ui.writeRound.answer = t.value; return; }
+  if (t.id === 'ai-reply-input' && ui.activeCommId) { getAiSession(ui.activeCommId).draftText = t.value; return; }
   if (t.dataset.nwExtraField && t.dataset.nwExtraField !== 'pos') {
     const idx = Number(t.dataset.nwExtraIdx);
     if (nwExtraSenses[idx]) nwExtraSenses[idx][t.dataset.nwExtraField] = t.value;
@@ -5392,6 +5647,7 @@ document.addEventListener('submit', e => {
     e.preventDefault();
     const val = document.getElementById('write-answer-input')?.value || '';
     const item = ui.writeRound.items[ui.writeRound.index];
+    ui.writeRound.answer = val;
     const ok = matchBookAnswer(val, item.word.replace(/\s*=\s*/g, '/'));
     ui.writeRound.feedback = { ok };
     if (ok) { ui.writeRound.score++; playSound('correct', state.soundEnabled); awardXp(15, form); }
@@ -5513,6 +5769,7 @@ async function startRealAiSession(commId) {
   render();
   try {
     const open = await startGeminiConversation(lesson);
+    if (ui.aiSessions[commId] !== sess) return;
     sess.started = true;
     sess.turnIdx = 0;
     sess.finished = false;
@@ -5522,6 +5779,7 @@ async function startRealAiSession(commId) {
     render();
     if (state.soundEnabled && open.aiEn) speakEnglish(open.aiEn, state.speechRate || 0.92);
   } catch (err) {
+    if (ui.aiSessions[commId] !== sess) return;
     sess.evaluating = false;
     sess.errorMsg = err?.message || 'Không thể kết nối Gemini API.';
     playSound('wrong', state.soundEnabled);
@@ -5539,11 +5797,13 @@ function startAiVoiceRecording(cid) {
   startVoiceCapture({
     lang: 'en-US',
     onInterim: txt => {
+      if (ui.aiSessions[cid] !== sess) return;
       sess.interimText = txt;
       const box = document.getElementById('ai-coach-section');
       if (box) render();
     },
     onResult: (transcript, conf) => {
+      if (ui.aiSessions[cid] !== sess) return;
       sess.listening = false;
       sess.interimText = '';
       // Wait for learner confirmation instead of auto-sending immediately!
@@ -5552,12 +5812,14 @@ function startAiVoiceRecording(cid) {
       render();
     },
     onError: msg => {
+      if (ui.aiSessions[cid] !== sess) return;
       sess.listening = false;
       sess.interimText = '';
       showToast('⚠️ ' + msg);
       render();
     },
     onEnd: () => {
+      if (ui.aiSessions[cid] !== sess) return;
       if (sess.listening) {
         sess.listening = false;
         sess.interimText = '';
@@ -5574,6 +5836,7 @@ async function handleAiUserReply(commId, userText, confidence, viaMic) {
   if (sess.evaluating || sess.finished) return;
 
   sess.pendingVoice = null;
+  sess.replyInFlight = userText;
   sess.evaluating = true;
   sess.errorMsg = '';
   const turnNumber = sess.turnIdx + 1;
@@ -5589,6 +5852,7 @@ async function handleAiUserReply(commId, userText, confidence, viaMic) {
       turnNumber,
       maxTurns: sess.maxTurns || 4
     });
+    if (ui.aiSessions[commId] !== sess) return;
 
     const fb = {
       good: res.good || '',
@@ -5602,6 +5866,8 @@ async function handleAiUserReply(commId, userText, confidence, viaMic) {
     };
 
     sess.messages.push({ role: 'user', text: userText, viaMic, feedback: fb });
+    sess.draftText = '';
+    sess.replyInFlight = '';
     sess.evaluating = false;
 
     const isDone = turnNumber >= (sess.maxTurns || 4);
@@ -5633,6 +5899,9 @@ async function handleAiUserReply(commId, userText, confidence, viaMic) {
       if (feed) feed.scrollTop = feed.scrollHeight;
     }, 60);
   } catch (err) {
+    if (ui.aiSessions[commId] !== sess) return;
+    sess.draftText = userText;
+    sess.replyInFlight = '';
     sess.evaluating = false;
     sess.errorMsg = err?.message || 'Lỗi khi gọi Gemini API.';
     playSound('wrong', state.soundEnabled);
@@ -5641,6 +5910,13 @@ async function handleAiUserReply(commId, userText, confidence, viaMic) {
 }
 
 document.addEventListener('keydown', e => {
+  const mobileMore = document.getElementById('mobile-more-menu');
+  if (e.key === 'Escape' && mobileMore?.open) {
+    mobileMore.open = false;
+    mobileMore.querySelector('summary').focus();
+    return;
+  }
+
   const activeTag = document.activeElement?.tagName;
   const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
 
@@ -5832,18 +6108,25 @@ window.addEventListener('storage', e => {
   } catch (_) {}
 });
 
-// Always flush local account snapshot on page hide / tab close
-window.addEventListener('pagehide', () => {
-  if (activeAccount) {
-    saveCachedAccountProgressSync(activeAccount, state);
-  }
+for (const eventName of ['click', 'input', 'change', 'submit', 'selectionchange', 'scroll']) {
+  document.addEventListener(eventName, queueStudySessionSave, { capture: true, passive: true });
+}
+document.addEventListener('focusin', event => {
+  const focus = describeStudyFocus(event.target);
+  if (!activeAccount || !focus || studyRestoreInProgress) return;
+  lastStudyFocus = focus;
+  queueStudySessionSave();
 });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushStudySession();
+});
+window.addEventListener('pagehide', flushStudySession);
 
 // Warn before closing/reloading tab only if Cloud Sync has pending unsynced changes
 window.addEventListener('beforeunload', e => {
   if (activeAccount) {
-    saveCachedAccountProgressSync(activeAccount, state);
-    if (activeAccount.mode === 'cloud' && hasUnsavedChanges) {
+    flushStudySession();
+    if (activeAccount.mode === 'cloud' && hasUncommittedProgressEdits) {
       e.preventDefault();
       e.returnValue = '';
     }
@@ -5855,7 +6138,10 @@ async function init() {
   updateAccountHeaderUi();
   startAutoSaveLoop();
   startHeroCapyRotation();
-  render();
+  const checkpointAtStartup = activeAccount ? restoreAccountStudySession() : null;
+  if (activeAccount && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+  if (checkpointAtStartup) renderAccountStudySession(checkpointAtStartup);
+  else render();
   mountLivingWorld({
     isSoundEnabled: () => state.soundEnabled,
     getBackupSnapshot: () => ({
@@ -5904,8 +6190,11 @@ async function init() {
 
   // Sync latest cloud snapshot for active account (awaits Firebase authStateReady cleanly)
   if (activeAccount) {
-    const saved = await loadAccountProgress(activeAccount);
-    if (saved) {
+    const sessionAtStartup = activeAccount;
+    const revisionAtStartup = accountChangeRevision;
+    const saved = await loadAccountProgress(sessionAtStartup);
+    if (activeAccount !== sessionAtStartup) return;
+    if (saved && revisionAtStartup === accountChangeRevision) {
       const incomingTs = Date.parse(saved.savedAt || 0) || 0;
       const currentTs = Date.parse(state.savedAt || 0) || 0;
       if (incomingTs > currentTs || !state.savedAt) {
@@ -5916,10 +6205,11 @@ async function init() {
         hasUnsavedChanges = false;
         document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'light');
         updateAccountHeaderUi();
-        render();
+        if (!checkpointAtStartup) renderAccountStudySession(restoreAccountStudySession());
+        else render();
         refreshMarginVocabCards(true);
       }
-    } else {
+    } else if (!saved) {
       await commitActiveAccountNow({ silent: true });
     }
   }

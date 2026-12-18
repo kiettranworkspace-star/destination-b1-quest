@@ -39,20 +39,31 @@ function shortMeaning(str, maxLen = 30) {
   return clean.length > maxLen ? clean.slice(0, maxLen - 1) + '…' : clean;
 }
 
+function escapeCardText(value) {
+  return String(value ?? '').replace(/[&<>]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[char]));
+}
+
 // Track active cleanup function so switching tabs/games cleanly stops requestAnimationFrame & listeners
 let activeCleanup = null;
+let activeCheckpoint = null;
+
+export function getActiveArcadeCheckpoint() {
+  const checkpoint = activeCheckpoint?.();
+  return checkpoint ? structuredClone(checkpoint) : null;
+}
 
 export function stopActiveArcadeGame() {
   if (activeCleanup) {
     try { activeCleanup(); } catch (_) {}
     activeCleanup = null;
   }
+  activeCheckpoint = null;
 }
 
 /* ============================================================================
    GAME 1: 🚀 WORD METEOR BLASTER (HTML5 Canvas Space Shooter)
    ============================================================================ */
-export function mountMeteorBlaster({ container, getVocabPool, isSoundEnabled, getSpeechRate, onAwardXp }) {
+export function mountMeteorBlaster({ container, getVocabPool, isSoundEnabled, getSpeechRate, onAwardXp, checkpoint, onCheckpointChange }) {
   stopActiveArcadeGame();
   const hs = loadHighScores().meteor || 0;
 
@@ -105,6 +116,7 @@ export function mountMeteorBlaster({ container, getVocabPool, isSoundEnabled, ge
   const H = canvas.height;
   let rafId = null;
   let running = false;
+  let paused = false;
   let score = 0;
   let combo = 0;
   let hearts = 3;
@@ -210,9 +222,11 @@ export function mountMeteorBlaster({ container, getVocabPool, isSoundEnabled, ge
       </div>
     `;
     overlay.querySelector('#mb-start-btn')?.addEventListener('click', startGame);
+    onCheckpointChange?.();
   }
 
   function startGame() {
+    paused = false;
     score = 0;
     combo = 0;
     hearts = 3;
@@ -224,6 +238,7 @@ export function mountMeteorBlaster({ container, getVocabPool, isSoundEnabled, ge
     overlay.classList.add('hidden');
     updateHud();
     spawnWave();
+    onCheckpointChange?.();
   }
 
   function handleCanvasClick(e) {
@@ -398,7 +413,23 @@ export function mountMeteorBlaster({ container, getVocabPool, isSoundEnabled, ge
 
   canvas.addEventListener('click', handleCanvasClick);
   canvas.addEventListener('mousemove', handleMouseMove);
-  overlay.querySelector('#mb-start-btn')?.addEventListener('click', startGame);
+  const startButton = overlay.querySelector('#mb-start-btn');
+  if (checkpoint?.hearts > 0 && Array.isArray(checkpoint.meteors) && checkpoint.meteors.length && checkpoint.targetWord) {
+    ({ score, combo, hearts, wave, hits, shipX, targetWord, meteors } = checkpoint);
+    paused = true;
+    updateHud();
+    targetTextEl.textContent = shortMeaning(targetWord.meaning, 80);
+    startButton.textContent = '▶ Tiếp tục chuyến bay';
+    startButton.addEventListener('click', () => {
+      paused = false;
+      running = true;
+      overlay.classList.add('hidden');
+      onCheckpointChange?.();
+    }, { once: true });
+  } else {
+    startButton?.addEventListener('click', startGame);
+  }
+  activeCheckpoint = () => running || paused ? { score, combo, hearts, wave, hits, shipX, targetWord, meteors } : null;
   draw();
 
   activeCleanup = () => {
@@ -412,7 +443,7 @@ export function mountMeteorBlaster({ container, getVocabPool, isSoundEnabled, ge
 /* ============================================================================
    GAME 2: 🐍 VOCAB SNAKE QUEST (HTML5 Canvas Arcade Snake)
    ============================================================================ */
-export function mountVocabSnake({ container, getVocabPool, isSoundEnabled, getSpeechRate, onAwardXp }) {
+export function mountVocabSnake({ container, getVocabPool, isSoundEnabled, getSpeechRate, onAwardXp, checkpoint, onCheckpointChange }) {
   stopActiveArcadeGame();
   const hs = loadHighScores().snake || 0;
 
@@ -476,6 +507,7 @@ export function mountVocabSnake({ container, getVocabPool, isSoundEnabled, getSp
 
   let timerId = null;
   let running = false;
+  let paused = false;
   let score = 0;
   let hearts = 3;
   let snake = [];
@@ -553,6 +585,7 @@ export function mountVocabSnake({ container, getVocabPool, isSoundEnabled, getSp
       </div>
     `;
     overlay.querySelector('#sn-start-btn')?.addEventListener('click', startGame);
+    onCheckpointChange?.();
   }
 
   function step() {
@@ -681,6 +714,7 @@ export function mountVocabSnake({ container, getVocabPool, isSoundEnabled, getSp
   }
 
   function startGame() {
+    paused = false;
     score = 0;
     hearts = 3;
     snake = [{ x: 12, y: 10 }, { x: 11, y: 10 }, { x: 10, y: 10 }];
@@ -693,6 +727,7 @@ export function mountVocabSnake({ container, getVocabPool, isSoundEnabled, getSp
     draw();
     if (timerId) clearInterval(timerId);
     timerId = setInterval(step, 135);
+    onCheckpointChange?.();
   }
 
   container.querySelectorAll('[data-sn-dir]').forEach(btn => {
@@ -701,7 +736,25 @@ export function mountVocabSnake({ container, getVocabPool, isSoundEnabled, getSp
   speakBtn?.addEventListener('click', () => {
     if (targetItem) speakEnglish(targetItem.word, getSpeechRate());
   });
-  overlay.querySelector('#sn-start-btn')?.addEventListener('click', startGame);
+  const startButton = overlay.querySelector('#sn-start-btn');
+  if (checkpoint?.hearts > 0 && Array.isArray(checkpoint.snake) && checkpoint.snake.length
+      && Array.isArray(checkpoint.orbs) && checkpoint.targetItem && checkpoint.dir && checkpoint.nextDir) {
+    ({ score, hearts, snake, dir, nextDir, targetItem, orbs } = checkpoint);
+    paused = true;
+    updateHud();
+    targetWordEl.textContent = `${targetItem.word} ${targetItem.cue || `(${targetItem.pos})`}`;
+    startButton.textContent = '▶ Tiếp tục ván đang chơi';
+    startButton.addEventListener('click', () => {
+      paused = false;
+      running = true;
+      overlay.classList.add('hidden');
+      timerId = setInterval(step, 135);
+      onCheckpointChange?.();
+    }, { once: true });
+  } else {
+    startButton?.addEventListener('click', startGame);
+  }
+  activeCheckpoint = () => running || paused ? { score, hearts, snake, dir, nextDir, targetItem, orbs } : null;
   document.addEventListener('keydown', handleKeyDown);
   draw();
 
@@ -715,7 +768,7 @@ export function mountVocabSnake({ container, getVocabPool, isSoundEnabled, getSp
 /* ============================================================================
    GAME 3: 🃏 MEMORY FLIP ARENA (3D Card Concentration Game)
    ============================================================================ */
-export function mountMemoryFlip({ container, getVocabPool, isSoundEnabled, getSpeechRate, onAwardXp }) {
+export function mountMemoryFlip({ container, getVocabPool, isSoundEnabled, getSpeechRate, onAwardXp, checkpoint, onCheckpointChange }) {
   stopActiveArcadeGame();
   let cards = [];
   let flipped = [];
@@ -725,9 +778,20 @@ export function mountMemoryFlip({ container, getVocabPool, isSoundEnabled, getSp
   let lock = false;
   let startTime = Date.now();
   let clockId = null;
+  let transientTimer = null;
+  let finishedInMs = null;
+
+  function startClock() {
+    if (clockId) clearInterval(clockId);
+    if (finishedInMs !== null) return;
+    clockId = setInterval(() => {
+      const el = container.querySelector('#mem-timer');
+      if (el) el.textContent = `${Math.floor((Date.now() - startTime) / 1000)}s`;
+    }, 1000);
+  }
 
   function initBoard() {
-    if (clockId) clearInterval(clockId);
+    if (transientTimer) clearTimeout(transientTimer);
     const pool = getVocabPool();
     const picked = shuffle(pool).slice(0, Math.min(6, pool.length));
     cards = shuffle([
@@ -739,13 +803,12 @@ export function mountMemoryFlip({ container, getVocabPool, isSoundEnabled, getSp
     moves = 0;
     combo = 0;
     lock = false;
+    finishedInMs = null;
     startTime = Date.now();
     renderBoard();
 
-    clockId = setInterval(() => {
-      const el = container.querySelector('#mem-timer');
-      if (el) el.textContent = `${Math.floor((Date.now() - startTime) / 1000)}s`;
-    }, 1000);
+    startClock();
+    onCheckpointChange?.();
   }
 
   function renderBoard() {
@@ -759,7 +822,7 @@ export function mountMemoryFlip({ container, getVocabPool, isSoundEnabled, getSp
             <span class="arcade-pill pill-wave">👆 Lượt lật: <strong id="mem-moves">${moves}</strong></span>
           </div>
           <div class="arcade-hud-group">
-            <span class="arcade-pill pill-hearts">⏱️ <strong id="mem-timer">0s</strong></span>
+            <span class="arcade-pill pill-hearts">⏱️ <strong id="mem-timer">${Math.floor((finishedInMs ?? Date.now() - startTime) / 1000)}s</strong></span>
             ${hs ? `<span class="arcade-pill pill-best">👑 Điểm cao: <strong>${hs}</strong></span>` : ''}
             <button type="button" id="mem-restart-btn" class="btn-3d btn-amber btn-sm">🔀 Xáo bài mới</button>
           </div>
@@ -767,15 +830,15 @@ export function mountMemoryFlip({ container, getVocabPool, isSoundEnabled, getSp
 
         <div class="mem-grid" id="mem-grid">
           ${cards.map((c, idx) => `
-            <button type="button" class="mem-card" data-mem-idx="${idx}">
+            <button type="button" class="mem-card${c.matched ? ' is-flipped is-matched' : ''}" data-mem-idx="${idx}">
               <div class="mem-card-inner">
                 <div class="mem-face mem-back">
                   <span style="font-size:26px;">🍊</span>
                   <span style="font-size:11px;font-weight:900;opacity:0.85;">HiNo CARD</span>
                 </div>
                 <div class="mem-face mem-front ${c.lang === 'en' ? 'is-en' : 'is-vi'}">
-                  <span class="badge ${c.lang === 'en' ? 'badge-indigo' : 'badge-amber'}" style="font-size:10px;">${c.sub}</span>
-                  <div class="${c.lang === 'en' ? 'en-text' : ''}" style="font-weight:900;font-size:${c.lang === 'en' ? '15.5px' : '13px'};line-height:1.3;">${c.text}</div>
+                  <span class="badge ${c.lang === 'en' ? 'badge-indigo' : 'badge-amber'}" style="font-size:10px;">${escapeCardText(c.sub)}</span>
+                  <div class="${c.lang === 'en' ? 'en-text' : ''}" style="font-weight:900;font-size:${c.lang === 'en' ? '15.5px' : '13px'};line-height:1.3;">${escapeCardText(c.text)}</div>
                 </div>
               </div>
             </button>
@@ -824,12 +887,13 @@ export function mountMemoryFlip({ container, getVocabPool, isSoundEnabled, getSp
 
         if (matchedCount >= cards.length / 2) {
           if (clockId) clearInterval(clockId);
-          const sec = Math.max(1, Math.floor((Date.now() - startTime) / 1000));
+          finishedInMs = Date.now() - startTime;
+          const sec = Math.max(1, Math.floor(finishedInMs / 1000));
           const finalScore = Math.max(50, 400 - moves * 12 - sec * 2 + combo * 15);
           saveHighScore('memory', finalScore);
           onAwardXp?.(25);
           launchConfetti();
-          setTimeout(() => {
+          transientTimer = setTimeout(() => {
             const grid = container.querySelector('#mem-grid');
             if (grid) {
               grid.insertAdjacentHTML('beforebegin', `
@@ -846,7 +910,7 @@ export function mountMemoryFlip({ container, getVocabPool, isSoundEnabled, getSp
         if (cEl) cEl.textContent = 'x1';
         lock = true;
         playSound('wrong', isSoundEnabled());
-        setTimeout(() => {
+        transientTimer = setTimeout(() => {
           a.btnEl.classList.remove('is-flipped');
           b.btnEl.classList.remove('is-flipped');
           flipped = [];
@@ -854,10 +918,29 @@ export function mountMemoryFlip({ container, getVocabPool, isSoundEnabled, getSp
         }, 680);
       }
     }
+    onCheckpointChange?.();
   }
 
-  initBoard();
+  if (Array.isArray(checkpoint?.cards) && checkpoint.cards.length) {
+    ({ cards, matchedCount, moves, combo, finishedInMs } = checkpoint);
+    startTime = Date.now() - (Number(checkpoint.elapsedMs) || 0);
+    renderBoard();
+    const idx = checkpoint.flippedIndex;
+    if (Number.isInteger(idx) && cards[idx] && !cards[idx].matched) {
+      const btnEl = container.querySelector(`[data-mem-idx="${idx}"]`);
+      if (btnEl) { btnEl.classList.add('is-flipped'); flipped = [{ idx, card: cards[idx], btnEl }]; }
+    }
+    startClock();
+  } else {
+    initBoard();
+  }
+  activeCheckpoint = () => cards.length ? {
+    cards, matchedCount, moves, combo, finishedInMs,
+    elapsedMs: finishedInMs ?? Date.now() - startTime,
+    flippedIndex: flipped.length === 1 ? flipped[0].idx : null
+  } : null;
   activeCleanup = () => {
     if (clockId) clearInterval(clockId);
+    if (transientTimer) clearTimeout(transientTimer);
   };
 }

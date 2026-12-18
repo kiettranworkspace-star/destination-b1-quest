@@ -42,8 +42,32 @@ const MID_AUTUMN_WINDOWS = [
 ];
 
 const SEASON_OVERRIDE_KEY = 'hino_season_preview_override';
+const CAPY_MOTION_KEY = 'hino_capy_motion';
+
+function capyMotionEnabled() {
+  try {
+    const preference = localStorage.getItem(CAPY_MOTION_KEY);
+    if (preference === 'on' || preference === 'off') return preference === 'on';
+  } catch (_) {}
+  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function applyCapyMotion(enabled) {
+  document.documentElement.dataset.capyMotion = enabled ? 'on' : 'off';
+}
 
 export const ALL_VIETNAM_THEMES = [
+  {
+    id: 'birthday',
+    icon: '🎂',
+    label: 'Chúc mừng sinh nhật · 13/09',
+    shortLabel: 'Sinh nhật 13/09',
+    particles: ['🎈', '🎊', '💜', '🎂'],
+    cheers: [
+      'Chúc mừng sinh nhật 13/09! Capy chúc bạn một tuổi mới thật vui và đầy kỷ niệm đẹp. 🎂',
+      'Hôm nay Capy mang bánh đến ăn mừng cùng bạn! 🎈'
+    ]
+  },
   {
     id: 'tet',
     icon: '🧧',
@@ -218,6 +242,12 @@ export const ALL_VIETNAM_THEMES = [
 ];
 
 const THEME_BY_ID = Object.fromEntries(ALL_VIETNAM_THEMES.map(t => [t.id, t]));
+const vietnamCalendar = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+});
 
 function isDateInRanges(isoDay, ranges) {
   return ranges.some(([start, end]) => isoDay >= start && isoDay <= end);
@@ -246,12 +276,12 @@ export function getActiveVietnamTheme(dateObj = new Date(), ignoreOverride = fal
       return THEME_BY_ID[overrideId];
     }
   }
-  const y = dateObj.getFullYear();
-  const m = dateObj.getMonth() + 1;
-  const d = dateObj.getDate();
-  const isoDay = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  const md = m * 100 + d;
+  const { year, month, day } = Object.fromEntries(vietnamCalendar.formatToParts(dateObj).map(part => [part.type, part.value]));
+  const isoDay = `${year}-${month}-${day}`;
+  const m = Number(month);
+  const md = m * 100 + Number(day);
 
+  if (md >= 910 && md <= 916) return THEME_BY_ID.birthday;
   if (isDateInRanges(isoDay, TET_WINDOWS)) return THEME_BY_ID.tet;
   if (md >= 1215 && md <= 1226) return THEME_BY_ID.christmas;
   if (md >= 1227 || md <= 103) return THEME_BY_ID.newyear;
@@ -282,223 +312,116 @@ export function getActiveVietnamTheme(dateObj = new Date(), ignoreOverride = fal
   return THEME_BY_ID.winter;
 }
 
-// Hand-drawn bold-outline festive OUTFIT & ACCESSORY overlay layered NON-DESTRUCTIVELY
-// on top of the exact original Capybara icon (original Capybara design stays 100% intact!).
-export function buildCapyAccessoryOverlaySvg(themeId = getActiveVietnamTheme().id) {
-  const overlays = {
-    // Giáng Sinh: Mũ Santa đỏ-trắng + Khăn len Noel kẻ sọc đỏ-xanh quàng cổ + lá nhựa ruồi
-    christmas: `
-      <g>
-        <path d="M56 38 C68 6, 128 2, 152 30 L132 42 C114 28, 76 30, 56 38 Z" fill="#EF4444" stroke="#111111" stroke-width="6" stroke-linejoin="round"/>
-        <rect x="52" y="31" width="84" height="16" rx="8" fill="#FFFFFF" stroke="#111111" stroke-width="5.5"/>
-        <circle cx="154" cy="34" r="10.5" fill="#FFFFFF" stroke="#111111" stroke-width="5.5"/>
-        <!-- Festive Red & Green Knit Scarf around neck -->
-        <path d="M54 128 Q100 144 146 128 L142 144 Q100 158 58 144 Z" fill="#EF4444" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>
-        <line x1="76" y1="134" x2="74" y2="147" stroke="#22C55E" stroke-width="6"/>
-        <line x1="100" y1="138" x2="100" y2="152" stroke="#FFFFFF" stroke-width="6"/>
-        <line x1="124" y1="134" x2="126" y2="147" stroke="#22C55E" stroke-width="6"/>
-        <path d="M122 140 L136 168 L116 172 L109 146 Z" fill="#EF4444" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>
-        <line x1="116" y1="160" x2="132" y2="157" stroke="#FFFFFF" stroke-width="4.5"/>
-        <!-- Holly pin -->
-        <circle cx="152" cy="120" r="5.5" fill="#EF4444" stroke="#111111" stroke-width="3.8"/>
-        <path d="M141 113 C146 105, 156 106, 156 115" fill="#22C55E" stroke="#111111" stroke-width="3.8" stroke-linejoin="round"/>
-      </g>
-    `,
-    // Tết Dương Lịch / Năm Mới: Mũ chóp tiệc + Nơ cổ vàng kim + sao pháo hoa
-    newyear: `
-      <g>
-        <polygon points="98,4 70,40 130,40" fill="#6366F1" stroke="#111111" stroke-width="6" stroke-linejoin="round"/>
-        <line x1="82" y1="26" x2="118" y2="26" stroke="#FACC15" stroke-width="5.5" stroke-linecap="round"/>
-        <circle cx="98" cy="5" r="7" fill="#FACC15" stroke="#111111" stroke-width="4.5"/>
-        <!-- Golden Party Bowtie -->
-        <polygon points="100,140 76,129 76,151" fill="#FACC15" stroke="#111111" stroke-width="4.8" stroke-linejoin="round"/>
-        <polygon points="100,140 124,129 124,151" fill="#FACC15" stroke="#111111" stroke-width="4.8" stroke-linejoin="round"/>
-        <circle cx="100" cy="140" r="6.5" fill="#6366F1" stroke="#111111" stroke-width="4.5"/>
-        <path d="M164 26 l4 9 9 4 -9 4 -4 9 -4 -9 -9 -4 9 -4 z" fill="#FACC15" stroke="#111111" stroke-width="3.2" stroke-linejoin="round"/>
-      </g>
-    `,
-    // Tết Nguyên Đán: Khăn đóng đỏ vàng + Cổ áo dài Tết + Bao lì xì
-    tet: `
-      <g>
-        <rect x="54" y="28" width="92" height="17" rx="8.5" fill="#DC2626" stroke="#111111" stroke-width="5.5"/>
-        <circle cx="100" cy="36.5" r="7.5" fill="#FACC15" stroke="#111111" stroke-width="4"/>
-        <!-- Cổ áo dài Tết đỏ viền vàng -->
-        <path d="M60 130 Q100 144 140 130 L136 146 Q100 158 64 146 Z" fill="#DC2626" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>
-        <circle cx="100" cy="145" r="6" fill="#FACC15" stroke="#111111" stroke-width="3.5"/>
-        <!-- Bao lì xì -->
-        <g transform="translate(148, 122) rotate(12)">
-          <rect x="0" y="0" width="28" height="36" rx="5" fill="#DC2626" stroke="#111111" stroke-width="5"/>
-          <path d="M0 10 Q14 18 28 10" fill="none" stroke="#FACC15" stroke-width="4"/>
-          <circle cx="14" cy="21" r="4.5" fill="#FACC15"/>
-        </g>
-      </g>
-    `,
-    // Valentine: Bờm trái tim + Nơ cổ hồng
-    valentine: `
-      <g>
-        <path d="M154 36 C154 26, 168 24, 172 33 C176 24, 190 26, 190 36 C190 48, 172 58, 172 58 C172 58, 154 48, 154 36 Z" fill="#FB7185" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>
-        <path d="M22 36 C22 29, 32 28, 35 34 C38 28, 48 29, 48 36 C48 45, 35 52, 35 52 C35 52, 22 45, 22 36 Z" fill="#F472B6" stroke="#111111" stroke-width="4.5" stroke-linejoin="round"/>
-        <!-- Pink Bowtie -->
-        <polygon points="100,140 76,129 76,151" fill="#FB7185" stroke="#111111" stroke-width="4.8" stroke-linejoin="round"/>
-        <polygon points="100,140 124,129 124,151" fill="#FB7185" stroke="#111111" stroke-width="4.8" stroke-linejoin="round"/>
-        <circle cx="100" cy="140" r="6" fill="#FCE7F3" stroke="#111111" stroke-width="4"/>
-      </g>
-    `,
-    // 8/3 & 20/10: Hoa cài tai + Khăn lụa cổ hồng dịu dàng
-    womensday: `
-      <g>
-        <g transform="translate(134, 24)">
-          <circle cx="14" cy="6" r="8" fill="#F472B6" stroke="#111111" stroke-width="4.5"/>
-          <circle cx="24" cy="14" r="8" fill="#F472B6" stroke="#111111" stroke-width="4.5"/>
-          <circle cx="19" cy="25" r="8" fill="#F472B6" stroke="#111111" stroke-width="4.5"/>
-          <circle cx="8" cy="25" r="8" fill="#F472B6" stroke="#111111" stroke-width="4.5"/>
-          <circle cx="4" cy="14" r="8" fill="#F472B6" stroke="#111111" stroke-width="4.5"/>
-          <circle cx="14" cy="16" r="6" fill="#FACC15" stroke="#111111" stroke-width="4"/>
-        </g>
-        <path d="M58 130 Q100 146 142 130 L138 143 Q100 156 62 143 Z" fill="#F472B6" stroke="#111111" stroke-width="4.8" stroke-linejoin="round"/>
-        <path d="M116 142 L130 166 L112 168 L104 146 Z" fill="#F9A8D4" stroke="#111111" stroke-width="4.5" stroke-linejoin="round"/>
-      </g>
-    `,
-    // Giỗ Tổ Hùng Vương 10/3 ÂL: Băng đô trống đồng vàng + Cổ áo dài gấm vàng + Hoa sen
-    hungkings: `
-      <g>
-        <rect x="54" y="29" width="92" height="15" rx="7.5" fill="#F59E0B" stroke="#111111" stroke-width="5"/>
-        <circle cx="100" cy="36.5" r="6.5" fill="#DC2626" stroke="#111111" stroke-width="3.5"/>
-        <path d="M60 130 Q100 144 140 130 L136 146 Q100 158 64 146 Z" fill="#F59E0B" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>
-        <g transform="translate(144, 126)">
-          <ellipse cx="14" cy="16" rx="13" ry="8" fill="#F472B6" stroke="#111111" stroke-width="4"/>
-          <ellipse cx="14" cy="11" rx="7" ry="11" fill="#F9A8D4" stroke="#111111" stroke-width="4"/>
-        </g>
-      </g>
-    `,
-    // 30/4–1/5 & Quốc Khánh 2/9: Băng đô sao vàng + Khăn cổ đỏ + Cờ đỏ sao vàng tung bay
-    national: `
-      <g>
-        <rect x="56" y="30" width="88" height="14" rx="7" fill="#DC2626" stroke="#111111" stroke-width="5"/>
-        <polygon points="100,32 101.8,36 106,36.2 102.7,38.8 103.7,42.8 100,40.4 96.3,42.8 97.3,38.8 94,36.2 98.2,36" fill="#FACC15"/>
-        <path d="M58 130 Q100 145 142 130 L136 146 Q100 158 64 146 Z" fill="#DC2626" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>
-        <polygon points="100,138 102.2,143.2 107.6,143.6 103.4,147.2 104.7,152.4 100,149.4 95.3,152.4 96.6,147.2 92.4,143.6 97.8,143.2" fill="#FACC15"/>
-        <g transform="translate(144, 16) rotate(10)">
-          <line x1="4" y1="6" x2="4" y2="58" stroke="#111111" stroke-width="5.5" stroke-linecap="round"/>
-          <rect x="6" y="8" width="38" height="26" rx="4" fill="#DC2626" stroke="#111111" stroke-width="5"/>
-          <polygon points="25,13 27.4,19 33.8,19.4 28.8,23.4 30.4,29.6 25,26 19.6,29.6 21.2,23.4 16.2,19.4 22.6,19" fill="#FACC15"/>
-        </g>
-      </g>
-    `,
-    // 1/6 Thiếu Nhi: Mũ chong chóng cầu vồng + Nơ cổ xanh vàng
-    childrensday: `
-      <g>
-        <path d="M58 40 C66 14, 134 14, 142 40 Z" fill="#38BDF8" stroke="#111111" stroke-width="5.5" stroke-linejoin="round"/>
-        <rect x="52" y="34" width="96" height="10" rx="5" fill="#FACC15" stroke="#111111" stroke-width="4.5"/>
-        <line x1="100" y1="8" x2="100" y2="18" stroke="#111111" stroke-width="4.5"/>
-        <ellipse cx="86" cy="9" rx="14" ry="5" fill="#EF4444" stroke="#111111" stroke-width="4"/>
-        <ellipse cx="114" cy="9" rx="14" ry="5" fill="#22C55E" stroke="#111111" stroke-width="4"/>
-        <polygon points="100,140 78,130 78,150" fill="#38BDF8" stroke="#111111" stroke-width="4.5" stroke-linejoin="round"/>
-        <polygon points="100,140 122,130 122,150" fill="#FACC15" stroke="#111111" stroke-width="4.5" stroke-linejoin="round"/>
-        <circle cx="100" cy="140" r="6" fill="#EF4444" stroke="#111111" stroke-width="4"/>
-      </g>
-    `,
-    // Lễ Vu Lan: Khăn cổ lụa trắng + Bông hồng đỏ cài ngực + Hoa sen nhỏ
-    vulan: `
-      <g>
-        <path d="M58 130 Q100 144 142 130 L138 144 Q100 156 62 144 Z" fill="#F8FAFC" stroke="#111111" stroke-width="4.8" stroke-linejoin="round"/>
-        <circle cx="122" cy="142" r="8" fill="#EF4444" stroke="#111111" stroke-width="4"/>
-        <circle cx="122" cy="142" r="3" fill="#FCA5A5"/>
-        <g transform="translate(138, 26)">
-          <ellipse cx="14" cy="16" rx="13" ry="8" fill="#F472B6" stroke="#111111" stroke-width="4"/>
-          <ellipse cx="14" cy="10" rx="7" ry="11" fill="#FBCFE8" stroke="#111111" stroke-width="4"/>
-        </g>
-      </g>
-    `,
-    // Trung Thu: Đèn ông sao + Khăn cổ lễ hội vàng cam
-    midautumn: `
-      <g>
-        <path d="M58 130 Q100 145 142 130 L136 146 Q100 158 64 146 Z" fill="#F59E0B" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>
-        <circle cx="100" cy="145" r="5.5" fill="#EF4444" stroke="#111111" stroke-width="3.5"/>
-        <g transform="translate(144, 16)">
-          <line x1="20" y1="0" x2="20" y2="12" stroke="#111111" stroke-width="4.5" stroke-linecap="round"/>
-          <polygon points="20,10 25,22 38,23 28,31 31,44 20,37 9,44 12,31 2,23 15,22" fill="#EF4444" stroke="#111111" stroke-width="4.5" stroke-linejoin="round"/>
-          <circle cx="20" cy="28" r="5" fill="#FACC15"/>
-        </g>
-      </g>
-    `,
-    // Halloween: Mũ phù thủy tím-cam + Áo choàng phù thủy cổ đứng
-    halloween: `
-      <g>
-        <ellipse cx="100" cy="39" rx="48" ry="10" fill="#312E81" stroke="#111111" stroke-width="5.5"/>
-        <path d="M68 37 L96 4 L128 37 Z" fill="#4338CA" stroke="#111111" stroke-width="5.5" stroke-linejoin="round"/>
-        <rect x="78" y="27" width="42" height="9" rx="3" fill="#F59E0B" stroke="#111111" stroke-width="4"/>
-        <!-- Witch Cape Collar -->
-        <path d="M50 124 L62 146 Q100 156 138 146 L150 124 L132 134 Q100 142 68 134 Z" fill="#4338CA" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>
-        <circle cx="100" cy="143" r="6.5" fill="#F97316" stroke="#111111" stroke-width="3.8"/>
-      </g>
-    `,
-    // 20/11 Nhà Giáo: Mũ cử nhân tốt nghiệp + Cà vạt / Nơ cổ trang trọng
-    teachersday: `
-      <g>
-        <polygon points="100,12 52,28 100,44 148,28" fill="#1E293B" stroke="#111111" stroke-width="5.5" stroke-linejoin="round"/>
-        <path d="M142 30 L146 52" stroke="#FACC15" stroke-width="5" stroke-linecap="round"/>
-        <circle cx="146" cy="54" r="5" fill="#FACC15" stroke="#111111" stroke-width="3.5"/>
-        <!-- Formal Tie/Bow -->
-        <polygon points="100,136 90,146 100,168 110,146" fill="#1E293B" stroke="#111111" stroke-width="4.5" stroke-linejoin="round"/>
-        <polygon points="92,132 108,132 104,142 96,142" fill="#FACC15" stroke="#111111" stroke-width="4"/>
-      </g>
-    `,
-    // Mùa Xuân: Hoa đào cài tai + Khăn lụa xanh lá non
-    spring: `
-      <g>
-        <g transform="translate(138, 26)">
-          <circle cx="12" cy="6" r="7" fill="#F9A8D4" stroke="#111111" stroke-width="4"/>
-          <circle cx="21" cy="14" r="7" fill="#F9A8D4" stroke="#111111" stroke-width="4"/>
-          <circle cx="16" cy="24" r="7" fill="#F9A8D4" stroke="#111111" stroke-width="4"/>
-          <circle cx="6" cy="22" r="7" fill="#F9A8D4" stroke="#111111" stroke-width="4"/>
-          <circle cx="4" cy="12" r="7" fill="#F9A8D4" stroke="#111111" stroke-width="4"/>
-          <circle cx="12" cy="15" r="4.5" fill="#FACC15" stroke="#111111" stroke-width="3.5"/>
-        </g>
-        <path d="M58 130 Q100 144 142 130 L138 144 Q100 156 62 144 Z" fill="#4ADE80" stroke="#111111" stroke-width="4.8" stroke-linejoin="round"/>
-      </g>
-    `,
-    // Mùa Hè: Kính râm ngầu + Vòng hoa Hawaii cổ + mặt trời
-    summer: `
-      <g>
-        <rect x="64" y="70" width="28" height="16" rx="5" fill="#111111"/>
-        <rect x="108" y="70" width="28" height="16" rx="5" fill="#111111"/>
-        <line x1="92" y1="77" x2="108" y2="77" stroke="#111111" stroke-width="5"/>
-        <line x1="69" y1="75" x2="77" y2="75" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
-        <line x1="113" y1="75" x2="121" y2="75" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
-        <!-- Hawaiian flower garland around neck -->
-        <circle cx="68" cy="136" r="7" fill="#FB7185" stroke="#111111" stroke-width="3.5"/>
-        <circle cx="84" cy="142" r="7" fill="#FACC15" stroke="#111111" stroke-width="3.5"/>
-        <circle cx="100" cy="144" r="7" fill="#38BDF8" stroke="#111111" stroke-width="3.5"/>
-        <circle cx="116" cy="142" r="7" fill="#4ADE80" stroke="#111111" stroke-width="3.5"/>
-        <circle cx="132" cy="136" r="7" fill="#F472B6" stroke="#111111" stroke-width="3.5"/>
-      </g>
-    `,
-    // Mùa Thu: Mũ nồi beret + Khăn len thu vàng cam + lá phong
-    autumn: `
-      <g>
-        <ellipse cx="100" cy="34" rx="42" ry="13" fill="#B45309" stroke="#111111" stroke-width="5.5"/>
-        <line x1="100" y1="16" x2="104" y2="22" stroke="#111111" stroke-width="5" stroke-linecap="round"/>
-        <path d="M56 129 Q100 145 144 129 L140 144 Q100 158 60 144 Z" fill="#F59E0B" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>
-        <path d="M118 140 L132 166 L114 170 L106 146 Z" fill="#EA580C" stroke="#111111" stroke-width="4.8" stroke-linejoin="round"/>
-      </g>
-    `,
-    // Mùa Đông: Chụp tai bông tuyết + Khăn len xanh dương ấm áp
-    winter: `
-      <g>
-        <path d="M44 58 C50 22, 150 22, 156 58" fill="none" stroke="#38BDF8" stroke-width="8" stroke-linecap="round"/>
-        <path d="M44 58 C50 22, 150 22, 156 58" fill="none" stroke="#111111" stroke-width="3.5" stroke-linecap="round"/>
-        <circle cx="44" cy="60" r="10" fill="#FFFFFF" stroke="#111111" stroke-width="5"/>
-        <circle cx="156" cy="60" r="10" fill="#FFFFFF" stroke="#111111" stroke-width="5"/>
-        <path d="M54 128 Q100 144 146 128 L142 145 Q100 158 58 145 Z" fill="#0EA5E9" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>
-        <path d="M120 140 L134 168 L114 172 L106 146 Z" fill="#38BDF8" stroke="#111111" stroke-width="4.8" stroke-linejoin="round"/>
-      </g>
-    `
-  };
+const CAPY_OUTFIT_PALETTES = {
+  birthday: ['#a855f7', '#f9a8d4', '#fff1b9', 'star'],
+  tet: ['#d42132', '#fbbf24', '#fff1d0', 'flower'],
+  christmas: ['#d32645', '#318454', '#fff9e8', 'snow'],
+  newyear: ['#5940aa', '#ffd159', '#fff4cd', 'star'],
+  valentine: ['#cf426d', '#f9a8d4', '#fff1f5', 'heart'],
+  womensday: ['#ae4d78', '#f6a6c5', '#fff4d2', 'flower'],
+  hungkings: ['#a84630', '#e1a447', '#fff2d5', 'leaf'],
+  national: ['#d8252a', '#ffd54a', '#fff0ae', 'star'],
+  childrensday: ['#1589bb', '#f49b3d', '#fff3a6', 'star'],
+  vulan: ['#8156af', '#eda7c4', '#fff6ef', 'flower'],
+  midautumn: ['#c04b2d', '#ffae42', '#fff0a5', 'moon'],
+  halloween: ['#583384', '#f3923f', '#fff3d0', 'moon'],
+  teachersday: ['#33497c', '#e1a83f', '#fff1c9', 'star'],
+  spring: ['#4c9357', '#f2a4b8', '#fff0a5', 'flower'],
+  summer: ['#208da8', '#f8a64c', '#fff7bc', 'star'],
+  autumn: ['#ab5533', '#e9a353', '#fff0c9', 'leaf'],
+  winter: ['#3f64a0', '#92c6ed', '#f4fcff', 'snow']
+};
 
-  const inner = overlays[themeId] || '';
-  if (!inner) return '';
-  return `<svg class="capy-acc-overlay" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
+const CAPY_OUTFIT_MARKS = {
+  star: '<path d="M0-8 2.5-2.5 8-2 4 2 5 8 0 5-5 8-4 2-8-2-2.5-2.5Z"/>',
+  flower: '<path d="M0-8C4-9 6-6 4-3 8-5 10 0 7 2 8 6 4 8 1 5-2 9-6 7-6 4-10 4-10-2-6-3-8-7-3-10 0-8Z"/>',
+  snow: '<path d="M-8-1H-2V-8H2V-1L7-5 9-2 4 2 8 5 6 8 2 5V9H-2V4L-7 7-9 4-5 1H-8Z"/>',
+  heart: '<path d="M0 8C-7 4-11-1-7-6-4-9-1-6 0-4 3-10 10-8 9-2 9 2 4 6 0 8Z"/>',
+  leaf: '<path d="M-8 7C-9-4 0-7 9-8 8 1 5 8-7 7Z"/><path d="M-6 6 5-4" stroke="#5c352b" stroke-width="1.2"/>',
+  moon: '<path d="M5-8A8.8 8.8 0 1 0 8 5 7 7 0 0 1 5-8Z"/>'
+};
+
+function capyOutfitMark(symbol, color, x, y, scale = 1) {
+  return `<g fill="${color}" transform="translate(${x} ${y}) scale(${scale})">${CAPY_OUTFIT_MARKS[symbol]}</g>`;
+}
+
+function renderPoseOutfit(themeId, src, placement) {
+  const pose = src.match(/capy-(laptop|study|camera|chef)-nobg\.png/)?.[1];
+  const palette = CAPY_OUTFIT_PALETTES[themeId];
+  if (!pose || !palette) return '';
+  const [main, accent, light, symbol] = palette;
+  const mark = (x, y, scale, color = light) => capyOutfitMark(symbol, color, x, y, scale);
+  const corner = placement === 'corner';
+  const birthday = themeId === 'birthday';
+
+  if (placement === 'brand') {
+    const [x, y] = { laptop: [158, 49], study: [156, 43], camera: [157, 56], chef: [95, 33] }[pose];
+    return `<circle cx="${x}" cy="${y}" r="11" fill="${main}" stroke="#241a24" stroke-width="3"/>${mark(x, y, .82)}`;
+  }
+
+  if (pose === 'laptop') {
+    const headwear = corner
+      ? `<path d="M74 46Q82 10 110 12T155 46" fill="none" stroke="#241a24" stroke-width="6"/>
+         <path d="M74 46Q82 10 110 12T155 46" fill="none" stroke="${accent}" stroke-width="3.5"/>
+         <rect x="67" y="42" width="13" height="20" rx="6" fill="${main}" stroke="#241a24" stroke-width="3"/>
+         <rect x="150" y="42" width="13" height="20" rx="6" fill="${main}" stroke="#241a24" stroke-width="3"/>`
+      : birthday
+        ? `<path d="M77 36 98 6 126 35Q105 43 77 36Z" fill="${main}" stroke="#241a24" stroke-width="3.4" stroke-linejoin="round"/>
+           <circle cx="98" cy="7" r="4" fill="${accent}"/>${mark(102, 26, .6)}`
+        : `<path d="M76 38Q78 17 86 14Q106 2 125 19L138 33 79 43Z" fill="${main}" stroke="#241a24" stroke-width="4"/>
+           <path d="M75 38Q105 29 135 34L138 44Q107 38 77 49Z" fill="${light}" stroke="#241a24" stroke-width="3.5" stroke-linejoin="round"/>
+           <circle cx="131" cy="22" r="6" fill="${accent}" stroke="#241a24" stroke-width="3"/>`;
+    return `${headwear}
+      <g transform="rotate(-9 57 152)"><rect x="45" y="142" width="24" height="19" rx="5" fill="${main}" stroke="#3d2631" stroke-width="2"/>${mark(57, 151, .7)}</g>`;
+  }
+
+  if (pose === 'study') {
+    const accessory = corner
+      ? `<path d="M139 106 152 112 167 106 166 126 152 120 140 127Z" fill="${main}" stroke="#241a24" stroke-width="3" stroke-linejoin="round"/>
+         <circle cx="152" cy="116" r="5" fill="${accent}" stroke="#241a24" stroke-width="2"/>`
+      : `<path d="M131 45Q136 27 156 28 170 29 175 42 162 40 149 49Z" fill="${main}" stroke="#241a24" stroke-width="3.3"/>
+         <path d="M136 44Q152 37 168 39" stroke="${accent}" stroke-width="3.3" stroke-linecap="round"/>${mark(161, 33, .57)}`;
+    return `${accessory}
+      <path d="M144 144 157 146 155 162 149 157 143 160Z" fill="${accent}" stroke="#241a24" stroke-width="2.5"/>
+      ${mark(148, 151, .52, main)}`;
+  }
+
+  if (pose === 'camera') {
+    return `
+      ${corner
+        ? `<path d="M142 48Q158 43 166 57L149 63Z" fill="${main}" stroke="#241a24" stroke-width="3"/><circle cx="158" cy="54" r="3" fill="${light}"/>`
+        : `<path d="M129 51Q144 42 163 48L166 57Q149 52 132 60Z" fill="${main}" stroke="#241a24" stroke-width="3"/>${mark(150, 51, .55)}`}
+      <path d="M146 109Q135 131 110 145L113 154Q139 145 157 114Z" fill="${main}" stroke="#241a24" stroke-width="3.5"/>
+      <path d="M149 115Q135 137 114 148" fill="none" stroke="${accent}" stroke-width="2.3"/>
+      <rect x="22" y="144" width="19" height="13" rx="3" fill="${accent}" stroke="#241a24" stroke-width="2"/>
+      ${mark(31, 150, .46, main)}`;
+  }
+
+  // The chef keeps the original toque and piping bag. The outfit sits beside the lifted paw.
+  return `
+    <path d="M80 35Q96 32 113 35L113 39Q97 37 81 40Z" fill="${main}" stroke="#241a24" stroke-width="2"/>
+    ${mark(105, 34, .55, accent)}
+    ${corner
+      ? `<path d="M127 116Q140 122 153 113L150 125Q139 131 128 126Z" fill="${main}" stroke="#241a24" stroke-width="3"/>
+         <path d="M145 123 152 136 145 140 138 127Z" fill="${accent}" stroke="#241a24" stroke-width="2.5"/>`
+      : `<path d="M123 120 148 116 152 145 125 146Z" fill="${main}" stroke="#241a24" stroke-width="3"/>
+         <path d="M128 133H147L145 141H131Z" fill="${accent}" stroke="#241a24" stroke-width="2"/>${mark(139, 135, .48, light)}`}`;
+}
+
+export function renderCapyAccessories(themeId, src, placement) {
+  const outfit = renderPoseOutfit(themeId, src, placement);
+  const overlay = outfit ? `<svg class="capy-acc-overlay" viewBox="0 0 200 200" fill="none" aria-hidden="true">${outfit}</svg>` : '';
+  const thought = themeId === 'birthday' && placement !== 'brand'
+    ? '<span class="capy-birthday-thought"><img src="assets/birthday-portrait.png" alt="Ảnh sinh nhật 13/09"></span>'
+    : '';
+  return overlay + thought;
+}
+
+export function refreshCapyAccessories(shell, themeId = getActiveVietnamTheme().id) {
+  const image = shell?.querySelector('img');
+  if (!image || !shell.dataset.capyPlacement) return;
+  shell.querySelectorAll('.capy-acc-overlay, .capy-birthday-thought').forEach(item => item.remove());
+  shell.insertAdjacentHTML('beforeend', renderCapyAccessories(themeId, image.getAttribute('src'), shell.dataset.capyPlacement));
 }
 
 export function applyActiveVietnamThemeToDom() {
@@ -514,7 +437,7 @@ export function applyActiveVietnamThemeToDom() {
       photoEl.className = 'season-bg-photo';
       bg.prepend(photoEl);
     }
-    photoEl.style.backgroundImage = `url('${season.bgImage}')`;
+    photoEl.style.backgroundImage = season.bgImage ? `url('${season.bgImage}')` : '';
 
     const particlesWrap = bg.querySelector('.ambient-season-particles');
     if (particlesWrap) {
@@ -533,17 +456,12 @@ export function applyActiveVietnamThemeToDom() {
   const eyebrowText = document.querySelector('.hino-eyebrow span:last-child');
   if (eyebrowText) {
     const isPreview = Boolean(getSeasonOverrideId());
-    eyebrowText.textContent = `${season.icon} ${season.shortLabel.toUpperCase()}${isPreview ? ' (XEM THỬ)' : ''} · HINO ENGLISH STUDIO`;
+    eyebrowText.textContent = season.shortLabel;
+    eyebrowText.previousElementSibling.textContent = season.icon;
+    eyebrowText.parentElement.setAttribute('aria-label', `Đổi giao diện theo mùa. ${season.shortLabel}${isPreview ? ' (xem thử)' : ''}`);
   }
 
-  // Refresh ALL Capybara festive outfit & accessory overlays across the page (header, hero, corner)
-  const freshSvg = buildCapyAccessoryOverlaySvg(season.id);
-  document.querySelectorAll('.capy-stage-shell, .hino-chibi-logo').forEach(shell => {
-    shell.querySelector('.capy-acc-overlay')?.remove();
-    if (freshSvg) {
-      shell.insertAdjacentHTML('beforeend', freshSvg);
-    }
-  });
+  document.querySelectorAll('[data-capy-placement]').forEach(shell => refreshCapyAccessories(shell, season.id));
 }
 
 export const COLLECTIBLE_STICKERS = [
@@ -616,9 +534,9 @@ function buildCornerCapyImg(poseIdx = 0) {
   const src = CORNER_CAPY_ASSETS[poseIdx % CORNER_CAPY_ASSETS.length];
   const theme = getActiveVietnamTheme();
   return `
-    <span class="capy-stage-shell">
+    <span class="capy-stage-shell" data-capy-placement="corner">
       <img class="peeking-bino-img" src="${src}" alt="HiNo Capybara" draggable="false" />
-      ${buildCapyAccessoryOverlaySvg(theme.id)}
+      ${renderCapyAccessories(theme.id, src, 'corner')}
     </span>
   `;
 }
@@ -678,6 +596,7 @@ function formatSavedShort(isoStr) {
 export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBackup }) {
   const season = getActiveVietnamTheme();
   document.documentElement.setAttribute('data-season-theme', season.id);
+  applyCapyMotion(capyMotionEnabled());
 
   // 1. Scenic Vietnam Seasonal/Festival Wallpaper behind Liquid Glass Veil (z-index 0)
   if (!document.getElementById('ambient-living-bg')) {
@@ -685,24 +604,23 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
     bg.id = 'ambient-living-bg';
     bg.className = 'ambient-living-bg';
     bg.setAttribute('aria-hidden', 'true');
-    const particlesHtml = Array.from({ length: 14 }).map((_, i) => {
-      const sym = season.particles[i % season.particles.length] || '✨';
-      const leftPct = Math.round(((i + 0.4) / 14) * 96 + (i % 3) * 1.2);
-      const dur = 15 + (i % 5) * 4;
-      const delay = -(i * 2.1);
-      const size = 13 + (i % 3) * 4;
-      return `<span class="season-particle" style="left:${leftPct}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;">${sym}</span>`;
-    }).join('');
     bg.innerHTML = `
-      <div class="season-bg-photo" style="background-image:url('${season.bgImage}')"></div>
+      <div class="season-bg-photo"></div>
       <span class="liquid-blob blob-1"></span>
       <span class="liquid-blob blob-2"></span>
       <span class="liquid-blob blob-3"></span>
       <span class="liquid-blob blob-4"></span>
       <div class="liquid-glass-veil"></div>
-      <div class="ambient-season-particles">${particlesHtml}</div>
+      <div class="ambient-season-particles"></div>
     `;
     document.body.prepend(bg);
+    applyActiveVietnamThemeToDom();
+
+    const refreshSeasonOnDateChange = () => {
+      if (getActiveVietnamTheme().id !== document.documentElement.dataset.seasonTheme) applyActiveVietnamThemeToDom();
+    };
+    document.addEventListener('visibilitychange', refreshSeasonOnDateChange);
+    setInterval(refreshSeasonOnDateChange, 60_000);
   }
 
   // 1b. Subtle clickable Season/Festival Preview Picker on the header eyebrow badge (defaults to Auto Vietnam Calendar)
@@ -740,16 +658,28 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
             </button>
           `).join('')}
         </div>
+        <button type="button" class="spp-item home-motion-btn" aria-pressed="${capyMotionEnabled()}">
+          <span>Chuyển động Capybara</span><small>${capyMotionEnabled() ? 'Đang bật' : 'Đang tắt'}</small>
+        </button>
       `;
       document.body.appendChild(pop);
       const rect = eyebrowEl.getBoundingClientRect();
       pop.style.top = `${Math.round(rect.bottom + 8)}px`;
-      pop.style.left = `${Math.max(12, Math.round(rect.left))}px`;
+      pop.style.left = `${Math.max(12, Math.min(Math.round(rect.left), window.innerWidth - pop.offsetWidth - 12))}px`;
 
       pop.addEventListener('click', ev => {
         ev.stopPropagation();
         if (ev.target.closest('.spp-close')) {
           pop.remove();
+          return;
+        }
+        const motion = ev.target.closest('.home-motion-btn');
+        if (motion) {
+          const enabled = motion.getAttribute('aria-pressed') !== 'true';
+          try { localStorage.setItem(CAPY_MOTION_KEY, enabled ? 'on' : 'off'); } catch (_) {}
+          applyCapyMotion(enabled);
+          motion.setAttribute('aria-pressed', String(enabled));
+          motion.querySelector('small').textContent = enabled ? 'Đang bật' : 'Đang tắt';
           return;
         }
         const btn = ev.target.closest('[data-season-pick]');
