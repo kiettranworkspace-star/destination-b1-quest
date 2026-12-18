@@ -17,7 +17,7 @@ import {
 } from './ai-coach.js?v=situations-ai-2';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=vol-split-4';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=capy-hero-25';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=capy-resp-26';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -1974,16 +1974,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png',
-  'assets/capy-idle/02-an-ga.png',
-  'assets/capy-idle/03-nang-ly.png',
-  'assets/capy-idle/04-lap-lanh.png',
-  'assets/capy-idle/05-ve.png',
-  'assets/capy-idle/06-deo-tai-nghe.png',
-  'assets/capy-idle/07-lam-banh.png',
-  'assets/capy-idle/08-hoc-bai.png',
-  'assets/capy-idle/09-laptop-va-ly.png',
-  'assets/capy-idle/10-chup-anh.png'
+  'assets/capy-idle/01-uong-nuoc.png?v=26',
+  'assets/capy-idle/02-an-ga.png?v=26',
+  'assets/capy-idle/03-nang-ly.png?v=26',
+  'assets/capy-idle/04-lap-lanh.png?v=26',
+  'assets/capy-idle/05-ve.png?v=26',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=26',
+  'assets/capy-idle/07-lam-banh.png?v=26',
+  'assets/capy-idle/08-hoc-bai.png?v=26',
+  'assets/capy-idle/09-laptop-va-ly.png?v=26',
+  'assets/capy-idle/10-chup-anh.png?v=26'
 ];
 
 let heroCapyTimerId = null;
@@ -2931,7 +2931,6 @@ function renderDailyPath() {
     <div class="hino-home">
       <div class="home-overview">
         <section class="home-hero hero-banner hero-flagship" aria-labelledby="home-title">
-          <div class="hero-mesh-bg" aria-hidden="true"></div>
           <div class="home-hero-copy">
             <div class="hero-kicker-row">
               <span class="home-hero-kicker hero-pill hero-pill-green">✨ Lộ trình B1 · ${DAILY_PLAN.length} ngày</span>
@@ -2967,7 +2966,6 @@ function renderDailyPath() {
           <div class="home-hero-art">
             <div class="hero-capy-stage">
               <span class="hero-capy-aura" aria-hidden="true"></span>
-              <span class="hero-capy-badge" aria-hidden="true">✨ Chạm đổi dáng</span>
               <button type="button" id="owl-mascot-btn" aria-label="Đổi tạo dáng và lời nhắn của HiNo">
                 <span class="capy-stage-shell" data-capy-placement="hero">
                   <img class="mascot-capy-photo" src="${ui.heroCapySrc}" alt="">

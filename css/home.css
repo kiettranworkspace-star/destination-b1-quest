@@ -1597,3 +1597,80 @@ html { scrollbar-gutter: stable; }
   .hero-capy-stage { width: 196px; }
   .home-hero.hero-flagship #owl-mascot-btn { width: 186px; }
 }
+
+/* ==========================================================================
+   Universal Responsive Polish (v26) — Fluid across all zoom levels & devices
+   ========================================================================== */
+.home-hero.hero-flagship {
+  container-type: inline-size;
+  container-name: hino-hero;
+  grid-template-columns: minmax(0, 1.18fr) minmax(195px, 0.82fr) !important;
+  align-items: center;
+  min-width: 0;
+}
+.home-hero.hero-flagship > .home-hero-copy,
+.home-hero.hero-flagship > .home-hero-art {
+  min-width: 0;
+}
+.home-hero.hero-flagship .mascot-capy-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+/* Adapt hero automatically to its OWN card width (works at any browser zoom / split-screen) */
+@container hino-hero (max-width: 590px) {
+  .home-hero.hero-flagship {
+    grid-template-columns: 1fr !important;
+    padding: 22px 18px 20px !important;
+    gap: 16px !important;
+  }
+  .home-hero.hero-flagship #home-title {
+    font-size: clamp(28px, 7vw, 40px) !important;
+  }
+  .home-hero.hero-flagship .hero-capy-stage {
+    width: 176px !important;
+  }
+  .home-hero.hero-flagship .hero-capy-aura {
+    width: 166px !important;
+    height: 166px !important;
+  }
+  .home-hero.hero-flagship #owl-mascot-btn {
+    width: 168px !important;
+  }
+  .home-hero.hero-flagship p.home-mascot-note {
+    max-width: 100% !important;
+  }
+  .hero-actions-row {
+    width: 100%;
+  }
+  .hero-actions-row > button {
+    flex: 1 1 150px;
+    justify-content: center;
+  }
+}
+/* Stack overview & discover cleanly on medium/zoomed screens so nothing gets squished */
+@media (max-width: 1080px) {
+  .home-overview,
+  .home-discover {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+}
+@media (max-width: 640px) {
+  .home-hero.hero-flagship {
+    border-radius: 20px !important;
+  }
+  .hero-kicker-row {
+    gap: 5px;
+  }
+  .home-hero.hero-flagship .home-hero-kicker,
+  .hero-status-chip,
+  .hero-greeting-chip {
+    font-size: 11px !important;
+    padding: 4px 8px !important;
+  }
+  .home-quests-head #home-quests-title {
+    font-size: 15.5px;
+  }
+}
