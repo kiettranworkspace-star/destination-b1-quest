@@ -716,7 +716,7 @@ Quy tắc QUAN TRỌNG:
 - Mỗi phần tử trong "senses" PHẢI có đủ 7 trường:
   1. "pos": CHỈ dùng 1 mã trong: "n", "v", "adj", "adv", "phr v", "phr", "prep", "conj", "idiom"
   2. "ipa": Phiên âm chuẩn Anh-Mỹ (en-US) đặt trong /.../ đúng theo loại từ đó (VD: "/rɪˈɡrɛt/").
-  3. "meaning": Nghĩa tiếng Việt ngắn gọn, rõ ràng (3–10 từ) cho đúng loại từ/nghĩa đó.
+  3. "meaning": Nghĩa tiếng Việt NGẮN GỌN như từ điển song ngữ: 1–6 từ, là bản dịch thông dụng nhất cho đúng loại từ đó. KHÔNG giải thích, KHÔNG viết thành câu định nghĩa. VD: flower (n) → "bông hoa"; flower (v) → "nở hoa"; keep in touch → "giữ liên lạc". Nếu cần nhiều nghĩa cùng loại từ, nối bằng dấu phẩy ngắn (VD: "giấy, báo").
   4. "example": 1 câu ví dụ tiếng Anh-Mỹ tự nhiên, trình độ B1 sử dụng đúng "${cleanWord}" theo đúng loại từ/nghĩa đó (luôn viết HOA đại từ "I").
   5. "exampleVi": Bản dịch tiếng Việt tự nhiên, sát nghĩa của chính câu "example" đó.
   6. "tip": 1 mẹo nhớ / giới từ / ngữ cảnh dùng siêu ngắn gọn (8–16 từ tiếng Việt, viết HOA giới từ như depend ON, + V-ing).

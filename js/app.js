@@ -6252,3 +6252,11 @@ async function init() {
 }
 
 init();
+
+// Nút loa nhỏ ở ô từ tiếng Anh (modal Thêm từ vựng mới)
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest?.('#nw-speak-btn');
+  if (!btn) return;
+  const w = document.getElementById('nw-word')?.value.trim();
+  if (w) speakEnglish(w, state.speechRate || ENGLISH_SPEECH_RATE);
+});
