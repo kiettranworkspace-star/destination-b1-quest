@@ -15,7 +15,7 @@ import {
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
 } from './ai-coach.js?v=situations-ai-2';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=vol-split-4';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=speech-wait-29';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=hd-sync-28';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
@@ -4681,6 +4681,8 @@ function normalizeExText(s) {
     .trim();
 }
 
+const CLOZE_BLANK_TOKEN = '__CLOZE_BLANK__';
+
 function buildClozeSentence(card) {
   const ex = String(card.example || '').trim();
   const word = String(card.word || '').trim();
@@ -4689,7 +4691,7 @@ function buildClozeSentence(card) {
   const re = new RegExp(`\\b${escaped}\\b`, 'i');
   if (re.test(ex)) {
     return {
-      masked: ex.replace(re, '________'),
+      masked: ex.replace(re, CLOZE_BLANK_TOKEN),
       answer: ex.match(re)[0]
     };
   }
@@ -4699,12 +4701,68 @@ function buildClozeSentence(card) {
     const stemRe = new RegExp(`\\b${baseWord.slice(0, Math.max(4, baseWord.length - 1)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-z]*\\b`, 'i');
     if (stemRe.test(ex)) {
       return {
-        masked: ex.replace(stemRe, '________'),
+        masked: ex.replace(stemRe, CLOZE_BLANK_TOKEN),
         answer: ex.match(stemRe)[0]
       };
     }
   }
   return null;
+}
+
+function renderClozeBlankSlots(expectedAnswer, userInput = '', answered = false, isCorrect = false) {
+  const target = String(expectedAnswer || '').trim();
+  if (!target) return '';
+  const words = target.split(/\s+/).filter(Boolean);
+  const rawTyped = String(userInput || '').replace(/^\s+/, '');
+  const typedWords = rawTyped ? rawTyped.split(/\s+/) : [];
+  const hasTrailingSpace = /\s$/.test(rawTyped) && rawTyped.trim().length > 0;
+  const activeWordIdx = hasTrailingSpace ? typedWords.length : Math.max(0, typedWords.length - 1);
+
+  const wordHtml = words.map((word, wi) => {
+    // Pure separator token such as "/" in "wait for / wait to"
+    if (/^[^a-zA-Z0-9]+$/.test(word)) {
+      return `<span class="fc-cloze-sep">${escapeHtml(word)}</span>`;
+    }
+    const typedForWord = typedWords[wi] || '';
+    const typedAlnum = typedForWord.replace(/[^a-zA-Z0-9]/g, '');
+    let slotIdx = 0;
+    const charsHtml = [...word].map(ch => {
+      if (/[a-zA-Z0-9]/.test(ch)) {
+        const myIdx = slotIdx++;
+        if (answered) {
+          return `<span class="fc-cloze-char is-filled">${escapeHtml(ch)}</span>`;
+        }
+        const typedCh = typedAlnum[myIdx] || '';
+        const isCurrentCursor = !answered && wi === activeWordIdx && myIdx === typedAlnum.length;
+        const cls = `fc-cloze-char${typedCh ? ' is-filled' : ''}${isCurrentCursor ? ' is-active' : ''}`;
+        return `<span class="${cls}">${typedCh ? escapeHtml(typedCh) : '&nbsp;'}</span>`;
+      }
+      return `<span class="fc-cloze-punct">${escapeHtml(ch)}</span>`;
+    }).join('');
+    return `<span class="fc-cloze-word">${charsHtml}</span>`;
+  }).join('');
+
+  const stateCls = answered ? (isCorrect ? ' is-ok' : ' is-bad') : '';
+  return `<span id="fc-ex-cloze-slots" class="fc-cloze-blank-wrap${stateCls}" aria-label="${words.length} từ">${wordHtml}</span>`;
+}
+
+function formatClozeLengthMeta(expectedAnswer) {
+  const target = String(expectedAnswer || '').trim();
+  if (!target) return '';
+  const words = target.split(/\s+/).filter(w => /[a-zA-Z0-9]/.test(w));
+  const letters = (target.match(/[a-zA-Z0-9]/g) || []).length;
+  if (!letters) return '';
+  return words.length > 1 ? `${words.length} từ · ${letters} ký tự` : `${letters} ký tự`;
+}
+
+function renderClozeSentenceHtml(q) {
+  const masked = String(q.maskedSentence || '');
+  const slotsHtml = renderClozeBlankSlots(q.expectedAnswer, q.userInput, q.answered, q.correct);
+  if (masked.includes(CLOZE_BLANK_TOKEN)) {
+    const parts = masked.split(CLOZE_BLANK_TOKEN);
+    return parts.map(p => escapeHtml(p)).join(slotsHtml);
+  }
+  return escapeHtml(masked);
 }
 
 function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', customPool = null) {
@@ -4852,11 +4910,35 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
 }
 
 let fcExAutoTimer = null;
+let fcExAdvanceToken = 0;
 function clearFcExAutoTimer() {
+  fcExAdvanceToken++;
   if (fcExAutoTimer) {
     clearTimeout(fcExAutoTimer);
     fcExAutoTimer = null;
   }
+}
+function scheduleFcExAdvanceAfterSpeech(round, curIdx, speechPromise) {
+  clearFcExAutoTimer();
+  const myToken = fcExAdvanceToken;
+  const minWait = new Promise(resolve => {
+    fcExAutoTimer = setTimeout(() => {
+      fcExAutoTimer = null;
+      resolve();
+    }, 3000);
+  });
+  const speechWait = speechPromise && typeof speechPromise.then === 'function'
+    ? Promise.race([
+        speechPromise.catch(() => {}),
+        new Promise(resolve => setTimeout(resolve, 14000))
+      ]).then(() => new Promise(resolve => setTimeout(resolve, 250)))
+    : Promise.resolve();
+  Promise.all([minWait, speechWait]).then(() => {
+    if (myToken !== fcExAdvanceToken) return;
+    if (ui.tab === 'exercises' && ui.fcExerciseRound === round && round.index === curIdx) {
+      advanceVocabExercise();
+    }
+  });
 }
 
 function updateExerciseInPlace() {
@@ -4900,12 +4982,11 @@ function answerVocabExerciseOption(optIdx) {
     awardXp(10);
     updateExerciseInPlace();
     const curIdx = round.index;
-    fcExAutoTimer = setTimeout(() => {
-      fcExAutoTimer = null;
-      if (ui.tab === 'exercises' && ui.fcExerciseRound === round && round.index === curIdx) {
-        advanceVocabExercise();
-      }
-    }, 3000);
+    const spokenText = (q.type === 'exam' || q.type === 'error')
+      ? (q.card?.example || q.card?.word || '')
+      : (q.card?.word || '');
+    const sp = spokenText ? speakEnglish(spokenText, state.speechRate || ENGLISH_SPEECH_RATE) : null;
+    scheduleFcExAdvanceAfterSpeech(round, curIdx, sp);
   } else {
     round.streak = 0;
     round.missedCards.push(q.type === 'exam' ? q.examItem : q.type === 'error' ? q.errorItem : q.card);
@@ -4949,12 +5030,8 @@ function submitVocabExerciseFill(rawVal) {
     awardXp(15);
     updateExerciseInPlace();
     const curIdx = round.index;
-    fcExAutoTimer = setTimeout(() => {
-      fcExAutoTimer = null;
-      if (ui.tab === 'exercises' && ui.fcExerciseRound === round && round.index === curIdx) {
-        advanceVocabExercise();
-      }
-    }, 3000);
+    const sp = speakEnglish(q.card?.example || q.card?.word || '', state.speechRate || ENGLISH_SPEECH_RATE);
+    scheduleFcExAdvanceAfterSpeech(round, curIdx, sp);
   } else {
     round.streak = 0;
     round.missedCards.push(q.card);
@@ -4992,14 +5069,9 @@ function submitVocabExerciseScramble() {
     playSound('correct', state.soundEnabled);
     awardXp(15);
     updateExerciseInPlace();
-    speakEnglish(q.targetSentence, state.speechRate || ENGLISH_SPEECH_RATE);
     const curIdx = round.index;
-    fcExAutoTimer = setTimeout(() => {
-      fcExAutoTimer = null;
-      if (ui.tab === 'exercises' && ui.fcExerciseRound === round && round.index === curIdx) {
-        advanceVocabExercise();
-      }
-    }, 3000);
+    const sp = speakEnglish(q.targetSentence, state.speechRate || ENGLISH_SPEECH_RATE);
+    scheduleFcExAdvanceAfterSpeech(round, curIdx, sp);
   } else {
     round.streak = 0;
     round.missedCards.push(q.card);
@@ -5167,10 +5239,12 @@ function renderVocabExercises(deck) {
         ` : `
           <div class="fc-ex-prompt-kicker">${q.maskedSentence ? 'Điền từ tiếng Anh thích hợp vào chỗ trống:' : 'Gõ nhanh từ tiếng Anh tương ứng với nghĩa sau:'}</div>
           ${q.maskedSentence
-            ? `<div class="fc-ex-cloze en-text">${escapeHtml(q.maskedSentence)}</div>`
-            : `<div class="fc-ex-prompt-main">${escapeHtml(card.meaning)}</div>`}
+            ? `<div class="fc-ex-cloze en-text">${renderClozeSentenceHtml(q)}</div>`
+            : `<div class="fc-ex-prompt-main">${escapeHtml(card.meaning)}</div>
+               <div class="fc-ex-cloze fc-ex-cloze-standalone en-text">${renderClozeBlankSlots(q.expectedAnswer, q.userInput, q.answered, q.correct)}</div>`}
           <div class="fc-ex-prompt-sub">
             <span class="vocab-pos-pill">${escapeHtml(card.pos)}</span>
+            ${formatClozeLengthMeta(q.expectedAnswer) ? `<span class="fc-cloze-len-pill">${escapeHtml(formatClozeLengthMeta(q.expectedAnswer))}</span>` : ''}
             <span>Nghĩa: <strong>${escapeHtml(card.meaning)}</strong></span>
             ${card.exampleVi && q.maskedSentence ? `<span class="fc-ex-cloze-vi">(${escapeHtml(card.exampleVi)})</span>` : ''}
           </div>
@@ -7343,7 +7417,19 @@ document.addEventListener('input', e => {
     refreshIcons();
     return;
   }
-  if (t.id === 'fc-ex-input' && ui.fcExerciseRound) { const q = ui.fcExerciseRound.questions?.[ui.fcExerciseRound.index]; if (q) q.userInput = t.value; return; }
+  if (t.id === 'fc-ex-input' && ui.fcExerciseRound) {
+    const q = ui.fcExerciseRound.questions?.[ui.fcExerciseRound.index];
+    if (q) {
+      q.userInput = t.value;
+      const slotEl = document.getElementById('fc-ex-cloze-slots');
+      if (slotEl && q.type === 'fill' && !q.answered) {
+        const tmp = document.createElement('span');
+        tmp.innerHTML = renderClozeBlankSlots(q.expectedAnswer, q.userInput, false, false);
+        if (tmp.firstElementChild) slotEl.replaceWith(tmp.firstElementChild);
+      }
+    }
+    return;
+  }
   if (t.dataset.nwExtraField && t.dataset.nwExtraField !== 'pos') {
     const idx = Number(t.dataset.nwExtraIdx);
     if (nwExtraSenses[idx]) nwExtraSenses[idx][t.dataset.nwExtraField] = t.value;

@@ -903,7 +903,63 @@ html { scrollbar-gutter: stable; }
 }
 .fc-ex-prompt-kicker { font-size: 12.5px; font-weight: 800; color: var(--text-secondary); }
 .fc-ex-prompt-main { font: 900 clamp(22px, 3.2vw, 30px)/1.2 'Nunito', 'Be Vietnam Pro', sans-serif; color: var(--text-primary); }
-.fc-ex-cloze { font-size: 19px; font-weight: 800; line-height: 1.5; color: var(--text-primary); }
+.fc-ex-cloze { font-size: 19px; font-weight: 800; line-height: 1.85; color: var(--text-primary); }
+.fc-ex-cloze-standalone { margin-top: 6px; }
+.fc-cloze-blank-wrap {
+  display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: center;
+  gap: 13px; padding: 2px 6px; margin: 0 3px; border-radius: 10px;
+  background: rgba(99, 102, 241, 0.08); vertical-align: baseline;
+}
+.fc-cloze-word {
+  display: inline-flex; align-items: baseline; gap: 3.5px; white-space: nowrap;
+}
+.fc-cloze-char {
+  display: inline-flex; align-items: flex-end; justify-content: center;
+  min-width: 14px; height: 24px; padding: 0 1px 1px;
+  border-bottom: 2.5px solid var(--indigo, #6366f1);
+  color: var(--indigo-text, #4338ca); font-weight: 900; font-size: 18px; line-height: 1.1;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+.fc-cloze-char.is-filled {
+  border-bottom-color: var(--indigo, #4f46e5);
+}
+.fc-cloze-char.is-active {
+  border-bottom-color: var(--amber, #f59e0b);
+  background: rgba(245, 158, 11, 0.14);
+  border-radius: 4px 4px 0 0;
+}
+.fc-cloze-punct {
+  display: inline-flex; align-items: flex-end; justify-content: center;
+  padding: 0 1px; font-weight: 900; color: var(--indigo-text, #4338ca);
+}
+.fc-cloze-sep {
+  display: inline-flex; align-items: center; font-weight: 800;
+  color: var(--text-secondary); opacity: 0.75;
+}
+.fc-cloze-blank-wrap.is-ok {
+  background: var(--green-soft, rgba(34, 197, 94, 0.14));
+}
+.fc-cloze-blank-wrap.is-ok .fc-cloze-char,
+.fc-cloze-blank-wrap.is-ok .fc-cloze-punct {
+  border-bottom-color: var(--green, #16a34a);
+  color: var(--green-text, #15803d);
+}
+.fc-cloze-blank-wrap.is-bad {
+  background: var(--rose-soft, rgba(244, 63, 94, 0.14));
+}
+.fc-cloze-blank-wrap.is-bad .fc-cloze-char,
+.fc-cloze-blank-wrap.is-bad .fc-cloze-punct {
+  border-bottom-color: var(--rose, #f43f5e);
+  color: var(--rose-text, #be123c);
+}
+.fc-cloze-len-pill {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+  background: var(--indigo-soft, rgba(99, 102, 241, 0.12));
+  color: var(--indigo-text, #4338ca); font-size: 11.5px; font-weight: 800;
+}
+[data-theme="dark"] .fc-cloze-blank-wrap { background: rgba(129, 140, 248, 0.14); }
+[data-theme="dark"] .fc-cloze-char { border-bottom-color: #818cf8; color: #c7d2fe; }
+[data-theme="dark"] .fc-cloze-punct { color: #c7d2fe; }
 .fc-ex-cloze-vi { font-size: 12.5px; color: var(--indigo-text); font-weight: 700; }
 .fc-ex-prompt-sub { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; font-size: 13.5px; color: var(--text-secondary); }
 .fc-ex-hint-pill {

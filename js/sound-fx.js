@@ -435,37 +435,50 @@ function createEnglishUtterance(text, rate, { voice }) {
 }
 
 function speakBrowserFallback(cleanText, rate, onEnded = null) {
-  if (!('speechSynthesis' in window)) return;
+  if (!('speechSynthesis' in window) || voiceVolume <= 0) {
+    if (onEnded) onEnded();
+    return;
+  }
+  let settled = false;
+  const done = () => {
+    if (settled) return;
+    settled = true;
+    if (onEnded) onEnded();
+  };
   const utt = createEnglishUtterance(cleanText, rate, pickAmericanMaleVoice());
-  if (onEnded) utt.onend = onEnded;
+  utt.onend = done;
+  utt.onerror = done;
   window.speechSynthesis.speak(utt);
 }
 
 export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE) {
-  if (!text) return;
+  if (!text) return Promise.resolve();
   const cleanText = cleanTextForEnglishSpeech(text);
-  if (!cleanText) return;
+  if (!cleanText || voiceVolume <= 0) return Promise.resolve();
   stopSpeaking();
   const mySeq = speechSeq;
 
   const hasKey = !!getGeminiKeyForTts() && Date.now() >= ttsDisabledUntil;
   if (!hasKey) {
-    speakBrowserFallback(cleanText, rate);
-    return;
+    return new Promise(resolve => speakBrowserFallback(cleanText, rate, resolve));
   }
 
   const ctrl = new AbortController();
   activeAbort = ctrl;
-  synthesizeGeminiAudioUrl(cleanText, ctrl.signal).then(url => {
+  return synthesizeGeminiAudioUrl(cleanText, ctrl.signal).then(url => {
     if (mySeq !== speechSeq) return;
     if (url) {
       return playAudioUrl(url, rate, mySeq).catch(() => {
-        if (mySeq === speechSeq) speakBrowserFallback(cleanText, rate);
+        if (mySeq === speechSeq) {
+          return new Promise(resolve => speakBrowserFallback(cleanText, rate, resolve));
+        }
       });
     }
-    speakBrowserFallback(cleanText, rate);
+    return new Promise(resolve => speakBrowserFallback(cleanText, rate, resolve));
   }).catch(() => {
-    if (mySeq === speechSeq) speakBrowserFallback(cleanText, rate);
+    if (mySeq === speechSeq) {
+      return new Promise(resolve => speakBrowserFallback(cleanText, rate, resolve));
+    }
   });
 }
 
