@@ -4765,6 +4765,15 @@ function renderClozeSentenceHtml(q) {
   return escapeHtml(masked);
 }
 
+function renderExamPromptHtml(q) {
+  const prompt = String(q.examItem?.prompt || '');
+  if (!/_{3,}/.test(prompt)) return escapeHtml(prompt);
+  const ansText = q.answered ? String(q.examItem?.options?.[q.examItem.answer] || '') : '';
+  const stateCls = q.answered ? (q.correct ? ' is-ok' : ' is-bad') : '';
+  const blankHtml = `<span class="fc-exam-blank${stateCls}" aria-label="chỗ trống">${ansText ? escapeHtml(ansText) : '&nbsp;'}</span>`;
+  return prompt.split(/_{3,}/).map(part => escapeHtml(part)).join(blankHtml);
+}
+
 function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', customPool = null) {
   const isRetry = Array.isArray(customPool) && customPool.length > 0;
   if (mode === 'exam') {
@@ -5211,7 +5220,7 @@ function renderVocabExercises(deck) {
       <div class="fc-ex-prompt">
         ${q.type === 'exam' ? `
           <div class="fc-ex-prompt-kicker">Dạng bài hay gặp trong đề thi IELTS / TOEIC:</div>
-          <div class="fc-ex-cloze en-text">${escapeHtml(q.examItem.prompt)}</div>
+          <div class="fc-ex-cloze en-text">${renderExamPromptHtml(q)}</div>
         ` : q.type === 'error' ? `
           <div class="fc-ex-prompt-kicker">Tìm chỗ sai & cách sửa đúng trong câu sau:</div>
           <div class="fc-ex-cloze en-text">${escapeHtml(q.errorItem.prompt)}</div>

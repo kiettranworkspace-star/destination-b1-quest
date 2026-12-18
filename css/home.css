@@ -960,6 +960,27 @@ html { scrollbar-gutter: stable; }
 [data-theme="dark"] .fc-cloze-blank-wrap { background: rgba(129, 140, 248, 0.14); }
 [data-theme="dark"] .fc-cloze-char { border-bottom-color: #818cf8; color: #c7d2fe; }
 [data-theme="dark"] .fc-cloze-punct { color: #c7d2fe; }
+.fc-exam-blank {
+  display: inline-flex; align-items: flex-end; justify-content: center;
+  min-width: 82px; padding: 0 10px 1px; margin: 0 4px; height: 26px;
+  border-bottom: 2.5px solid var(--indigo, #6366f1);
+  border-radius: 6px 6px 2px 2px;
+  background: rgba(99, 102, 241, 0.08);
+  color: var(--indigo-text, #4338ca); font-weight: 900; font-size: 18px; line-height: 1.15;
+  vertical-align: baseline;
+}
+.fc-exam-blank.is-ok {
+  min-width: auto; background: var(--green-soft, rgba(34, 197, 94, 0.14));
+  border-bottom-color: var(--green, #16a34a); color: var(--green-text, #15803d);
+}
+.fc-exam-blank.is-bad {
+  min-width: auto; background: var(--rose-soft, rgba(244, 63, 94, 0.14));
+  border-bottom-color: var(--rose, #f43f5e); color: var(--rose-text, #be123c);
+}
+[data-theme="dark"] .fc-exam-blank {
+  background: rgba(129, 140, 248, 0.14);
+  border-bottom-color: #818cf8; color: #c7d2fe;
+}
 .fc-ex-cloze-vi { font-size: 12.5px; color: var(--indigo-text); font-weight: 700; }
 .fc-ex-prompt-sub { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; font-size: 13.5px; color: var(--text-secondary); }
 .fc-ex-hint-pill {
