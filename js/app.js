@@ -2157,29 +2157,160 @@ function renderHomeMetric({ icon, label, value, total, tone }) {
 }
 
 function renderHomeShortcuts(vocabCount) {
-  const shortcuts = [
-    { id: 'pdfstudy', tone: 'indigo', stat: '256 trang', detail: 'Lý thuyết, bài tập và lời giải.' },
-    { id: 'comm', tone: 'sky', stat: `${ALL_COMM_LESSONS.length} bài`, detail: 'Luyện nói qua tình huống thực tế.' },
-    { id: 'situations', tone: 'sky', stat: `${SITUATIONS.length} tình huống`, detail: 'Nghe câu bất ngờ và đối đáp 6 lượt.' },
-    { id: 'flashcards', tone: 'amber', stat: `${vocabCount} thẻ`, detail: 'Lật thẻ, nghe phát âm và ôn từ.' },
-    { id: 'idioms', tone: 'green', stat: `${IDIOMS_100.length} cụm`, detail: 'Hiểu cách dùng qua các ví dụ.' }
+  const allVocab = getAllVocab();
+  const masteredVocab = allVocab.filter(v => getVocabStatus(v.id) === 'mastered').length;
+  const vocabPct = vocabCount ? Math.round((masteredVocab / vocabCount) * 100) : 0;
+
+  const commDone = (state.completedComm || []).length;
+  const commTotal = ALL_COMM_LESSONS.length || 1;
+  const commPct = Math.round((commDone / commTotal) * 100);
+
+  const curriculumDays = DAILY_PLAN.filter(d => d.kind === 'curriculum');
+  const completedSet = new Set(state.completedDays || []);
+  const bookDone = curriculumDays.filter(d => completedSet.has(d.id)).length;
+  const bookPct = curriculumDays.length ? Math.round((bookDone / curriculumDays.length) * 100) : 0;
+
+  const idiomDone = (state.rememberedIdiomIds || []).length;
+  const idiomTotal = IDIOMS_100.length || 1;
+  const idiomPct = Math.round((idiomDone / idiomTotal) * 100);
+
+  const coreSkills = [
+    {
+      id: 'pdfstudy',
+      theme: 'indigo',
+      title: 'Trang sách B1',
+      icon: 'book-open',
+      stat: '256 trang',
+      detail: 'Lý thuyết song ngữ, bài tập điền trực tiếp & lời giải chuẩn.',
+      tags: ['42 Units', 'Chấm tự động'],
+      progLabel: 'Tiến độ sách',
+      progText: `${bookPct}%`,
+      pct: bookPct
+    },
+    {
+      id: 'comm',
+      theme: 'sky',
+      title: 'Giao tiếp thực chiến',
+      icon: 'message-circle',
+      stat: `${ALL_COMM_LESSONS.length} bài`,
+      detail: 'Luyện nói Đời sống & Văn phòng, nhại giọng Shadowing.',
+      tags: ['Giọng AI', 'Shadowing'],
+      progLabel: 'Đã hoàn thành',
+      progText: `${commDone}/${ALL_COMM_LESSONS.length} bài`,
+      pct: commPct
+    },
+    {
+      id: 'flashcards',
+      theme: 'amber',
+      title: 'Từ vựng SRS 3D',
+      icon: 'layers',
+      stat: `${vocabCount} thẻ`,
+      detail: 'Lật thẻ thông minh, nghe phát âm tự nhiên và mini-game.',
+      tags: ['Lật thẻ 3D', 'Ôn hay quên'],
+      progLabel: 'Đã thuộc',
+      progText: `${masteredVocab}/${vocabCount} thẻ`,
+      pct: vocabPct
+    },
+    {
+      id: 'idioms',
+      theme: 'green',
+      title: 'Thành ngữ bản xứ',
+      icon: 'sparkles',
+      stat: `${IDIOMS_100.length} cụm`,
+      detail: 'Nói tự nhiên như người Mỹ qua tình huống đời thực dễ nhớ.',
+      tags: ['Ví dụ song ngữ', 'Lưu yêu thích'],
+      progLabel: 'Đã ghi nhớ',
+      progText: `${idiomDone}/${IDIOMS_100.length} cụm`,
+      pct: idiomPct
+    }
   ];
 
   return `
     <section class="home-shortcuts" aria-labelledby="home-shortcuts-title">
-      <div class="home-section-head"><h2 id="home-shortcuts-title" class="capy-heading-row">${capyMini('study')} Học theo kỹ năng</h2></div>
+      <div class="home-section-head home-skills-head">
+        <div class="home-section-head-left">
+          <span class="section-emoji-badge"><i data-lucide="compass" width="17" height="17" aria-hidden="true"></i></span>
+          <div class="home-section-head-titles">
+            <h2 id="home-shortcuts-title">Học theo kỹ năng</h2>
+            <span class="section-kicker">· Chọn 1 trong 5 chế độ bên dưới</span>
+          </div>
+        </div>
+        <span class="section-pill">5 kỹ năng <i data-lucide="chevron-down" width="14" height="14" aria-hidden="true"></i></span>
+      </div>
       <div class="home-shortcut-grid">
-        ${shortcuts.map(({ id, tone, stat, detail }) => {
-          const { short, icon } = NAV_ITEMS.find(item => item.id === id);
-          return `
-            <button class="home-shortcut comm-card" type="button" data-tab="${id}">
-              <span class="home-shortcut-top">
-                <span class="home-skill-icon btn-${tone}"><i data-lucide="${icon}" aria-hidden="true"></i></span>
-                ${stat ? `<span class="badge badge-${tone}">${stat}</span>` : ''}
+        ${coreSkills.map(s => `
+          <button class="skill-card theme-${s.theme}" type="button" data-tab="${s.id}">
+            <i class="skill-card-wm" data-lucide="${s.icon}" width="76" height="76" aria-hidden="true"></i>
+            <span class="skill-top">
+              <span class="skill-top-left">
+                <span class="skill-icon"><i data-lucide="${s.icon}" width="20" height="20" aria-hidden="true"></i></span>
+                <strong>${s.title}</strong>
               </span>
-              <span class="home-shortcut-copy"><strong>${short}</strong><span>${detail}</span></span>
-            </button>`;
-        }).join('')}
+              <span class="skill-stat">${s.stat}</span>
+            </span>
+            <span class="skill-mid">
+              <span class="skill-desc">${s.detail}</span>
+              <span class="skill-tags">${s.tags.map(t => `<span class="skill-tag">${t}</span>`).join('')}</span>
+            </span>
+            <span class="skill-foot">
+              <span class="skill-progress-wrap">
+                <span class="skill-progress-label"><span>${s.progLabel}</span><span>${s.progText}</span></span>
+                <span class="skill-bar"><i style="width:${Math.max(0, Math.min(100, s.pct))}%;"></i></span>
+              </span>
+              <span class="skill-go"><i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
+            </span>
+          </button>`).join('')}
+
+        <div class="skill-hero-wrap">
+          <button class="skill-hero" type="button" data-tab="situations">
+            <span class="skill-hero-circuits" aria-hidden="true">
+              <svg viewBox="0 0 760 150" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <filter id="hinoNeonGlow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="2.2" result="blur"/>
+                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                  </filter>
+                  <linearGradient id="hinoTraceGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.9"/>
+                    <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.65"/>
+                    <stop offset="100%" stop-color="#818cf8" stop-opacity="0.95"/>
+                  </linearGradient>
+                </defs>
+                <g fill="none" stroke="url(#hinoTraceGrad)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#hinoNeonGlow)">
+                  <path d="M0 32 H95 L118 55 H255 L278 32 H390"/>
+                  <path d="M0 118 H140 L166 92 H320 L342 114 H485 L510 88 H620"/>
+                  <path d="M210 0 V24 L232 46 H360 L386 20 H530"/>
+                  <path d="M440 150 V126 L466 100 H595 L622 126 H760"/>
+                  <path d="M560 0 V28 L586 54 H710 L735 30 H760"/>
+                </g>
+                <g fill="#67e8f9" filter="url(#hinoNeonGlow)">
+                  <circle cx="95" cy="32" r="3"/><circle cx="255" cy="55" r="3.2"/><circle cx="390" cy="32" r="3.5"/>
+                  <circle cx="166" cy="92" r="3"/><circle cx="342" cy="114" r="3.2"/><circle cx="510" cy="88" r="3.5"/>
+                  <circle cx="530" cy="20" r="3"/><circle cx="595" cy="100" r="3.2"/><circle cx="710" cy="54" r="3.5"/>
+                </g>
+              </svg>
+            </span>
+            <span class="skill-hero-left">
+              <span class="skill-hero-pills">
+                <span class="hero-tag-hot">
+                  <img class="capy-robo-peek" src="assets/capy-robo-peek.png?v=1" alt="" aria-hidden="true" />
+                  ⚡ AI TƯƠNG TÁC THẬT
+                </span>
+                <span class="hero-tag-glass">${SITUATIONS.length} tình huống</span>
+                <span class="hero-tag-glass">6 lượt</span>
+              </span>
+              <strong class="skill-hero-title">Phản xạ Tình huống 1-1 với AI</strong>
+              <span class="skill-hero-desc">Nói bằng micro hoặc nhập câu trả lời của bạn — AI phản hồi tự nhiên theo đúng ý và chấm điểm cuối bài.</span>
+            </span>
+            <span class="skill-hero-right">
+              <span class="mini-chat-preview" aria-hidden="true">
+                <span class="mini-bubble mini-bubble-ai">🔊 "Could you take a picture of us?"</span>
+                <span class="mini-bubble mini-bubble-user">🎙️ "Sure! Vertical or horizontal?"</span>
+              </span>
+              <span class="hero-cta-btn">🎙️ Bắt đầu đối thoại <i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
+            </span>
+          </button>
+        </div>
       </div>
     </section>`;
 }
