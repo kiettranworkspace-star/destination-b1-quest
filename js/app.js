@@ -41,12 +41,20 @@ const NAV_ITEMS = [
 ];
 
 const RANKS = [
-  { min: 0, title: 'Tân binh B1', icon: '🚀' },
+  { min: 0, title: 'Tân binh B1', icon: '🌱' },
   { min: 150, title: 'Chiến binh B1', icon: '⚔️' },
   { min: 450, title: 'Thợ săn Từ Vựng', icon: '🎯' },
   { min: 900, title: 'Cao thủ Ngữ Pháp', icon: '🔥' },
-  { min: 1600, title: 'Bậc thầy Giao Tiếp', icon: '🏆' },
-  { min: 2500, title: 'Huyền thoại B1', icon: '👑' }
+  { min: 1600, title: 'Chiến thần Phản Xạ', icon: '⚡' },
+  { min: 2500, title: 'Huyền thoại B1', icon: '👑' },
+  { min: 3800, title: 'Kỵ sĩ B2', icon: '🛡️' },
+  { min: 5500, title: 'Chinh phục TOEIC 750+', icon: '🦅' },
+  { min: 7800, title: 'Cao thủ IELTS 6.5+', icon: '💎' },
+  { min: 11000, title: 'Siêu sao Giao Tiếp', icon: '🚀' },
+  { min: 15000, title: 'Đại kiện tướng Anh Ngữ', icon: '🏆' },
+  { min: 20500, title: 'Học giả C1', icon: '🌟' },
+  { min: 28000, title: 'Bá chủ TOEIC 900+', icon: '🐉' },
+  { min: 40000, title: 'Đế vương Song Ngữ', icon: '👑' }
 ];
 
 const OWL_QUOTES = [
@@ -1841,7 +1849,7 @@ function getRankInfo(xp) {
   const current = RANKS[idx];
   const next = RANKS[idx + 1] || null;
   const pct = next ? Math.min(100, Math.round(((xp - current.min) / (next.min - current.min)) * 100)) : 100;
-  return { current, next, pct };
+  return { current, next, upcoming: RANKS[idx + 2] || null, level: idx + 1, totalLevels: RANKS.length, pct };
 }
 
 function getCurrentDayObj() {
@@ -2146,9 +2154,15 @@ function renderDailyQuestsCard() {
 
   return `
     <section class="home-quests" aria-labelledby="home-quests-title">
-      <div class="home-section-head">
-        <h2 id="home-quests-title" class="capy-heading-row">${capyMini('laptop')} Nhiệm vụ hôm nay</h2>
-        <span class="badge ${questsDone ? 'badge-green' : 'badge-indigo'}">${questsDone}/${quests.length} hoàn thành</span>
+      <div class="home-section-head home-skills-head home-quests-head">
+        <div class="home-section-head-left">
+          <span class="section-emoji-badge is-emerald"><i data-lucide="target" width="17" height="17" aria-hidden="true"></i></span>
+          <div class="home-section-head-titles">
+            <h2 id="home-quests-title">Nhiệm vụ hôm nay</h2>
+            <span class="section-kicker">· Hoàn thành để nhận thưởng XP</span>
+          </div>
+        </div>
+        <span class="section-pill is-emerald">${questsDone}/${quests.length} hoàn thành <i data-lucide="chevron-down" width="14" height="14" aria-hidden="true"></i></span>
       </div>
       <div class="card home-quest-panel">
         <button type="button" id="claim-daily-chest-btn" class="home-chest chest-box" ${!canClaim ? 'disabled' : ''}>
@@ -2953,6 +2967,25 @@ function renderDailyPath() {
           <div class="home-goal">
             <div class="home-metric-text"><span>Mục tiêu hôm nay</span><strong>${dailyXp}<small> / ${state.dailyGoal} XP</small></strong></div>
             <progress value="${Math.min(dailyXp, state.dailyGoal)}" max="${state.dailyGoal}" aria-label="Mục tiêu XP hôm nay"></progress>
+          </div>
+          <div class="home-honor-board" aria-label="Bảng vàng thành tích và mục tiêu danh hiệu">
+            <i class="honor-wm" data-lucide="award" width="58" height="58" aria-hidden="true"></i>
+            <div class="honor-head">
+              <span class="honor-title">🏅 BẢNG VÀNG DANH HIỆU</span>
+              <span class="honor-level-pill">Cấp ${rank.level}/${rank.totalLevels}</span>
+            </div>
+            <div class="honor-ladder">
+              <span class="honor-cur">${rank.current.icon} <strong>${rank.current.title}</strong></span>
+              ${rank.next ? `<span class="honor-arrow">→</span><span class="honor-next">${rank.next.icon} <strong>${rank.next.title}</strong></span>` : '<span class="honor-max-pill">✨ Đỉnh cao tối thượng</span>'}
+            </div>
+            <div class="honor-bar-wrap">
+              <div class="honor-bar"><i style="width:${rank.pct}%;"></i></div>
+              <div class="honor-meta">
+                <span>${rank.next ? `Còn <strong>${(rank.next.min - state.xp).toLocaleString('vi-VN')} XP</strong> thăng hạng` : 'Đã chinh phục toàn bộ 14 danh hiệu!'}</span>
+                <span><strong>${state.xp.toLocaleString('vi-VN')}</strong>${rank.next ? ` / ${rank.next.min.toLocaleString('vi-VN')} XP` : ' XP'}</span>
+              </div>
+            </div>
+            ${rank.upcoming ? `<div class="honor-upcoming">Mốc kế tiếp: <strong>${rank.upcoming.icon} ${rank.upcoming.title}</strong> · ${rank.upcoming.min.toLocaleString('vi-VN')} XP</div>` : ''}
           </div>
           <details class="home-settings" ${ui.homeSettingsOpen ? 'open' : ''}>
             <summary><i data-lucide="sliders-horizontal" aria-hidden="true"></i> Tùy chỉnh mục tiêu <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
