@@ -17,7 +17,7 @@ import {
 } from './ai-coach.js?v=situations-ai-2';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=vol-split-4';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=capy-resp-26';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=hd-sync-28';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -25,7 +25,7 @@ import {
   getCachedAccountProgressSync, saveCachedAccountProgressSync, popLegacyGmailProgressIfAny,
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, listKnownDeviceAccounts
-} from './cloud-auth.js?v=home-preview-4';
+} from './cloud-auth.js?v=hd-sync-28';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -117,6 +117,8 @@ let hasUnsavedChanges = false;
 let hasUncommittedProgressEdits = false;
 let activeAccountCommit = null;
 let lastCommittedAt = state.savedAt || null;
+let lastCloudSyncOk = true;
+let lastCloudSyncError = '';
 let pendingExitAction = null;
 let autoSaveTimerId = null;
 let cloudSyncDebounceId = null;
@@ -577,13 +579,20 @@ function updateAccountHeaderUi() {
     }
     if (autoPill && autoText) {
       autoPill.classList.remove('hidden');
-      if (hasUnsavedChanges) {
+      if (activeAccount.mode === 'cloud' && !lastCloudSyncOk) {
+        autoPill.classList.add('is-dirty');
+        autoText.textContent = '⚠️ Chỉ lưu máy';
+        autoPill.title = lastCloudSyncError || 'Chưa đồng bộ được lên Cloud — bấm để thử lại';
+      } else if (hasUnsavedChanges) {
         autoPill.classList.add('is-dirty');
         autoText.textContent = '🟡 Đang đồng bộ...';
+        autoPill.title = 'Đang đồng bộ dữ liệu lên Cloud...';
       } else {
         autoPill.classList.remove('is-dirty');
         const t = formatTimeShort(lastCommittedAt);
-        autoText.textContent = t ? `✓ Đã lưu ${t}` : '✓ Đã lưu';
+        const prefix = activeAccount.mode === 'cloud' ? '☁️ Đã lưu' : '✓ Đã lưu';
+        autoText.textContent = t ? `${prefix} ${t}` : prefix;
+        autoPill.title = activeAccount.mode === 'cloud' ? 'Đã đồng bộ an toàn lên Cloud' : 'Đã lưu tự động trên thiết bị này';
       }
     }
   } else {
@@ -627,15 +636,27 @@ async function commitActiveAccountNow({ silent = false, skipRemoteMerge = false 
       render();
       refreshMarginVocabCards(true);
     }
-    hasUnsavedChanges = false;
-    hasUncommittedProgressEdits = false;
+    const isCloudAccount = activeAccount.mode === 'cloud';
+    const cloudOk = !isCloudAccount || res?.cloudSynced !== false;
+    lastCloudSyncOk = cloudOk;
+    lastCloudSyncError = cloudOk ? '' : (res?.cloudError || 'Chưa đồng bộ được lên Cloud.');
     lastCommittedAt = savedIso || new Date().toISOString();
+    if (cloudOk) {
+      hasUnsavedChanges = false;
+      hasUncommittedProgressEdits = false;
+    } else {
+      hasUnsavedChanges = true;
+    }
     updateAccountHeaderUi();
     if (!silent) {
-      playSound('correct', state.soundEnabled);
-      cheerBino(`💾 Đã lưu tiến độ @${activeAccount.username} (${formatTimeShort(lastCommittedAt)})!`);
+      if (cloudOk) {
+        playSound('correct', state.soundEnabled);
+        cheerBino(`${isCloudAccount ? '☁️ Đã đồng bộ Cloud' : '💾 Đã lưu tiến độ'} @${activeAccount.username} (${formatTimeShort(lastCommittedAt)})!`);
+      } else {
+        showToast(`⚠️ Đã lưu trên máy nhưng CHƯA lên Cloud: ${lastCloudSyncError}`);
+      }
     }
-    return true;
+    return cloudOk;
   } catch (err) {
     if (!silent) showToast(`⚠️ Lỗi lưu tài khoản: ${err?.message || 'Thử lại sau.'}`);
     return false;
@@ -745,9 +766,11 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const modeBadge = activeAccount.mode === 'cloud'
       ? '<span class="badge badge-indigo">☁️ Đồng bộ Cloud đa thiết bị</span>'
       : '<span class="badge badge-green">💻 Lưu tự động theo tài khoản</span>';
-    const syncBadge = hasUnsavedChanges
-      ? '<span class="badge badge-amber">🟡 Đang đồng bộ thay đổi...</span>'
-      : `<span class="badge badge-green">✓ Đã lưu ${escapeHtml(formatTimeShort(lastCommittedAt) || 'vừa xong')}</span>`;
+    const syncBadge = (activeAccount.mode === 'cloud' && !lastCloudSyncOk)
+      ? `<span class="badge badge-amber" title="${escapeHtml(lastCloudSyncError)}">⚠️ Chỉ mới lưu trên máy (chưa lên Cloud)</span>`
+      : hasUnsavedChanges
+        ? '<span class="badge badge-amber">🟡 Đang đồng bộ thay đổi...</span>'
+        : `<span class="badge badge-green">${activeAccount.mode === 'cloud' ? '☁️ Đã đồng bộ Cloud' : '✓ Đã lưu'} ${escapeHtml(formatTimeShort(lastCommittedAt) || 'vừa xong')}</span>`;
     const vocabMastered = Object.values(state.vocabStatus || {}).filter(v => v === 'mastered').length;
     const errorHtml = authModalError ? `<div class="auth-error-box">⚠️ ${escapeHtml(authModalError)}</div>` : '';
 
@@ -1974,16 +1997,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=26',
-  'assets/capy-idle/02-an-ga.png?v=26',
-  'assets/capy-idle/03-nang-ly.png?v=26',
-  'assets/capy-idle/04-lap-lanh.png?v=26',
-  'assets/capy-idle/05-ve.png?v=26',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=26',
-  'assets/capy-idle/07-lam-banh.png?v=26',
-  'assets/capy-idle/08-hoc-bai.png?v=26',
-  'assets/capy-idle/09-laptop-va-ly.png?v=26',
-  'assets/capy-idle/10-chup-anh.png?v=26'
+  'assets/capy-idle/01-uong-nuoc.png?v=28',
+  'assets/capy-idle/02-an-ga.png?v=28',
+  'assets/capy-idle/03-nang-ly.png?v=28',
+  'assets/capy-idle/04-lap-lanh.png?v=28',
+  'assets/capy-idle/05-ve.png?v=28',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=28',
+  'assets/capy-idle/07-lam-banh.png?v=28',
+  'assets/capy-idle/08-hoc-bai.png?v=28',
+  'assets/capy-idle/09-laptop-va-ly.png?v=28',
+  'assets/capy-idle/10-chup-anh.png?v=28'
 ];
 
 let heroCapyTimerId = null;
@@ -7039,7 +7062,7 @@ document.addEventListener('click', async e => {
   const srsBtn = target.closest('[data-srs-rate]');
   if (srsBtn) {
     const id = Number(srsBtn.dataset.cardId), r = srsBtn.dataset.srsRate, prev = getVocabStatus(id);
-    state.vocabStatus[id] = r; saveState();
+    state.vocabStatus[id] = r; saveState(); if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
     if (r === 'mastered') { playSound('correct', state.soundEnabled); if (prev !== 'mastered') awardXp(10, srsBtn); }
     else if (r === 'learning') { playSound('click', state.soundEnabled); if (prev === 'new') awardXp(5, srsBtn); }
     ui.fcFlipped = false;
@@ -7051,7 +7074,7 @@ document.addEventListener('click', async e => {
   if (target.closest('#fc-prev-btn')) { const l = getFlashcardDeck(); if (l.length) { ui.fcIndex = (ui.fcIndex - 1 + l.length) % l.length; ui.fcFlipped = false; playSound('click', state.soundEnabled); updateFlashcardInPlace('prev'); } return; }
   if (target.closest('#fc-next-btn')) { const l = getFlashcardDeck(); if (l.length) { ui.fcIndex = (ui.fcIndex + 1) % l.length; ui.fcFlipped = false; playSound('click', state.soundEnabled); updateFlashcardInPlace('next'); } return; }
   const cycBtn = target.closest('[data-cycle-status]');
-  if (cycBtn) { const id = Number(cycBtn.dataset.cycleStatus), c = getVocabStatus(id); state.vocabStatus[id] = c === 'new' ? 'learning' : c === 'learning' ? 'mastered' : 'new'; saveState(); render(); return; }
+  if (cycBtn) { const id = Number(cycBtn.dataset.cycleStatus), c = getVocabStatus(id); state.vocabStatus[id] = c === 'new' ? 'learning' : c === 'learning' ? 'mastered' : 'new'; saveState(); if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true }); render(); return; }
   if (target.closest('#open-add-word-btn')) { openWordModal(null); return; }
   const editWordBtn = target.closest('[data-edit-word]');
   if (editWordBtn) {
@@ -7537,6 +7560,7 @@ document.addEventListener('submit', e => {
     ui.writeRound = null;
     ui.matchRound = null;
     saveState();
+    if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
     form.reset();
     document.getElementById('add-word-modal')?.classList.add('hidden');
     if (result?.edited) {
@@ -7569,6 +7593,7 @@ document.addEventListener('submit', e => {
     ui.writeRound = null;
     ui.matchRound = null;
     saveState();
+    if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
     form.reset();
     aiTipState.cap = { timer: null, seq: aiTipState.cap.seq + 1, manualMeaning: false, manualTip: false, manualIpa: false, manualExample: false, lastWord: '', loading: false };
     const capSt = document.getElementById('cap-tip-ai-status');

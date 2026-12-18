@@ -633,15 +633,48 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
 
   const unionArr = (a, b) => [...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])])];
 
-  // Merge customVocab by id (and avoid duplicate word entries), preferring newer details
-  const customMap = new Map();
-  for (const v of (Array.isArray(older.customVocab) ? older.customVocab : [])) {
-    if (v && v.id != null) customMap.set(String(v.id), v);
+  // Merge customVocab by normalized word (NOT just id!) so 2 devices adding words independently NEVER overwrite each other
+  const customByWord = new Map();
+  const usedIds = new Set();
+  let maxCustomId = 65;
+  const recordWord = (v, isNewer) => {
+    if (!v) return;
+    const rawWord = String(v.word || '').trim().toLowerCase();
+    const key = rawWord || `id:${v.id}`;
+    const numId = Number(v.id);
+    if (Number.isFinite(numId) && numId > maxCustomId) maxCustomId = numId;
+    if (!customByWord.has(key)) {
+      customByWord.set(key, { ...v });
+    } else if (isNewer) {
+      const prev = customByWord.get(key);
+      // Combine extraSenses cleanly if both devices added senses to the same word
+      const prevExtras = Array.isArray(prev.extraSenses) ? prev.extraSenses : [];
+      const nextExtras = Array.isArray(v.extraSenses) ? v.extraSenses : [];
+      const seenMeanings = new Set([String(v.meaning || '').trim().toLowerCase()]);
+      const combinedExtras = [];
+      for (const s of [...nextExtras, ...prevExtras]) {
+        const m = String(s?.meaning || '').trim().toLowerCase();
+        if (m && !seenMeanings.has(m)) {
+          seenMeanings.add(m);
+          combinedExtras.push(s);
+        }
+      }
+      customByWord.set(key, { ...prev, ...v, extraSenses: combinedExtras });
+    }
+  };
+  for (const v of (Array.isArray(older.customVocab) ? older.customVocab : [])) recordWord(v, false);
+  for (const v of (Array.isArray(newer.customVocab) ? newer.customVocab : [])) recordWord(v, true);
+  // Guarantee unique numeric IDs across all merged custom words
+  const mergedCustomVocab = [];
+  for (const item of customByWord.values()) {
+    let cid = Number(item.id);
+    if (!Number.isFinite(cid) || cid <= 65 || usedIds.has(cid)) {
+      maxCustomId += 1;
+      cid = maxCustomId;
+    }
+    usedIds.add(cid);
+    mergedCustomVocab.push({ ...item, id: cid });
   }
-  for (const v of (Array.isArray(newer.customVocab) ? newer.customVocab : [])) {
-    if (v && v.id != null) customMap.set(String(v.id), v);
-  }
-  const mergedCustomVocab = [...customMap.values()];
 
   // Merge vocabStatus keeping highest mastery rank ('new' < 'learning' < 'mastered')
   const mergedVocabStatus = { ...(older.vocabStatus || {}) };
@@ -763,10 +796,16 @@ export async function loadAccountProgress(session) {
               // Both local and cloud have different timestamps -> smart cumulative merge so zero work is lost!
               const merged = mergeProgressSnapshots(localData, cloudData);
               saveCachedAccountProgressSync(session, merged);
-              // Push merged result back to cloud if local contributed newer/extra data
+              // Push merged result back to cloud if local contributed newer OR extra words/XP/progress (even if local timestamp is older!)
               const localTs = Date.parse(localData.savedAt || 0) || 0;
               const cloudTs = Date.parse(cloudSavedAt || 0) || 0;
-              if (localTs > cloudTs) {
+              const localAddedData =
+                (merged.customVocab?.length || 0) > (cloudData.customVocab?.length || 0) ||
+                (Number(merged.xp) || 0) > (Number(cloudData.xp) || 0) ||
+                (merged.completedDays?.length || 0) > (cloudData.completedDays?.length || 0) ||
+                (merged.completedComm?.length || 0) > (cloudData.completedComm?.length || 0) ||
+                Object.keys(merged.vocabStatus || {}).length > Object.keys(cloudData.vocabStatus || {}).length;
+              if (localTs > cloudTs || localAddedData) {
                 commitAccountProgress(session, merged, { skipRemoteMerge: true }).catch(() => {});
               }
               return merged;
@@ -795,15 +834,21 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
     savedAt: new Date().toISOString()
   };
   let mergedWithRemote = false;
+  let cloudSynced = session.mode !== 'cloud';
+  let cloudError = '';
 
   if (session.mode === 'cloud' && !cloudPasswordAuthDisabled) {
     try {
       const fb = await ensureFirebase();
-      if (fb && session.uid) {
+      if (!fb || !session.uid) {
+        cloudError = 'Không kết nối được máy chủ đồng bộ Cloud (mới lưu trên thiết bị này).';
+      } else {
         if (typeof fb.auth.authStateReady === 'function') {
           await fb.auth.authStateReady();
         }
-        if (fb.auth.currentUser && fb.auth.currentUser.uid === session.uid) {
+        if (!fb.auth.currentUser || fb.auth.currentUser.uid !== session.uid) {
+          cloudError = 'Phiên đăng nhập Cloud đã hết hạn — hãy đăng xuất rồi đăng nhập lại để đồng bộ lên máy khác.';
+        } else {
           const ref = fb.mods.fsMod.doc(fb.db, 'hino_users', session.uid);
 
           // Conflict check: if another device saved to Cloud after our last known sync, merge cumulatively first!
@@ -832,9 +877,11 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
             progress: cleanSnapshot
           }, { merge: true });
           lastKnownCloudSavedAtByUser.set(username, finalProgress.savedAt);
+          cloudSynced = true;
         }
       }
     } catch (err) {
+      cloudError = err?.message || 'Lỗi ghi dữ liệu lên Cloud (mới lưu trên thiết bị này).';
       console.warn('Firestore save warning (saved locally):', err);
     }
   }
@@ -854,7 +901,7 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
     }
   } catch (_) {}
 
-  return { savedAt: finalProgress.savedAt, mergedProgress: mergedWithRemote ? finalProgress : null };
+  return { savedAt: finalProgress.savedAt, mergedProgress: mergedWithRemote ? finalProgress : null, cloudSynced, cloudError };
 }
 
 // List usernames that have previously signed in on this device (for quick username pre-fill ONLY; still requires password!)
