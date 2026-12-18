@@ -2340,68 +2340,74 @@ function renderHomeShortcuts(vocabCount) {
             </span>
           </button>`).join('')}
 
-        <button class="skill-card-ex is-vip-card" type="button" data-tab="exercises">
-          <div class="ex-vip-top">
-            <div class="ex-title-row">
-              <span class="ex-badge-hot">⚡ 8 DẠNG BÀI</span>
-              <span class="ex-badge">${IELTS_TOEIC_DRILLS.length} IELTS/TOEIC</span>
-              <span class="ex-badge">${ERROR_SPOT_DRILLS.length} Sửa lỗi</span>
-            </div>
-            <strong class="ex-title">Bài tập phản xạ &amp; IELTS / TOEIC</strong>
-            <p class="ex-desc">Trắc nghiệm, điền từ, nghe chọn, sửa lỗi sai &amp; đề bẫy thi thật.</p>
-          </div>
-          <div class="ex-vip-foot">
-            <span class="ex-cta">Làm bài tập ngay <i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
-          </div>
-          <img class="ex-capy-corner" src="assets/capy-study-nobg.png" alt="" aria-hidden="true" />
-        </button>
+      </div>
+    </section>`;
+}
 
-        <div class="skill-hero-wrap is-vip-card">
-          <button class="skill-hero" type="button" data-tab="situations">
-            <span class="skill-hero-circuits" aria-hidden="true">
-              <svg viewBox="0 0 760 150" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                  <filter id="hinoNeonGlow" x="-20%" y="-20%" width="140%" height="140%">
-                    <feGaussianBlur stdDeviation="2.2" result="blur"/>
-                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                  </filter>
-                  <linearGradient id="hinoTraceGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.9"/>
-                    <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.65"/>
-                    <stop offset="100%" stop-color="#818cf8" stop-opacity="0.95"/>
-                  </linearGradient>
-                </defs>
-                <g fill="none" stroke="url(#hinoTraceGrad)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#hinoNeonGlow)">
-                  <path d="M0 32 H95 L118 55 H255 L278 32 H390"/>
-                  <path d="M0 118 H140 L166 92 H320 L342 114 H485 L510 88 H620"/>
-                  <path d="M210 0 V24 L232 46 H360 L386 20 H530"/>
-                  <path d="M440 150 V126 L466 100 H595 L622 126 H760"/>
-                  <path d="M560 0 V28 L586 54 H710 L735 30 H760"/>
-                </g>
-                <g fill="#67e8f9" filter="url(#hinoNeonGlow)">
-                  <circle cx="95" cy="32" r="3"/><circle cx="255" cy="55" r="3.2"/><circle cx="390" cy="32" r="3.5"/>
-                  <circle cx="166" cy="92" r="3"/><circle cx="342" cy="114" r="3.2"/><circle cx="510" cy="88" r="3.5"/>
-                  <circle cx="530" cy="20" r="3"/><circle cx="595" cy="100" r="3.2"/><circle cx="710" cy="54" r="3.5"/>
-                </g>
-              </svg>
-            </span>
-            <span class="skill-hero-left">
-              <span class="skill-hero-pills">
-                <span class="hero-tag-hot">
-                  <img class="capy-robo-peek" src="assets/capy-robo-peek.png?v=1" alt="" aria-hidden="true" />
-                  ⚡ AI TƯƠNG TÁC
-                </span>
-                <span class="hero-tag-glass">${SITUATIONS.length} tình huống</span>
-                <span class="hero-tag-glass">6 lượt</span>
-              </span>
-              <strong class="skill-hero-title">Phản xạ Tình huống 1-1 với AI</strong>
-              <span class="skill-hero-desc">Nói micro hoặc nhập câu — AI đối thoại tự nhiên &amp; chấm điểm.</span>
-            </span>
-            <span class="skill-hero-right">
-              <span class="hero-cta-btn">🎙️ Bắt đầu đối thoại <i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
-            </span>
-          </button>
+function renderHomeVipBannerRow(vocabCount) {
+  return `
+    <section class="home-vip-row" aria-label="Khu vực luyện tập đặc biệt">
+      <button class="skill-card-ex is-vip-card" type="button" data-tab="exercises">
+        <div class="ex-vip-top">
+          <div class="ex-title-row">
+            <span class="ex-badge-hot">⚡ 8 DẠNG BÀI</span>
+            <span class="ex-badge">${IELTS_TOEIC_DRILLS.length} IELTS/TOEIC</span>
+            <span class="ex-badge">${ERROR_SPOT_DRILLS.length} Sửa lỗi</span>
+          </div>
+          <strong class="ex-title">Bài tập phản xạ &amp; IELTS / TOEIC</strong>
+          <p class="ex-desc">Trắc nghiệm, điền từ, nghe chọn, sửa lỗi sai &amp; đề bẫy thi thật.</p>
         </div>
+        <div class="ex-vip-foot">
+          <span class="ex-cta">Làm bài tập ngay <i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
+        </div>
+        <img class="ex-capy-corner" src="assets/capy-study-nobg.png" alt="" aria-hidden="true" />
+      </button>
+
+      <div class="skill-hero-wrap is-vip-card">
+        <button class="skill-hero" type="button" data-tab="situations">
+          <span class="skill-hero-circuits" aria-hidden="true">
+            <svg viewBox="0 0 760 150" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <filter id="hinoNeonGlow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="2.2" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+                <linearGradient id="hinoTraceGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.9"/>
+                  <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.65"/>
+                  <stop offset="100%" stop-color="#818cf8" stop-opacity="0.95"/>
+                </linearGradient>
+              </defs>
+              <g fill="none" stroke="url(#hinoTraceGrad)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#hinoNeonGlow)">
+                <path d="M0 32 H95 L118 55 H255 L278 32 H390"/>
+                <path d="M0 118 H140 L166 92 H320 L342 114 H485 L510 88 H620"/>
+                <path d="M210 0 V24 L232 46 H360 L386 20 H530"/>
+                <path d="M440 150 V126 L466 100 H595 L622 126 H760"/>
+                <path d="M560 0 V28 L586 54 H710 L735 30 H760"/>
+              </g>
+              <g fill="#67e8f9" filter="url(#hinoNeonGlow)">
+                <circle cx="95" cy="32" r="3"/><circle cx="255" cy="55" r="3.2"/><circle cx="390" cy="32" r="3.5"/>
+                <circle cx="166" cy="92" r="3"/><circle cx="342" cy="114" r="3.2"/><circle cx="510" cy="88" r="3.5"/>
+                <circle cx="530" cy="20" r="3"/><circle cx="595" cy="100" r="3.2"/><circle cx="710" cy="54" r="3.5"/>
+              </g>
+            </svg>
+          </span>
+          <span class="skill-hero-left">
+            <span class="skill-hero-pills">
+              <span class="hero-tag-hot">
+                <img class="capy-robo-peek" src="assets/capy-robo-peek.png?v=1" alt="" aria-hidden="true" />
+                ⚡ AI TƯƠNG TÁC
+              </span>
+              <span class="hero-tag-glass">${SITUATIONS.length} tình huống</span>
+              <span class="hero-tag-glass">6 lượt</span>
+            </span>
+            <strong class="skill-hero-title">Phản xạ Tình huống 1-1 với AI</strong>
+            <span class="skill-hero-desc">Nói micro hoặc nhập câu — AI đối thoại tự nhiên &amp; chấm điểm.</span>
+          </span>
+          <span class="skill-hero-right">
+            <span class="hero-cta-btn">🎙️ Bắt đầu đối thoại <i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
+          </span>
+        </button>
       </div>
     </section>`;
 }
@@ -3061,6 +3067,8 @@ function renderDailyPath() {
         ${renderHomeShortcuts(allVocab.length)}
         ${renderDailyQuestsCard()}
       </div>
+
+      ${renderHomeVipBannerRow(allVocab.length)}
 
       <section class="home-path" aria-labelledby="home-path-title">
         <div class="card card-compact home-path-controls">
