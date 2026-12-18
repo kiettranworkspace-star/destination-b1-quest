@@ -1307,3 +1307,12 @@ html { scrollbar-gutter: stable; }
   border-top: 1px dashed rgba(180, 83, 9, 0.24);
   font-size: 11px; color: #92400e;
 }
+
+/* Keep header brand Capybara logo completely static */
+.hino-chibi-logo,
+.hino-brand-wrap:hover .hino-chibi-logo,
+#hino-header-capy-img {
+  animation: none !important;
+  transform: none !important;
+  transition: none !important;
+}

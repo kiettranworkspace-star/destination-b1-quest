@@ -17,7 +17,7 @@ import {
 } from './ai-coach.js?v=situations-ai-2';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=vol-split-4';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=vocab-capy-9';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=capy-idle-24';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -1974,10 +1974,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-laptop-nobg.png',
-  'assets/capy-study-nobg.png',
-  'assets/capy-camera-nobg.png',
-  'assets/capy-chef-nobg.png'
+  'assets/capy-idle/01-uong-nuoc.png',
+  'assets/capy-idle/02-an-ga.png',
+  'assets/capy-idle/03-nang-ly.png',
+  'assets/capy-idle/04-lap-lanh.png',
+  'assets/capy-idle/05-ve.png',
+  'assets/capy-idle/06-deo-tai-nghe.png',
+  'assets/capy-idle/07-lam-banh.png',
+  'assets/capy-idle/08-hoc-bai.png',
+  'assets/capy-idle/09-laptop-va-ly.png',
+  'assets/capy-idle/10-chup-anh.png'
 ];
 
 let heroCapyTimerId = null;
@@ -2054,11 +2060,7 @@ function renderNav() {
     eyebrowText.textContent = season.shortLabel;
     eyebrowText.previousElementSibling.textContent = season.icon;
   }
-  const logoImg = document.getElementById('hino-header-capy-img');
-  const targetSrc = TAB_CAPY_MOOD[ui.tab] || 'assets/capy-laptop-nobg.png';
-  if (logoImg && logoImg.getAttribute('src') !== targetSrc) {
-    smoothSwapCapyImg(logoImg, targetSrc);
-  }
+  // Keep header logo static (no mood swap or motion)
   const desktop = document.getElementById('desktop-nav-tabs');
   const mobile = document.getElementById('mobile-nav-tabs');
 

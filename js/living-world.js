@@ -414,10 +414,16 @@ let currentPoseIdx = 2;
 const CORNERS = ['pos-br', 'pos-bl'];
 
 const CORNER_CAPY_ASSETS = [
-  'assets/capy-laptop-nobg.png',
-  'assets/capy-study-nobg.png',
-  'assets/capy-camera-nobg.png',
-  'assets/capy-chef-nobg.png'
+  'assets/capy-idle/01-uong-nuoc.png',
+  'assets/capy-idle/02-an-ga.png',
+  'assets/capy-idle/03-nang-ly.png',
+  'assets/capy-idle/04-lap-lanh.png',
+  'assets/capy-idle/05-ve.png',
+  'assets/capy-idle/06-deo-tai-nghe.png',
+  'assets/capy-idle/07-lam-banh.png',
+  'assets/capy-idle/08-hoc-bai.png',
+  'assets/capy-idle/09-laptop-va-ly.png',
+  'assets/capy-idle/10-chup-anh.png'
 ];
 
 export function getCornerCapySrc() {
