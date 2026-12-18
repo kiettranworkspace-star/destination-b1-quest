@@ -2262,19 +2262,6 @@ function renderHomeShortcuts(vocabCount) {
       progLabel: 'Đã ghi nhớ',
       progText: `${idiomDone}/${IDIOMS_100.length} cụm`,
       pct: idiomPct
-    },
-    {
-      id: 'exercises',
-      theme: 'rose',
-      wide: true,
-      title: 'Bài tập phản xạ & IELTS / TOEIC',
-      icon: 'clipboard-check',
-      stat: '8 dạng bài',
-      detail: 'Trắc nghiệm Anh–Việt, Việt–Anh, điền từ nhanh, nghe chọn & đề bẫy IELTS / TOEIC.',
-      tags: ['Anh–Việt / Điền từ', '🧩 Ghép câu · 🔎 Sửa lỗi', '🎓 100 câu IELTS / TOEIC'],
-      progLabel: 'Kho câu hỏi sẵn sàng',
-      progText: `${vocabCount} từ + ${IELTS_TOEIC_DRILLS.length} câu thi`,
-      pct: Math.min(100, Math.round((masteredVocab / Math.max(1, vocabCount)) * 100))
     }
   ];
 
@@ -2313,6 +2300,40 @@ function renderHomeShortcuts(vocabCount) {
               <span class="skill-go"><i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
             </span>
           </button>`).join('')}
+
+        <button class="skill-card-ex" type="button" data-tab="exercises">
+          <div class="ex-left">
+            <div class="ex-head">
+              <span class="ex-icon"><i data-lucide="clipboard-check" width="21" height="21" aria-hidden="true"></i></span>
+              <div class="ex-title-wrap">
+                <strong class="ex-title">Bài tập phản xạ &amp; IELTS / TOEIC</strong>
+                <div class="ex-title-row">
+                  <span class="ex-badge">8 dạng bài</span>
+                  <span class="ex-badge-hot">⚡ 20–30 câu ngẫu nhiên/lượt</span>
+                </div>
+              </div>
+            </div>
+            <p class="ex-desc">Trắc nghiệm Anh–Việt, điền từ nhanh, nghe chọn, ghép câu phản xạ, sửa lỗi sai &amp; đề bẫy IELTS / TOEIC.</p>
+            <div class="ex-chips">
+              <span class="ex-chip">🎲 Hỗn hợp</span>
+              <span class="ex-chip">🇬🇧 Anh–Việt</span>
+              <span class="ex-chip">⚡ Điền từ</span>
+              <span class="ex-chip">🎧 Nghe chọn</span>
+              <span class="ex-chip">🧩 Ghép câu</span>
+              <span class="ex-chip">🔎 Sửa lỗi</span>
+              <span class="ex-chip is-exam">🎓 IELTS / TOEIC</span>
+            </div>
+          </div>
+          <div class="ex-right">
+            <div class="ex-stats-row">
+              <div class="ex-stat-box"><span class="ex-stat-num">${vocabCount}</span><span class="ex-stat-lbl">Từ vựng</span></div>
+              <div class="ex-stat-box"><span class="ex-stat-num">${IELTS_TOEIC_DRILLS.length}</span><span class="ex-stat-lbl">IELTS / TOEIC</span></div>
+              <div class="ex-stat-box"><span class="ex-stat-num">${ERROR_SPOT_DRILLS.length}</span><span class="ex-stat-lbl">Sửa lỗi sai</span></div>
+            </div>
+            <span class="ex-cta">Làm bài tập ngay <i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
+          </div>
+          <img class="ex-capy-corner" src="assets/capy-study-nobg.png" alt="" aria-hidden="true" />
+        </button>
 
         <div class="skill-hero-wrap">
           <button class="skill-hero" type="button" data-tab="situations">
