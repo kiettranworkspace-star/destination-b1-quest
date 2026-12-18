@@ -1,6 +1,36 @@
 // Destination B1 Quest — Synthesized Sound FX, AI Natural Speech (Gemini TTS + Neural Fallback) & Confetti
 
 let audioCtx = null;
+let voiceVolume = 1.8; // Default 180% boosted AI speech/pronunciation (range 0.0 - 2.5)
+let sfxVolume = 0.9;   // Default 90% UI click/correct/wrong chimes (range 0.0 - 2.0)
+
+export function getVoiceVolume() { return voiceVolume; }
+export function getSfxVolume() { return sfxVolume; }
+export function getAppVolume() { return voiceVolume; }
+
+export function setVoiceVolume(vol) {
+  const num = Number(vol);
+  if (!Number.isFinite(num)) return voiceVolume;
+  voiceVolume = Math.max(0, Math.min(2.5, num));
+  if (activeGainNode && audioCtx) {
+    try { activeGainNode.gain.setValueAtTime(voiceVolume, audioCtx.currentTime); } catch (_) {}
+  }
+  if (activeAudio) {
+    try { activeAudio.volume = Math.max(0, Math.min(1, voiceVolume)); } catch (_) {}
+  }
+  return voiceVolume;
+}
+
+export function setSfxVolume(vol) {
+  const num = Number(vol);
+  if (!Number.isFinite(num)) return sfxVolume;
+  sfxVolume = Math.max(0, Math.min(2.0, num));
+  return sfxVolume;
+}
+
+export function setAppVolume(vol) {
+  return setVoiceVolume(vol);
+}
 
 function getCtx() {
   if (!audioCtx) {
@@ -42,13 +72,15 @@ export function playSound(type, enabled = true) {
 }
 
 function playTone(ctx, freq, startTime, duration, wave, gainVal) {
+  if (sfxVolume <= 0.01) return;
+  const boostedGain = Math.max(0.002, Math.min(0.85, gainVal * Math.min(2.0, sfxVolume)));
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = wave;
   osc.frequency.setValueAtTime(freq, startTime);
 
   gain.gain.setValueAtTime(0.001, startTime);
-  gain.gain.exponentialRampToValueAtTime(gainVal, startTime + 0.015);
+  gain.gain.exponentialRampToValueAtTime(boostedGain, startTime + 0.015);
   gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
 
   osc.connect(gain);
@@ -133,6 +165,8 @@ const GEMINI_TTS_FALLBACK_MODELS = [
 let discoveredTtsModels = null;
 let ttsDisabledUntil = 0;
 let activeAudio = null;
+let activeSourceNode = null;
+let activeGainNode = null;
 let activeAbort = null;
 let speechSeq = 0;
 let shadowTimer = null;
@@ -290,11 +324,63 @@ async function synthesizeGeminiAudioUrl(cleanText, signal) {
   return null;
 }
 
-function playAudioUrl(url, rate, mySeq, onEnded) {
+async function playAudioUrl(url, rate, mySeq, onEnded) {
+  if (mySeq !== speechSeq) return false;
+  if (voiceVolume <= 0.01) {
+    onEnded?.();
+    return true;
+  }
+  const safeRate = Math.max(0.8, Math.min(1.2, Number(rate) || ENGLISH_SPEECH_RATE));
+
+  // Use Web Audio API GainNode + DynamicsCompressor so volume can cleanly boost up to 250%
+  const ctx = getCtx();
+  if (ctx) {
+    try {
+      if (ctx.state === 'suspended') await ctx.resume();
+      const resp = await fetch(url);
+      const arrBuf = await resp.arrayBuffer();
+      if (mySeq !== speechSeq) return false;
+      const decoded = await ctx.decodeAudioData(arrBuf.slice(0));
+      if (mySeq !== speechSeq) return false;
+
+      return await new Promise(resolve => {
+        const src = ctx.createBufferSource();
+        src.buffer = decoded;
+        src.playbackRate.value = safeRate;
+
+        const gainNode = ctx.createGain();
+        gainNode.gain.setValueAtTime(voiceVolume, ctx.currentTime);
+
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(-10, ctx.currentTime);
+        compressor.knee.setValueAtTime(18, ctx.currentTime);
+        compressor.ratio.setValueAtTime(6, ctx.currentTime);
+        compressor.attack.setValueAtTime(0.003, ctx.currentTime);
+        compressor.release.setValueAtTime(0.15, ctx.currentTime);
+
+        src.connect(gainNode);
+        gainNode.connect(compressor);
+        compressor.connect(ctx.destination);
+
+        activeSourceNode = src;
+        activeGainNode = gainNode;
+        src.onended = () => {
+          if (activeSourceNode === src) { activeSourceNode = null; activeGainNode = null; }
+          if (mySeq === speechSeq) onEnded?.();
+          resolve(true);
+        };
+        src.start(0);
+      });
+    } catch (_) {
+      // Fall back to standard HTML5 Audio if decodeAudioData fails
+    }
+  }
+
   return new Promise((resolve, reject) => {
     if (mySeq !== speechSeq) return resolve(false);
     const audio = new Audio(url);
-    audio.playbackRate = Math.max(0.8, Math.min(1.2, Number(rate) || ENGLISH_SPEECH_RATE));
+    audio.playbackRate = safeRate;
+    audio.volume = Math.max(0, Math.min(1, voiceVolume));
     activeAudio = audio;
     audio.onended = () => {
       if (activeAudio === audio) activeAudio = null;
@@ -322,6 +408,11 @@ export function stopSpeaking() {
     try { activeAbort.abort(); } catch (_) {}
     activeAbort = null;
   }
+  if (activeSourceNode) {
+    try { activeSourceNode.onended = null; activeSourceNode.stop(0); } catch (_) {}
+    activeSourceNode = null;
+    activeGainNode = null;
+  }
   if (activeAudio) {
     try { activeAudio.pause(); activeAudio.currentTime = 0; } catch (_) {}
     activeAudio = null;
@@ -339,6 +430,7 @@ function createEnglishUtterance(text, rate, { voice }) {
   utterance.rate = Math.max(0.82, Math.min(1.12, Number(rate) || ENGLISH_SPEECH_RATE));
   if (voice) utterance.voice = voice;
   utterance.pitch = 1.0;
+  utterance.volume = Math.max(0, Math.min(1, voiceVolume));
   return utterance;
 }
 

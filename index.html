@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/styles.css?v=vocab-capy-9">
-  <link rel="stylesheet" href="css/home.css?v=ex-tab-12">
+  <link rel="stylesheet" href="css/home.css?v=vol-split-17">
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body class="hino-preview" data-screen="path">
@@ -54,9 +54,48 @@
           <span>🇺🇸</span>
           <span id="speed-val-label">0.97x</span>
         </button>
-        <button id="sound-toggle-btn" class="hino-icon-btn" type="button" title="Bật / Tắt âm thanh hiệu ứng" aria-label="Âm thanh">
-          <i data-lucide="volume-2" width="18" height="18"></i>
-        </button>
+        <div class="hino-volume-wrap" id="hino-volume-wrap">
+          <button id="sound-toggle-btn" class="hino-icon-btn hino-vol-trigger" type="button" title="Chỉnh & khuếch đại âm lượng (lên tới 250%)" aria-label="Chỉnh âm lượng" aria-expanded="false" aria-controls="volume-popover">
+            <i data-lucide="volume-2" width="18" height="18"></i>
+          </button>
+          <div id="volume-popover" class="hino-volume-popover" hidden role="dialog" aria-label="Điều chỉnh âm lượng ứng dụng">
+            <div class="hino-vol-group">
+              <div class="hino-vol-head">
+                <strong>🎙️ Thoại AI & Phát âm</strong>
+                <span id="voice-vol-badge" class="hino-vol-badge">180%</span>
+              </div>
+              <div class="hino-vol-slider-row">
+                <input id="voice-volume-slider" type="range" min="0" max="250" step="10" value="180" aria-label="Âm lượng thoại AI và phát âm">
+              </div>
+              <div class="hino-vol-presets">
+                <button type="button" class="hino-vol-preset" data-voice-preset="0">🔇 Tắt</button>
+                <button type="button" class="hino-vol-preset" data-voice-preset="100">100%</button>
+                <button type="button" class="hino-vol-preset" data-voice-preset="180">180%</button>
+                <button type="button" class="hino-vol-preset" data-voice-preset="250">250% 🔥</button>
+              </div>
+            </div>
+            <div class="hino-vol-divider"></div>
+            <div class="hino-vol-group">
+              <div class="hino-vol-head">
+                <strong>🔔 Nút tương tác & Hiệu ứng</strong>
+                <span id="sfx-vol-badge" class="hino-vol-badge is-sfx">90%</span>
+              </div>
+              <div class="hino-vol-slider-row">
+                <input id="sfx-volume-slider" type="range" min="0" max="200" step="10" value="90" aria-label="Âm lượng nút tương tác và hiệu ứng">
+              </div>
+              <div class="hino-vol-presets">
+                <button type="button" class="hino-vol-preset" data-sfx-preset="0">🔇 Tắt</button>
+                <button type="button" class="hino-vol-preset" data-sfx-preset="50">50%</button>
+                <button type="button" class="hino-vol-preset" data-sfx-preset="100">100%</button>
+                <button type="button" class="hino-vol-preset" data-sfx-preset="160">160%</button>
+              </div>
+            </div>
+            <div class="hino-vol-foot">
+              <button type="button" id="volume-test-sfx-btn" class="hino-vol-test-btn is-secondary">🔔 Thử tiếng nút</button>
+              <button type="button" id="volume-test-voice-btn" class="hino-vol-test-btn">🎙️ Nghe thử thoại</button>
+            </div>
+          </div>
+        </div>
         <button id="theme-toggle-btn" class="hino-icon-btn" type="button" title="Chuyển chế độ Sáng / Tối" aria-label="Chế độ Sáng Tối">
           <i data-lucide="moon" width="18" height="18"></i>
         </button>
@@ -208,6 +247,6 @@
   <!-- Toast Container -->
   <div id="toast-root"></div>
 
-  <script type="module" src="js/app.js?v=ex-tab-15"></script>
+  <script type="module" src="js/app.js?v=vol-split-17"></script>
 </body>
 </html>

@@ -15,7 +15,7 @@ import {
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
 } from './ai-coach.js?v=situations-ai-2';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=male-tts-2';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=vol-split-4';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=vocab-capy-9';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
@@ -72,6 +72,8 @@ function createDefaultState() {
     streak: 1,
     lastActiveDate: todayKey(),
     soundEnabled: true,
+    voiceVolume: 1.8,
+    sfxVolume: 0.9,
     accent: 'en-US',
     speechRate: ENGLISH_SPEECH_RATE,
     theme: 'light',
@@ -1899,14 +1901,48 @@ function applyTheme() {
   }
 }
 
+function getEffectiveVoiceVolume() {
+  return Number.isFinite(Number(state.voiceVolume)) ? Number(state.voiceVolume) : 1.8;
+}
+
+function getEffectiveSfxVolume() {
+  if (!state.soundEnabled && !Number.isFinite(Number(state.sfxVolume))) return 0;
+  return Number.isFinite(Number(state.sfxVolume)) ? Number(state.sfxVolume) : 0.9;
+}
+
 function updateSoundBtn() {
+  const vVol = getEffectiveVoiceVolume();
+  const sVol = getEffectiveSfxVolume();
+  setVoiceVolume(vVol);
+  setSfxVolume(sVol);
+  state.soundEnabled = sVol > 0.01;
+
+  const vPct = Math.round(vVol * 100);
+  const sPct = Math.round(sVol * 100);
   const btn = document.getElementById('sound-toggle-btn');
   if (btn) {
-    btn.innerHTML = state.soundEnabled
-      ? '<i data-lucide="volume-2" width="18" height="18"></i>'
-      : '<i data-lucide="volume-x" width="18" height="18"></i>';
-    btn.style.opacity = state.soundEnabled ? '1' : '0.6';
+    const bothOff = vPct <= 0 && sPct <= 0;
+    const iconName = bothOff ? 'volume-x' : vPct <= 70 ? 'volume-1' : 'volume-2';
+    btn.innerHTML = `<i data-lucide="${iconName}" width="18" height="18"></i>`;
+    btn.style.opacity = bothOff ? '0.6' : '1';
+    btn.title = `Thoại AI: ${vPct}% · Nút bấm: ${sPct}% (bấm để chỉnh)`;
   }
+  const vSlider = document.getElementById('voice-volume-slider');
+  if (vSlider && Number(vSlider.value) !== vPct) vSlider.value = String(vPct);
+  const vBadge = document.getElementById('voice-vol-badge');
+  if (vBadge) vBadge.textContent = `${vPct}%`;
+
+  const sSlider = document.getElementById('sfx-volume-slider');
+  if (sSlider && Number(sSlider.value) !== sPct) sSlider.value = String(sPct);
+  const sBadge = document.getElementById('sfx-vol-badge');
+  if (sBadge) sBadge.textContent = `${sPct}%`;
+
+  document.querySelectorAll('[data-voice-preset]').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.voicePreset) === vPct);
+  });
+  document.querySelectorAll('[data-sfx-preset]').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.sfxPreset) === sPct);
+  });
   const sp = document.getElementById('speed-val-label');
   if (sp) sp.textContent = `${state.speechRate || ENGLISH_SPEECH_RATE}x`;
 }
@@ -5990,13 +6026,63 @@ document.addEventListener('click', async e => {
     return;
   }
 
-  // Sound & Theme & Owl
+  // Close volume popover when clicking outside
+  const volWrap = document.getElementById('hino-volume-wrap');
+  const volPop = document.getElementById('volume-popover');
+  if (volPop && !volPop.hidden && volWrap && !volWrap.contains(target)) {
+    volPop.hidden = true;
+    document.getElementById('sound-toggle-btn')?.setAttribute('aria-expanded', 'false');
+  }
+
+  // Sound Volume Popover & Controls
   if (target.closest('#sound-toggle-btn')) {
-    state.soundEnabled = !state.soundEnabled;
+    if (volPop) {
+      volPop.hidden = !volPop.hidden;
+      document.getElementById('sound-toggle-btn')?.setAttribute('aria-expanded', String(!volPop.hidden));
+      updateSoundBtn();
+      refreshIcons();
+    }
+    return;
+  }
+  const voicePresetBtn = target.closest('[data-voice-preset]');
+  if (voicePresetBtn) {
+    const pct = Number(voicePresetBtn.dataset.voicePreset);
+    state.voiceVolume = Math.max(0, Math.min(2.5, pct / 100));
     saveState();
     updateSoundBtn();
     refreshIcons();
-    if (state.soundEnabled) playSound('correct', true);
+    return;
+  }
+  const sfxPresetBtn = target.closest('[data-sfx-preset]');
+  if (sfxPresetBtn) {
+    const pct = Number(sfxPresetBtn.dataset.sfxPreset);
+    state.sfxVolume = Math.max(0, Math.min(2.0, pct / 100));
+    state.soundEnabled = pct > 0;
+    saveState();
+    updateSoundBtn();
+    refreshIcons();
+    if (pct > 0) playSound('correct', true);
+    return;
+  }
+  if (target.closest('#volume-test-voice-btn')) {
+    if (getEffectiveVoiceVolume() <= 0) {
+      state.voiceVolume = 1.8;
+      saveState();
+      updateSoundBtn();
+      refreshIcons();
+    }
+    speakEnglish('Hello! Your AI voice volume is now loud and clear.', state.speechRate || ENGLISH_SPEECH_RATE);
+    return;
+  }
+  if (target.closest('#volume-test-sfx-btn')) {
+    if (getEffectiveSfxVolume() <= 0) {
+      state.sfxVolume = 0.9;
+      state.soundEnabled = true;
+      saveState();
+      updateSoundBtn();
+      refreshIcons();
+    }
+    playSound('correct', true);
     return;
   }
   if (target.closest('#theme-toggle-btn')) {
@@ -6803,6 +6889,12 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('change', async e => {
+  if (e.target?.id === 'sfx-enabled-toggle') {
+    state.soundEnabled = !!e.target.checked;
+    saveState();
+    if (state.soundEnabled) playSound('correct', true);
+    return;
+  }
   const t = e.target;
   if (t.id === 'nw-pos' || t.id === 'nw-primary-checked') {
     syncNwPrimaryBadge();
@@ -6847,6 +6939,23 @@ document.addEventListener('input', e => {
   if (t.id === 'write-answer-input' && ui.writeRound) { ui.writeRound.answer = t.value; return; }
   if (t.id === 'ai-reply-input' && ui.activeCommId) { getAiSession(ui.activeCommId).draftText = t.value; return; }
   if (t.id === 'scenario-reply-input' && ui.situation) { ui.situation.draft = t.value; return; }
+  if (t.id === 'voice-volume-slider') {
+    const pct = Number(t.value);
+    state.voiceVolume = Math.max(0, Math.min(2.5, pct / 100));
+    saveState();
+    updateSoundBtn();
+    refreshIcons();
+    return;
+  }
+  if (t.id === 'sfx-volume-slider') {
+    const pct = Number(t.value);
+    state.sfxVolume = Math.max(0, Math.min(2.0, pct / 100));
+    state.soundEnabled = pct > 0;
+    saveState();
+    updateSoundBtn();
+    refreshIcons();
+    return;
+  }
   if (t.id === 'fc-ex-input' && ui.fcExerciseRound) { const q = ui.fcExerciseRound.questions?.[ui.fcExerciseRound.index]; if (q) q.userInput = t.value; return; }
   if (t.dataset.nwExtraField && t.dataset.nwExtraField !== 'pos') {
     const idx = Number(t.dataset.nwExtraIdx);
