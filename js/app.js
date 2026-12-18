@@ -4528,7 +4528,18 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
   if (!source.length) return null;
   const allSenses = expandVocabToSenseItems(getAllVocab());
   const targetCount = Array.isArray(customPool) && customPool.length ? customPool.length : (20 + Math.floor(Math.random() * 11));
-  const picked = shuffleArr(source).slice(0, Math.min(targetCount, source.length));
+  // Guarantee no word (or multi-sense duplicate of the same word) appears twice in a single round
+  const seenKeys = new Set();
+  const uniqueSource = [];
+  for (const item of shuffleArr(source)) {
+    const wordKey = normalizeExText(item.word);
+    const parentKey = String(item.parentId ?? item.id ?? '');
+    if ((wordKey && seenKeys.has('w:' + wordKey)) || (parentKey && seenKeys.has('p:' + parentKey))) continue;
+    if (wordKey) seenKeys.add('w:' + wordKey);
+    if (parentKey) seenKeys.add('p:' + parentKey);
+    uniqueSource.push(item);
+  }
+  const picked = uniqueSource.slice(0, Math.min(targetCount, uniqueSource.length));
   const mixCycle = ['en2vi', 'vi2en', 'fill', 'listen'];
 
   const questions = picked.map((card, i) => {
@@ -4602,12 +4613,20 @@ function clearFcExAutoTimer() {
 function updateExerciseInPlace() {
   const host = document.getElementById('exercise-stage-host');
   if (!host) { render(); return; }
-  const prevH = host.offsetHeight;
-  if (prevH > 0) host.style.minHeight = `${Math.max(440, prevH)}px`;
+  const savedScrollX = window.scrollX;
+  const savedScrollY = window.scrollY;
+  const lockedH = Math.max(520, host.offsetHeight || 0);
+  host.style.minHeight = `${lockedH}px`;
   host.innerHTML = renderVocabExercises(expandVocabToSenseItems(getAllVocab()));
-  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+  if (window.lucide && typeof window.lucide.createIcons === 'function' && host.querySelector('i[data-lucide]')) {
     window.lucide.createIcons();
   }
+  if (window.scrollY !== savedScrollY || window.scrollX !== savedScrollX) {
+    window.scrollTo(savedScrollX, savedScrollY);
+  }
+  requestAnimationFrame(() => {
+    if (window.scrollY !== savedScrollY) window.scrollTo(savedScrollX, savedScrollY);
+  });
 }
 
 function answerVocabExerciseOption(optIdx) {
