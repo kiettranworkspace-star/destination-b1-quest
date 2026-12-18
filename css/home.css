@@ -442,8 +442,7 @@
   .home-hero p.home-hero-greeting { font-size: 13px; margin: 10px 0 12px; }
   .home-hero-art #owl-mascot-btn { width: min(110%,230px); }
   .home-hero-art .capy-birthday-thought { top: -17%; right: -3%; }
-  .home-hero-art #owl-mascot-btn:has(.capy-ai-symbol) { left: -8px; }
-  .home-hero-art .capy-ai-symbol { transform: translateX(-10px); }
+  .home-hero-art #owl-mascot-btn:has(.capy-ai-symbol) { left: -18px; }
   .scenario-page { padding: 15px; }
   .hino-brand-tagline { font-size: 10px; }
   .home-hero-art p.home-mascot-note { font-size: 10px; padding: 5px; }

@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/styles.css?v=20261218z">
-  <link rel="stylesheet" href="css/home.css?v=capy-fit-8">
+  <link rel="stylesheet" href="css/styles.css?v=vocab-capy-9">
+  <link rel="stylesheet" href="css/home.css?v=vocab-capy-9">
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body class="hino-preview" data-screen="path">
@@ -105,13 +105,13 @@
             <input id="nw-word" class="input-field" style="width:100%;" required placeholder="VD: regret, book, get on with">
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" id="nw-tip-regen-btn" class="btn-3d btn-white btn-sm" style="padding:8px 11px;font-size:12px;" title="AI tự phân tích toàn bộ loại từ và nghĩa">✨ AI điền đủ nghĩa</button>
-            <button type="button" id="nw-add-sense-btn" class="btn-3d btn-sky btn-sm" style="padding:8px 11px;font-size:12px;" title="Thêm 1 bảng nghĩa / từ loại độc lập bên cạnh">➕ Thêm nghĩa</button>
+            <button type="button" id="nw-tip-regen-btn" class="btn-3d btn-white btn-sm" style="padding:8px 11px;font-size:12px;" title="Điền lại thẻ bằng gợi ý từ vựng">✨ Gợi ý nghĩa</button>
+            <button type="button" id="nw-add-sense-btn" class="btn-3d btn-sky btn-sm" style="padding:8px 11px;font-size:12px;" title="Thêm thẻ cho một nghĩa khác">➕ Thêm nghĩa</button>
           </div>
         </div>
 
         <div id="nw-multi-banner" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <span id="nw-tip-ai-status" style="font-size:12px;font-weight:800;color:var(--indigo-text);"></span>
+          <span id="nw-tip-ai-status" role="status" style="font-size:12px;font-weight:800;color:var(--indigo-text);"></span>
         </div>
         <div id="nw-pos-chips" class="pos-suggest-chips hidden"></div>
 
@@ -145,8 +145,8 @@
             </div>
             <div>
               <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Câu ví dụ tiếng Anh & Dịch nghĩa</label>
-              <input id="nw-example" class="input-field en-text" style="width:100%;" placeholder="VD: I regret not studying harder.">
-              <input id="nw-example-vi" class="input-field" style="width:100%;margin-top:5px;font-size:12.5px;" placeholder="→ Dịch nghĩa câu ví dụ">
+              <textarea id="nw-example" class="input-field nw-example-field en-text" rows="2" aria-label="Câu ví dụ tiếng Anh" placeholder="VD: I regret not studying harder."></textarea>
+              <textarea id="nw-example-vi" class="input-field nw-example-field" rows="2" aria-label="Dịch nghĩa câu ví dụ" placeholder="→ Dịch nghĩa câu ví dụ"></textarea>
             </div>
             <div>
               <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Mẹo nhớ / Giới từ đi kèm</label>
@@ -205,6 +205,6 @@
   <!-- Toast Container -->
   <div id="toast-root"></div>
 
-  <script type="module" src="js/app.js?v=capy-fit-8"></script>
+  <script type="module" src="js/app.js?v=vocab-capy-9"></script>
 </body>
 </html>

@@ -2,8 +2,8 @@ const THEMES = ['birthday','tet','christmas','newyear','valentine','womensday','
 
 // Positions are normalized to the unchanged 200×200 Capybara PNGs.
 const FIT = {
-  laptop: { head: [144,34,53], ear: [152,48,43], eyes: [[77.6,68],[124.7,68.2]], neck: [98,114,47] },
-  study: { head: [142,33,52], ear: [155,44,43], eyes: [[83.4,63.8],[129.7,62.6]], neck: [119,119,45] },
+  laptop: { head: [144,34,53], ear: [152,48,43], eyes: [[77.6,68],[124.7,68.2]] },
+  study: { head: [142,33,52], ear: [157,51,39], eyes: [[83.4,63.8],[129.7,62.6]], neck: [119,119,45] },
   camera: { head: [142,41,52], ear: [155,55,42], eyes: [[74.8,78.8],[127.5,77.8]], neck: [140,128,42] },
   chef: { head: [143,34,46], ear: [143,50,42], eyes: [[80.7,69.1],[129,71.5]], neck: [139,123,42] }
 };
@@ -28,11 +28,12 @@ const SCARVES = {
   laptop: [0, [104,125,127,43], 'M106 100 Q118 94 130 98 Q149 97 151 114 Q152 128 139 134 L137 141 Q148 144 147 153 Q143 163 118 161 Q105 157 109 147 L116 139 Q121 135 117 130 Q105 126 106 100Z M0 125 L88 128 L94 184 H0Z'],
   study: [1, [105,120,130,42], 'M40 99 L48 99 Q57 111 58 123 Q65 133 62 145 L70 161 59 169 47 147 Q39 136 44 123Z M0 150 Q36 158 60 148 Q79 153 112 155 Q129 144 148 148 L163 165 L200 170 V200 H0Z'],
   camera: [2, [104,128,130,42], 'M0 111 Q31 104 67 109 Q82 102 99 108 L107 115 L106 143 Q118 142 128 149 Q140 161 132 174 Q123 180 104 170 L17 174 L0 151Z'],
-  chef: [3, [101,124,125,41], 'M45 118 Q42 107 55 101 L64 87 Q73 79 81 88 L83 101 L99 111 Q107 114 110 114 L117 113 Q123 120 118 134 L111 146 Q101 153 91 150 L77 138 64 129 56 140 L43 135Z M0 173 H40 Q50 168 55 164 Q62 147 83 146 Q105 145 124 154 L152 175 H200 V200 H0Z']
+  // The piping bag hides the left return. Keep just the continuous visible fold on the right.
+  chef: [3, [98,127,120,39], 'M0 0 H109 V115 Q118 115 117 125 Q115 134 110 143 L118 160 H200 V200 H0Z']
 };
 
 const SPECIAL = {
-  laptop: { valentine: [4,'neck'], summer: [0,'eyes'], teachersday: [8,'neck'] },
+  laptop: { valentine: [4,'neck',[93,126,34]], summer: [0,'eyes'], teachersday: [8,'neck',[98,134,34]] },
   study: { birthday: [5,'neck'], halloween: [2,'eyes'], teachersday: [3,'eyes'] },
   camera: { newyear: [1,'eyes'], spring: [7,'ear'], autumn: [9,'neck'] },
   chef: { christmas: [3,'scarf'], national: [6,'neck'], summer: [11,'neck'] }
@@ -67,8 +68,8 @@ export function renderSeasonalIcons(theme, src, placement) {
   const anchor = theme === 'winter' ? 'scarf' : custom?.[1] || (HEADWEAR[pose].has(theme) ? 'head' : 'ear');
   const accessory = anchor === 'scarf' ? renderScarf(pose, placement)
     : anchor === 'eyes' ? renderGlasses(custom[0], FIT[pose].eyes)
-    : sprite(custom ? 'special' : pose, custom?.[0] ?? index, FIT[pose][anchor], 'accessory');
+    : sprite(custom ? 'special' : pose, custom?.[0] ?? index, custom?.[2] ?? FIT[pose][anchor], 'accessory');
   const symbolSize = placement === 'hero' ? 57 : placement === 'corner' ? 49 : 37;
   const symbolY = anchor === 'scarf' ? 69 : anchor === 'eyes' || anchor === 'ear' || theme === 'birthday' ? 130 : 115;
-  return accessory + sprite('symbol',index,[placement === 'hero' ? 194 : 188,symbolY,symbolSize],'symbol');
+  return accessory + sprite('symbol',index,[placement === 'hero' ? 203 : 194,symbolY,symbolSize],'symbol');
 }

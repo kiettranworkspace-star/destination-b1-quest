@@ -13,10 +13,10 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
-} from './ai-coach.js?v=20261218w';
+} from './ai-coach.js?v=vocab-capy-9';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=home-preview-4';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=capy-fit-8';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=vocab-capy-9';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -1296,7 +1296,7 @@ function syncNwPrimaryBadge() {
   const total = 1 + nwExtraSenses.length;
   if (badge) {
     const vi = POS_LABEL_VI[posVal] || posVal;
-    badge.textContent = total > 1 ? `Bảng #1 · ${posVal} (${vi})` : `Nghĩa chính · ${posVal} (${vi})`;
+    badge.textContent = `${total > 1 ? 'Nghĩa 1' : 'Nghĩa chính'} · ${vi}`;
   }
   if (chk) chk.style.display = total > 1 ? '' : 'none';
   if (card && chk) card.classList.toggle('is-unchecked', total > 1 && !chk.checked);
@@ -1329,13 +1329,13 @@ function renderNwExtraSensePanels() {
       <div class="nw-sense-card-head">
         <label class="nw-sense-check">
           <input type="checkbox" data-nw-extra-check="${idx}" ${s.checked === false ? '' : 'checked'}>
-          <span class="badge badge-green">Bảng #${idx + 2} · ${escapeHtml(pos)} (${escapeHtml(vi)})</span>
+          <span class="badge badge-green">Nghĩa ${idx + 2} · ${escapeHtml(vi)}</span>
         </label>
         <div style="display:flex;align-items:center;gap:5px;">
           <select class="select-field" style="padding:5px 8px;font-size:12px;min-width:124px;" data-nw-extra-field="pos" data-nw-extra-idx="${idx}">
             ${NW_POS_OPTIONS.map(([val, lbl]) => `<option value="${val}" ${pos === val ? 'selected' : ''}>${lbl}</option>`).join('')}
           </select>
-          <button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--rose);" data-nw-remove-extra="${idx}" title="Bỏ bảng nghĩa này">✕</button>
+          <button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--rose);" data-nw-remove-extra="${idx}" title="Bỏ nghĩa này">✕</button>
         </div>
       </div>
       <div>
@@ -1344,12 +1344,12 @@ function renderNwExtraSensePanels() {
       </div>
       <div>
         <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Nghĩa tiếng Việt *</label>
-        <input class="input-field" style="width:100%;" data-nw-extra-field="meaning" data-nw-extra-idx="${idx}" value="${escapeHtml(s.meaning || '')}" placeholder="Nhập nghĩa tiếng Việt cho bảng #${idx + 2}...">
+        <input class="input-field" style="width:100%;" data-nw-extra-field="meaning" data-nw-extra-idx="${idx}" value="${escapeHtml(s.meaning || '')}" placeholder="Nhập nghĩa tiếng Việt...">
       </div>
       <div>
         <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Câu ví dụ tiếng Anh & Dịch nghĩa</label>
-        <input class="input-field en-text" style="width:100%;" data-nw-extra-field="example" data-nw-extra-idx="${idx}" value="${escapeHtml(s.example || '')}" placeholder="Câu ví dụ tiếng Anh...">
-        <input class="input-field" style="width:100%;margin-top:5px;font-size:12.5px;" data-nw-extra-field="exampleVi" data-nw-extra-idx="${idx}" value="${escapeHtml(s.exampleVi || '')}" placeholder="→ Dịch nghĩa câu ví dụ">
+        <textarea class="input-field nw-example-field en-text" rows="2" aria-label="Ví dụ cho nghĩa ${idx + 2}" data-nw-extra-field="example" data-nw-extra-idx="${idx}" placeholder="Câu ví dụ tiếng Anh...">${escapeHtml(s.example || '')}</textarea>
+        <textarea class="input-field nw-example-field" rows="2" aria-label="Bản dịch cho nghĩa ${idx + 2}" data-nw-extra-field="exampleVi" data-nw-extra-idx="${idx}" placeholder="→ Dịch nghĩa câu ví dụ">${escapeHtml(s.exampleVi || '')}</textarea>
       </div>
       <div>
         <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Mẹo nhớ / Giới từ đi kèm</label>
@@ -1447,7 +1447,7 @@ async function runAiTipSuggestion(kind, force = false, targetPos = '') {
     const res = await suggestVocabMemoryTip(word, meaning, targetPos);
     if (reqSeq !== st.seq) return;
     if (Array.isArray(res?.posList) && res.posList.length > 0) {
-      const chosenPos = targetPos || res.posList[0].pos;
+      const chosenPos = res.posList[0].pos;
       if (posEl) {
         if (![...posEl.options].some(o => o.value === chosenPos)) {
           const opt = document.createElement('option');
@@ -1501,10 +1501,12 @@ async function runAiTipSuggestion(kind, force = false, targetPos = '') {
       renderNwExtraSensePanels();
     }
     if (statusEl) {
-      const senseCnt = kind === 'nw' ? (1 + nwExtraSenses.length) : 1;
-      statusEl.textContent = senseCnt > 1
-        ? `✨ Phát hiện ${senseCnt} nghĩa / loại từ — đã tách thành ${senseCnt} bảng độc lập bên dưới (bỏ tích nếu không muốn lưu bảng nào)!`
-        : (res?.source === 'gemini' ? '✨ AI đã điền đủ thông tin!' : '💡 Đã gợi ý nhanh!');
+      const senseCount = res?.senses?.length || 0;
+      const posCount = res?.posList?.length || 0;
+      const posLabel = posCount === 1 ? ` (${POS_LABEL_VI[res.posList[0].pos] || res.posList[0].pos})` : '';
+      statusEl.textContent = kind === 'nw' && senseCount
+        ? `Gợi ý ${senseCount} nghĩa · ${posCount} từ loại${posLabel}${senseCount > 1 ? '. Bỏ chọn nghĩa bạn không muốn lưu.' : '.'}`
+        : (res?.source === 'gemini' ? '✨ AI đã điền thông tin.' : '💡 Đã gợi ý nhanh.');
       statusEl.style.color = 'var(--green-text)';
     }
   } finally {
@@ -5384,7 +5386,7 @@ document.addEventListener('click', async e => {
     playSound('click', state.soundEnabled);
     return;
   }
-  if (target.closest('#nw-tip-regen-btn')) { runRegenerateTipOnly('nw'); return; }
+  if (target.closest('#nw-tip-regen-btn')) { scheduleAiTipSuggestion('nw', true); return; }
   if (target.closest('#cap-tip-regen-btn')) { runRegenerateTipOnly('cap'); return; }
   if (target.closest('#nw-next-ghost-btn')) {
     const ghost = pickNextGhostSuggestion();
@@ -5547,7 +5549,7 @@ document.addEventListener('change', async e => {
       nwExtraSenses[idx].pos = t.value;
       const badge = t.closest('.nw-sense-card')?.querySelector('.badge');
       const vi = POS_LABEL_VI[t.value] || t.value;
-      if (badge) badge.textContent = `Bảng #${idx + 2} · ${t.value} (${vi})`;
+      if (badge) badge.textContent = `Nghĩa ${idx + 2} · ${vi}`;
     }
     return;
   }

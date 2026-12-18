@@ -1762,12 +1762,21 @@ button, input, select, textarea {
 
 .nw-sense-card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding-bottom: 7px;
   border-bottom: 1.5px dashed var(--border);
 }
+
+.nw-example-field {
+  display: block;
+  width: 100%;
+  resize: vertical;
+}
+
+.nw-example-field + .nw-example-field { margin-top: 5px; }
 
 .nw-sense-check {
   display: inline-flex;

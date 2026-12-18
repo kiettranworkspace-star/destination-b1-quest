@@ -592,6 +592,18 @@ function buildOfflineTipFallback(word) {
 
 const VALID_POS_CODES = new Set(['n', 'v', 'adj', 'adv', 'phr v', 'phr', 'prep', 'conj', 'idiom']);
 
+const REVIEWED_VOCAB = {
+  endless: [{
+    pos: 'adj', ipa: '/ˈɛndləs/', meaning: 'Vô tận, không có vẻ sẽ kết thúc',
+    example: 'The meeting seemed endless.', exampleVi: 'Cuộc họp tưởng chừng kéo dài mãi.',
+    tip: 'endless meetings = họp mãi. endless possibilities = vô số khả năng.'
+  }],
+  bank: [
+    { pos: 'n', ipa: '/bæŋk/', meaning: 'Ngân hàng', example: 'I need to go to the bank.', exampleVi: 'Tôi cần đến ngân hàng.', tip: 'open a bank account = mở tài khoản ngân hàng.' },
+    { pos: 'n', ipa: '/bæŋk/', meaning: 'Bờ sông', example: 'We sat on the bank of the river.', exampleVi: 'Chúng tôi ngồi bên bờ sông.', tip: 'on the bank of a river = ở bên bờ sông.' }
+  ]
+};
+
 const MULTI_POS_OFFLINE = {
   run: [{ pos: 'v', note: 'chạy, vận hành' }, { pos: 'n', note: 'lượt chạy bộ' }],
   book: [{ pos: 'n', note: 'quyển sách' }, { pos: 'v', note: 'đặt vé/phòng' }],
@@ -660,27 +672,32 @@ function buildOfflineSensesFallback(word, fallbackPos) {
   }));
 }
 
+function buildVocabSuggestion(word, senses, source, targetPos) {
+  const targetIndex = targetPos ? senses.findIndex(sense => sense.pos === targetPos) : -1;
+  if (targetIndex > 0) {
+    senses = [senses[targetIndex], ...senses.slice(0, targetIndex), ...senses.slice(targetIndex + 1)];
+  }
+  const [primary] = senses;
+  const posList = [...new Set(senses.map(sense => sense.pos))].map(pos => ({
+    pos,
+    note: senses.filter(sense => sense.pos === pos).map(sense => sense.meaning).join(' / ')
+  }));
+  return { ...primary, example: primary.example || buildOfflineExampleFallback(word), posList, senses, source };
+}
+
 export async function suggestVocabMemoryTip(word, meaning = '', targetPos = '') {
   const cleanWord = String(word || '').trim();
   const cleanTargetPos = String(targetPos || '').trim().toLowerCase();
   if (!cleanWord) return { meaning: '', tip: '', ipa: '', example: '', exampleVi: '', posList: [], senses: [], source: 'none' };
 
+  const wordKey = cleanWord.toLowerCase();
+  if (Object.hasOwn(REVIEWED_VOCAB, wordKey)) {
+    return buildVocabSuggestion(cleanWord, REVIEWED_VOCAB[wordKey], 'reviewed', cleanTargetPos);
+  }
+
   const apiKey = getSavedGeminiKey();
   if (!apiKey) {
-    const posList = buildOfflinePosFallback(cleanWord);
-    const senses = buildOfflineSensesFallback(cleanWord, posList);
-    const matched = cleanTargetPos ? senses.find(s => s.pos === cleanTargetPos) : senses[0];
-    const primary = matched || senses[0] || { meaning: '', tip: buildOfflineTipFallback(cleanWord), ipa: '', example: buildOfflineExampleFallback(cleanWord), exampleVi: '' };
-    return {
-      meaning: primary.meaning,
-      tip: primary.tip,
-      ipa: primary.ipa,
-      example: primary.example,
-      exampleVi: primary.exampleVi,
-      posList,
-      senses,
-      source: 'offline'
-    };
+    return buildVocabSuggestion(cleanWord, buildOfflineSensesFallback(cleanWord, buildOfflinePosFallback(cleanWord)), 'offline', cleanTargetPos);
   }
 
   const targetPosInstruction = cleanTargetPos
@@ -691,6 +708,7 @@ export async function suggestVocabMemoryTip(word, meaning = '', targetPos = '') 
 Quy tắc QUAN TRỌNG:
 - Nếu "${cleanWord}" có nhiều loại từ phổ biến (VD: regret có v & n; address có n & v; present có n, v & adj) HOẶC có 2 nghĩa khác hẳn nhau rất phổ biến trong cùng 1 loại từ (VD: bank (n) = ngân hàng / bờ sông; charge (n) = phí / điện tích), hãy tách mỗi loại từ / nghĩa khác biệt thành 1 phần tử riêng trong mảng "senses" (tối đa 3 phần tử phổ biến nhất, xếp phổ biến nhất lên đầu).
 - Nếu từ chỉ có 1 loại từ & 1 nghĩa chính rõ ràng thì mảng "senses" chỉ có đúng 1 phần tử.
+- Gộp cách dịch tương đương, nghĩa bóng nhẹ hoặc cách dùng cùng nghĩa gốc vào một thẻ. Đưa cách dùng theo ngữ cảnh vào trường "tip". Ví dụ "endless meeting" (cuộc họp kéo dài mãi) và "endless possibilities" (vô số khả năng) chung một thẻ adj. Giữ các nghĩa khác hẳn nhau như "bank" (ngân hàng, bờ sông) thành hai thẻ n.
 - Mỗi phần tử trong "senses" PHẢI có đủ 6 trường:
   1. "pos": CHỈ dùng 1 mã trong: "n", "v", "adj", "adv", "phr v", "phr", "prep", "conj", "idiom"
   2. "ipa": Phiên âm chuẩn Anh-Mỹ (en-US) đặt trong /.../ đúng theo loại từ đó (VD: "/rɪˈɡrɛt/").
@@ -721,51 +739,18 @@ Trả về ONLY valid JSON (không markdown):
       }))
       .filter(s => {
         if (!s.meaning) return false;
-        const sig = `${s.pos}::${s.meaning.toLowerCase()}`;
+        const sig = `${s.pos}::${s.meaning.normalize('NFC').toLowerCase().replace(/[\p{P}\s]+/gu, ' ').trim()}`;
         if (seenSig.has(sig)) return false;
         seenSig.add(sig);
         return true;
       })
       .slice(0, 3);
 
-    if (senses.length) {
-      if (cleanTargetPos) {
-        const idx = senses.findIndex(s => s.pos === cleanTargetPos);
-        if (idx > 0) {
-          const [picked] = senses.splice(idx, 1);
-          senses.unshift(picked);
-        }
-      }
-      const primary = senses[0];
-      const posList = senses.map(s => ({ pos: s.pos, note: s.meaning }));
-      return {
-        meaning: primary.meaning,
-        tip: primary.tip,
-        ipa: primary.ipa,
-        example: primary.example || buildOfflineExampleFallback(cleanWord),
-        exampleVi: primary.exampleVi,
-        posList,
-        senses,
-        source: 'gemini'
-      };
-    }
+    if (senses.length) return buildVocabSuggestion(cleanWord, senses, 'gemini', cleanTargetPos);
   } catch (_) {
     // Fallback cleanly if API times out or quota limit hit
   }
-  const fallbackPos = buildOfflinePosFallback(cleanWord);
-  const senses = buildOfflineSensesFallback(cleanWord, fallbackPos);
-  const matchedFb = cleanTargetPos ? senses.find(s => s.pos === cleanTargetPos) : senses[0];
-  const primaryFb = matchedFb || senses[0] || { meaning: '', tip: buildOfflineTipFallback(cleanWord), ipa: '', example: buildOfflineExampleFallback(cleanWord), exampleVi: '' };
-  return {
-    meaning: primaryFb.meaning,
-    tip: primaryFb.tip,
-    ipa: primaryFb.ipa,
-    example: primaryFb.example,
-    exampleVi: primaryFb.exampleVi,
-    posList: fallbackPos,
-    senses,
-    source: 'offline'
-  };
+  return buildVocabSuggestion(cleanWord, buildOfflineSensesFallback(cleanWord, buildOfflinePosFallback(cleanWord)), 'offline', cleanTargetPos);
 }
 
 export async function suggestAnotherVocabTip(word, meaning = '', previousTips = []) {
