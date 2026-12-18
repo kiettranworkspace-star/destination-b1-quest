@@ -141,6 +141,7 @@ const ui = {
   pathFilter: 'all',
   pathChapterOpen: new Map(),
   homeSettingsOpen: false,
+  honorRoadmapOpen: false,
   homeStickersOpen: false,
   // Page-by-page Book Studio (Tr. 1..256)
   currentPage: 6,
@@ -3002,24 +3003,16 @@ function renderDailyPath() {
         </section>
 
         <section class="card home-progress" aria-labelledby="home-progress-title">
-          <div class="home-panel-head">
-            <h2 id="home-progress-title">Tiến độ của bạn</h2>
-            <span class="home-rank">${rank.current.icon} <span>${rank.current.title}</span></span>
-          </div>
-          <div class="home-metrics">
-            ${renderHomeMetric({ icon: 'map', label: 'Lộ trình B1', value: completedDays.size, total: DAILY_PLAN.length, tone: 'green' })}
-            ${renderHomeMetric({ icon: 'message-circle', label: 'Giao tiếp', value: state.completedComm.length, total: ALL_COMM_LESSONS.length, tone: 'blue' })}
-            ${renderHomeMetric({ icon: 'layers', label: 'Từ vựng đã nhớ', value: masteredVocab, total: allVocab.length, tone: 'amber' })}
-          </div>
-          <div class="home-goal">
-            <div class="home-metric-text"><span>Mục tiêu hôm nay</span><strong>${dailyXp}<small> / ${state.dailyGoal} XP</small></strong></div>
-            <progress value="${Math.min(dailyXp, state.dailyGoal)}" max="${state.dailyGoal}" aria-label="Mục tiêu XP hôm nay"></progress>
-          </div>
-          <div class="home-honor-board" aria-label="Bảng vàng thành tích và mục tiêu danh hiệu">
-            <i class="honor-wm" data-lucide="award" width="58" height="58" aria-hidden="true"></i>
+          <div class="home-honor-board is-featured" aria-label="Bảng vàng thành tích và mục tiêu danh hiệu">
+            <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">🏅 BẢNG VÀNG DANH HIỆU</span>
-              <span class="honor-level-pill">Cấp ${rank.level}/${rank.totalLevels}</span>
+              <div class="honor-head-right">
+                <span class="honor-level-pill">Cấp ${rank.level}/${rank.totalLevels}</span>
+                <button type="button" class="honor-roadmap-btn" id="toggle-honor-roadmap-btn" aria-expanded="${ui.honorRoadmapOpen ? 'true' : 'false'}" title="Xem trước toàn bộ 14 danh hiệu & mốc XP target">
+                  <span>${ui.honorRoadmapOpen ? 'Thu gọn ▴' : 'Xem 14 mốc ▾'}</span>
+                </button>
+              </div>
             </div>
             <div class="honor-ladder">
               <span class="honor-cur">${rank.current.icon} <strong>${rank.current.title}</strong></span>
@@ -3032,7 +3025,44 @@ function renderDailyPath() {
                 <span><strong>${state.xp.toLocaleString('vi-VN')}</strong>${rank.next ? ` / ${rank.next.min.toLocaleString('vi-VN')} XP` : ' XP'}</span>
               </div>
             </div>
-            ${rank.upcoming ? `<div class="honor-upcoming">Mốc kế tiếp: <strong>${rank.upcoming.icon} ${rank.upcoming.title}</strong> · ${rank.upcoming.min.toLocaleString('vi-VN')} XP</div>` : ''}
+            ${rank.upcoming ? `<div class="honor-upcoming"><span>Mốc kế tiếp: <strong>${rank.upcoming.icon} ${rank.upcoming.title}</strong> · ${rank.upcoming.min.toLocaleString('vi-VN')} XP</span></div>` : ''}
+            <div class="honor-roadmap-panel ${ui.honorRoadmapOpen ? 'is-open' : ''}" id="honor-roadmap-panel" ${ui.honorRoadmapOpen ? '' : 'hidden'}>
+              <div class="honor-roadmap-caption">🎯 Lộ trình 14 danh hiệu &amp; mốc XP target</div>
+              <div class="honor-roadmap-list">
+                ${RANKS.map((r, idx) => {
+                  const isCurrent = idx === (rank.level - 1);
+                  const isDone = idx < (rank.level - 1);
+                  const isNextTarget = idx === rank.level;
+                  const diffXp = Math.max(0, r.min - state.xp);
+                  const rowCls = isCurrent ? 'is-current' : isDone ? 'is-done' : isNextTarget ? 'is-next' : 'is-locked';
+                  const statusLabel = isDone
+                    ? '✅ Đã đạt'
+                    : isCurrent
+                      ? '⭐ Hiện tại'
+                      : `🎯 +${diffXp.toLocaleString('vi-VN')} XP`;
+                  return `
+                    <div class="honor-rm-row ${rowCls}">
+                      <span class="honor-rm-lv">#${idx + 1}</span>
+                      <span class="honor-rm-name">${r.icon} <strong>${escapeHtml(r.title)}</strong></span>
+                      <span class="honor-rm-xp">${r.min.toLocaleString('vi-VN')} XP</span>
+                      <span class="honor-rm-status">${statusLabel}</span>
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="home-panel-head home-panel-head-sub">
+            <h2 id="home-progress-title">Tiến độ của bạn</h2>
+          </div>
+          <div class="home-metrics">
+            ${renderHomeMetric({ icon: 'map', label: 'Lộ trình B1', value: completedDays.size, total: DAILY_PLAN.length, tone: 'green' })}
+            ${renderHomeMetric({ icon: 'message-circle', label: 'Giao tiếp', value: state.completedComm.length, total: ALL_COMM_LESSONS.length, tone: 'blue' })}
+            ${renderHomeMetric({ icon: 'layers', label: 'Từ vựng đã nhớ', value: masteredVocab, total: allVocab.length, tone: 'amber' })}
+          </div>
+          <div class="home-goal">
+            <div class="home-metric-text"><span>Mục tiêu hôm nay</span><strong>${dailyXp}<small> / ${state.dailyGoal} XP</small></strong></div>
+            <progress value="${Math.min(dailyXp, state.dailyGoal)}" max="${state.dailyGoal}" aria-label="Mục tiêu XP hôm nay"></progress>
           </div>
           <details class="home-settings" ${ui.homeSettingsOpen ? 'open' : ''}>
             <summary><i data-lucide="sliders-horizontal" aria-hidden="true"></i> Tùy chỉnh mục tiêu <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
@@ -6458,6 +6488,20 @@ document.addEventListener('click', async e => {
   }
 
   // Jump to current day on path
+  const honorBtn = target.closest('#toggle-honor-roadmap-btn');
+  if (honorBtn) {
+    ui.honorRoadmapOpen = !ui.honorRoadmapOpen;
+    const panel = document.getElementById('honor-roadmap-panel');
+    if (panel) {
+      panel.hidden = !ui.honorRoadmapOpen;
+      panel.classList.toggle('is-open', ui.honorRoadmapOpen);
+    }
+    honorBtn.setAttribute('aria-expanded', ui.honorRoadmapOpen ? 'true' : 'false');
+    const lbl = honorBtn.querySelector('span');
+    if (lbl) lbl.textContent = ui.honorRoadmapOpen ? 'Thu gọn ▴' : 'Xem 14 mốc ▾';
+    return;
+  }
+
   if (target.closest('#jump-current-day-btn')) {
     const cur = getCurrentDayObj();
     let row = document.getElementById(`path-node-${cur.id}`);
