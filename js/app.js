@@ -12,9 +12,10 @@ import {
   isSpeechRecSupported, startVoiceCapture, stopVoiceCapture,
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
+  continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
-} from './ai-coach.js?v=vocab-senses-14';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=home-preview-4';
+} from './ai-coach.js?v=situations-ai-2';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti } from './sound-fx.js?v=ai-tts-1';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=vocab-capy-9';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
@@ -2230,14 +2231,58 @@ function renderHomeChapter(chapter, days, current, completedDays, bounds, defaul
     </details>`;
 }
 
-const scenarioVoice = { listening: false, interimText: '' };
+const scenarioRuntime = {
+  listening: false,
+  interimText: '',
+  loading: false,
+  evaluating: false,
+  errorMsg: '',
+  showKeyConfig: false,
+  keyStatus: '',
+  testingKey: false,
+  requestSeq: 0
+};
 
 function stopScenarioVoice(cancel = true) {
-  if (scenarioVoice.listening) {
+  if (scenarioRuntime.listening) {
     stopVoiceCapture({ cancel });
-    scenarioVoice.listening = false;
-    scenarioVoice.interimText = '';
+    scenarioRuntime.listening = false;
+    scenarioRuntime.interimText = '';
   }
+}
+
+function createSituationSession(index, filter = 'all') {
+  const safeIndex = SITUATIONS[index] ? index : 0;
+  const [, exchanges] = SITUATIONS[safeIndex];
+  const [firstCue, firstReply, firstCueVi, firstReplyVi] = exchanges[0];
+  return {
+    index: safeIndex,
+    filter: filter === 'Dễ' || filter === 'Trung bình' ? filter : 'all',
+    turn: 0,
+    maxTurns: exchanges.length,
+    hintOpen: false,
+    draft: '',
+    messages: [
+      {
+        role: 'partner',
+        turn: 1,
+        en: firstCue,
+        vi: firstCueVi,
+        hintEn: firstReply,
+        hintVi: firstReplyVi
+      }
+    ],
+    finished: false,
+    evaluation: null,
+    offlineUsed: false
+  };
+}
+
+function ensureSituationSession() {
+  if (!ui.situation || !SITUATIONS[ui.situation.index] || !Array.isArray(ui.situation.messages) || !ui.situation.messages.length) {
+    ui.situation = pickRandomSituation(-1, ui.situation?.filter || 'all');
+  }
+  return ui.situation;
 }
 
 function pickRandomSituation(previous = -1, filter = ui.situation?.filter || 'all') {
@@ -2246,53 +2291,182 @@ function pickRandomSituation(previous = -1, filter = ui.situation?.filter || 'al
   const filtered = validFilter === 'all' ? indexed : indexed.filter(item => item.level === validFilter);
   const pool = filtered.length ? filtered : indexed;
   const withoutPrev = pool.length > 1 ? pool.filter(item => item.index !== previous) : pool;
-  // Prioritize Easy ('Dễ') when opening for the first time on 'all'
   const easyFirst = previous < 0 && validFilter === 'all'
     ? withoutPrev.filter(item => item.level === 'Dễ')
     : [];
   const finalPool = easyFirst.length ? easyFirst : withoutPrev;
   const picked = finalPool[Math.floor(Math.random() * finalPool.length)];
+  scenarioRuntime.requestSeq++;
+  scenarioRuntime.loading = false;
+  scenarioRuntime.evaluating = false;
+  scenarioRuntime.errorMsg = '';
+  return createSituationSession(picked.index, validFilter);
+}
+
+function buildOfflineSituationEvaluation(sess) {
+  const userMsgs = sess.messages.filter(m => m.role === 'user');
+  const shortCount = userMsgs.filter(m => m.text.trim().split(/\s+/).length <= 2).length;
+  const avgWords = userMsgs.length
+    ? Math.round(userMsgs.reduce((acc, m) => acc + m.text.trim().split(/\s+/).length, 0) / userMsgs.length)
+    : 0;
   return {
-    index: picked.index,
-    turn: 0,
-    revealed: false,
-    filter: validFilter,
-    answers: {},
-    draft: ''
+    offline: true,
+    overallScore: null,
+    summary: `Bạn đã hoàn thành đủ ${userMsgs.length}/${sess.maxTurns} lượt đối đáp (trung bình ~${avgWords} từ/câu). Hãy dán Gemini API Key (miễn phí) ở khung cài đặt để AI phản hồi thật theo từng câu bạn nói và chấm điểm chi tiết điểm mạnh, điểm yếu & câu mẫu tự nhiên hơn.`,
+    strengths: [
+      `Hoàn thành trọn vẹn ${userMsgs.length} lượt giao tiếp không bỏ dở.`,
+      userMsgs.some(m => m.viaMic) ? 'Đã chủ động dùng micro để luyện nói thành tiếng.' : 'Đã luyện phản xạ tự viết câu trả lời cho từng lượt.'
+    ],
+    weaknesses: [
+      shortCount >= 2 ? `Có ${shortCount} lượt trả lời khá ngắn (≤ 2 từ), nên mở rộng thành câu hoàn chỉnh hơn.` : 'Chưa có đánh giá ngữ pháp & độ sát ngữ cảnh sâu vì chưa kết nối Gemini API Key.'
+    ],
+    improvements: [],
+    nextTip: 'Nhập Gemini API Key (miễn phí từ Google AI Studio) ngay ở đầu mục Tình huống để bật đối thoại AI thật và nhận xét chi tiết sau mỗi bài.'
   };
 }
 
-function submitScenarioAnswer(rawText, viaMic = false) {
-  if (!SITUATIONS[ui.situation?.index]) ui.situation = pickRandomSituation();
+async function runSituationTurnRequest(sess, userText, viaMic, turnNumber) {
+  const reqId = ++scenarioRuntime.requestSeq;
+  const [level, exchanges] = SITUATIONS[sess.index];
+  const [openingCue, , openingCueVi] = exchanges[0];
+  const maxTurns = sess.maxTurns || exchanges.length || 6;
+  const isFinalTurn = turnNumber >= maxTurns;
+  const hasKey = !!getSavedGeminiKey();
+
+  if (!hasKey) {
+    sess.offlineUsed = true;
+    if (!isFinalTurn && exchanges[turnNumber]) {
+      const [nextCue, nextReply, nextCueVi, nextReplyVi] = exchanges[turnNumber];
+      sess.messages.push({
+        role: 'partner',
+        turn: turnNumber + 1,
+        en: nextCue,
+        vi: nextCueVi,
+        hintEn: nextReply,
+        hintVi: nextReplyVi
+      });
+      sess.turn = turnNumber;
+      render();
+      speakEnglish(nextCue, state.speechRate || ENGLISH_SPEECH_RATE);
+    } else {
+      sess.finished = true;
+      sess.evaluation = buildOfflineSituationEvaluation(sess);
+      render();
+    }
+    return;
+  }
+
+  scenarioRuntime.loading = true;
+  scenarioRuntime.errorMsg = '';
+  render();
+
+  try {
+    const res = await continueSituationTurn({
+      level,
+      openingCue,
+      openingCueVi,
+      history: sess.messages.slice(0, -1),
+      userText,
+      viaMic,
+      turnNumber,
+      maxTurns
+    });
+    if (reqId !== scenarioRuntime.requestSeq || ui.situation !== sess) return;
+
+    const partnerEn = String(res?.partnerEn || '').trim() || (isFinalTurn ? 'Thanks for chatting! Have a great day.' : 'Got it! Could you tell me a bit more?');
+    const partnerVi = String(res?.partnerVi || '').trim();
+    const nextHintEn = isFinalTurn ? '' : String(res?.nextHintEn || '').trim();
+    const nextHintVi = isFinalTurn ? '' : String(res?.nextHintVi || '').trim();
+
+    sess.messages.push({
+      role: 'partner',
+      turn: isFinalTurn ? null : turnNumber + 1,
+      en: partnerEn,
+      vi: partnerVi,
+      hintEn: nextHintEn,
+      hintVi: nextHintVi
+    });
+    scenarioRuntime.loading = false;
+
+    if (!isFinalTurn) {
+      sess.turn = turnNumber;
+      render();
+      speakEnglish(partnerEn, state.speechRate || ENGLISH_SPEECH_RATE);
+      document.getElementById('scenario-reply-input')?.focus({ preventScroll: true });
+      return;
+    }
+
+    // Final turn finished -> trigger AI overall evaluation
+    sess.finished = true;
+    scenarioRuntime.evaluating = true;
+    render();
+    speakEnglish(partnerEn, state.speechRate || ENGLISH_SPEECH_RATE);
+
+    try {
+      const evalRes = await evaluateSituationConversation({
+        level,
+        openingCue,
+        history: sess.messages
+      });
+      if (reqId !== scenarioRuntime.requestSeq || ui.situation !== sess) return;
+      sess.evaluation = {
+        overallScore: Math.max(1, Math.min(10, Number(evalRes?.overallScore) || 7)),
+        scoreRelevance: Math.max(1, Math.min(10, Number(evalRes?.scoreRelevance) || 7)),
+        scoreVocab: Math.max(1, Math.min(10, Number(evalRes?.scoreVocab) || 7)),
+        scoreGrammar: Math.max(1, Math.min(10, Number(evalRes?.scoreGrammar) || 7)),
+        summary: String(evalRes?.summary || '').trim(),
+        strengths: Array.isArray(evalRes?.strengths) ? evalRes.strengths.filter(Boolean) : [],
+        weaknesses: Array.isArray(evalRes?.weaknesses) ? evalRes.weaknesses.filter(Boolean) : [],
+        improvements: Array.isArray(evalRes?.improvements) ? evalRes.improvements.filter(it => it && (it.said || it.better)) : [],
+        nextTip: String(evalRes?.nextTip || '').trim()
+      };
+      playSound('correct', state.soundEnabled);
+    } catch (evalErr) {
+      if (reqId !== scenarioRuntime.requestSeq || ui.situation !== sess) return;
+      scenarioRuntime.errorMsg = `Chưa tải được đánh giá tổng thể: ${evalErr?.message || 'Lỗi kết nối Gemini API.'}`;
+    } finally {
+      if (reqId === scenarioRuntime.requestSeq && ui.situation === sess) {
+        scenarioRuntime.evaluating = false;
+        render();
+      }
+    }
+  } catch (err) {
+    if (reqId !== scenarioRuntime.requestSeq || ui.situation !== sess) return;
+    scenarioRuntime.loading = false;
+    scenarioRuntime.errorMsg = err?.message || 'Không thể kết nối Gemini API để phản hồi.';
+    playSound('wrong', state.soundEnabled);
+    render();
+  }
+}
+
+async function submitScenarioAnswer(rawText, viaMic = false) {
+  const sess = ensureSituationSession();
+  if (sess.finished || scenarioRuntime.loading || scenarioRuntime.evaluating) return;
   const clean = String(rawText || '').trim();
   if (!clean) {
-    showToast('⚠️ Hãy nói hoặc nhập câu trả lời trước khi gửi nhé!');
+    showToast('⚠️ Hãy nói hoặc nhập câu trả lời của bạn trước khi gửi nhé!');
     document.getElementById('scenario-reply-input')?.focus();
     return;
   }
-  const [, exchanges] = SITUATIONS[ui.situation.index];
-  const current = Math.max(0, Math.min(Number(ui.situation.turn) || 0, exchanges.length - 1));
-  if (!ui.situation.answers || typeof ui.situation.answers !== 'object') ui.situation.answers = {};
-  ui.situation.answers[current] = { text: clean, viaMic: !!viaMic };
-  ui.situation.draft = '';
-  ui.situation.revealed = true;
-  playSound('correct', state.soundEnabled);
-  render();
-  const added = document.querySelector('.scenario-reply:last-child [data-speak]');
-  added?.focus({ preventScroll: true });
+  const turnNumber = sess.turn + 1;
+  sess.messages.push({ role: 'user', turn: turnNumber, text: clean, viaMic: !!viaMic });
+  sess.hintOpen = false;
+  sess.draft = '';
+  playSound('click', state.soundEnabled);
+  await runSituationTurnRequest(sess, clean, !!viaMic, turnNumber);
 }
 
 function startScenarioVoiceRecording() {
-  if (!SITUATIONS[ui.situation?.index]) ui.situation = pickRandomSituation();
-  if (ui.situation.revealed) return;
-  scenarioVoice.listening = true;
-  scenarioVoice.interimText = '';
+  const sess = ensureSituationSession();
+  if (sess.finished || scenarioRuntime.loading || scenarioRuntime.evaluating) return;
+  scenarioRuntime.listening = true;
+  scenarioRuntime.interimText = '';
   render();
   startVoiceCapture({
     lang: state.accent || 'en-US',
     onInterim: txt => {
-      if (!scenarioVoice.listening) return;
-      scenarioVoice.interimText = txt;
+      if (!scenarioRuntime.listening) return;
+      scenarioRuntime.interimText = txt;
       const liveEl = document.getElementById('scenario-mic-live');
       if (liveEl) {
         liveEl.innerHTML = txt
@@ -2301,99 +2475,203 @@ function startScenarioVoiceRecording() {
       }
     },
     onResult: transcript => {
-      scenarioVoice.listening = false;
-      scenarioVoice.interimText = '';
+      scenarioRuntime.listening = false;
+      scenarioRuntime.interimText = '';
       submitScenarioAnswer(transcript, true);
     },
     onError: msg => {
-      scenarioVoice.listening = false;
-      scenarioVoice.interimText = '';
+      scenarioRuntime.listening = false;
+      scenarioRuntime.interimText = '';
       showToast('⚠️ ' + msg);
       render();
     },
     onEnd: () => {
-      if (scenarioVoice.listening) {
-        scenarioVoice.listening = false;
-        scenarioVoice.interimText = '';
+      if (scenarioRuntime.listening) {
+        scenarioRuntime.listening = false;
+        scenarioRuntime.interimText = '';
         render();
       }
     }
   });
 }
 
+function renderScenarioEvaluation(ev) {
+  if (!ev) return '';
+  const scoreClass = n => (n >= 8 ? 'badge-green' : n >= 6 ? 'badge-amber' : 'badge-rose');
+  return `
+    <div class="scenario-eval-card">
+      <div class="scenario-eval-head">
+        <div>
+          <h3>📊 Đánh giá tổng thể từ AI</h3>
+          ${ev.summary ? `<p class="scenario-eval-summary">${escapeHtml(ev.summary)}</p>` : ''}
+        </div>
+        ${ev.overallScore ? `<div class="scenario-eval-score">${ev.overallScore}<span>/10</span></div>` : ''}
+      </div>
+      ${ev.overallScore ? `
+        <div class="scenario-eval-badges">
+          <span class="badge ${scoreClass(ev.scoreRelevance)}">Phản xạ &amp; Sát ngữ cảnh: ${ev.scoreRelevance}/10</span>
+          <span class="badge ${scoreClass(ev.scoreVocab)}">Từ vựng &amp; Tự nhiên: ${ev.scoreVocab}/10</span>
+          <span class="badge ${scoreClass(ev.scoreGrammar)}">Ngữ pháp: ${ev.scoreGrammar}/10</span>
+        </div>` : ''}
+      ${ev.strengths?.length ? `
+        <div class="scenario-eval-block">
+          <h4>✅ Điểm mạnh</h4>
+          <ul>${ev.strengths.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul>
+        </div>` : ''}
+      ${ev.weaknesses?.length ? `
+        <div class="scenario-eval-block">
+          <h4>⚠️ Điểm yếu &amp; chỗ cần lưu ý</h4>
+          <ul>${ev.weaknesses.map(w => `<li>${escapeHtml(w)}</li>`).join('')}</ul>
+        </div>` : ''}
+      ${ev.improvements?.length ? `
+        <div class="scenario-eval-block">
+          <h4>🎯 Cần cải thiện &amp; câu mẫu tự nhiên hơn</h4>
+          <div class="scenario-improve-list">
+            ${ev.improvements.map(item => `
+              <div class="scenario-improve-item">
+                ${item.said ? `<div class="scenario-improve-said"><span>Bạn đã nói:</span> <em lang="en">${escapeHtml(item.said)}</em></div>` : ''}
+                ${item.better ? `
+                  <div class="scenario-improve-better">
+                    <div><span>Nên nói:</span> <strong lang="en">${escapeHtml(item.better)}</strong></div>
+                    <button class="icon-btn" type="button" data-speak="${escapeHtml(item.better)}" aria-label="Nghe câu mẫu tự nhiên hơn"><i data-lucide="volume-2" width="16" height="16" aria-hidden="true"></i></button>
+                  </div>` : ''}
+                ${item.reason ? `<div class="scenario-improve-reason">💡 ${escapeHtml(item.reason)}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>` : ''}
+      ${ev.nextTip ? `<div class="scenario-eval-tip">🚀 <strong>Gợi ý luyện tiếp:</strong> ${escapeHtml(ev.nextTip)}</div>` : ''}
+    </div>`;
+}
+
 function renderSituations() {
-  if (!SITUATIONS[ui.situation?.index]) ui.situation = pickRandomSituation();
-  if (!ui.situation.answers || typeof ui.situation.answers !== 'object') ui.situation.answers = {};
-  if (typeof ui.situation.draft !== 'string') ui.situation.draft = '';
-  const activeFilter = ui.situation.filter === 'Dễ' || ui.situation.filter === 'Trung bình' ? ui.situation.filter : 'all';
-  const { index, turn, revealed, answers, draft } = ui.situation;
-  const [level, exchanges] = SITUATIONS[index];
-  const current = Math.max(0, Math.min(Number(turn) || 0, exchanges.length - 1));
+  const sess = ensureSituationSession();
+  const activeFilter = sess.filter === 'Dễ' || sess.filter === 'Trung bình' ? sess.filter : 'all';
+  const [level, exchanges] = SITUATIONS[sess.index];
+  const maxTurns = sess.maxTurns || exchanges.length || 6;
+  const currentTurnDisplay = Math.min(sess.turn + 1, maxTurns);
   const easyCount = SITUATIONS.filter(([lvl]) => lvl === 'Dễ').length;
   const medCount = SITUATIONS.length - easyCount;
   const micSupported = isSpeechRecSupported();
+  const hasKey = !!getSavedGeminiKey();
+  const lastPartner = [...sess.messages].reverse().find(m => m.role === 'partner');
+  const lastMsg = sess.messages[sess.messages.length - 1];
+  const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
+
   return `
     <section class="card scenario-page" aria-labelledby="scenario-title">
       <div class="scenario-header">
         <div>
           <h1 id="scenario-title">Luyện phản xạ tình huống</h1>
-          <p>Nghe người đối diện, nói hoặc nhập câu trả lời của bạn rồi xem câu gợi ý (${exchanges.length} lượt đối đáp).</p>
+          <p>Đối thoại trực tiếp ${maxTurns} lượt theo đúng nội dung bạn nói/nhập, sau đó AI đánh giá tổng thể cả bài.</p>
         </div>
-        <button type="button" class="btn-3d btn-white" id="scenario-new"><i data-lucide="shuffle" width="18" height="18" aria-hidden="true"></i> Đổi tình huống</button>
+        <div class="scenario-header-actions">
+          <button type="button" class="btn-3d btn-white btn-sm" id="scenario-key-toggle" title="Cấu hình Gemini API Key cho đối thoại AI thật">
+            ${hasKey ? '🔑 AI Đã bật' : '🔑 Bật AI tương tác'}
+          </button>
+          <button type="button" class="btn-3d btn-white" id="scenario-new"><i data-lucide="shuffle" width="18" height="18" aria-hidden="true"></i> Đổi tình huống</button>
+        </div>
       </div>
+
+      ${(!hasKey || scenarioRuntime.showKeyConfig) ? `
+        <div class="scenario-key-box">
+          <div class="scenario-key-copy">
+            <strong>${hasKey ? '🔑 Gemini API Key đang hoạt động' : '✨ Nhập Gemini API Key (miễn phí) để người đối diện tương tác thật theo từng câu bạn nói & AI chấm điểm cuối bài'}</strong>
+            <span>Key được lưu riêng trên trình duyệt của bạn và dùng chung với mục Giao tiếp AI.</span>
+          </div>
+          <form id="scenario-key-form" class="scenario-key-form">
+            <input id="scenario-key-input" class="input-field" type="password" placeholder="Dán Gemini API Key (AIza...) vào đây" value="${escapeHtml(getSavedGeminiKey() || '')}" autocomplete="off">
+            <button type="submit" class="btn-3d btn-green btn-sm" ${scenarioRuntime.testingKey ? 'disabled' : ''}>${scenarioRuntime.testingKey ? 'Đang kiểm tra...' : 'Lưu & Bật AI'}</button>
+            ${hasKey ? '<button type="button" class="btn-3d btn-white btn-sm" id="scenario-key-clear">Xóa Key</button>' : ''}
+          </form>
+          ${scenarioRuntime.keyStatus ? `<div class="scenario-key-status">${escapeHtml(scenarioRuntime.keyStatus)}</div>` : ''}
+        </div>` : ''}
+
       <div class="scenario-step">
         <span class="badge ${level === 'Dễ' ? 'badge-green' : 'badge-amber'}">${level}</span>
-        <span>Lượt ${current + 1}/${exchanges.length}</span>
+        <span>${sess.finished ? `Hoàn thành ${maxTurns}/${maxTurns} lượt` : `Lượt ${currentTurnDisplay}/${maxTurns}`}</span>
+        <span class="badge ${hasKey ? 'badge-sky' : 'badge-amber'}">${hasKey ? '🤖 Tương tác AI thật' : '📝 Chế độ mẫu (chưa gắn Key)'}</span>
         <div class="scenario-filters" role="group" aria-label="Lọc độ khó tình huống">
           <button type="button" class="scenario-filter-btn ${activeFilter === 'all' ? 'active' : ''}" data-scenario-filter="all">Tất cả (${SITUATIONS.length})</button>
           <button type="button" class="scenario-filter-btn ${activeFilter === 'Dễ' ? 'active' : ''}" data-scenario-filter="Dễ">Dễ (${easyCount})</button>
           <button type="button" class="scenario-filter-btn ${activeFilter === 'Trung bình' ? 'active' : ''}" data-scenario-filter="Trung bình">Trung bình (${medCount})</button>
         </div>
       </div>
+
       <div class="scenario-conversation">
-        ${exchanges.slice(0, current + 1).map(([cue, reply, cueVi, replyVi], n) => {
-          const userAns = answers[n];
+        ${sess.messages.map((m, idx) => {
+          if (m.role === 'partner') {
+            return `
+              <div class="scenario-bubble">
+                <span class="scenario-speaker">${m.turn ? `Người đối diện · Lượt ${m.turn}` : 'Người đối diện · Kết thúc'}</span>
+                <div class="scenario-line"><strong lang="en">${escapeHtml(m.en)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(m.en)}" aria-label="Nghe câu người đối diện ${idx + 1}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
+                ${m.vi ? `<details><summary>Xem nghĩa</summary><span>${escapeHtml(m.vi)}</span></details>` : ''}
+              </div>`;
+          }
           return `
-          <div class="scenario-bubble">
-            <span class="scenario-speaker">Người đối diện · Lượt ${n + 1}</span>
-            <div class="scenario-line"><strong lang="en">${escapeHtml(cue)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(cue)}" aria-label="Nghe câu mở đầu lượt ${n + 1}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
-            <details><summary>Xem nghĩa</summary><span>${escapeHtml(cueVi)}</span></details>
-          </div>
-          ${userAns ? `
             <div class="scenario-bubble scenario-user-reply">
-              <span class="scenario-speaker">${userAns.viaMic ? '🎙️ Bạn đã nói' : '⌨️ Bạn đã nhập'}</span>
-              <div class="scenario-line"><strong lang="en">${escapeHtml(userAns.text)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(userAns.text)}" aria-label="Nghe lại câu bạn trả lời lượt ${n + 1}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
-            </div>` : ''}
-          ${n < current || revealed ? `
-            <div class="scenario-bubble scenario-reply">
-              <span class="scenario-speaker">Câu trả lời gợi ý</span>
-              <div class="scenario-line"><strong lang="en">${escapeHtml(reply)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(reply)}" aria-label="Nghe câu trả lời lượt ${n + 1}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
-              <span>${escapeHtml(replyVi)}</span>
-            </div>` : ''}`;
+              <span class="scenario-speaker">${m.viaMic ? '🎙️ Bạn đã nói' : '⌨️ Bạn đã nhập'} · Lượt ${m.turn}</span>
+              <div class="scenario-line"><strong lang="en">${escapeHtml(m.text)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(m.text)}" aria-label="Nghe lại câu bạn trả lời lượt ${m.turn}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
+            </div>`;
         }).join('')}
+
+        ${scenarioRuntime.loading ? `
+          <div class="scenario-bubble scenario-loading-bubble" role="status">
+            <span class="scenario-speaker">Người đối diện</span>
+            <div>⏳ Đang lắng nghe và phản hồi đúng theo câu bạn vừa nói...</div>
+          </div>` : ''}
+
+        ${scenarioRuntime.evaluating ? `
+          <div class="scenario-bubble scenario-loading-bubble" role="status">
+            <span class="scenario-speaker">🤖 AI Coach</span>
+            <div>⏳ Đang phân tích toàn bộ ${maxTurns} lượt hội thoại để đánh giá điểm mạnh, điểm yếu và gợi ý cải thiện...</div>
+          </div>` : ''}
       </div>
-      ${!revealed ? `
+
+      ${scenarioRuntime.errorMsg ? `
+        <div class="scenario-error-box">
+          <span>⚠️ ${escapeHtml(scenarioRuntime.errorMsg)}</span>
+          ${needsRetryTurn ? '<button type="button" class="btn-3d btn-amber btn-sm" id="scenario-retry-turn">Thử phản hồi lại</button>' : ''}
+          ${sess.finished && !sess.evaluation ? '<button type="button" class="btn-3d btn-amber btn-sm" id="scenario-retry-eval">Chấm điểm lại</button>' : ''}
+        </div>` : ''}
+
+      ${!sess.finished && !scenarioRuntime.loading && !needsRetryTurn ? `
         <div class="scenario-composer">
-          ${scenarioVoice.listening ? `
+          ${sess.hintOpen && lastPartner?.hintEn ? `
+            <div class="scenario-hint-box">
+              <div class="scenario-hint-head">💡 Gợi ý tham khảo để bạn dễ mở lời (không tự điền thay câu trả lời của bạn):</div>
+              <div class="scenario-line"><strong lang="en">${escapeHtml(lastPartner.hintEn)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(lastPartner.hintEn)}" aria-label="Nghe câu gợi ý"><i data-lucide="volume-2" width="16" height="16" aria-hidden="true"></i></button></div>
+              ${lastPartner.hintVi ? `<span class="scenario-hint-vi">${escapeHtml(lastPartner.hintVi)}</span>` : ''}
+            </div>` : ''}
+          ${scenarioRuntime.listening ? `
             <div class="scenario-mic-live-box" role="status" aria-live="polite">
               <span class="scenario-mic-dot" aria-hidden="true"></span>
-              <div id="scenario-mic-live">${scenarioVoice.interimText ? `“${escapeHtml(scenarioVoice.interimText)}”` : '<span class="scenario-mic-hint">Hãy nói bằng tiếng Anh — bấm Dừng &amp; gửi khi nói xong...</span>'}</div>
+              <div id="scenario-mic-live">${scenarioRuntime.interimText ? `“${escapeHtml(scenarioRuntime.interimText)}”` : '<span class="scenario-mic-hint">Hãy nói bằng tiếng Anh — bấm Dừng &amp; gửi khi nói xong...</span>'}</div>
             </div>` : ''}
           <form id="scenario-reply-form" class="scenario-input-row">
             ${micSupported ? `
-              <button type="button" class="btn-3d ${scenarioVoice.listening ? 'mic-btn-recording' : 'btn-green'}" id="scenario-mic-btn" aria-pressed="${scenarioVoice.listening ? 'true' : 'false'}">
-                <i data-lucide="${scenarioVoice.listening ? 'square' : 'mic'}" width="18" height="18" aria-hidden="true"></i>
-                ${scenarioVoice.listening ? 'Dừng & gửi' : 'Nói'}
+              <button type="button" class="btn-3d ${scenarioRuntime.listening ? 'mic-btn-recording' : 'btn-green'}" id="scenario-mic-btn" aria-pressed="${scenarioRuntime.listening ? 'true' : 'false'}">
+                <i data-lucide="${scenarioRuntime.listening ? 'square' : 'mic'}" width="18" height="18" aria-hidden="true"></i>
+                ${scenarioRuntime.listening ? 'Dừng & gửi' : 'Nói'}
               </button>` : ''}
-            <input id="scenario-reply-input" class="input-field" type="text" placeholder="Nhập câu trả lời tiếng Anh của bạn..." autocomplete="off" value="${escapeHtml(draft)}" ${scenarioVoice.listening ? 'disabled' : ''}>
-            <button type="submit" class="btn-3d btn-sky" id="scenario-submit-btn" ${scenarioVoice.listening ? 'disabled' : ''}>Gửi</button>
+            <input id="scenario-reply-input" class="input-field" type="text" placeholder="Nhập câu trả lời tiếng Anh của bạn..." autocomplete="off" value="${escapeHtml(sess.draft || '')}" ${scenarioRuntime.listening ? 'disabled' : ''}>
+            <button type="submit" class="btn-3d btn-sky" id="scenario-submit-btn" ${scenarioRuntime.listening ? 'disabled' : ''}>Gửi</button>
           </form>
+          ${lastPartner?.hintEn ? `
+            <div class="scenario-hint-actions">
+              <button type="button" class="btn-3d btn-white btn-sm" id="scenario-hint-toggle">
+                ${sess.hintOpen ? '🙈 Ẩn câu gợi ý' : '💡 Xem câu trả lời gợi ý'}
+              </button>
+            </div>` : ''}
         </div>` : ''}
-      <div class="scenario-actions">
-        ${!revealed ? '<button type="button" class="btn-3d btn-indigo" id="scenario-reveal">Xem câu trả lời gợi ý</button>'
-          : current + 1 < exchanges.length ? '<button type="button" class="btn-3d btn-green" id="scenario-continue">Nghe câu tiếp theo</button>'
-          : '<button type="button" class="btn-3d btn-green" id="scenario-another">Luyện tình huống khác</button>'}
-      </div>
+
+      ${sess.finished && sess.evaluation ? renderScenarioEvaluation(sess.evaluation) : ''}
+
+      ${sess.finished && !scenarioRuntime.evaluating ? `
+        <div class="scenario-actions">
+          <button type="button" class="btn-3d btn-green" id="scenario-another">Luyện tình huống khác</button>
+          <button type="button" class="btn-3d btn-white" id="scenario-replay">Luyện lại tình huống này</button>
+        </div>` : ''}
     </section>`;
 }
 
@@ -4822,9 +5100,31 @@ document.addEventListener('click', async e => {
     return;
   }
 
+  if (target.closest('#scenario-key-toggle') && ui.tab === 'situations') {
+    scenarioRuntime.showKeyConfig = !scenarioRuntime.showKeyConfig;
+    scenarioRuntime.keyStatus = '';
+    render();
+    return;
+  }
+
+  if (target.closest('#scenario-key-clear') && ui.tab === 'situations') {
+    saveGeminiKey('');
+    scenarioRuntime.keyStatus = 'Đã xóa Gemini API Key.';
+    render();
+    return;
+  }
+
+  if (target.closest('#scenario-hint-toggle') && ui.tab === 'situations') {
+    const sess = ensureSituationSession();
+    sess.hintOpen = !sess.hintOpen;
+    playSound('click', state.soundEnabled);
+    render();
+    return;
+  }
+
   const scenarioMicBtn = target.closest('#scenario-mic-btn');
   if (scenarioMicBtn && ui.tab === 'situations') {
-    if (scenarioVoice.listening) {
+    if (scenarioRuntime.listening) {
       stopVoiceCapture({ cancel: false });
       return;
     }
@@ -4833,23 +5133,66 @@ document.addEventListener('click', async e => {
     return;
   }
 
-  const scenarioButton = target.closest('#scenario-new, #scenario-reveal, #scenario-continue, #scenario-another');
+  if (target.closest('#scenario-retry-turn') && ui.tab === 'situations') {
+    const sess = ensureSituationSession();
+    const lastUser = [...sess.messages].reverse().find(m => m.role === 'user');
+    if (lastUser) runSituationTurnRequest(sess, lastUser.text, !!lastUser.viaMic, lastUser.turn || (sess.turn + 1));
+    return;
+  }
+
+  if (target.closest('#scenario-retry-eval') && ui.tab === 'situations') {
+    const sess = ensureSituationSession();
+    const [level, exchanges] = SITUATIONS[sess.index];
+    const [openingCue] = exchanges[0];
+    const reqId = ++scenarioRuntime.requestSeq;
+    scenarioRuntime.evaluating = true;
+    scenarioRuntime.errorMsg = '';
+    render();
+    evaluateSituationConversation({ level, openingCue, history: sess.messages })
+      .then(evalRes => {
+        if (reqId !== scenarioRuntime.requestSeq || ui.situation !== sess) return;
+        sess.evaluation = {
+          overallScore: Math.max(1, Math.min(10, Number(evalRes?.overallScore) || 7)),
+          scoreRelevance: Math.max(1, Math.min(10, Number(evalRes?.scoreRelevance) || 7)),
+          scoreVocab: Math.max(1, Math.min(10, Number(evalRes?.scoreVocab) || 7)),
+          scoreGrammar: Math.max(1, Math.min(10, Number(evalRes?.scoreGrammar) || 7)),
+          summary: String(evalRes?.summary || '').trim(),
+          strengths: Array.isArray(evalRes?.strengths) ? evalRes.strengths.filter(Boolean) : [],
+          weaknesses: Array.isArray(evalRes?.weaknesses) ? evalRes.weaknesses.filter(Boolean) : [],
+          improvements: Array.isArray(evalRes?.improvements) ? evalRes.improvements.filter(it => it && (it.said || it.better)) : [],
+          nextTip: String(evalRes?.nextTip || '').trim()
+        };
+      })
+      .catch(err => {
+        if (reqId !== scenarioRuntime.requestSeq || ui.situation !== sess) return;
+        scenarioRuntime.errorMsg = `Chưa tải được đánh giá tổng thể: ${err?.message || 'Lỗi kết nối Gemini API.'}`;
+      })
+      .finally(() => {
+        if (reqId === scenarioRuntime.requestSeq && ui.situation === sess) {
+          scenarioRuntime.evaluating = false;
+          render();
+        }
+      });
+    return;
+  }
+
+  const scenarioButton = target.closest('#scenario-new, #scenario-another, #scenario-replay');
   if (scenarioButton && ui.tab === 'situations') {
     stopScenarioVoice(true);
-    if (scenarioButton.id === 'scenario-reveal') ui.situation.revealed = true;
-    else if (scenarioButton.id === 'scenario-continue') {
-      ui.situation.turn++;
-      ui.situation.revealed = false;
-      ui.situation.draft = '';
+    const sess = ensureSituationSession();
+    if (scenarioButton.id === 'scenario-replay') {
+      scenarioRuntime.requestSeq++;
+      scenarioRuntime.loading = false;
+      scenarioRuntime.evaluating = false;
+      scenarioRuntime.errorMsg = '';
+      ui.situation = createSituationSession(sess.index, sess.filter || 'all');
     } else {
-      ui.situation = pickRandomSituation(ui.situation.index, ui.situation.filter || 'all');
+      ui.situation = pickRandomSituation(sess.index, sess.filter || 'all');
     }
+    playSound('click', state.soundEnabled);
     render();
-    const added = scenarioButton.id === 'scenario-reveal'
-      ? document.querySelector('.scenario-reply:last-child [data-speak]')
-      : [...document.querySelectorAll('.scenario-bubble:not(.scenario-reply):not(.scenario-user-reply) [data-speak]')].at(-1);
-    added?.focus({ preventScroll: true });
-    if (scenarioButton.id === 'scenario-continue' && added) speakEnglish(added.dataset.speak, state.speechRate || ENGLISH_SPEECH_RATE);
+    const firstSpeak = document.querySelector('.scenario-bubble [data-speak]');
+    firstSpeak?.focus({ preventScroll: true });
     return;
   }
 
@@ -5826,10 +6169,43 @@ document.addEventListener('submit', e => {
     return;
   }
 
-  if (form.id === 'scenario-reply-form' && ui.tab === 'situations' && ui.situation && !ui.situation.revealed) {
+  if (form.id === 'scenario-reply-form' && ui.tab === 'situations') {
     e.preventDefault();
     const val = document.getElementById('scenario-reply-input')?.value || '';
     submitScenarioAnswer(val, false);
+    return;
+  }
+
+  if (form.id === 'scenario-key-form' && ui.tab === 'situations') {
+    e.preventDefault();
+    const keyVal = document.getElementById('scenario-key-input')?.value?.trim() || '';
+    if (!keyVal) {
+      scenarioRuntime.keyStatus = '⚠️ Vui lòng dán Gemini API Key trước khi lưu.';
+      render();
+      return;
+    }
+    scenarioRuntime.testingKey = true;
+    scenarioRuntime.keyStatus = 'Đang kiểm tra kết nối Gemini...';
+    render();
+    resolveAndTestGeminiKey(keyVal, status => {
+      scenarioRuntime.keyStatus = status;
+      const st = document.querySelector('.scenario-key-status');
+      if (st) st.textContent = status;
+    }).then(detectedModel => {
+      saveGeminiKey(keyVal);
+      saveGeminiModel(detectedModel);
+      scenarioRuntime.testingKey = false;
+      scenarioRuntime.showKeyConfig = false;
+      scenarioRuntime.keyStatus = '';
+      showToast(`✅ Đã bật AI tương tác thật (${detectedModel})!`);
+      playSound('correct', state.soundEnabled);
+      render();
+    }).catch(err => {
+      scenarioRuntime.testingKey = false;
+      scenarioRuntime.keyStatus = '❌ ' + (err?.message || 'API Key chưa hợp lệ.');
+      playSound('wrong', state.soundEnabled);
+      render();
+    });
     return;
   }
 

@@ -803,3 +803,112 @@ Trả về ONLY valid JSON (không markdown):
   } catch (_) {}
   return { tip: nextOffline, source: 'offline' };
 }
+
+export async function continueSituationTurn({
+  level = 'Dễ',
+  openingCue = '',
+  openingCueVi = '',
+  history = [],
+  userText = '',
+  viaMic = false,
+  turnNumber = 1,
+  maxTurns = 6
+}) {
+  const apiKey = getSavedGeminiKey();
+  if (!apiKey) throw new Error('Chưa nhập Gemini API Key.');
+
+  const isFinalTurn = turnNumber >= maxTurns;
+  const isEasy = level === 'Dễ';
+  const transcriptLog = history
+    .map(m => (m.role === 'partner' ? `Partner: ${m.en}` : `Learner: ${m.text}`))
+    .join('\n');
+
+  const prompt = `You are a real, natural American English conversation partner in a short everyday roleplay with a Vietnamese learner.
+Scenario opening line: "${openingCue}" (${openingCueVi})
+Difficulty: ${level} (${isEasy ? 'Keep your English very clear, friendly, simple everyday A2–B1, 1–2 short sentences (~10–18 words).' : 'Use natural everyday spoken B1 English, 1–2 crisp sentences (~12–22 words).'})
+
+Conversation so far:
+${transcriptLog}
+
+Learner's latest reply on Turn ${turnNumber}/${maxTurns} (${viaMic ? 'spoken via mic' : 'typed'}):
+"${userText}"
+
+CRITICAL RULES:
+1. REACT GENUINELY TO WHAT THE LEARNER ACTUALLY SAID!
+   - Never ignore the learner's content or give a generic pre-scripted line that doesn't match their reply.
+   - If the learner made a specific choice, preference, or suggestion (e.g., changing photo orientation, picking a drink, asking a question), respond directly to that exact detail!
+   - If the learner said something very short, vague, or off-topic (e.g., just "hi" or unrelated text), react naturally like a real friendly person (briefly acknowledge it and gently steer the conversation back to the situation).
+2. ${isFinalTurn
+    ? `This is the FINAL turn (${turnNumber}/${maxTurns}). Give a warm, natural closing response reacting to the learner's last message to wrap up the conversation smoothly. Do NOT ask a new open question.`
+    : `Keep the conversation moving naturally to Turn ${turnNumber + 1}/${maxTurns}: react briefly to what the learner said and give ONE clear, natural follow-up comment or question.`}
+3. ${isFinalTurn
+    ? 'Leave "nextHintEn" and "nextHintVi" as empty strings "".'
+    : 'Provide "nextHintEn" (1 short, natural sample reply the LEARNER could say to answer your new "partnerEn", strictly from the learner perspective) and its natural Vietnamese translation "nextHintVi".'}
+
+Return ONLY a valid JSON object (no markdown fences, no extra text):
+{
+  "partnerEn": "Your real, natural English reply reacting directly to the learner",
+  "partnerVi": "Bản dịch tiếng Việt tự nhiên cho câu partnerEn",
+  "nextHintEn": "${isFinalTurn ? '' : '1 câu tiếng Anh gợi ý ngắn gọn, tự nhiên để người học dễ trả lời lượt tiếp theo'}",
+  "nextHintVi": "${isFinalTurn ? '' : 'Nghĩa tiếng Việt của câu gợi ý nextHintEn'}"
+}`;
+
+  return callGeminiWithAutoFallback(prompt, apiKey, {
+    timeoutMs: 16000,
+    maxOutputTokens: 360,
+    thinkingBudget: 0
+  });
+}
+
+export async function evaluateSituationConversation({
+  level = 'Dễ',
+  openingCue = '',
+  history = []
+}) {
+  const apiKey = getSavedGeminiKey();
+  if (!apiKey) throw new Error('Chưa nhập Gemini API Key.');
+
+  const transcriptLog = history
+    .map(m => (m.role === 'partner'
+      ? `Partner${m.turn ? ` (Turn ${m.turn})` : ' (Closing)'}: ${m.en}`
+      : `Learner (Turn ${m.turn}, ${m.viaMic ? 'spoken' : 'typed'}): ${m.text}`))
+    .join('\n');
+
+  const prompt = `You are a sharp, honest, supportive American English (en-US) speaking coach evaluating a Vietnamese learner's full 6-turn situational conversation.
+Difficulty: ${level}
+Opening cue: "${openingCue}"
+
+Full conversation transcript:
+${transcriptLog}
+
+EVALUATION RULES:
+1. Be HONEST and SPECIFIC. Quote or refer directly to the learner's actual replies in the transcript.
+2. If the learner gave very short, lazy, or off-topic replies (such as "hi", single words, or irrelevant answers), point them out directly in "weaknesses" and reflect that honestly in the scores (do NOT flatter with 8–9/10).
+3. All feedback text ("summary", "strengths", "weaknesses", "reason", "nextTip") MUST be in clear, natural Vietnamese.
+4. In "improvements", pick 2–4 concrete replies from the learner that can be improved (grammar, natural phrasing, relevance, or politeness). For each item:
+   - "said": exact quote of what the learner said/typed,
+   - "better": a natural, everyday American English sentence the learner could say instead (strictly learner's perspective),
+   - "reason": concise Vietnamese explanation of why it's better.
+5. Scores are integers from 1 to 10.
+
+Return ONLY a valid JSON object (no markdown fences, no extra text):
+{
+  "overallScore": 7,
+  "scoreRelevance": 7,
+  "scoreVocab": 7,
+  "scoreGrammar": 7,
+  "summary": "Nhận xét tổng thể 2 câu súc tích, chân thực về toàn bộ cuộc hội thoại.",
+  "strengths": ["Điểm mạnh cụ thể 1", "Điểm mạnh cụ thể 2"],
+  "weaknesses": ["Điểm yếu / lỗi cụ thể 1", "Điểm yếu / lỗi cụ thể 2"],
+  "improvements": [
+    { "said": "Câu gốc người học", "better": "Câu tiếng Anh tự nhiên hơn", "reason": "Giải thích ngắn gọn bằng tiếng Việt" }
+  ],
+  "nextTip": "1 lời khuyên hành động cụ thể cho tình huống tiếp theo."
+}`;
+
+  return callGeminiWithAutoFallback(prompt, apiKey, {
+    timeoutMs: 24000,
+    maxOutputTokens: 1100,
+    thinkingBudget: 256
+  });
+}
