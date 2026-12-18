@@ -878,3 +878,73 @@
   .skill-hero { grid-template-columns: 1fr; }
   .capy-robo-peek { width: 60px; }
 }
+
+/* ============================================================================
+   Vocab Reflex Exercises ("Bài tập" sub-tab inside Từ vựng)
+   ============================================================================ */
+.fc-ex-card { max-width: 780px; margin: 0 auto; width: 100%; }
+.fc-ex-modes { display: flex; flex-wrap: wrap; gap: 7px; }
+.fc-ex-mode-btn {
+  padding: 7px 13px; border-radius: 999px; border: 1.5px solid var(--border);
+  background: var(--surface); color: var(--text-secondary); font-size: 12.5px; font-weight: 800;
+  cursor: pointer; transition: all 0.15s ease;
+}
+.fc-ex-mode-btn:hover { border-color: var(--indigo); color: var(--indigo-text); }
+.fc-ex-mode-btn.active { background: var(--indigo-soft); border-color: var(--indigo); color: var(--indigo-text); }
+.fc-ex-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+.fc-ex-meta-right { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.fc-ex-prompt {
+  display: grid; gap: 8px; text-align: center; padding: 18px 16px;
+  border-radius: 16px; background: var(--surface-subtle); border: 1.5px solid var(--border);
+}
+.fc-ex-prompt-kicker { font-size: 12.5px; font-weight: 800; color: var(--text-secondary); }
+.fc-ex-prompt-main { font: 900 clamp(22px, 3.2vw, 30px)/1.2 'Nunito', 'Be Vietnam Pro', sans-serif; color: var(--text-primary); }
+.fc-ex-cloze { font-size: 19px; font-weight: 800; line-height: 1.5; color: var(--text-primary); }
+.fc-ex-cloze-vi { font-size: 12.5px; color: var(--indigo-text); font-weight: 700; }
+.fc-ex-prompt-sub { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; font-size: 13.5px; color: var(--text-secondary); }
+.fc-ex-hint-pill {
+  display: inline-block; margin: 4px auto 0; padding: 6px 12px; border-radius: 10px;
+  background: var(--amber-soft); color: var(--amber-text); font-size: 13px; font-weight: 700;
+}
+.fc-ex-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fc-ex-opt {
+  display: flex; align-items: center; gap: 10px; padding: 13px 14px; border-radius: 14px;
+  border: 2px solid var(--border); border-bottom-width: 4px; background: var(--surface);
+  color: var(--text-primary); font-family: inherit; font-size: 14.5px; font-weight: 700;
+  text-align: left; cursor: pointer; transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.fc-ex-opt:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--indigo); background: var(--indigo-soft); }
+.fc-ex-opt-key {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px;
+  background: var(--surface-subtle); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 900; color: var(--text-secondary); flex-shrink: 0;
+}
+.fc-ex-opt.is-correct { background: var(--green-soft); border-color: var(--green); color: var(--green-text); }
+.fc-ex-opt.is-correct .fc-ex-opt-key { background: var(--green); color: #fff; border-color: var(--green); }
+.fc-ex-opt.is-wrong { background: var(--rose-soft, #ffe4e6); border-color: var(--rose, #f43f5e); color: var(--rose-text, #be123c); }
+.fc-ex-opt.is-wrong .fc-ex-opt-key { background: var(--rose, #f43f5e); color: #fff; border-color: var(--rose, #f43f5e); }
+.fc-ex-fill-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fc-ex-fill-row .input-field { flex: 1 1 220px; min-height: 46px; font-size: 16px; font-weight: 700; }
+.fc-ex-feedback { display: grid; gap: 5px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--border); }
+.fc-ex-feedback.ok { background: var(--green-soft); border-color: var(--green); color: var(--green-text); }
+.fc-ex-feedback.bad { background: var(--rose-soft, #ffe4e6); border-color: var(--rose, #f43f5e); color: var(--rose-text, #be123c); }
+.fc-ex-feedback-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14.5px; }
+.fc-ex-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.fc-ex-summary { display: flex; align-items: center; gap: 16px; padding: 14px; border-radius: 16px; background: var(--surface-subtle); border: 1.5px solid var(--border); }
+.fc-ex-summary h3 { margin: 0 0 4px; font-size: 19px; font-weight: 900; }
+.fc-ex-summary p { margin: 0; font-size: 13.5px; color: var(--text-secondary); }
+.fc-ex-score-ring {
+  display: grid; place-items: center; min-width: 76px; height: 76px; border-radius: 20px;
+  background: var(--indigo-soft); color: var(--indigo-text); font-size: 28px; font-weight: 900;
+}
+.fc-ex-score-ring span { font-size: 13px; font-weight: 700; opacity: 0.8; }
+.fc-ex-missed h4 { margin: 0 0 8px; font-size: 14.5px; font-weight: 900; }
+.fc-ex-missed-list { display: grid; gap: 7px; }
+.fc-ex-missed-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 12px; border-radius: 12px; background: var(--surface-subtle); border: 1px solid var(--border); font-size: 13.5px;
+}
+.fc-ex-missed-vi { color: var(--text-secondary); }
+@media (max-width: 600px) {
+  .fc-ex-options { grid-template-columns: 1fr; }
+}

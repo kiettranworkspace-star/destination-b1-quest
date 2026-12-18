@@ -163,6 +163,8 @@ const ui = {
   fcIndex: 0,
   fcFlipped: false,
   fcOrderIds: null,
+  fcExerciseMode: 'mix', // 'mix' | 'en2vi' | 'vi2en' | 'fill' | 'listen'
+  fcExerciseRound: null,
   // Practice & Real Playable Arcade Games
   practiceMode: 'meteor', // 'meteor' | 'snake' | 'memory' | 'quiz' | 'write' | 'match'
   practiceBatch: 'all',
@@ -192,7 +194,7 @@ const STUDY_FORM_IDS = [
 ];
 const STUDY_WORD_IDS = ['nw-edit-id', 'nw-source-unit', 'nw-word', 'nw-pos', 'nw-ipa', 'nw-meaning', 'nw-example', 'nw-example-vi', 'nw-tip'];
 const STUDY_FOCUS_IDS = new Set([
-  ...STUDY_FORM_IDS, ...STUDY_WORD_IDS, 'ai-reply-input', 'ai-voice-confirm-input', 'scenario-reply-input', 'write-answer-input', 'unit-note-textarea',
+  ...STUDY_FORM_IDS, ...STUDY_WORD_IDS, 'ai-reply-input', 'ai-voice-confirm-input', 'scenario-reply-input', 'fc-ex-input', 'write-answer-input', 'unit-note-textarea',
   'comm-search-input', 'fc-search-input', 'idiom-search-input'
 ]);
 
@@ -1760,7 +1762,7 @@ function openWordModal(editItem = null, opts = {}) {
   const ghostBar = document.getElementById('nw-ghost-bar');
   if (editItem) {
     if (ghostBar) ghostBar.style.display = 'none';
-    if (titleEl) titleEl.textContent = `✏️ Chỉnh sửa từ #${editItem.displayNo || editItem.id}`;
+    if (titleEl) titleEl.textContent = `✏️ Chỉnh sửa từ STT ${editItem.displayNo || editItem.id}`;
     if (submitBtn) submitBtn.textContent = '✓ Lưu thay đổi';
     if (editIdEl) editIdEl.value = String(editItem.id);
     if (wordEl) wordEl.value = editItem.word || '';
@@ -4288,6 +4290,355 @@ function getFlashcardDeck() {
   return expandVocabToSenseItems(getFilteredVocab());
 }
 
+
+function normalizeExText(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/[’'`]/g, "'")
+    .replace(/[^a-z0-9'\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildClozeSentence(card) {
+  const ex = String(card.example || '').trim();
+  const word = String(card.word || '').trim();
+  if (!ex || !word) return null;
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`\\b${escaped}\\b`, 'i');
+  if (re.test(ex)) {
+    return {
+      masked: ex.replace(re, '________'),
+      answer: ex.match(re)[0]
+    };
+  }
+  // Try first significant word stem if phrase/verb inflection
+  const baseWord = word.split(/\s+/)[0];
+  if (baseWord.length >= 4 && !/\s/.test(word)) {
+    const stemRe = new RegExp(`\\b${baseWord.slice(0, Math.max(4, baseWord.length - 1)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-z]*\\b`, 'i');
+    if (stemRe.test(ex)) {
+      return {
+        masked: ex.replace(stemRe, '________'),
+        answer: ex.match(stemRe)[0]
+      };
+    }
+  }
+  return null;
+}
+
+function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', customPool = null) {
+  const source = Array.isArray(customPool) && customPool.length ? customPool : deck;
+  if (!source.length) return null;
+  const allSenses = expandVocabToSenseItems(getAllVocab());
+  const picked = shuffleArr(source).slice(0, Math.min(10, source.length));
+  const mixCycle = ['en2vi', 'vi2en', 'fill', 'listen'];
+
+  const questions = picked.map((card, i) => {
+    const qType = mode === 'mix' ? mixCycle[i % mixCycle.length] : mode;
+    const distractors = shuffleArr(
+      allSenses.filter(other =>
+        normalizeExText(other.word) !== normalizeExText(card.word) &&
+        String(other.meaning || '').trim().toLowerCase() !== String(card.meaning || '').trim().toLowerCase()
+      )
+    ).slice(0, 3);
+
+    if (qType === 'fill') {
+      const cloze = buildClozeSentence(card);
+      return {
+        type: 'fill',
+        card,
+        maskedSentence: cloze ? cloze.masked : '',
+        expectedAnswer: cloze ? cloze.answer : card.word,
+        altAnswer: card.word,
+        hintShown: false,
+        userInput: '',
+        answered: false,
+        correct: false
+      };
+    }
+
+    const rawOptions = shuffleArr([card, ...distractors]).map(opt => ({
+      id: String(opt.id),
+      isCorrect: opt.id === card.id,
+      word: opt.word,
+      meaning: opt.meaning,
+      pos: opt.pos,
+      label: qType === 'en2vi'
+        ? opt.meaning
+        : qType === 'vi2en'
+          ? opt.word
+          : `${opt.word} — ${opt.meaning}`
+    }));
+
+    return {
+      type: qType,
+      card,
+      options: rawOptions,
+      selectedIdx: -1,
+      answered: false,
+      correct: false
+    };
+  });
+
+  return {
+    mode,
+    questions,
+    index: 0,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    xpEarned: 0,
+    missedCards: [],
+    finished: false
+  };
+}
+
+function answerVocabExerciseOption(optIdx) {
+  const round = ui.fcExerciseRound;
+  if (!round || round.finished) return;
+  const q = round.questions[round.index];
+  if (!q || q.answered || q.type === 'fill') return;
+  const opt = q.options[optIdx];
+  if (!opt) return;
+
+  q.selectedIdx = optIdx;
+  q.answered = true;
+  q.correct = !!opt.isCorrect;
+
+  if (q.correct) {
+    round.score++;
+    round.streak++;
+    round.bestStreak = Math.max(round.bestStreak, round.streak);
+    round.xpEarned += 10;
+    playSound('correct', state.soundEnabled);
+    awardXp(10);
+  } else {
+    round.streak = 0;
+    round.missedCards.push(q.card);
+    playSound('wrong', state.soundEnabled);
+  }
+  render();
+  if (q.type === 'vi2en' || q.type === 'listen') {
+    speakEnglish(q.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
+  }
+}
+
+function submitVocabExerciseFill(rawVal) {
+  const round = ui.fcExerciseRound;
+  if (!round || round.finished) return;
+  const q = round.questions[round.index];
+  if (!q || q.answered || q.type !== 'fill') return;
+
+  const clean = String(rawVal || '').trim();
+  if (!clean) {
+    showToast('⚠️ Hãy nhập từ tiếng Anh trước khi kiểm tra nhé!');
+    document.getElementById('fc-ex-input')?.focus();
+    return;
+  }
+
+  const normUser = normalizeExText(clean);
+  const normExp = normalizeExText(q.expectedAnswer);
+  const normAlt = normalizeExText(q.altAnswer);
+  q.userInput = clean;
+  q.answered = true;
+  q.correct = normUser === normExp || normUser === normAlt;
+
+  if (q.correct) {
+    round.score++;
+    round.streak++;
+    round.bestStreak = Math.max(round.bestStreak, round.streak);
+    round.xpEarned += 15;
+    playSound('correct', state.soundEnabled);
+    awardXp(15);
+  } else {
+    round.streak = 0;
+    round.missedCards.push(q.card);
+    playSound('wrong', state.soundEnabled);
+  }
+  render();
+  speakEnglish(q.card.example || q.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
+}
+
+function advanceVocabExercise() {
+  const round = ui.fcExerciseRound;
+  if (!round || round.finished) return;
+  if (round.index + 1 < round.questions.length) {
+    round.index++;
+    render();
+    const nextQ = round.questions[round.index];
+    if (nextQ?.type === 'listen') {
+      speakEnglish(nextQ.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
+    } else if (nextQ?.type === 'fill') {
+      document.getElementById('fc-ex-input')?.focus({ preventScroll: true });
+    }
+  } else {
+    round.finished = true;
+    if (round.score >= Math.ceil(round.questions.length * 0.7)) {
+      playSound('levelup', state.soundEnabled);
+      launchConfetti();
+    }
+    render();
+  }
+}
+
+function renderVocabExercises(deck) {
+  if (!deck.length) {
+    return `<div class="card" style="text-align:center;padding:44px 20px;"><h3 style="margin:0 0 12px;">Không có từ nào khớp bộ lọc để tạo bài tập!</h3><button type="button" id="fc-reset-filter-btn" class="btn-3d btn-indigo btn-sm">Xem tất cả từ</button></div>`;
+  }
+  if (!ui.fcExerciseRound || !ui.fcExerciseRound.questions?.length) {
+    ui.fcExerciseRound = createVocabExerciseRound(deck, ui.fcExerciseMode || 'mix');
+  }
+  const round = ui.fcExerciseRound;
+  const modes = [
+    { id: 'mix', label: '🎲 Hỗn hợp phản xạ' },
+    { id: 'en2vi', label: '🇬🇧→🇻🇳 Anh – Việt' },
+    { id: 'vi2en', label: '🇻🇳→🇬🇧 Việt – Anh' },
+    { id: 'fill', label: '⚡ Điền từ nhanh' },
+    { id: 'listen', label: '🎧 Nghe & Chọn' }
+  ];
+
+  const modeBar = `
+    <div class="fc-ex-modes" role="group" aria-label="Chọn dạng bài tập từ vựng">
+      ${modes.map(m => `<button type="button" class="fc-ex-mode-btn ${round.mode === m.id ? 'active' : ''}" data-fc-ex-mode="${m.id}">${m.label}</button>`).join('')}
+    </div>`;
+
+  if (round.finished) {
+    const total = round.questions.length;
+    const pct = total ? Math.round((round.score / total) * 100) : 0;
+    return `
+      <section class="card fc-ex-card stack-md">
+        ${modeBar}
+        <div class="fc-ex-summary">
+          <div class="fc-ex-score-ring">${round.score}<span>/${total}</span></div>
+          <div>
+            <h3>${pct >= 80 ? '🔥 Phản xạ xuất sắc!' : pct >= 50 ? '👍 Khá ổn, luyện thêm chút nữa!' : '💪 Cần ôn kỹ lại các từ vừa sai!'}</h3>
+            <p>Độ chính xác <strong>${pct}%</strong> · Chuỗi đúng dài nhất <strong>${round.bestStreak}</strong> · Thưởng <strong>+${round.xpEarned} XP</strong></p>
+          </div>
+        </div>
+        ${round.missedCards.length ? `
+          <div class="fc-ex-missed">
+            <h4>⚠️ Từ cần xem lại (${round.missedCards.length} từ)</h4>
+            <div class="fc-ex-missed-list">
+              ${round.missedCards.map(c => `
+                <div class="fc-ex-missed-row">
+                  <div>
+                    <strong class="en-text">${escapeHtml(c.word)}</strong>
+                    <span class="badge badge-indigo">STT ${c.displayNo || c.parentId}</span>
+                    <span class="fc-ex-missed-vi">— ${escapeHtml(c.meaning)}</span>
+                  </div>
+                  <button type="button" class="icon-btn" data-speak="${escapeHtml(c.word)}" aria-label="Nghe lại ${escapeHtml(c.word)}"><i data-lucide="volume-2" width="16" height="16"></i></button>
+                </div>
+              `).join('')}
+            </div>
+          </div>` : ''}
+        <div class="fc-ex-actions">
+          <button type="button" class="btn-3d btn-green" id="fc-ex-new-round">🔄 Làm bộ mới (10 câu)</button>
+          ${round.missedCards.length ? '<button type="button" class="btn-3d btn-amber" id="fc-ex-retry-missed">🎯 Ôn lại các từ vừa sai</button>' : ''}
+        </div>
+      </section>`;
+  }
+
+  const q = round.questions[round.index];
+  const card = q.card;
+  const pct = Math.round(((round.index + 1) / round.questions.length) * 100);
+  const typeTag = q.type === 'en2vi' ? '🇬🇧→🇻🇳 Chọn nghĩa tiếng Việt'
+    : q.type === 'vi2en' ? '🇻🇳→🇬🇧 Chọn từ tiếng Anh'
+    : q.type === 'fill' ? '⚡ Điền từ nhanh vào ngữ cảnh'
+    : '🎧 Nghe phát âm & Chọn đáp án';
+
+  const hintText = (() => {
+    const target = String(q.expectedAnswer || card.word || '').trim();
+    if (!target) return '';
+    return target.split(' ').map(w => w.length <= 2 ? w[0] + '_' : w[0] + ' ' + '_ '.repeat(Math.max(1, w.length - 2)) + w[w.length - 1]).join('   ');
+  })();
+
+  return `
+    <section class="card fc-ex-card stack-md">
+      ${modeBar}
+      <div class="fc-ex-meta">
+        <span>Câu <strong>${round.index + 1} / ${round.questions.length}</strong> · <span class="badge badge-indigo">STT ${card.displayNo || card.parentId}</span></span>
+        <div class="fc-ex-meta-right">
+          <span class="badge badge-sky">${typeTag}</span>
+          <span class="badge badge-green">Đúng: ${round.score}</span>
+          ${round.streak >= 2 ? `<span class="badge badge-amber">🔥 Combo x${round.streak}</span>` : ''}
+        </div>
+      </div>
+      <div class="progress-track" style="height:9px;background:var(--border);"><div class="progress-fill" style="width:${pct}%"></div></div>
+
+      <div class="fc-ex-prompt">
+        ${q.type === 'en2vi' ? `
+          <div class="fc-ex-prompt-kicker">Từ tiếng Anh này có nghĩa là gì?</div>
+          <div class="fc-ex-prompt-main en-text">${escapeHtml(card.word)}</div>
+          <div class="fc-ex-prompt-sub">
+            <span class="vocab-pos-pill">${escapeHtml(card.pos)}</span>
+            ${card.ipa ? `<span class="fc-ipa" style="margin:0;">${escapeHtml(card.ipa)}</span>` : ''}
+            <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(card.word)}"><i data-lucide="volume-2" width="15" height="15"></i> Nghe</button>
+          </div>
+        ` : q.type === 'vi2en' ? `
+          <div class="fc-ex-prompt-kicker">Chọn từ/cụm tiếng Anh đúng cho nghĩa sau:</div>
+          <div class="fc-ex-prompt-main">${escapeHtml(card.meaning)}</div>
+          <div class="fc-ex-prompt-sub"><span class="vocab-pos-pill">${escapeHtml(card.pos)}</span></div>
+        ` : q.type === 'listen' ? `
+          <div class="fc-ex-prompt-kicker">Nghe kỹ giọng AI và chọn đúng từ + nghĩa tương ứng:</div>
+          <div style="display:flex;justify-content:center;gap:10px;margin:8px 0;">
+            <button type="button" class="btn-3d btn-sky" data-speak="${escapeHtml(card.word)}"><i data-lucide="volume-2" width="18" height="18"></i> Nghe phát âm (phím S)</button>
+          </div>
+          ${q.answered ? `<div class="fc-ex-prompt-sub"><strong class="en-text">${escapeHtml(card.word)}</strong> ${card.ipa ? `<span>${escapeHtml(card.ipa)}</span>` : ''}</div>` : ''}
+        ` : `
+          <div class="fc-ex-prompt-kicker">${q.maskedSentence ? 'Điền từ tiếng Anh thích hợp vào chỗ trống:' : 'Gõ nhanh từ tiếng Anh tương ứng với nghĩa sau:'}</div>
+          ${q.maskedSentence
+            ? `<div class="fc-ex-cloze en-text">${escapeHtml(q.maskedSentence)}</div>`
+            : `<div class="fc-ex-prompt-main">${escapeHtml(card.meaning)}</div>`}
+          <div class="fc-ex-prompt-sub">
+            <span class="vocab-pos-pill">${escapeHtml(card.pos)}</span>
+            <span>Nghĩa: <strong>${escapeHtml(card.meaning)}</strong></span>
+            ${card.exampleVi && q.maskedSentence ? `<span class="fc-ex-cloze-vi">(${escapeHtml(card.exampleVi)})</span>` : ''}
+          </div>
+          ${q.hintShown && !q.answered ? `<div class="fc-ex-hint-pill">💡 Gợi ý mặt chữ: <strong class="en-text">${escapeHtml(hintText)}</strong></div>` : ''}
+        `}
+      </div>
+
+      ${q.type === 'fill' ? `
+        <form id="fc-ex-fill-form" class="fc-ex-fill-row">
+          <input id="fc-ex-input" class="input-field en-text" type="text" placeholder="Gõ từ tiếng Anh tại đây..." autocomplete="off" value="${escapeHtml(q.userInput || '')}" ${q.answered ? 'disabled' : ''}>
+          ${!q.answered ? `
+            <button type="button" class="btn-3d btn-white btn-sm" id="fc-ex-hint-btn">💡 Gợi ý</button>
+            <button type="submit" class="btn-3d btn-green">Kiểm tra</button>
+          ` : ''}
+        </form>
+      ` : `
+        <div class="fc-ex-options">
+          ${q.options.map((opt, idx) => {
+            let cls = 'fc-ex-opt';
+            if (q.answered) {
+              if (opt.isCorrect) cls += ' is-correct';
+              else if (idx === q.selectedIdx) cls += ' is-wrong';
+            }
+            return `
+              <button type="button" class="${cls}" data-fc-ex-opt="${idx}" ${q.answered ? 'disabled' : ''}>
+                <span class="fc-ex-opt-key">${idx + 1}</span>
+                <span class="fc-ex-opt-text ${q.type === 'vi2en' ? 'en-text' : ''}">${escapeHtml(opt.label)}</span>
+              </button>`;
+          }).join('')}
+        </div>
+      `}
+
+      ${q.answered ? `
+        <div class="fc-ex-feedback ${q.correct ? 'ok' : 'bad'}">
+          <div class="fc-ex-feedback-head">
+            <strong>${q.correct ? '✅ Chính xác!' : `❌ Chưa đúng — Đáp án: ${escapeHtml(q.type === 'fill' ? q.expectedAnswer : q.type === 'en2vi' ? card.meaning : card.word)}`}</strong>
+            <button type="button" class="icon-btn" data-speak="${escapeHtml(card.example || card.word)}" aria-label="Nghe ví dụ"><i data-lucide="volume-2" width="16" height="16"></i></button>
+          </div>
+          ${card.example ? `<div class="en-text" style="font-style:italic;font-size:13px;">"${escapeHtml(card.example)}"${card.exampleVi ? ` <span style="font-style:normal;color:var(--indigo-text);font-weight:700;">→ ${escapeHtml(card.exampleVi)}</span>` : ''}</div>` : ''}
+          ${card.tip ? `<div style="font-size:12.5px;margin-top:3px;">💡 ${escapeHtml(card.tip)}</div>` : ''}
+        </div>
+        <div class="fc-ex-actions">
+          <button type="button" class="btn-3d btn-green" id="fc-ex-next-btn">${round.index + 1 < round.questions.length ? 'Câu tiếp theo → (Enter)' : 'Xem kết quả tổng kết →'}</button>
+        </div>
+      ` : ''}
+    </section>`;
+}
+
 function renderFlashcards() {
   const allVocab = getAllVocab();
   const filtered = getFilteredVocab();
@@ -4311,6 +4662,7 @@ function renderFlashcards() {
             <div class="segmented">
               <button type="button" class="seg-btn ${ui.fcView === 'cards' ? 'active' : ''}" data-fc-view="cards">🃏 Lật thẻ SRS (${deck.length})</button>
               <button type="button" class="seg-btn ${ui.fcView === 'table' ? 'active' : ''}" data-fc-view="table">📋 Danh sách (${allVocab.length})</button>
+              <button type="button" class="seg-btn ${ui.fcView === 'exercises' ? 'active' : ''}" data-fc-view="exercises">📝 Bài tập</button>
             </div>
             <select id="fc-status-select" class="select-field">
               <option value="all" ${ui.fcStatus === 'all' ? 'selected' : ''}>Mọi trạng thái</option>
@@ -4319,8 +4671,8 @@ function renderFlashcards() {
               <option value="mastered" ${ui.fcStatus === 'mastered' ? 'selected' : ''}>Đã thuộc</option>
             </select>
             <select id="fc-sort-select" class="select-field" title="Sắp xếp thứ tự từ vựng">
-              <option value="newest" ${ui.fcSort === 'newest' ? 'selected' : ''}>🆕 Mới nhất → Số #1</option>
-              <option value="oldest" ${ui.fcSort === 'oldest' ? 'selected' : ''}>🔢 Số #1 (Cũ nhất) → Mới nhất</option>
+              <option value="newest" ${ui.fcSort === 'newest' ? 'selected' : ''}>🆕 Mới nhất → STT 1</option>
+              <option value="oldest" ${ui.fcSort === 'oldest' ? 'selected' : ''}>🔢 STT 1 (Cũ nhất) → Mới nhất</option>
             </select>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
@@ -4331,7 +4683,7 @@ function renderFlashcards() {
           </div>
         </div>
       </section>
-      ${ui.fcView === 'cards' ? renderFlashcardStage(current, deck.length, pct) : renderVocabTable(filtered)}
+      ${ui.fcView === 'cards' ? renderFlashcardStage(current, deck.length, pct) : ui.fcView === 'exercises' ? renderVocabExercises(deck) : renderVocabTable(filtered)}
     </div>
   `;
 }
@@ -4343,7 +4695,7 @@ function renderFlashcardInnerHtml(card) {
       <div class="flashcard-face">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <span class="badge badge-indigo">#${card.displayNo || card.parentId} · ${escapeHtml(card.cueShort || card.pos)}</span>
+            <span class="badge badge-indigo">STT ${card.displayNo || card.parentId} · ${escapeHtml(card.cueShort || card.pos)}</span>
             ${card.isMultiSense ? `<span class="badge badge-amber">Nghĩa ${card.senseIdx + 1}/${card.senseCount}</span>` : ''}
             ${card.fixed ? '<span class="badge badge-rose">✓ Đã sửa lỗi Quizlet</span>' : ''}
           </div>
@@ -4454,7 +4806,7 @@ function renderVocabTable(list) {
       </div>
       <div class="table-wrap">
         <table class="vocab-table">
-          <thead><tr><th style="width:48px;">#</th><th style="min-width:185px;">Từ vựng</th><th>Nghĩa, Ví dụ & Mẹo nhớ</th><th style="width:195px;">Trạng thái & Sửa / Xóa</th></tr></thead>
+          <thead><tr><th style="width:62px;">STT</th><th style="min-width:185px;">Từ vựng</th><th>Nghĩa, Ví dụ & Mẹo nhớ</th><th style="width:195px;">Trạng thái & Sửa / Xóa</th></tr></thead>
           <tbody>
             ${list.map(item => {
               const st = getVocabStatus(item.id);
@@ -5924,7 +6276,65 @@ document.addEventListener('click', async e => {
 
   // Flashcards / Practice / Errors / Modals
   const fcViewBtn = target.closest('[data-fc-view]');
-  if (fcViewBtn) { ui.fcView = fcViewBtn.dataset.fcView; render(); return; }
+  if (fcViewBtn) {
+    ui.fcView = fcViewBtn.dataset.fcView;
+    if (ui.fcView === 'exercises' && !ui.fcExerciseRound) {
+      ui.fcExerciseRound = createVocabExerciseRound(expandVocabToSenseItems(getFilteredVocab()), ui.fcExerciseMode || 'mix');
+    }
+    playSound('click', state.soundEnabled);
+    render();
+    if (ui.fcView === 'exercises') {
+      const curQ = ui.fcExerciseRound?.questions?.[ui.fcExerciseRound.index];
+      if (curQ?.type === 'listen') speakEnglish(curQ.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
+    }
+    return;
+  }
+
+  const fcExModeBtn = target.closest('[data-fc-ex-mode]');
+  if (fcExModeBtn && ui.tab === 'flashcards') {
+    ui.fcExerciseMode = fcExModeBtn.dataset.fcExMode;
+    ui.fcExerciseRound = createVocabExerciseRound(expandVocabToSenseItems(getFilteredVocab()), ui.fcExerciseMode);
+    playSound('click', state.soundEnabled);
+    render();
+    const curQ = ui.fcExerciseRound?.questions?.[0];
+    if (curQ?.type === 'listen') speakEnglish(curQ.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
+    else if (curQ?.type === 'fill') document.getElementById('fc-ex-input')?.focus({ preventScroll: true });
+    return;
+  }
+
+  const fcExOptBtn = target.closest('[data-fc-ex-opt]');
+  if (fcExOptBtn && ui.tab === 'flashcards' && ui.fcView === 'exercises') {
+    answerVocabExerciseOption(Number(fcExOptBtn.dataset.fcExOpt));
+    return;
+  }
+
+  if (target.closest('#fc-ex-hint-btn') && ui.tab === 'flashcards' && ui.fcView === 'exercises') {
+    const q = ui.fcExerciseRound?.questions?.[ui.fcExerciseRound.index];
+    if (q) { q.hintShown = true; render(); document.getElementById('fc-ex-input')?.focus({ preventScroll: true }); }
+    return;
+  }
+
+  if (target.closest('#fc-ex-next-btn') && ui.tab === 'flashcards' && ui.fcView === 'exercises') {
+    advanceVocabExercise();
+    return;
+  }
+
+  if (target.closest('#fc-ex-new-round') && ui.tab === 'flashcards' && ui.fcView === 'exercises') {
+    ui.fcExerciseRound = createVocabExerciseRound(expandVocabToSenseItems(getFilteredVocab()), ui.fcExerciseMode || 'mix');
+    playSound('click', state.soundEnabled);
+    render();
+    return;
+  }
+
+  if (target.closest('#fc-ex-retry-missed') && ui.tab === 'flashcards' && ui.fcView === 'exercises') {
+    const missed = ui.fcExerciseRound?.missedCards || [];
+    if (missed.length) {
+      ui.fcExerciseRound = createVocabExerciseRound(missed, ui.fcExerciseMode || 'mix', missed);
+      playSound('click', state.soundEnabled);
+      render();
+    }
+    return;
+  }
   if (target.closest('#accent-toggle-btn')) { state.accent = state.accent === 'en-GB' ? 'en-US' : 'en-GB'; saveState(); render(); return; }
   if (target.closest('#fc-shuffle-btn')) { ui.fcOrderIds = shuffleArr(getAllVocab().map(v => v.id)); ui.fcIndex = 0; ui.fcFlipped = false; if (ui.fcView === 'cards') updateFlashcardInPlace('next'); else render(); return; }
   if (target.closest('#fc-reset-filter-btn')) { ui.fcBatch = 'all'; ui.fcStatus = 'all'; ui.fcSearch = ''; ui.fcIndex = 0; render(); return; }
@@ -6196,6 +6606,7 @@ document.addEventListener('input', e => {
   if (t.id === 'write-answer-input' && ui.writeRound) { ui.writeRound.answer = t.value; return; }
   if (t.id === 'ai-reply-input' && ui.activeCommId) { getAiSession(ui.activeCommId).draftText = t.value; return; }
   if (t.id === 'scenario-reply-input' && ui.situation) { ui.situation.draft = t.value; return; }
+  if (t.id === 'fc-ex-input' && ui.fcExerciseRound) { const q = ui.fcExerciseRound.questions?.[ui.fcExerciseRound.index]; if (q) q.userInput = t.value; return; }
   if (t.dataset.nwExtraField && t.dataset.nwExtraField !== 'pos') {
     const idx = Number(t.dataset.nwExtraIdx);
     if (nwExtraSenses[idx]) nwExtraSenses[idx][t.dataset.nwExtraField] = t.value;
@@ -6304,6 +6715,13 @@ document.addEventListener('submit', e => {
     e.preventDefault();
     const val = document.getElementById('scenario-reply-input')?.value || '';
     submitScenarioAnswer(val, false);
+    return;
+  }
+
+  if (form.id === 'fc-ex-fill-form' && ui.tab === 'flashcards' && ui.fcView === 'exercises') {
+    e.preventDefault();
+    const val = document.getElementById('fc-ex-input')?.value || '';
+    submitVocabExerciseFill(val);
     return;
   }
 
@@ -6630,6 +7048,25 @@ document.addEventListener('keydown', e => {
   }
 
   if (isTyping) return;
+
+  if (ui.tab === 'flashcards' && ui.fcView === 'exercises' && ui.fcExerciseRound && !ui.fcExerciseRound.finished) {
+    const q = ui.fcExerciseRound.questions[ui.fcExerciseRound.index];
+    if (!q) return;
+    if (!q.answered && q.type !== 'fill' && ['1', '2', '3', '4'].includes(e.key)) {
+      e.preventDefault();
+      answerVocabExerciseOption(Number(e.key) - 1);
+      return;
+    }
+    if (q.answered && (e.key === 'Enter' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      advanceVocabExercise();
+      return;
+    }
+    if (e.key.toLowerCase() === 's') {
+      speakEnglish(q.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
+      return;
+    }
+  }
 
   if (ui.tab === 'flashcards' && ui.fcView === 'cards') {
     const list = getFlashcardDeck();
