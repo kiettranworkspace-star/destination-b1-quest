@@ -374,27 +374,8 @@
 .pos-br .peeking-bino-btn .capy-birthday-thought::before { left: auto; right: -11%; }
 .pos-br .peeking-bino-btn .capy-birthday-thought::after { left: auto; right: -20%; }
 
-.capy-piece { fill: var(--outfit-main); stroke: #30212b; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
-.capy-piece .trim { fill: var(--outfit-light); stroke: var(--outfit-light); stroke-width: 2.3; }
-.capy-piece .accent { fill: var(--outfit-accent); stroke-width: 1.5; }
-.capy-piece .outline { fill: none; stroke-width: 2.6; }
-.capy-piece .lens { fill: var(--outfit-light); fill-opacity: .23; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.capy-piece .glint { fill: none; stroke: #fff; stroke-opacity: .74; stroke-width: 1.2; }
-.capy-garment { stroke-linecap: round; stroke-linejoin: round; }
-.capy-garment .cloth { fill: var(--cloth); }
-.capy-garment .cloth-edge { fill: none; stroke: #30212b; stroke-width: 3.1; }
-.capy-garment .collar { fill: var(--cloth-trim); stroke: #30212b; stroke-width: 2.1; }
-.capy-garment .seam { fill: none; stroke: #30212b; stroke-opacity: .62; stroke-width: 2; }
-.capy-garment .button { fill: var(--cloth-accent); stroke: #30212b; stroke-width: 1.5; }
-.capy-garment :is(.winter-rib, .winter-lining, .coat-pocket, .apron-pocket, .coat-button) { stroke: #322727; stroke-width: 2; }
-.capy-garment .winter-rib { fill: #97404b; }
-.capy-garment .winter-lining { fill: #fff0cf; }
-.capy-garment .coat-pocket { fill: color-mix(in srgb, var(--cloth) 74%, #3c292a); }
-.capy-garment .apron-pocket { fill: #c58c58; }
-.capy-garment .coat-button { fill: #e8c28f; }
-.capy-garment .fabric-seam { fill: none; stroke: #322727; stroke-width: 1.8; }
-.capy-garment .fabric-stitch { fill: none; stroke: #40302d; stroke-opacity: .6; stroke-width: 1.3; }
-.capy-garment .winter-pattern { fill: none; stroke: #fff0cf; stroke-width: 1.55; }
+.capy-acc-overlay { overflow: visible; }
+.home-hero-art #owl-mascot-btn:has(.capy-ai-symbol) { position: relative; left: -20px; }
 .home-hero-art p.home-birthday-speech { display: none; }
 [data-season-theme="birthday"] .home-hero-art p.home-mascot-note { display: none; }
 [data-season-theme="birthday"] .home-hero-art p.home-birthday-speech {
@@ -461,6 +442,8 @@
   .home-hero p.home-hero-greeting { font-size: 13px; margin: 10px 0 12px; }
   .home-hero-art #owl-mascot-btn { width: min(110%,230px); }
   .home-hero-art .capy-birthday-thought { top: -17%; right: -3%; }
+  .home-hero-art #owl-mascot-btn:has(.capy-ai-symbol) { left: -8px; }
+  .home-hero-art .capy-ai-symbol { transform: translateX(-10px); }
   .scenario-page { padding: 15px; }
   .hino-brand-tagline { font-size: 10px; }
   .home-hero-art p.home-mascot-note { font-size: 10px; padding: 5px; }
