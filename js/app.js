@@ -3373,7 +3373,7 @@ function renderPdfStudy() {
               </div>
             </div>
 
-            <div class="segmented" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);">
+            <div id="study-subtab-bar" class="segmented" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);">
               <button type="button" class="seg-btn ${ui.studySubTab === 'main' ? 'active' : ''}" data-study-subtab="main">
                 ${meta.kind === 'theory' ? '📘 Lý thuyết & Ví dụ' : '✍️ Nhập đáp án'}
               </button>
@@ -3381,11 +3381,13 @@ function renderPdfStudy() {
               <button type="button" class="seg-btn ${ui.studySubTab === 'capture' ? 'active' : ''}" data-study-subtab="capture">⚡ Bắt từ</button>
             </div>
 
-            ${ui.studySubTab === 'main'
-              ? (meta.kind === 'theory' ? renderTheoryPagePanel(meta.unit, pageNum) : renderExercisePagePanel(meta.unit, pageNum))
-              : ui.studySubTab === 'notes'
-                ? renderNotesPanel(meta.unit)
-                : renderQuickCapturePanel(meta.unit)}
+            <div id="study-subtab-host">
+              ${ui.studySubTab === 'main'
+                ? (meta.kind === 'theory' ? renderTheoryPagePanel(meta.unit, pageNum) : renderExercisePagePanel(meta.unit, pageNum))
+                : ui.studySubTab === 'notes'
+                  ? renderNotesPanel(meta.unit)
+                  : renderQuickCapturePanel(meta.unit)}
+            </div>
           </section>
         </div>
       `}
@@ -6749,8 +6751,29 @@ document.addEventListener('click', async e => {
 
   const subTabBtn = target.closest('[data-study-subtab]');
   if (subTabBtn) {
-    ui.studySubTab = subTabBtn.dataset.studySubtab;
+    const nextSub = subTabBtn.dataset.studySubtab;
+    if (ui.studySubTab === nextSub) return;
+    ui.studySubTab = nextSub;
     playSound('click', state.soundEnabled);
+    const host = document.getElementById('study-subtab-host');
+    const bar = document.getElementById('study-subtab-bar');
+    if (host && bar) {
+      const pageNum = Math.max(1, Math.min(256, Number(ui.currentPage) || 6));
+      const meta = getBookPageMeta(pageNum, CURRICULUM);
+      if (meta && meta.unit) {
+        bar.querySelectorAll('[data-study-subtab]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.studySubtab === nextSub);
+        });
+        host.innerHTML = nextSub === 'main'
+          ? (meta.kind === 'theory' ? renderTheoryPagePanel(meta.unit, pageNum) : renderExercisePagePanel(meta.unit, pageNum))
+          : nextSub === 'notes'
+            ? renderNotesPanel(meta.unit)
+            : renderQuickCapturePanel(meta.unit);
+        refreshIcons();
+        if (typeof scheduleUiDraftSave === 'function') scheduleUiDraftSave();
+        return;
+      }
+    }
     render();
     return;
   }

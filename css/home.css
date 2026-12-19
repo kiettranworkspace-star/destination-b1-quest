@@ -2449,3 +2449,11 @@ html { scrollbar-gutter: stable; }
 .home-progress .home-settings {
   padding-top: 4px !important;
 }
+
+
+/* v39 Smooth Study Sub-tab Switching (zero PDF canvas flicker & zero scroll jump) */
+#study-subtab-host {
+  min-height: 440px;
+  overflow-anchor: none;
+  contain: layout style;
+}
