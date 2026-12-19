@@ -25,7 +25,7 @@ import {
   getCachedAccountProgressSync, saveCachedAccountProgressSync, popLegacyGmailProgressIfAny,
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, listKnownDeviceAccounts
-} from './cloud-auth.js?v=hd-sync-28';
+} from './cloud-auth.js?v=firestore-fix-38';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';

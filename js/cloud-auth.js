@@ -764,6 +764,46 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
   };
 }
 
+// Lossless Firestore sanitizer: Firestore forbids nested arrays (Array directly inside Array) and undefined/NaN.
+function encodeForFirestore(val) {
+  if (val === undefined) return null;
+  if (val === null || typeof val === 'boolean' || typeof val === 'string') return val;
+  if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+  if (Array.isArray(val)) {
+    return val.map(item => {
+      if (Array.isArray(item)) {
+        return { __hinoNestedArr: encodeForFirestore(item) };
+      }
+      return encodeForFirestore(item);
+    });
+  }
+  if (typeof val === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+      if (v === undefined) continue;
+      out[k] = encodeForFirestore(v);
+    }
+    return out;
+  }
+  return null;
+}
+
+function decodeFromFirestore(val) {
+  if (val === null || val === undefined || typeof val !== 'object') return val;
+  if (Array.isArray(val)) {
+    return val.map(item => decodeFromFirestore(item));
+  }
+  const keys = Object.keys(val);
+  if (keys.length === 1 && keys[0] === '__hinoNestedArr' && Array.isArray(val.__hinoNestedArr)) {
+    return decodeFromFirestore(val.__hinoNestedArr);
+  }
+  const out = {};
+  for (const [k, v] of Object.entries(val)) {
+    out[k] = decodeFromFirestore(v);
+  }
+  return out;
+}
+
 // Load saved progress for a signed-in account (Cloud Firestore + local vault, smart-merging if both diverged)
 export async function loadAccountProgress(session) {
   const username = normalizeUsername(session?.username);
@@ -781,7 +821,8 @@ export async function loadAccountProgress(session) {
           const ref = fb.mods.fsMod.doc(fb.db, 'hino_users', session.uid);
           const snap = await fb.mods.fsMod.getDoc(ref);
           if (snap.exists()) {
-            const cloudData = snap.data()?.progress || null;
+            const rawCloudData = snap.data()?.progress || null;
+            const cloudData = rawCloudData ? decodeFromFirestore(rawCloudData) : null;
             if (cloudData) {
               const localData = getCachedAccountProgressSync(username);
               const cloudSavedAt = cloudData.savedAt || '';
@@ -827,12 +868,14 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
   const username = normalizeUsername(session?.username);
   if (!username || !progressObj) return null;
 
-  const cachedAtStart = getCachedAccountProgressSync(username)?.savedAt;
   let finalProgress = {
     ...progressObj,
     accountUsername: username,
     savedAt: new Date().toISOString()
   };
+  // Write immediately to local account vault synchronously so instant reload/F5 never loses new words
+  saveCachedAccountProgressSync(session, finalProgress);
+  const cachedAtStart = finalProgress.savedAt;
   let mergedWithRemote = false;
   let cloudSynced = session.mode !== 'cloud';
   let cloudError = '';
@@ -856,7 +899,8 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
             try {
               const remoteSnap = await fb.mods.fsMod.getDoc(ref);
               if (remoteSnap.exists()) {
-                const remoteProg = remoteSnap.data()?.progress || null;
+                const rawRemoteProg = remoteSnap.data()?.progress || null;
+                const remoteProg = rawRemoteProg ? decodeFromFirestore(rawRemoteProg) : null;
                 const remoteSavedAt = remoteProg?.savedAt || '';
                 const knownSavedAt = lastKnownCloudSavedAtByUser.get(username) || '';
                 if (remoteProg && remoteSavedAt && remoteSavedAt !== knownSavedAt) {
@@ -869,7 +913,7 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
             } catch (_) {}
           }
 
-          const cleanSnapshot = JSON.parse(JSON.stringify(finalProgress));
+          const cleanSnapshot = encodeForFirestore(JSON.parse(JSON.stringify(finalProgress)));
           await fb.mods.fsMod.setDoc(ref, {
             username,
             displayName: session.displayName || finalProgress.userName || username,
