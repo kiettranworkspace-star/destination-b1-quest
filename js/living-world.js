@@ -370,14 +370,26 @@ export function applyActiveVietnamThemeToDom() {
 }
 
 export const COLLECTIBLE_STICKERS = [
-  { id: 'st-owl', icon: '🍊', name: 'Capybara Chăm Chỉ', desc: 'Mở rương ngày đầu tiên' },
-  { id: 'st-flame', icon: '🔥', name: 'Ngọn Lửa Bất Diệt', desc: 'Giữ nhịp học đều đặn' },
-  { id: 'st-rocket', icon: '🚀', name: 'Phi Hành Gia B1', desc: 'Vừa học vừa chơi cực sung' },
-  { id: 'st-mic', icon: '🎙️', name: 'Giọng Mỹ Tự Tin', desc: 'Chinh phục phản xạ nói' },
-  { id: 'st-gem', icon: '💎', name: 'Thợ Săn Từ Vựng', desc: 'Tích lũy kho từ cá nhân' },
-  { id: 'st-crown', icon: '👑', name: 'Vua Thành Ngữ', desc: 'Hiểu tiếng Anh như người bản xứ' },
-  { id: 'st-bolt', icon: '⚡', name: 'Tia Chớp Ngữ Pháp', desc: 'Bứt tốc mục tiêu XP ngày' },
-  { id: 'st-rainbow', icon: '🌈', name: 'Huyền Thoại Kiên Trì', desc: 'Không bỏ cuộc dù chỉ 1 ngày' }
+  { id: 'st-owl', icon: '🍊', name: 'Capybara Chăm Chỉ', tier: 'Khởi đầu', desc: 'Mở rương kho báu ngày đầu tiên' },
+  { id: 'st-flame', icon: '🔥', name: 'Ngọn Lửa Bất Diệt', tier: 'Khởi đầu', desc: 'Giữ nhịp học đều đặn mỗi ngày' },
+  { id: 'st-rocket', icon: '🚀', name: 'Phi Hành Gia B1', tier: 'Khởi đầu', desc: 'Hoàn thành chặng đầu lộ trình B1' },
+  { id: 'st-mic', icon: '🎙️', name: 'Giọng Mỹ Tự Tin', tier: 'Khởi đầu', desc: 'Chinh phục phản xạ nói theo giọng AI' },
+  { id: 'st-gem', icon: '💎', name: 'Thợ Săn Từ Vựng', tier: 'Hiếm', desc: 'Tích lũy và ôn tập kho từ cá nhân' },
+  { id: 'st-crown', icon: '👑', name: 'Vua Thành Ngữ', tier: 'Hiếm', desc: 'Làm chủ các cụm thành ngữ bản xứ' },
+  { id: 'st-bolt', icon: '⚡', name: 'Tia Chớp Ngữ Pháp', tier: 'Hiếm', desc: 'Bứt tốc mục tiêu XP trong ngày' },
+  { id: 'st-rainbow', icon: '🌈', name: 'Huyền Thoại Kiên Trì', tier: 'Hiếm', desc: 'Duy trì học tập không bỏ cuộc' },
+  { id: 'st-target', icon: '🎯', name: 'Xạ Thủ Phản Xạ', tier: 'Hiếm', desc: 'Đạt chuỗi combo cao trong bài tập' },
+  { id: 'st-headset', icon: '🎧', name: 'Đôi Tai Vàng', tier: 'Hiếm', desc: 'Nghe & chọn chuẩn xác không cần gợi ý' },
+  { id: 'st-magnifying', icon: '🔎', name: 'Sát Thủ Lỗi Sai', tier: 'Sử thi', desc: 'Bắt trọn các bẫy ngữ pháp hay gặp' },
+  { id: 'st-grad', icon: '🎓', name: 'Chiến Thần TOEIC/IELTS', tier: 'Sử thi', desc: 'Chinh phục kho đề bẫy IELTS & TOEIC' },
+  { id: 'st-robot', icon: '🤖', name: 'Đối Thủ Của AI', tier: 'Sử thi', desc: 'Hoàn thành nhiều tình huống đối thoại 1-1' },
+  { id: 'st-book', icon: '📚', name: 'Học Giả Chăm Đọc', tier: 'Sử thi', desc: 'Hoàn thành nhiều trang sách Destination B1' },
+  { id: 'st-coffee', icon: '☕', name: 'Nhịp Vàng Mỗi Sáng', tier: 'Sử thi', desc: 'Biến tiếng Anh thành thói quen hằng ngày' },
+  { id: 'st-shield', icon: '🛡️', name: 'Kỷ Luật Thép', tier: 'Sử thi', desc: 'Mở rương kho báu liên tiếp nhiều ngày' },
+  { id: 'st-star', icon: '🌟', name: 'Ngôi Sao Bứt Phá', tier: 'Huyền thoại', desc: 'Vượt xa mục tiêu XP đề ra' },
+  { id: 'st-trophy', icon: '🏆', name: 'Đại Kiện Tướng B1', tier: 'Huyền thoại', desc: 'Hoàn thiện kỹ năng toàn diện Nghe–Nói–Đọc–Viết' },
+  { id: 'st-dragon', icon: '🐉', name: 'Bá Chủ Song Ngữ', tier: 'Huyền thoại', desc: 'Tự tin giao tiếp công sở & đời sống' },
+  { id: 'st-capyking', icon: '👑', name: 'Đại Sứ Capybara', tier: 'Huyền thoại', desc: 'Sưu tầm trọn bộ 20 huy hiệu HiNo English' }
 ];
 
 const BINO_CHATS = [

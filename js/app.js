@@ -17,7 +17,7 @@ import {
 } from './ai-coach.js?v=situations-ai-2';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=speech-wait-29';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=hd-sync-28';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=badge-vault-36';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -2170,55 +2170,115 @@ function renderDailyQuestsCard() {
   const today = todayKey();
   const quests = [
     { icon: '⚡', tone: 'amber', label: 'Kiếm 30 XP', value: state.dailyXp || 0, goal: 30, unit: 'XP' },
-    { icon: '🃏', tone: 'indigo', label: 'Ôn thẻ hoặc thêm từ', value: state.todayVocabActions || 0, goal: 3, unit: 'từ' },
-    { icon: '📘', tone: 'sky', label: 'Làm bài hoặc luyện nói', value: state.todayStudyActions || 0, goal: 1, unit: 'lượt' }
+    { icon: '🃏', tone: 'indigo', label: 'Ôn thẻ / thêm từ', value: state.todayVocabActions || 0, goal: 3, unit: 'từ' },
+    { icon: '📘', tone: 'sky', label: 'Làm bài / luyện nói', value: state.todayStudyActions || 0, goal: 1, unit: 'lượt' }
   ];
   const questsDone = quests.filter(({ value, goal }) => value >= goal).length;
   const claimedToday = state.chestClaimedDate === today;
   const canClaim = questsDone > 0 && !claimedToday;
   const unlocked = new Set(state.unlockedStickers || []);
+  const totalBadges = COLLECTIBLE_STICKERS.length;
+  const unlockedCount = COLLECTIBLE_STICKERS.filter(s => unlocked.has(s.id)).length;
+  const badgePct = Math.round((unlockedCount / Math.max(1, totalBadges)) * 100);
+  const nextBadge = COLLECTIBLE_STICKERS.find(s => !unlocked.has(s.id)) || null;
+  const previewBadges = [
+    ...COLLECTIBLE_STICKERS.filter(s => unlocked.has(s.id)).slice(-3),
+    ...COLLECTIBLE_STICKERS.filter(s => !unlocked.has(s.id)).slice(0, 3)
+  ].slice(0, 5);
 
   return `
     <section class="home-quests" aria-labelledby="home-quests-title">
       <div class="home-section-head home-skills-head home-quests-head">
         <div class="home-section-head-left">
-          <span class="section-emoji-badge is-emerald"><i data-lucide="target" width="17" height="17" aria-hidden="true"></i></span>
+          <span class="section-emoji-badge is-emerald"><i data-lucide="award" width="17" height="17" aria-hidden="true"></i></span>
           <div class="home-section-head-titles">
-            <h2 id="home-quests-title">Nhiệm vụ hôm nay</h2>
+            <h2 id="home-quests-title">Huy hiệu &amp; Target ngày</h2>
           </div>
         </div>
-        <span class="section-pill is-emerald">${questsDone}/${quests.length} xong <i data-lucide="chevron-down" width="14" height="14" aria-hidden="true"></i></span>
+        <span class="section-pill is-emerald">${questsDone}/${quests.length} target</span>
       </div>
-      <div class="card home-quest-panel">
-        <button type="button" id="claim-daily-chest-btn" class="home-chest chest-box" ${!canClaim ? 'disabled' : ''}>
-          <span class="home-chest-copy">
-            <strong>Rương kho báu</strong>
-            <span class="home-chest-reward">+50 XP và 1 huy hiệu</span>
-            <span class="badge ${claimedToday ? 'badge-green' : canClaim ? 'badge-amber' : 'badge-indigo'}">
-              ${claimedToday ? 'Đã nhận thưởng' : canClaim ? 'Mở rương' : 'Hoàn thành 1 nhiệm vụ'}
-            </span>
-          </span>
-          <span class="chest-icon-btn ${canClaim ? 'ready' : ''}" aria-hidden="true">${claimedToday ? '📭' : '🎁'}</span>
-        </button>
-        <ul class="home-quest-list">
-          ${quests.map(({ icon, tone, label, value, goal, unit }) => `
-            <li class="quest-row home-quest-row ${value >= goal ? 'done' : ''}">
-              <span class="badge badge-${value >= goal ? 'green' : tone} home-quest-icon" aria-hidden="true">${value >= goal ? '✓' : icon}</span>
-              <div class="home-quest-task">
-                <div><span>${label}</span><strong class="badge ${value >= goal ? 'badge-green' : 'badge-slate'}">${Math.min(value, goal)}/${goal} ${unit}</strong></div>
-                <progress value="${Math.min(value, goal)}" max="${goal}" aria-label="Tiến độ nhiệm vụ ${label}"></progress>
-              </div>
-            </li>`).join('')}
-        </ul>
-        <details class="home-settings home-stickers" ${ui.homeStickersOpen ? 'open' : ''}>
-          <summary><i data-lucide="award" aria-hidden="true"></i> Huy hiệu (${unlocked.size}/${COLLECTIBLE_STICKERS.length}) <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
-          <div class="sticker-shelf">
-            ${COLLECTIBLE_STICKERS.map(st => `
-              <span class="sticker-pill ${unlocked.has(st.id) ? 'unlocked' : ''}" title="${escapeHtml(st.desc)}">
-                ${unlocked.has(st.id) ? st.icon : '🔒'} ${escapeHtml(st.name)}
-              </span>`).join('')}
+      <div class="card home-quest-panel is-compact-quests">
+        <div class="home-badge-vault" aria-label="Bộ sưu tập huy hiệu thành tích">
+          <i class="vault-wm" data-lucide="gem" width="64" height="64" aria-hidden="true"></i>
+          <div class="vault-head">
+            <span class="vault-title">🎖️ TỦ HUY HIỆU</span>
+            <div class="vault-head-right">
+              <span class="vault-count-pill">${unlockedCount}/${totalBadges}</span>
+              <button type="button" class="vault-preview-btn" id="toggle-badge-vault-btn" aria-expanded="${ui.homeStickersOpen ? 'true' : 'false'}" title="Xem trước toàn bộ ${totalBadges} huy hiệu có thể sưu tầm">
+                <span>${ui.homeStickersOpen ? 'Thu gọn ▴' : `${totalBadges} huy hiệu ▾`}</span>
+              </button>
+            </div>
           </div>
-        </details>
+          <div class="vault-showcase">
+            ${previewBadges.map(st => {
+              const isOwn = unlocked.has(st.id);
+              const isNext = nextBadge && nextBadge.id === st.id;
+              return `
+                <span class="vault-chip ${isOwn ? 'is-owned' : isNext ? 'is-next' : 'is-locked'}" title="${escapeHtml(st.name)} — ${escapeHtml(st.desc)}">
+                  <span class="vault-chip-ic">${isOwn ? st.icon : '🔒'}</span>
+                  <span class="vault-chip-nm">${escapeHtml(st.name)}</span>
+                </span>`;
+            }).join('')}
+          </div>
+          <div class="vault-bar-wrap">
+            <div class="vault-bar"><i style="width:${Math.max(unlockedCount ? 6 : 0, badgePct)}%;"></i></div>
+            <div class="vault-meta">
+              <span>${nextBadge ? `Sắp mở: <strong>${nextBadge.icon} ${escapeHtml(nextBadge.name)}</strong>` : '✨ Đã sưu tầm đủ toàn bộ huy hiệu!'}</span>
+              <span><strong>${badgePct}%</strong></span>
+            </div>
+          </div>
+          <div class="vault-drawer ${ui.homeStickersOpen ? 'is-open' : ''}" id="badge-vault-drawer" ${ui.homeStickersOpen ? '' : 'hidden'}>
+            <div class="vault-drawer-caption">💎 Xem trước ${totalBadges} huy hiệu &amp; cách mở khóa</div>
+            <div class="vault-drawer-list">
+              ${COLLECTIBLE_STICKERS.map((st, idx) => {
+                const isOwn = unlocked.has(st.id);
+                const isNext = nextBadge && nextBadge.id === st.id;
+                const rowCls = isOwn ? 'is-owned' : isNext ? 'is-next' : 'is-locked';
+                const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
+                return `
+                  <div class="vault-row ${rowCls}">
+                    <span class="vault-row-ic">${st.icon}</span>
+                    <div class="vault-row-body">
+                      <div class="vault-row-top">
+                        <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
+                        <span class="vault-tier">${escapeHtml(st.tier || 'Khởi đầu')}</span>
+                      </div>
+                      <div class="vault-row-sub">
+                        <span>${escapeHtml(st.desc)}</span>
+                        <span class="vault-row-st">${statusTxt}</span>
+                      </div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="compact-daily-block">
+          <button type="button" id="claim-daily-chest-btn" class="home-chest-mini ${canClaim ? 'is-ready' : ''} ${claimedToday ? 'is-claimed' : ''}" ${!canClaim ? 'disabled' : ''}>
+            <span class="chest-mini-left">
+              <span class="chest-mini-ic" aria-hidden="true">${claimedToday ? '📭' : '🎁'}</span>
+              <span>
+                <strong>Rương kho báu</strong>
+                <small>+50 XP &amp; 1 huy hiệu mới</small>
+              </span>
+            </span>
+            <span class="badge ${claimedToday ? 'badge-green' : canClaim ? 'badge-amber' : 'badge-indigo'}">
+              ${claimedToday ? 'Đã nhận' : canClaim ? 'Mở ngay' : 'Cần 1 target'}
+            </span>
+          </button>
+
+          <ul class="home-quest-list is-slim">
+            ${quests.map(({ icon, tone, label, value, goal, unit }) => `
+              <li class="quest-row home-quest-row is-slim ${value >= goal ? 'done' : ''}">
+                <span class="badge badge-${value >= goal ? 'green' : tone} home-quest-icon" aria-hidden="true">${value >= goal ? '✓' : icon}</span>
+                <div class="home-quest-task">
+                  <div><span>${label}</span><strong class="badge ${value >= goal ? 'badge-green' : 'badge-slate'}">${Math.min(value, goal)}/${goal} ${unit}</strong></div>
+                  <progress value="${Math.min(value, goal)}" max="${goal}" aria-label="Tiến độ ${label}"></progress>
+                </div>
+              </li>`).join('')}
+          </ul>
+        </div>
       </div>
     </section>`;
 }
@@ -6474,6 +6534,20 @@ document.addEventListener('click', async e => {
   }
 
   // Jump to current day on path
+  const vaultBtn = target.closest('#toggle-badge-vault-btn');
+  if (vaultBtn) {
+    ui.homeStickersOpen = !ui.homeStickersOpen;
+    const drawer = document.getElementById('badge-vault-drawer');
+    if (drawer) {
+      drawer.hidden = !ui.homeStickersOpen;
+      drawer.classList.toggle('is-open', ui.homeStickersOpen);
+    }
+    vaultBtn.setAttribute('aria-expanded', ui.homeStickersOpen ? 'true' : 'false');
+    const lbl = vaultBtn.querySelector('span');
+    if (lbl) lbl.textContent = ui.homeStickersOpen ? 'Thu gọn ▴' : `${COLLECTIBLE_STICKERS.length} huy hiệu ▾`;
+    return;
+  }
+
   const honorBtn = target.closest('#toggle-honor-roadmap-btn');
   if (honorBtn) {
     ui.honorRoadmapOpen = !ui.honorRoadmapOpen;
