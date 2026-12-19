@@ -15,7 +15,7 @@ import {
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
 } from './ai-coach.js?v=situations-ai-2';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=speech-wait-29';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=audio-boost-40';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=badge-vault-36';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
@@ -80,7 +80,7 @@ function createDefaultState() {
     streak: 1,
     lastActiveDate: todayKey(),
     soundEnabled: true,
-    voiceVolume: 1.8,
+    voiceVolume: 0.5,
     sfxVolume: 0.9,
     accent: 'en-US',
     speechRate: ENGLISH_SPEECH_RATE,
@@ -1934,7 +1934,10 @@ function applyTheme() {
 }
 
 function getEffectiveVoiceVolume() {
-  return Number.isFinite(Number(state.voiceVolume)) ? Number(state.voiceVolume) : 1.8;
+  const n = Number(state.voiceVolume);
+  if (!Number.isFinite(n)) return 0.5;
+  if (n > 1) { state.voiceVolume = 0.5; return 0.5; }
+  return Math.max(0, Math.min(1, n));
 }
 
 function getEffectiveSfxVolume() {
@@ -6619,7 +6622,7 @@ document.addEventListener('click', async e => {
   const voicePresetBtn = target.closest('[data-voice-preset]');
   if (voicePresetBtn) {
     const pct = Number(voicePresetBtn.dataset.voicePreset);
-    state.voiceVolume = Math.max(0, Math.min(2.5, pct / 100));
+    state.voiceVolume = Math.max(0, Math.min(1, pct / 100));
     saveState();
     updateSoundBtn();
     refreshIcons();
@@ -6638,7 +6641,7 @@ document.addEventListener('click', async e => {
   }
   if (target.closest('#volume-test-voice-btn')) {
     if (getEffectiveVoiceVolume() <= 0) {
-      state.voiceVolume = 1.8;
+      state.voiceVolume = 0.5;
       saveState();
       updateSoundBtn();
       refreshIcons();
@@ -7569,7 +7572,7 @@ document.addEventListener('input', e => {
   if (t.id === 'scenario-reply-input' && ui.situation) { ui.situation.draft = t.value; return; }
   if (t.id === 'voice-volume-slider') {
     const pct = Number(t.value);
-    state.voiceVolume = Math.max(0, Math.min(2.5, pct / 100));
+    state.voiceVolume = Math.max(0, Math.min(1, pct / 100));
     saveState();
     updateSoundBtn();
     refreshIcons();

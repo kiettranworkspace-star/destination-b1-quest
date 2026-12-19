@@ -1,8 +1,17 @@
 // Destination B1 Quest — Synthesized Sound FX, AI Natural Speech (Gemini TTS + Neural Fallback) & Confetti
 
 let audioCtx = null;
-let voiceVolume = 1.8; // Default 180% boosted AI speech/pronunciation (range 0.0 - 2.5)
+// Re-calibrated Voice Volume scale (0.0 - 1.0 = 0% - 100%):
+// 50% matches/exceeds the old 250% loudness, and 100% delivers full broadcast-level volume with brickwall anti-clipping.
+const VOICE_GAIN_SCALE = 5.4; // 50% -> 2.7x post-compressor gain, 100% -> 5.4x
+let voiceVolume = 0.5; // Default 50% (re-calibrated baseline)
 let sfxVolume = 0.9;   // Default 90% UI click/correct/wrong chimes (range 0.0 - 2.0)
+
+function computeVoiceGain(vol) {
+  const v = Math.max(0, Math.min(1, Number(vol) || 0));
+  if (v <= 0.005) return 0;
+  return v * VOICE_GAIN_SCALE;
+}
 
 export function getVoiceVolume() { return voiceVolume; }
 export function getSfxVolume() { return sfxVolume; }
@@ -11,12 +20,13 @@ export function getAppVolume() { return voiceVolume; }
 export function setVoiceVolume(vol) {
   const num = Number(vol);
   if (!Number.isFinite(num)) return voiceVolume;
-  voiceVolume = Math.max(0, Math.min(2.5, num));
+  // Auto-migrate legacy >1.0 values (old 180%/250% scale) to 50% on new 0-100% scale
+  voiceVolume = num > 1 ? 0.5 : Math.max(0, Math.min(1, num));
   if (activeGainNode && audioCtx) {
-    try { activeGainNode.gain.setValueAtTime(voiceVolume, audioCtx.currentTime); } catch (_) {}
+    try { activeGainNode.gain.setValueAtTime(computeVoiceGain(voiceVolume), audioCtx.currentTime); } catch (_) {}
   }
   if (activeAudio) {
-    try { activeAudio.volume = Math.max(0, Math.min(1, voiceVolume)); } catch (_) {}
+    try { activeAudio.volume = Math.max(0, Math.min(1, voiceVolume * 1.4)); } catch (_) {}
   }
   return voiceVolume;
 }
@@ -348,19 +358,48 @@ async function playAudioUrl(url, rate, mySeq, onEnded) {
         src.buffer = decoded;
         src.playbackRate.value = safeRate;
 
-        const gainNode = ctx.createGain();
-        gainNode.gain.setValueAtTime(voiceVolume, ctx.currentTime);
+        // 1. Auto-normalize quiet Gemini TTS clips to a strong, consistent broadcast RMS floor
+        let preBoost = 1.6;
+        try {
+          const ch = decoded.getChannelData(0);
+          let sumSq = 0;
+          const step = Math.max(1, Math.floor(ch.length / 8000));
+          let count = 0;
+          for (let i = 0; i < ch.length; i += step) { sumSq += ch[i] * ch[i]; count++; }
+          const rms = Math.sqrt(sumSq / Math.max(1, count));
+          if (rms > 0.004) {
+            preBoost = Math.max(1.15, Math.min(2.8, 0.22 / rms));
+          }
+        } catch (_) {}
 
+        const preGain = ctx.createGain();
+        preGain.gain.setValueAtTime(preBoost, ctx.currentTime);
+
+        // 2. Gentle vocal leveler to lift quiet syllables
         const compressor = ctx.createDynamicsCompressor();
-        compressor.threshold.setValueAtTime(-10, ctx.currentTime);
-        compressor.knee.setValueAtTime(18, ctx.currentTime);
-        compressor.ratio.setValueAtTime(6, ctx.currentTime);
-        compressor.attack.setValueAtTime(0.003, ctx.currentTime);
-        compressor.release.setValueAtTime(0.15, ctx.currentTime);
+        compressor.threshold.setValueAtTime(-15, ctx.currentTime);
+        compressor.knee.setValueAtTime(12, ctx.currentTime);
+        compressor.ratio.setValueAtTime(4, ctx.currentTime);
+        compressor.attack.setValueAtTime(0.004, ctx.currentTime);
+        compressor.release.setValueAtTime(0.12, ctx.currentTime);
 
-        src.connect(gainNode);
-        gainNode.connect(compressor);
-        compressor.connect(ctx.destination);
+        // 3. User-controlled makeup gain (50% = old 250%+, 100% = full loud)
+        const gainNode = ctx.createGain();
+        gainNode.gain.setValueAtTime(computeVoiceGain(voiceVolume), ctx.currentTime);
+
+        // 4. Brickwall safety limiter at -0.8 dBFS so 100% stays loud & crystal-clear with zero clipping
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.setValueAtTime(-0.8, ctx.currentTime);
+        limiter.knee.setValueAtTime(0, ctx.currentTime);
+        limiter.ratio.setValueAtTime(20, ctx.currentTime);
+        limiter.attack.setValueAtTime(0.001, ctx.currentTime);
+        limiter.release.setValueAtTime(0.05, ctx.currentTime);
+
+        src.connect(preGain);
+        preGain.connect(compressor);
+        compressor.connect(gainNode);
+        gainNode.connect(limiter);
+        limiter.connect(ctx.destination);
 
         activeSourceNode = src;
         activeGainNode = gainNode;
