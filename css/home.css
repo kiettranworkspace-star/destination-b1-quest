@@ -2283,3 +2283,169 @@ html { scrollbar-gutter: stable; }
 .home-quest-row.is-slim .home-quest-task progress {
   height: 5px !important;
 }
+
+
+/* ============================================================================
+   v37 Height Balance:
+   - H1: Compact 3-column Daily Target tiles + tighter Badge Vault so left & right match
+   - H2: Compact 3-column Progress Metric tiles so purple Hero has no excess void
+   ============================================================================ */
+/* H1: Right column (Huy hiệu & Target ngày) */
+.home-quest-panel.is-compact-quests {
+  gap: 8px !important;
+  padding: 11px 12px 10px !important;
+}
+.home-badge-vault {
+  gap: 7px !important;
+  padding: 11px 12px 10px !important;
+}
+.vault-showcase {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px !important;
+}
+.vault-chip {
+  min-width: 0;
+  padding: 4px 7px !important;
+  font-size: 10.5px !important;
+}
+.vault-chip-nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compact-daily-block {
+  gap: 6px !important;
+  padding-top: 6px !important;
+}
+.home-chest-mini {
+  padding: 6px 10px !important;
+  border-radius: 11px !important;
+}
+.chest-mini-ic { font-size: 18px !important; }
+.chest-mini-left strong { font-size: 12px !important; }
+.chest-mini-left small { font-size: 10px !important; }
+
+.home-quest-list.is-slim {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+.home-quest-row.is-slim {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  padding: 7px 7px 6px !important;
+  gap: 5px !important;
+  border-radius: 11px !important;
+  min-width: 0;
+}
+.home-quest-row.is-slim .home-quest-icon {
+  display: none !important;
+}
+.home-quest-row.is-slim .home-quest-task {
+  gap: 4px !important;
+}
+.home-quest-row.is-slim .home-quest-task > div {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 2px !important;
+  font-size: 11px !important;
+  line-height: 1.2;
+}
+.home-quest-row.is-slim .home-quest-task > div > span {
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.home-quest-row.is-slim .home-quest-task > div > strong.badge {
+  padding: 1px 6px !important;
+  font-size: 10px !important;
+}
+.home-quest-row.is-slim .home-quest-task progress {
+  height: 5px !important;
+}
+
+/* H2: Right column of Hero (Tiến độ của bạn — 3-col compact metric tiles) */
+.home-progress {
+  gap: 7px !important;
+  padding: 11px 13px 10px !important;
+}
+.home-progress .home-honor-board {
+  gap: 6px !important;
+  padding: 11px 12px 10px !important;
+}
+.home-progress .home-panel-head-sub {
+  padding-top: 5px !important;
+}
+.home-progress .home-panel-head-sub h2 {
+  font-size: 13.5px !important;
+}
+.home-progress .home-metrics {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+.home-progress .home-metric {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 4px !important;
+  padding: 7px 8px 6px !important;
+  border-radius: 11px !important;
+  background: var(--surface-subtle, rgba(248, 250, 252, 0.85));
+  border: 1px solid var(--border);
+  min-width: 0;
+}
+.home-progress .home-metric .home-icon {
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 7px !important;
+}
+.home-progress .home-metric .home-icon svg {
+  width: 13px !important;
+  height: 13px !important;
+}
+.home-progress .home-metric-copy {
+  gap: 3px !important;
+  min-width: 0;
+}
+.home-progress .home-metric-text {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 1px !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+}
+.home-progress .home-metric-text > span {
+  font-weight: 800;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.home-progress .home-metric-text > strong {
+  font-size: 13px !important;
+  font-weight: 900;
+}
+.home-progress .home-metric-text > strong small {
+  font-size: 10.5px !important;
+  font-weight: 700;
+}
+.home-progress .home-metric progress {
+  height: 5px !important;
+}
+.home-progress .home-goal {
+  padding: 7px 10px !important;
+  gap: 4px !important;
+}
+.home-progress .home-goal .home-metric-text {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  font-size: 12px !important;
+}
+.home-progress .home-settings {
+  padding-top: 4px !important;
+}

@@ -2170,8 +2170,8 @@ function renderDailyQuestsCard() {
   const today = todayKey();
   const quests = [
     { icon: '⚡', tone: 'amber', label: 'Kiếm 30 XP', value: state.dailyXp || 0, goal: 30, unit: 'XP' },
-    { icon: '🃏', tone: 'indigo', label: 'Ôn thẻ / thêm từ', value: state.todayVocabActions || 0, goal: 3, unit: 'từ' },
-    { icon: '📘', tone: 'sky', label: 'Làm bài / luyện nói', value: state.todayStudyActions || 0, goal: 1, unit: 'lượt' }
+    { icon: '🃏', tone: 'indigo', label: 'Ôn / thêm từ', value: state.todayVocabActions || 0, goal: 3, unit: 'từ' },
+    { icon: '📘', tone: 'sky', label: 'Bài / nói', value: state.todayStudyActions || 0, goal: 1, unit: 'lượt' }
   ];
   const questsDone = quests.filter(({ value, goal }) => value >= goal).length;
   const claimedToday = state.chestClaimedDate === today;
@@ -2182,9 +2182,9 @@ function renderDailyQuestsCard() {
   const badgePct = Math.round((unlockedCount / Math.max(1, totalBadges)) * 100);
   const nextBadge = COLLECTIBLE_STICKERS.find(s => !unlocked.has(s.id)) || null;
   const previewBadges = [
-    ...COLLECTIBLE_STICKERS.filter(s => unlocked.has(s.id)).slice(-3),
-    ...COLLECTIBLE_STICKERS.filter(s => !unlocked.has(s.id)).slice(0, 3)
-  ].slice(0, 5);
+    ...COLLECTIBLE_STICKERS.filter(s => unlocked.has(s.id)).slice(-2),
+    ...COLLECTIBLE_STICKERS.filter(s => !unlocked.has(s.id)).slice(0, 2)
+  ].slice(0, 4);
 
   return `
     <section class="home-quests" aria-labelledby="home-quests-title">
@@ -3102,7 +3102,7 @@ function renderDailyPath() {
           <div class="home-metrics">
             ${renderHomeMetric({ icon: 'map', label: 'Lộ trình B1', value: completedDays.size, total: DAILY_PLAN.length, tone: 'green' })}
             ${renderHomeMetric({ icon: 'message-circle', label: 'Giao tiếp', value: state.completedComm.length, total: ALL_COMM_LESSONS.length, tone: 'blue' })}
-            ${renderHomeMetric({ icon: 'layers', label: 'Từ vựng đã nhớ', value: masteredVocab, total: allVocab.length, tone: 'amber' })}
+            ${renderHomeMetric({ icon: 'layers', label: 'Từ đã nhớ', value: masteredVocab, total: allVocab.length, tone: 'amber' })}
           </div>
           <div class="home-goal">
             <div class="home-metric-text"><span>Mục tiêu hôm nay</span><strong>${dailyXp}<small> / ${state.dailyGoal} XP</small></strong></div>
