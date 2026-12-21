@@ -14,10 +14,10 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-82';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-82';
+} from './ai-coach.js?v=fix-84';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-84';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-82';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-84';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -136,7 +136,7 @@ let studyModalDraft = null;
 const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-82',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-84',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -869,7 +869,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-82';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-84';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -889,7 +889,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-82',
+        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-84',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -924,7 +924,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.png?v=fix-82`,
+        src: `assets/streaks/${t.id}.png?v=fix-84`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -949,7 +949,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-82'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-84'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -964,7 +964,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-82'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-84'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -2268,16 +2268,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=fix-82',
-  'assets/capy-idle/02-an-ga.png?v=fix-82',
-  'assets/capy-idle/03-nang-ly.png?v=fix-82',
-  'assets/capy-idle/04-lap-lanh.png?v=fix-82',
-  'assets/capy-idle/05-ve.png?v=fix-82',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-82',
-  'assets/capy-idle/07-lam-banh.png?v=fix-82',
-  'assets/capy-idle/08-hoc-bai.png?v=fix-82',
-  'assets/capy-idle/09-laptop-va-ly.png?v=fix-82',
-  'assets/capy-idle/10-chup-anh.png?v=fix-82'
+  'assets/capy-idle/01-uong-nuoc.png?v=fix-84',
+  'assets/capy-idle/02-an-ga.png?v=fix-84',
+  'assets/capy-idle/03-nang-ly.png?v=fix-84',
+  'assets/capy-idle/04-lap-lanh.png?v=fix-84',
+  'assets/capy-idle/05-ve.png?v=fix-84',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-84',
+  'assets/capy-idle/07-lam-banh.png?v=fix-84',
+  'assets/capy-idle/08-hoc-bai.png?v=fix-84',
+  'assets/capy-idle/09-laptop-va-ly.png?v=fix-84',
+  'assets/capy-idle/10-chup-anh.png?v=fix-84'
 ];
 
 let heroCapyTimerId = null;
@@ -2511,7 +2511,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-82'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-84'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2542,7 +2542,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-82'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-84'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2650,20 +2650,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.png?v=fix-82',
-  2: 'assets/ranks/rank-shield.png?v=fix-82',
-  3: 'assets/ranks/rank-target.png?v=fix-82',
-  4: 'assets/ranks/rank-flame.png?v=fix-82',
-  5: 'assets/ranks/rank-bolt.png?v=fix-82',
-  6: 'assets/ranks/rank-crown.png?v=fix-82',
-  7: 'assets/ranks/ach-laurel.png?v=fix-82',
-  8: 'assets/ranks/ach-grad.png?v=fix-82',
-  9: 'assets/ranks/ach-gem.png?v=fix-82',
-  10: 'assets/ranks/ach-rocket.png?v=fix-82',
-  11: 'assets/ranks/rank-trophy.png?v=fix-82',
-  12: 'assets/ranks/ach-star.png?v=fix-82',
-  13: 'assets/ranks/ach-dragon.png?v=fix-82',
-  14: 'assets/ranks/ach-capyking.png?v=fix-82'
+  1: 'assets/ranks/ach-capy.png?v=fix-84',
+  2: 'assets/ranks/rank-shield.png?v=fix-84',
+  3: 'assets/ranks/rank-target.png?v=fix-84',
+  4: 'assets/ranks/rank-flame.png?v=fix-84',
+  5: 'assets/ranks/rank-bolt.png?v=fix-84',
+  6: 'assets/ranks/rank-crown.png?v=fix-84',
+  7: 'assets/ranks/ach-laurel.png?v=fix-84',
+  8: 'assets/ranks/ach-grad.png?v=fix-84',
+  9: 'assets/ranks/ach-gem.png?v=fix-84',
+  10: 'assets/ranks/ach-rocket.png?v=fix-84',
+  11: 'assets/ranks/rank-trophy.png?v=fix-84',
+  12: 'assets/ranks/ach-star.png?v=fix-84',
+  13: 'assets/ranks/ach-dragon.png?v=fix-84',
+  14: 'assets/ranks/ach-capyking.png?v=fix-84'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3224,30 +3224,36 @@ function renderSituations() {
   const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
 
   const capyImg = scenarioRuntime.listening
-    ? 'assets/capy-idle/08-hoc-bai.png?v=fix-82'
+    ? 'assets/capy-idle/06-deo-tai-nghe.png?v=fix-84'
     : (scenarioRuntime.loading || scenarioRuntime.evaluating)
-      ? 'assets/capy-idle/05-suy-nghi.png?v=fix-82'
+      ? 'assets/capy-idle/08-hoc-bai.png?v=fix-84'
       : sess.finished
-        ? 'assets/capy-idle/04-vui-ve.png?v=fix-82'
-        : 'assets/capy-laptop-nobg.png?v=fix-82';
+        ? 'assets/capy-idle/04-lap-lanh.png?v=fix-84'
+        : 'assets/capy-idle/09-laptop-va-ly.png?v=fix-84';
 
   const capyStatusText = scenarioRuntime.listening
-    ? '🎙️ Capy đang chăm chú nghe bạn nói...'
+    ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'
     : scenarioRuntime.loading
       ? '💭 Capy đang suy nghĩ câu đáp lại...'
       : scenarioRuntime.evaluating
-        ? '✨ Capy đang chấm điểm & góp ý cho bạn...'
+        ? '✨ Capy đang chấm điểm & góp ý cả bài...'
         : sess.finished
-          ? '🎉 Tuyệt vời! Hoàn thành hội thoại rồi!'
-          : '💬 Capy đã nói xong — tới lượt bạn phản xạ!';
+          ? '🎉 Quá đỉnh! Hoàn thành xuất sắc!'
+          : '💬 Tới lượt bạn phản xạ cùng Capy!';
 
-  const capyMoodCls = scenarioRuntime.listening ? 'is-listening' : (scenarioRuntime.loading || scenarioRuntime.evaluating) ? 'is-thinking' : sess.finished ? 'is-done' : 'is-ready';
+  const capyMoodCls = scenarioRuntime.listening
+    ? 'is-listening'
+    : (scenarioRuntime.loading || scenarioRuntime.evaluating)
+      ? 'is-thinking'
+      : sess.finished
+        ? 'is-done'
+        : 'is-ready';
 
   return `
-    <section class="card scenario-page capy-roleplay-studio" aria-labelledby="scenario-title">
+    <section class="card scenario-page capy-roleplay-studio capy-studio-v84" aria-labelledby="scenario-title">
       <div class="capy-rp-topbar">
         <div class="capy-rp-title-wrap">
-          <span class="capy-rp-kicker">🦫 ĐỐI THOẠI TRỰC TIẾP CÙNG CAPY AI</span>
+          <span class="capy-rp-kicker">🎙️ LIVE VIDEO CALL · ĐỐI THOẠI CÙNG CAPY AI</span>
           <h1 id="scenario-title">Luyện phản xạ giao tiếp</h1>
         </div>
         <div class="scenario-header-actions">
@@ -3281,67 +3287,83 @@ function renderSituations() {
           ${scenarioRuntime.keyStatus ? `<div class="scenario-key-status">${escapeHtml(scenarioRuntime.keyStatus)}</div>` : ''}
         </div>` : ''}
 
-      <div class="capy-rp-stage">
-        <aside class="capy-rp-partner ${capyMoodCls}">
-          <div class="capy-rp-avatar-ring">
-            <img src="${capyImg}" alt="Capybara đối thoại" class="capy-rp-avatar-img" onerror="this.src='assets/capy-laptop-nobg.png'">
+      <div class="capy-rp-stage capy-v84-stage">
+        <aside class="capy-v84-callcard ${capyMoodCls}">
+          <div class="capy-v84-beam" aria-hidden="true"></div>
+          <div class="capy-v84-calltop">
+            <span class="capy-v84-live-pill"><span class="capy-v84-live-dot"></span>LIVE · AI VOICE</span>
+            <span class="capy-v84-lvl-pill ${level === 'Dễ' ? 'is-easy' : 'is-med'}">${level}</span>
           </div>
-          <div class="capy-rp-partner-meta">
-            <div class="capy-rp-name-row">
-              <strong>Capy Coach</strong>
-              <span class="badge ${level === 'Dễ' ? 'badge-green' : 'badge-amber'}">${level}</span>
-            </div>
-            <div class="capy-rp-status">${capyStatusText}</div>
-            <div class="capy-rp-progress" aria-label="Tiến độ lượt hội thoại">
-              ${Array.from({ length: maxTurns }).map((_, i) => `<span class="capy-rp-dot ${i < sess.turn ? 'is-done' : i === sess.turn && !sess.finished ? 'is-now' : ''}"></span>`).join('')}
-              <span class="capy-rp-turn-lbl">${sess.finished ? `${maxTurns}/${maxTurns}` : `Lượt ${currentTurnDisplay}/${maxTurns}`}</span>
-            </div>
-            <div class="scenario-filters capy-rp-filters" role="group" aria-label="Lọc độ khó tình huống">
-              <button type="button" class="scenario-filter-btn ${activeFilter === 'all' ? 'active' : ''}" data-scenario-filter="all">Tất cả (${SITUATIONS.length})</button>
-              <button type="button" class="scenario-filter-btn ${activeFilter === 'Dễ' ? 'active' : ''}" data-scenario-filter="Dễ">Dễ (${easyCount})</button>
-              <button type="button" class="scenario-filter-btn ${activeFilter === 'Trung bình' ? 'active' : ''}" data-scenario-filter="Trung bình">Trung bình (${medCount})</button>
-            </div>
+
+          <div class="capy-v84-hero-wrap">
+            <div class="capy-v84-halo" aria-hidden="true"></div>
+            <img src="${capyImg}" alt="Capy Coach đối thoại" class="capy-v84-hero-img" onerror="this.src='assets/capy-laptop-nobg.png'">
+            <div class="capy-v84-pedestal" aria-hidden="true"></div>
+          </div>
+
+          <div class="capy-v84-eq ${scenarioRuntime.listening || scenarioRuntime.loading ? 'is-active' : ''}" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <div class="capy-v84-name">Capy Coach</div>
+          <div class="capy-v84-status">${capyStatusText}</div>
+
+          <div class="capy-v84-progress" aria-label="Tiến độ lượt hội thoại">
+            ${Array.from({ length: maxTurns }).map((_, i) => `<span class="capy-v84-seg ${i < sess.turn ? 'is-done' : i === sess.turn && !sess.finished ? 'is-now' : ''}"></span>`).join('')}
+            <span class="capy-v84-turn">${sess.finished ? `${maxTurns}/${maxTurns}` : `${currentTurnDisplay}/${maxTurns}`}</span>
+          </div>
+
+          <div class="scenario-filters capy-v84-filters" role="group" aria-label="Lọc độ khó tình huống">
+            <button type="button" class="scenario-filter-btn ${activeFilter === 'all' ? 'active' : ''}" data-scenario-filter="all">Tất cả (${SITUATIONS.length})</button>
+            <button type="button" class="scenario-filter-btn ${activeFilter === 'Dễ' ? 'active' : ''}" data-scenario-filter="Dễ">Dễ (${easyCount})</button>
+            <button type="button" class="scenario-filter-btn ${activeFilter === 'Trung bình' ? 'active' : ''}" data-scenario-filter="Trung bình">Trung bình (${medCount})</button>
           </div>
         </aside>
 
         <div class="capy-rp-chat-col">
-          <div class="scenario-conversation capy-rp-feed" data-scroll-preserve="capy-rp-feed">
+          <div class="scenario-conversation capy-rp-feed capy-v84-feed" data-scroll-preserve="capy-rp-feed">
             ${sess.messages.map((m, idx) => {
               if (m.role === 'partner') {
                 return `
                   <div class="capy-msg-row is-partner">
-                    <img src="assets/capy-laptop-nobg.png" alt="" class="capy-msg-mini-avt" aria-hidden="true">
-                    <div class="scenario-bubble capy-bubble-partner">
-                      <span class="scenario-speaker">${m.turn ? `Capy · Lượt ${m.turn}` : 'Capy · Kết thúc'}</span>
-                      <div class="scenario-line"><strong lang="en">${escapeHtml(m.en)}</strong><button class="icon-btn capy-speak-btn" type="button" data-speak="${escapeHtml(m.en)}" aria-label="Nghe câu Capy ${idx + 1}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
-                      ${m.vi ? `<details class="capy-vi-toggle"><summary>Xem nghĩa tiếng Việt</summary><span>${escapeHtml(m.vi)}</span></details>` : ''}
+                    <img src="assets/capy-idle/09-laptop-va-ly.png" alt="" class="capy-msg-mini-avt" aria-hidden="true">
+                    <div class="scenario-bubble capy-bubble-partner capy-v84-bubble-p">
+                      <div class="capy-v84-bhead">
+                        <span class="scenario-speaker">${m.turn ? `Capy · Lượt ${m.turn}` : 'Capy · Kết thúc'}</span>
+                        <button class="capy-v84-play-btn" type="button" data-speak="${escapeHtml(m.en)}" aria-label="Nghe câu Capy ${idx + 1}">🔊 Nghe</button>
+                      </div>
+                      <div class="capy-v84-btext" lang="en">${escapeHtml(m.en)}</div>
+                      ${m.vi ? `<details class="capy-vi-toggle"><summary>👀 Xem nghĩa tiếng Việt</summary><span>${escapeHtml(m.vi)}</span></details>` : ''}
                     </div>
                   </div>`;
               }
               return `
                 <div class="capy-msg-row is-user">
-                  <div class="scenario-bubble scenario-user-reply capy-bubble-user">
-                    <span class="scenario-speaker">${m.viaMic ? '🎙️ Bạn nói' : '⌨️ Bạn nhập'} · Lượt ${m.turn}</span>
-                    <div class="scenario-line"><strong lang="en">${escapeHtml(m.text)}</strong><button class="icon-btn capy-speak-btn" type="button" data-speak="${escapeHtml(m.text)}" aria-label="Nghe lại câu bạn trả lời lượt ${m.turn}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
+                  <div class="scenario-bubble scenario-user-reply capy-bubble-user capy-v84-bubble-u">
+                    <div class="capy-v84-bhead">
+                      <span class="scenario-speaker">${m.viaMic ? '🎙️ Bạn nói' : '⌨️ Bạn nhập'} · Lượt ${m.turn}</span>
+                      <button class="capy-v84-play-btn is-user" type="button" data-speak="${escapeHtml(m.text)}" aria-label="Nghe lại câu bạn trả lời lượt ${m.turn}">🔊</button>
+                    </div>
+                    <div class="capy-v84-btext" lang="en">${escapeHtml(m.text)}</div>
                   </div>
                 </div>`;
             }).join('')}
 
             ${scenarioRuntime.loading ? `
               <div class="capy-msg-row is-partner">
-                <img src="assets/capy-laptop-nobg.png" alt="" class="capy-msg-mini-avt" aria-hidden="true">
-                <div class="scenario-bubble scenario-loading-bubble capy-bubble-partner" role="status">
+                <img src="assets/capy-idle/08-hoc-bai.png" alt="" class="capy-msg-mini-avt" aria-hidden="true">
+                <div class="scenario-bubble scenario-loading-bubble capy-bubble-partner capy-v84-bubble-p" role="status">
                   <span class="scenario-speaker">Capy Coach</span>
-                  <div>⏳ Đang nghe và đáp lại đúng theo câu bạn vừa nói...</div>
+                  <div class="capy-v84-typing"><span></span><span></span><span></span> Đang nghĩ câu đáp lại bạn...</div>
                 </div>
               </div>` : ''}
 
             ${scenarioRuntime.evaluating ? `
               <div class="capy-msg-row is-partner">
-                <img src="assets/capy-laptop-nobg.png" alt="" class="capy-msg-mini-avt" aria-hidden="true">
-                <div class="scenario-bubble scenario-loading-bubble capy-bubble-partner" role="status">
-                  <span class="scenario-speaker">🤖 Capy AI Coach</span>
-                  <div>⏳ Đang chấm điểm toàn bộ ${maxTurns} lượt hội thoại của bạn...</div>
+                <img src="assets/capy-idle/04-lap-lanh.png" alt="" class="capy-msg-mini-avt" aria-hidden="true">
+                <div class="scenario-bubble scenario-loading-bubble capy-bubble-partner capy-v84-bubble-p" role="status">
+                  <span class="scenario-speaker">✨ Capy AI Coach</span>
+                  <div>⏳ Đang chấm điểm &amp; tổng kết toàn bộ ${maxTurns} lượt hội thoại...</div>
                 </div>
               </div>` : ''}
           </div>
@@ -3354,11 +3376,11 @@ function renderSituations() {
             </div>` : ''}
 
           ${!sess.finished && !scenarioRuntime.loading && !needsRetryTurn ? `
-            <div class="scenario-composer capy-rp-composer">
+            <div class="scenario-composer capy-rp-composer capy-v84-dock">
               ${sess.hintOpen && lastPartner?.hintEn ? `
-                <div class="scenario-hint-box">
+                <div class="scenario-hint-box capy-v84-hint">
                   <div class="scenario-hint-head">💡 Gợi ý mở lời (nói theo ý bạn thoải mái nhé):</div>
-                  <div class="scenario-line"><strong lang="en">${escapeHtml(lastPartner.hintEn)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(lastPartner.hintEn)}" aria-label="Nghe câu gợi ý"><i data-lucide="volume-2" width="16" height="16" aria-hidden="true"></i></button></div>
+                  <div class="scenario-line"><strong lang="en">${escapeHtml(lastPartner.hintEn)}</strong><button class="capy-v84-play-btn" type="button" data-speak="${escapeHtml(lastPartner.hintEn)}" aria-label="Nghe câu gợi ý">🔊 Nghe</button></div>
                   ${lastPartner.hintVi ? `<span class="scenario-hint-vi">${escapeHtml(lastPartner.hintVi)}</span>` : ''}
                 </div>` : ''}
               ${scenarioRuntime.listening ? `
@@ -3366,14 +3388,14 @@ function renderSituations() {
                   <span class="scenario-mic-dot" aria-hidden="true"></span>
                   <div id="scenario-mic-live">${scenarioRuntime.interimText ? `“${escapeHtml(scenarioRuntime.interimText)}”` : '<span class="scenario-mic-hint">Hãy nói bằng tiếng Anh — bấm Dừng &amp; gửi khi nói xong...</span>'}</div>
                 </div>` : ''}
-              <form id="scenario-reply-form" class="scenario-input-row">
+              <form id="scenario-reply-form" class="scenario-input-row capy-v84-form">
                 ${micSupported ? `
-                  <button type="button" class="btn-3d ${scenarioRuntime.listening ? 'mic-btn-recording' : 'btn-green'}" id="scenario-mic-btn" aria-pressed="${scenarioRuntime.listening ? 'true' : 'false'}">
+                  <button type="button" class="btn-3d ${scenarioRuntime.listening ? 'mic-btn-recording' : 'btn-green'} capy-v84-mic" id="scenario-mic-btn" aria-pressed="${scenarioRuntime.listening ? 'true' : 'false'}">
                     <i data-lucide="${scenarioRuntime.listening ? 'square' : 'mic'}" width="18" height="18" aria-hidden="true"></i>
-                    ${scenarioRuntime.listening ? 'Dừng & gửi' : 'Nói'}
+                    ${scenarioRuntime.listening ? 'Dừng & gửi' : 'Nói ngay'}
                   </button>` : ''}
                 <input id="scenario-reply-input" class="input-field" type="text" placeholder="Nói hoặc gõ câu tiếng Anh trả lời Capy..." autocomplete="off" value="${escapeHtml(sess.draft || '')}" ${scenarioRuntime.listening ? 'disabled' : ''}>
-                <button type="submit" class="btn-3d btn-sky" id="scenario-submit-btn" ${scenarioRuntime.listening ? 'disabled' : ''}>Gửi</button>
+                <button type="submit" class="btn-3d btn-indigo capy-v84-send" id="scenario-submit-btn" ${scenarioRuntime.listening ? 'disabled' : ''}>Gửi ➤</button>
               </form>
               ${lastPartner?.hintEn ? `
                 <div class="scenario-hint-actions">
@@ -3543,7 +3565,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-82" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-84" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -9261,7 +9283,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-82" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-84" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {

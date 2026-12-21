@@ -7991,3 +7991,332 @@ input.input-field, textarea.input-field, select.select-field, .blank-input,
   }
 }
 /* === v83 END === */
+
+/* === v84 CINEMATIC LIVE VIDEO-CALL CAPYBARA ROLEPLAY STUDIO === */
+.capy-studio-v84 {
+  max-width: 1040px !important;
+  padding: 20px 22px 22px !important;
+  border-radius: 28px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 28px 64px -26px rgba(15, 23, 42, 0.34) !important;
+}
+.capy-v84-stage {
+  grid-template-columns: 300px minmax(0, 1fr) !important;
+  gap: 20px !important;
+  align-items: stretch !important;
+}
+@media (max-width: 860px) {
+  .capy-v84-stage {
+    grid-template-columns: 1fr !important;
+  }
+}
+.capy-v84-callcard {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 16px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  background: radial-gradient(circle at 50% 0%, #312e81 0%, #111827 52%, #090d16 100%);
+  border: 1.5px solid rgba(129, 140, 248, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 22px 44px -20px rgba(15, 23, 42, 0.65);
+  color: #f8fafc;
+}
+.capy-v84-callcard.is-listening {
+  background: radial-gradient(circle at 50% 0%, #065f46 0%, #0f172a 55%, #071019 100%);
+  border-color: rgba(52, 211, 153, 0.55);
+}
+.capy-v84-callcard.is-done {
+  background: radial-gradient(circle at 50% 0%, #92400e 0%, #1e1b4b 55%, #0b1020 100%);
+  border-color: rgba(251, 191, 36, 0.55);
+}
+.capy-v84-beam {
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 240px;
+  height: 180px;
+  background: conic-gradient(from 180deg at 50% 0%, transparent 150deg, rgba(165, 180, 252, 0.24) 180deg, transparent 210deg);
+  filter: blur(8px);
+  pointer-events: none;
+}
+.capy-v84-calltop {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.capy-v84-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #fecaca;
+  background: rgba(220, 38, 38, 0.24);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+.capy-v84-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+  animation: capyLiveBlink 1.3s ease-in-out infinite;
+}
+@keyframes capyLiveBlink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+.capy-v84-lvl-pill {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.22);
+  color: #86efac;
+  border: 1px solid rgba(74, 222, 128, 0.4);
+}
+.capy-v84-lvl-pill.is-med {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.45);
+}
+.capy-v84-hero-wrap {
+  position: relative;
+  z-index: 2;
+  width: 174px;
+  height: 174px;
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.capy-v84-halo {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(129, 140, 248, 0.42) 0%, rgba(56, 189, 248, 0.14) 52%, transparent 72%);
+  filter: blur(6px);
+  animation: capyHaloPulse 3s ease-in-out infinite;
+}
+.capy-v84-callcard.is-listening .capy-v84-halo {
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.52) 0%, rgba(16, 185, 129, 0.18) 55%, transparent 74%);
+}
+@keyframes capyHaloPulse {
+  0%, 100% { transform: scale(0.96); opacity: 0.85; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+.capy-v84-hero-img {
+  position: relative;
+  z-index: 2;
+  width: 162px;
+  height: 162px;
+  object-fit: contain;
+  filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.48));
+  animation: capyFloatGentle 3.2s ease-in-out infinite;
+}
+.capy-v84-pedestal {
+  position: absolute;
+  bottom: 4px;
+  width: 132px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(129, 140, 248, 0.55) 0%, rgba(30, 41, 59, 0.25) 65%, transparent 100%);
+  filter: blur(2px);
+}
+.capy-v84-eq {
+  position: relative;
+  z-index: 2;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.capy-v84-eq span {
+  width: 4px;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #a5b4fc, #38bdf8);
+  opacity: 0.72;
+  animation: capyEqIdle 2.2s ease-in-out infinite;
+}
+.capy-v84-eq.is-active span {
+  background: linear-gradient(180deg, #6ee7b7, #34d399);
+  opacity: 1;
+  animation: capyEqActive 0.65s ease-in-out infinite;
+}
+.capy-v84-eq span:nth-child(2) { animation-delay: 0.12s; }
+.capy-v84-eq span:nth-child(3) { animation-delay: 0.24s; }
+.capy-v84-eq span:nth-child(4) { animation-delay: 0.36s; }
+.capy-v84-eq span:nth-child(5) { animation-delay: 0.24s; }
+.capy-v84-eq span:nth-child(6) { animation-delay: 0.12s; }
+@keyframes capyEqIdle {
+  0%, 100% { height: 5px; }
+  50% { height: 12px; }
+}
+@keyframes capyEqActive {
+  0%, 100% { height: 6px; }
+  50% { height: 22px; }
+}
+.capy-v84-name {
+  position: relative;
+  z-index: 2;
+  font-size: 18px;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+.capy-v84-status {
+  position: relative;
+  z-index: 2;
+  font-size: 12.2px;
+  font-weight: 700;
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 6px 11px;
+  border-radius: 12px;
+  line-height: 1.4;
+}
+.capy-v84-progress {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+.capy-v84-seg {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: all 0.25s ease;
+}
+.capy-v84-seg.is-done { background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.65); }
+.capy-v84-seg.is-now { background: #818cf8; box-shadow: 0 0 10px rgba(129, 140, 248, 0.85); }
+.capy-v84-turn {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #c7d2fe;
+  margin-left: 4px;
+}
+.capy-v84-filters {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.capy-v84-filters .scenario-filter-btn {
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  font-size: 11.5px !important;
+  padding: 5px 10px !important;
+}
+.capy-v84-filters .scenario-filter-btn.active {
+  background: linear-gradient(135deg, #6366f1, #3b82f6) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  box-shadow: 0 6px 14px -4px rgba(99, 102, 241, 0.65) !important;
+}
+.capy-v84-feed {
+  min-height: 250px;
+  max-height: 410px;
+  background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%) !important;
+  border: 1.5px solid rgba(99, 102, 241, 0.16) !important;
+  padding: 16px !important;
+}
+.capy-v84-bubble-p {
+  border-radius: 20px 20px 20px 6px !important;
+  box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.22) !important;
+  border: 1.5px solid rgba(199, 210, 254, 0.7) !important;
+}
+.capy-v84-bubble-u {
+  border-radius: 20px 20px 6px 20px !important;
+  box-shadow: 0 12px 26px -14px rgba(79, 70, 229, 0.55) !important;
+}
+.capy-v84-bhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.capy-v84-btext {
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.48;
+  color: #0f172a;
+}
+.capy-v84-bubble-u .capy-v84-btext {
+  color: #ffffff;
+}
+.capy-v84-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid #bfdbfe;
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.capy-v84-play-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.45);
+}
+.capy-v84-play-btn.is-user {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+}
+.capy-v84-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #4f46e5;
+}
+.capy-v84-typing span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6366f1;
+  animation: capyLiveBlink 1s infinite;
+}
+.capy-v84-typing span:nth-child(2) { animation-delay: 0.2s; }
+.capy-v84-typing span:nth-child(3) { animation-delay: 0.4s; }
+.capy-v84-dock {
+  border-radius: 20px !important;
+  border: 1.5px solid rgba(99, 102, 241, 0.26) !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
+  box-shadow: 0 14px 30px -18px rgba(79, 70, 229, 0.32) !important;
+}
+.capy-v84-mic {
+  box-shadow: 0 8px 20px -6px rgba(22, 163, 74, 0.55) !important;
+}
+/* === v84 END === */
