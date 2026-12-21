@@ -136,7 +136,7 @@ let studyModalDraft = null;
 const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-study-nobg.png',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=41',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -2059,10 +2059,29 @@ function smoothSwapCapyImg(imgEl, nextSrc) {
   }
 }
 
+function syncHeaderLogoCapy(nextSrc) {
+  const logoImg = document.getElementById('hino-header-capy-img');
+  if (!logoImg || !nextSrc) return;
+  if (logoImg.getAttribute('src') === nextSrc) return;
+  const pre = new Image();
+  pre.src = nextSrc;
+  const applyNow = () => {
+    if (ui.heroCapySrc !== nextSrc) return;
+    logoImg.setAttribute('src', nextSrc);
+    refreshCapyAccessories(logoImg.parentElement);
+  };
+  if (pre.complete) applyNow();
+  else {
+    pre.onload = applyNow;
+    pre.onerror = applyNow;
+  }
+}
+
 function applyHeroCapySrc(nextSrc) {
   ui.heroCapySrc = nextSrc;
   const img = document.querySelector('#owl-mascot-btn img');
   if (img) smoothSwapCapyImg(img, nextSrc);
+  syncHeaderLogoCapy(nextSrc);
 }
 
 function startHeroCapyRotation() {
@@ -2087,7 +2106,8 @@ function renderNav() {
     eyebrowText.textContent = season.shortLabel;
     eyebrowText.previousElementSibling.textContent = season.icon;
   }
-  // Keep header logo static (no mood swap or motion)
+  // Sync header logo with main CAPY_GALLERY over time while staying completely static (no motion)
+  syncHeaderLogoCapy(ui.heroCapySrc);
   const desktop = document.getElementById('desktop-nav-tabs');
   const mobile = document.getElementById('mobile-nav-tabs');
 
