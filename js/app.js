@@ -14,10 +14,10 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-75';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-75';
+} from './ai-coach.js?v=fix-77';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-77';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-75';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-77';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -136,7 +136,7 @@ let studyModalDraft = null;
 const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-75',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-77',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -316,6 +316,18 @@ function studyContextKey() {
   if (ui.tab === 'comm') return `comm:${ui.activeCommId || ui.activeCommReviewDayId || 'list'}`;
   if (ui.tab === 'practice') return `practice:${ui.practiceMode}`;
   return ui.tab;
+}
+
+let lastSpeechContextKey = null;
+function speechContextKey() {
+  if (ui.tab === 'pdfstudy') return `pdfstudy:${ui.currentPage}:${ui.studySubTab}`;
+  if (ui.tab === 'comm') return `comm:${ui.activeCommId || ui.activeCommReviewDayId || 'list'}`;
+  if (ui.tab === 'situations') return `situations:${ui.situation?.id || ui.situation?.activeId || 'list'}`;
+  if (ui.tab === 'idioms') return `idioms:${ui.idiomReviewOpen ? 'rev:' + ui.idiomReviewIdx : ui.idiomLevel + ':' + ui.idiomCategory}`;
+  if (ui.tab === 'flashcards') return `flashcards:${ui.fcView}:${ui.fcBatch}:${ui.fcStatus}:${ui.fcIndex}`;
+  if (ui.tab === 'exercises') return `exercises:${ui.fcExerciseMode}:${ui.fcExerciseRound?.index ?? -1}:${ui.fcExerciseRound?.startedAt ?? 0}`;
+  if (ui.tab === 'practice') return `practice:${ui.practiceMode}`;
+  return `tab:${ui.tab}:${ui.activeDayId || ''}`;
 }
 
 function readStudyFields(ids) {
@@ -746,6 +758,7 @@ async function activateAccountSession(session, { isNewRegistration = false, pres
 }
 
 function openAccountAuthModal(preferredTab = null) {
+  stopSpeaking();
   authModalError = '';
   authModalBusy = false;
   try {
@@ -856,7 +869,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-75';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-77';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -876,7 +889,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-75',
+        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-77',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -911,7 +924,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.png?v=fix-75`,
+        src: `assets/streaks/${t.id}.png?v=fix-77`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -936,7 +949,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-75'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-77'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -951,7 +964,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-75'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-77'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -2255,16 +2268,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=fix-75',
-  'assets/capy-idle/02-an-ga.png?v=fix-75',
-  'assets/capy-idle/03-nang-ly.png?v=fix-75',
-  'assets/capy-idle/04-lap-lanh.png?v=fix-75',
-  'assets/capy-idle/05-ve.png?v=fix-75',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-75',
-  'assets/capy-idle/07-lam-banh.png?v=fix-75',
-  'assets/capy-idle/08-hoc-bai.png?v=fix-75',
-  'assets/capy-idle/09-laptop-va-ly.png?v=fix-75',
-  'assets/capy-idle/10-chup-anh.png?v=fix-75'
+  'assets/capy-idle/01-uong-nuoc.png?v=fix-77',
+  'assets/capy-idle/02-an-ga.png?v=fix-77',
+  'assets/capy-idle/03-nang-ly.png?v=fix-77',
+  'assets/capy-idle/04-lap-lanh.png?v=fix-77',
+  'assets/capy-idle/05-ve.png?v=fix-77',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-77',
+  'assets/capy-idle/07-lam-banh.png?v=fix-77',
+  'assets/capy-idle/08-hoc-bai.png?v=fix-77',
+  'assets/capy-idle/09-laptop-va-ly.png?v=fix-77',
+  'assets/capy-idle/10-chup-anh.png?v=fix-77'
 ];
 
 let heroCapyTimerId = null;
@@ -2498,7 +2511,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-75'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-77'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2529,7 +2542,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-75'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-77'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2637,20 +2650,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.png?v=fix-75',
-  2: 'assets/ranks/rank-shield.png?v=fix-75',
-  3: 'assets/ranks/rank-target.png?v=fix-75',
-  4: 'assets/ranks/rank-flame.png?v=fix-75',
-  5: 'assets/ranks/rank-bolt.png?v=fix-75',
-  6: 'assets/ranks/rank-crown.png?v=fix-75',
-  7: 'assets/ranks/ach-laurel.png?v=fix-75',
-  8: 'assets/ranks/ach-grad.png?v=fix-75',
-  9: 'assets/ranks/ach-gem.png?v=fix-75',
-  10: 'assets/ranks/ach-rocket.png?v=fix-75',
-  11: 'assets/ranks/rank-trophy.png?v=fix-75',
-  12: 'assets/ranks/ach-star.png?v=fix-75',
-  13: 'assets/ranks/ach-dragon.png?v=fix-75',
-  14: 'assets/ranks/ach-capyking.png?v=fix-75'
+  1: 'assets/ranks/ach-capy.png?v=fix-77',
+  2: 'assets/ranks/rank-shield.png?v=fix-77',
+  3: 'assets/ranks/rank-target.png?v=fix-77',
+  4: 'assets/ranks/rank-flame.png?v=fix-77',
+  5: 'assets/ranks/rank-bolt.png?v=fix-77',
+  6: 'assets/ranks/rank-crown.png?v=fix-77',
+  7: 'assets/ranks/ach-laurel.png?v=fix-77',
+  8: 'assets/ranks/ach-grad.png?v=fix-77',
+  9: 'assets/ranks/ach-gem.png?v=fix-77',
+  10: 'assets/ranks/ach-rocket.png?v=fix-77',
+  11: 'assets/ranks/rank-trophy.png?v=fix-77',
+  12: 'assets/ranks/ach-star.png?v=fix-77',
+  13: 'assets/ranks/ach-dragon.png?v=fix-77',
+  14: 'assets/ranks/ach-capyking.png?v=fix-77'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3484,7 +3497,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-75" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-77" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -6631,7 +6644,14 @@ function gradeExercisePage(unitId, pageNum, anchorEl = null) {
    ============================================================================ */
 let lastRenderedTab = null;
 
+let renderSeq = 0;
 function render({ scrollToTop = false } = {}) {
+  const myRenderSeq = ++renderSeq;
+  const nextSpeechCtx = speechContextKey();
+  if (lastSpeechContextKey !== null && lastSpeechContextKey !== nextSpeechCtx) {
+    stopSpeaking();
+  }
+  lastSpeechContextKey = nextSpeechCtx;
   rememberStudyFormDrafts();
   rememberArcadeCheckpoint();
   stopActiveArcadeGame();
@@ -6725,7 +6745,7 @@ function render({ scrollToTop = false } = {}) {
     });
     window.scrollTo({ left: prevWinX, top: prevWinY, behavior: 'instant' });
     requestAnimationFrame(() => {
-      window.scrollTo({ left: prevWinX, top: prevWinY, behavior: 'instant' });
+      if (myRenderSeq !== renderSeq) return;
       root.style.minHeight = '';
     });
   } else if (scrollToTop) {
@@ -6949,9 +6969,8 @@ document.addEventListener('click', async e => {
   if (target.closest('#brand-home-btn')) {
     e.preventDefault();
     ui.tab = 'path';
-    playSound('click', state.soundEnabled);
-    render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    try { playSound('click', state.soundEnabled); } catch (_) {}
+    render({ scrollToTop: true });
     return;
   }
 
@@ -6960,9 +6979,8 @@ document.addEventListener('click', async e => {
     stopScenarioVoice(true);
     ui.tab = navBtn.dataset.tab;
     if (ui.tab === 'comm') { ui.activeCommId = null; ui.activeCommReviewDayId = null; }
-    playSound('click', state.soundEnabled);
-    render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    try { playSound('click', state.soundEnabled); } catch (_) {}
+    render({ scrollToTop: true });
     return;
   }
 
@@ -7625,7 +7643,7 @@ document.addEventListener('click', async e => {
   }
 
   const openCommBtn = target.closest('[data-open-comm]');
-  if (openCommBtn) { ui.activeCommId = openCommBtn.dataset.openComm; playSound('click', state.soundEnabled); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (openCommBtn) { ui.activeCommId = openCommBtn.dataset.openComm; try { playSound('click', state.soundEnabled); } catch (_) {} render({ scrollToTop: true }); return; }
 
   if (target.closest('#comm-back-btn')) { ui.activeCommId = null; playSound('click', state.soundEnabled); render(); return; }
 
@@ -9192,7 +9210,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-75" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-77" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
@@ -9802,3 +9820,10 @@ document.addEventListener('click', (e) => {
   }
 }, true);
 // === v68 ONBOARDING GUIDE END ===
+
+// === v76 AUTO-STOP READING ON TAB/PAGE SWITCH ===
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopSpeaking();
+});
+window.addEventListener('pagehide', () => stopSpeaking());
+// === v76 AUTO-STOP READING END ===
