@@ -7337,3 +7337,13 @@ html, body {
   margin: 0 !important;
 }
 /* === v73 ACCOUNT MODAL SPACING FIX END === */
+
+/* === v75 HEADER ACCOUNT BUTTON CLICKABILITY === */
+#header-account-btn {
+  position: relative;
+  z-index: 6;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+/* === v75 HEADER ACCOUNT BUTTON CLICKABILITY END === */
