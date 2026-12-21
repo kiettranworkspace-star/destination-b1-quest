@@ -3589,7 +3589,7 @@ function renderPdfStudy() {
                 <button type="button" id="pdf-zoom-out" class="btn-3d btn-white btn-sm" style="padding:5px 10px;" title="Thu nhỏ trang sách">🔍−</button>
                 <span class="pdf-zoom-pct" id="pdf-zoom-label">${Math.round((state.pdfZoom || 1.0) * 100)}%</span>
                 <button type="button" id="pdf-zoom-in" class="btn-3d btn-indigo btn-sm" style="padding:5px 10px;" title="Phóng to trang sách">🔍+</button>
-                <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Vừa khít khung sách (100%)">100%</button>
+                <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Vừa khít khung sách (100%)">Vừa khung</button>
               </div>
             </div>
             <div class="pdf-canvas-box has-pdf" data-scroll-preserve="pdf-canvas-box">
@@ -3635,7 +3635,7 @@ function renderPdfStudy() {
                   <button type="button" id="pdf-zoom-out" class="btn-3d btn-white btn-sm" style="padding:5px 10px;" title="Thu nhỏ trang sách">🔍−</button>
                   <span class="pdf-zoom-pct" id="pdf-zoom-label">${Math.round((state.pdfZoom || 1.0) * 100)}%</span>
                   <button type="button" id="pdf-zoom-in" class="btn-3d btn-indigo btn-sm" style="padding:5px 10px;" title="Phóng to trang sách">🔍+</button>
-                  <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Vừa khít khung sách (100%)">100%</button>
+                  <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Vừa khít khung sách (100%)">Vừa khung</button>
                 </div>
               </div>
               <div class="pdf-canvas-box has-pdf">

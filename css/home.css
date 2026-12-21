@@ -5249,3 +5249,247 @@ html { scrollbar-gutter: stable; }
   color: #ffffff !important;
   box-shadow: 0 6px 14px rgba(79, 70, 229, 0.28) !important;
 }
+
+
+/* === v60 MASTER REAL-DOM OVERRIDES === */
+
+/* 1. 100% NATIVE VIETNAMESE FONT (Be Vietnam Pro) + EN-ONLY Atkinson Hyperlegible Next */
+html, body, button, input, select, textarea, h1, h2, h3, h4, th, td, label, option {
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+}
+.en-text, .fc-word, .vocab-word, .idiom-review-headline, .idiom-example-en, [lang="en"] {
+  font-family: 'Atkinson Hyperlegible Next', 'Be Vietnam Pro', system-ui, sans-serif !important;
+  font-variant-ligatures: none !important;
+  letter-spacing: 0.01em;
+}
+
+/* 2. HEADER FIX — ALL TABS (including situations) & ALL THEMES stay crisp Frosted Pearl Glass */
+html:not([data-theme="dark"]) .hino-unified-header,
+html:not([data-theme="dark"]) .hino-preview .hino-unified-header,
+html:not([data-theme="dark"]) .hino-preview .hino-unified-header[data-tab-theme],
+html:not([data-theme="dark"]) [data-season-theme] .hino-preview .hino-unified-header[data-tab-theme] {
+  background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(248,250,255,0.92) 60%, rgba(241,245,255,0.94) 100%) !important;
+  backdrop-filter: blur(20px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+  border-bottom: 1px solid rgba(15,23,42,0.08) !important;
+  box-shadow: 0 10px 30px -18px rgba(15,23,42,0.18) !important;
+  color: #0f172a !important;
+}
+html:not([data-theme="dark"]) .hino-preview .hino-unified-header[data-tab-theme="situations"] .brand-title,
+html:not([data-theme="dark"]) .hino-preview .hino-unified-header[data-tab-theme="situations"] .brand-sub,
+html:not([data-theme="dark"]) .hino-preview .hino-unified-header[data-tab-theme] .nav-pill:not(.active),
+html:not([data-theme="dark"]) .hino-preview .hino-unified-header[data-tab-theme] .hino-nav-btn:not(.active) {
+  color: #334155 !important;
+}
+
+/* 3. ENLARGED HERO SLOGAN & 7-DAY STREAK STRIP (Real DOM: #home-title, .streak-strip, .sday) */
+#bright-hero-stage .hero-masthead {
+  gap: 14px !important;
+  margin-bottom: 20px !important;
+}
+#bright-hero-stage #home-title {
+  font-size: clamp(34px, 3.9vw, 48px) !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.035em !important;
+  font-weight: 800 !important;
+}
+#bright-hero-stage .mast-v1-tag {
+  font-size: 13px !important;
+  padding: 6px 14px !important;
+  font-weight: 700 !important;
+}
+#bright-hero-stage .streak-strip {
+  padding: 8px 15px !important;
+  gap: 10px !important;
+  border-radius: 999px !important;
+}
+#bright-hero-stage .streak-fire {
+  font-size: 14px !important;
+  padding: 5px 12px !important;
+  font-weight: 800 !important;
+}
+#bright-hero-stage .streak-days {
+  gap: 7px !important;
+}
+#bright-hero-stage .streak-days .sday {
+  width: 36px !important;
+  height: 36px !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+}
+
+/* 4. BIRTHDAY ANIME WALLPAPER + LIQUID GLASS (Real DOM: #bright-hero-stage .hero-bg-art & .hero-bg-scrim) */
+[data-season-theme="birthday"] #bright-hero-stage .hero-bg-art {
+  background-image: url('../assets/bg-birthday-anime.webp') !important;
+  background-size: cover !important;
+  background-position: center !important;
+  filter: blur(7px) saturate(1.18) !important;
+  transform: scale(1.04) !important;
+  opacity: 1 !important;
+}
+[data-season-theme="birthday"] #bright-hero-stage .hero-bg-scrim {
+  background: linear-gradient(125deg, rgba(255,255,255,0.68) 0%, rgba(255,248,252,0.52) 52%, rgba(255,244,248,0.44) 100%) !important;
+  box-shadow: inset 0 2px 1px rgba(255,255,255,0.92), inset 0 -1px 2px rgba(244,114,182,0.18) !important;
+}
+[data-season-theme="birthday"] .home-hero {
+  background: transparent !important;
+}
+/* Fix squished/clipped birthday portrait bubble */
+.home-hero-art .capy-birthday-thought,
+.capy-birthday-thought {
+  width: 72px !important;
+  height: 72px !important;
+  min-width: 72px !important;
+  min-height: 72px !important;
+  max-width: 72px !important;
+  max-height: 72px !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 50% !important;
+  top: -12px !important;
+  right: 8px !important;
+  padding: 3px !important;
+  background: linear-gradient(135deg, #f472b6, #a855f7, #fbbf24) !important;
+  border: none !important;
+  box-shadow: 0 10px 24px rgba(168,85,247,0.32) !important;
+}
+.capy-birthday-thought img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: 50% 28% !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+}
+
+/* 5. ENLARGED 4 SKILL CARDS (Real DOM: .skill-quad-cell, .quad-title, .quad-sub, .quad-action) */
+.skill-quad-card .skill-quad-header h2 {
+  font-size: 18px !important;
+  font-weight: 800 !important;
+}
+.skill-quad-card .skill-quad-cell {
+  padding: 24px 26px !important;
+  min-height: 215px !important;
+}
+.skill-quad-card .quad-icon-box {
+  width: 50px !important;
+  height: 50px !important;
+  border-radius: 15px !important;
+}
+.skill-quad-card .quad-stat-pill {
+  font-size: 13px !important;
+  padding: 5px 13px !important;
+  font-weight: 700 !important;
+}
+.skill-quad-card .quad-title {
+  font-size: 21px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  margin-bottom: 5px !important;
+}
+.skill-quad-card .quad-sub {
+  font-size: 14.5px !important;
+  line-height: 1.45 !important;
+}
+.skill-quad-card .quad-prog-head {
+  font-size: 13.5px !important;
+  margin-bottom: 7px !important;
+}
+.skill-quad-card .quad-prog-track {
+  height: 8px !important;
+}
+.skill-quad-card .quad-action {
+  padding: 10px 18px !important;
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+  border-radius: 13px !important;
+}
+
+/* 6. ELEVATED AI SITUATIONS 1-1 (Real DOM: .scenario-card, .scenario-header, .scenario-step) */
+.scenario-card,
+section.card:has(#scenario-title) {
+  border-radius: 24px !important;
+  border: 1px solid rgba(15,23,42,0.08) !important;
+  box-shadow: 0 22px 54px -24px rgba(15,23,42,0.22) !important;
+  overflow: hidden !important;
+}
+#scenario-title {
+  font-size: 26px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+}
+.scenario-step {
+  padding: 10px 14px !important;
+  border-radius: 14px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+.scenario-filter-btn {
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+}
+.scenario-filter-btn.active {
+  background: #4f46e5 !important;
+  color: #ffffff !important;
+  border-color: #4f46e5 !important;
+}
+
+/* 7. ELEVATED PRACTICE / QUIZ ARENA (Real DOM: .fc-ex-card, .fc-ex-modes, .fc-ex-mode-btn) */
+.fc-ex-card {
+  border-radius: 24px !important;
+  border: 1px solid rgba(15,23,42,0.08) !important;
+  box-shadow: 0 22px 54px -24px rgba(15,23,42,0.2) !important;
+}
+.fc-ex-modes {
+  padding: 6px !important;
+  border-radius: 16px !important;
+  background: #f1f5f9 !important;
+  gap: 6px !important;
+}
+.fc-ex-mode-btn {
+  border-radius: 11px !important;
+  font-weight: 700 !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+}
+.fc-ex-mode-btn.active {
+  background: linear-gradient(135deg, #4f46e5, #2563eb) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px -4px rgba(79,70,229,0.45) !important;
+}
+
+/* 8. ELEVATED VOCABULARY VAULT (Real DOM: .vocab-table) */
+.vocab-table {
+  border-radius: 18px !important;
+  overflow: hidden !important;
+  border: 1px solid #e2e8f0 !important;
+}
+.vocab-table thead th {
+  background: #f8fafc !important;
+  color: #475569 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.05em !important;
+  padding: 13px 14px !important;
+}
+.vocab-table tbody tr {
+  transition: background .15s ease;
+}
+.vocab-table tbody tr:hover {
+  background: #f8faff !important;
+}
+.vocab-table tbody td {
+  padding: 14px !important;
+  vertical-align: middle !important;
+}
+
+/* 9. CLEAN PDF STUDY TOOLBAR & ZOOM BAR */
+.pdf-zoom-bar {
+  border-radius: 14px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  padding: 8px 14px !important;
+}
+.pdf-zoom-controls .btn-3d {
+  box-shadow: none !important;
+  border-radius: 9px !important;
+}
