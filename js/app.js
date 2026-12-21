@@ -13,11 +13,11 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
-  suggestVocabMemoryTip, suggestAnotherVocabTip
-} from './ai-coach.js?v=fix-62';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-62';
+  suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
+} from './ai-coach.js?v=fix-63';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-63';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-62';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-63';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -788,8 +788,85 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
         : `<span class="badge badge-green">${activeAccount.mode === 'cloud' ? '☁️ Đã đồng bộ Cloud' : '✓ Đã lưu'} ${escapeHtml(formatTimeShort(lastCommittedAt) || 'vừa xong')}</span>`;
     const vocabMastered = Object.values(state.vocabStatus || {}).filter(v => v === 'mastered').length;
     const errorHtml = authModalError ? `<div class="auth-error-box">⚠️ ${escapeHtml(authModalError)}</div>` : '';
+    const unlockedIds = Array.isArray(state.unlockedStickers) ? state.unlockedStickers : [];
+    const unlockedSet = new Set(unlockedIds);
+    if (!state.stickerUnlockedAt || typeof state.stickerUnlockedAt !== 'object') {
+      state.stickerUnlockedAt = {};
+    }
+    const nowIso = new Date().toISOString();
+    let tsAdded = false;
+    for (const id of unlockedIds) {
+      if (!state.stickerUnlockedAt[id]) {
+        state.stickerUnlockedAt[id] = nowIso;
+        tsAdded = true;
+      }
+    }
+    if (tsAdded) {
+      try { saveState(); } catch (_) {}
+    }
+    const unlockedBadges = COLLECTIBLE_STICKERS.filter(s => unlockedSet.has(s.id));
+    const lockedBadges = COLLECTIBLE_STICKERS.filter(s => !unlockedSet.has(s.id));
+    const formatBadgeTime = (iso) => {
+      if (!iso) return 'Đã mở khóa';
+      try {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return 'Đã mở khóa';
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        return `${dd}/${mm}/${yyyy} · ${hh}:${mi}`;
+      } catch (_) { return 'Đã mở khóa'; }
+    };
+    const streakTierNow = getStreakTier(state.streak || 0);
+    const curRankNow = getCurrentRank(state.xp || 0);
+    const activeProfileTab = window.__hinoProfileModalTab || 'profile';
+    const badgesListHtml = unlockedBadges.length
+      ? unlockedBadges.map(b => `
+          <div class="auth-badge-item is-unlocked">
+            <div class="auth-badge-ico">${b.emoji || '🏅'}</div>
+            <div class="auth-badge-copy">
+              <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
+              <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
+              <div class="auth-badge-time">🕒 Đạt được: <strong>${escapeHtml(formatBadgeTime(state.stickerUnlockedAt[b.id]))}</strong></div>
+            </div>
+            <span class="auth-badge-pill">Đã mở</span>
+          </div>`).join('')
+      : `<div class="auth-badge-empty">Chưa có huy hiệu nào được mở khóa. Hoàn thành 1 mục tiêu ngày hôm nay để nhận huy hiệu đầu tiên nhé!</div>`;
+    const lockedListHtml = lockedBadges.length
+      ? `<details class="auth-locked-details">
+           <summary>🔒 Chưa mở khóa (${lockedBadges.length} huy hiệu)</summary>
+           <div class="auth-badge-list is-locked-list">
+             ${lockedBadges.map(b => `
+               <div class="auth-badge-item is-locked">
+                 <div class="auth-badge-ico">${b.emoji || '🎖️'}</div>
+                 <div class="auth-badge-copy">
+                   <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
+                   <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
+                 </div>
+               </div>`).join('')}
+           </div>
+         </details>`
+      : '';
 
     body.innerHTML = `
+      <div class="auth-mini-tabs" role="tablist">
+        <button type="button" class="auth-mini-tab ${activeProfileTab === 'profile' ? 'is-active' : ''}" data-profile-subtab="profile">👤 Hồ sơ</button>
+        <button type="button" class="auth-mini-tab ${activeProfileTab === 'badges' ? 'is-active' : ''}" data-profile-subtab="badges">🎖️ Huy hiệu &amp; Thành tựu <span>${unlockedBadges.length}/${COLLECTIBLE_STICKERS.length}</span></button>
+      </div>
+
+      <div class="auth-subpane" data-profile-pane="badges" style="${activeProfileTab === 'badges' ? '' : 'display:none;'}">
+        <div class="auth-badge-summary">
+          <div class="auth-bs-chip"><span>🎖️ Đã thu thập</span><strong>${unlockedBadges.length} / ${COLLECTIBLE_STICKERS.length}</strong></div>
+          <div class="auth-bs-chip"><span>🏆 Danh hiệu V1</span><strong>${escapeHtml(curRankNow?.name || 'Cấp ' + (curRankNow?.level || 1))}</strong></div>
+          <div class="auth-bs-chip"><span>🔥 Dạng Streak</span><strong>${escapeHtml(streakTierNow.name)}</strong></div>
+        </div>
+        <div class="auth-badge-list">${badgesListHtml}</div>
+        ${lockedListHtml}
+      </div>
+
+      <div class="auth-subpane" data-profile-pane="profile" style="${activeProfileTab === 'profile' ? '' : 'display:none;'}">
       <div class="auth-account-card">
         <div class="auth-avatar-upload-wrap" id="account-avatar-trigger" title="Bấm để tải ảnh đại diện của bạn">
           <div class="auth-avatar-circle">
@@ -851,7 +928,16 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
           <button type="submit" class="btn-3d btn-sky btn-sm" style="width:100%;">Cập nhật mật khẩu</button>
         </form>
       </details>
+      </div>
     `;
+    body.querySelectorAll('[data-profile-subtab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.profileSubtab;
+        window.__hinoProfileModalTab = tab;
+        body.querySelectorAll('[data-profile-subtab]').forEach(b => b.classList.toggle('is-active', b.dataset.profileSubtab === tab));
+        body.querySelectorAll('[data-profile-pane]').forEach(p => { p.style.display = p.dataset.profilePane === tab ? '' : 'none'; });
+      });
+    });
     return;
   }
 
@@ -2009,8 +2095,23 @@ function updateSoundBtn() {
 function updateHeaderStats() {
   const s = document.getElementById('header-streak-val');
   const x = document.getElementById('header-xp-val');
-  if (s) s.textContent = `${state.streak} ngày`;
+  const pill = document.getElementById('header-streak-pill');
+  const days = Number(state.streak || 0);
+  const tier = getStreakTier(days);
+  if (s) s.textContent = `${days} ngày`;
   if (x) x.textContent = `${state.xp} XP`;
+  if (pill) {
+    pill.dataset.streakTier = tier.id;
+    pill.setAttribute('data-open-streak-popover', '1');
+    pill.setAttribute('role', 'button');
+    pill.setAttribute('tabindex', '0');
+    pill.title = `${tier.name} (${days} ngày) — Bấm xem tiến hóa chuỗi Streak`;
+    const iconSpan = pill.querySelector('.streak-flame-slot') || pill.firstElementChild;
+    if (iconSpan && iconSpan.id !== 'header-streak-val') {
+      iconSpan.className = 'streak-flame-slot';
+      iconSpan.innerHTML = renderStreakFlameSvg(tier, 20);
+    }
+  }
 }
 
 const TAB_CAPY_MOOD = {
@@ -3151,7 +3252,7 @@ function renderDailyPath() {
               <span class="mast-v1-tag"><i></i> App V1 · IELTS 5.0</span>
             </div>
             <div class="streak-strip" title="${finished ? 'Đã hoàn thành lộ trình B1!' : greeting}">
-              <span class="streak-fire">🔥 ${state.streak || 0} ngày</span>
+              <button type="button" class="streak-fire" data-open-streak-popover="1" data-streak-tier="${getStreakTier(state.streak || 0).id}" title="Bấm xem các dạng tiến hóa chuỗi Streak">${renderStreakFlameSvg(getStreakTier(state.streak || 0), 20)}<span>${state.streak || 0} ngày</span><span class="streak-caret" aria-hidden="true">▾</span></button>
               <div class="streak-days" aria-label="Nhịp học 7 ngày trong tuần">
                 ${(() => {
                   const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -5532,21 +5633,20 @@ function renderVocabExercises(deck) {
     ui.fcExerciseRound = createVocabExerciseRound(deck, ui.fcExerciseMode || 'mix');
   }
   const round = ui.fcExerciseRound;
+  const activeMode = ui.fcExerciseMode === 'ai_exam' ? 'ai_exam' : 'mix';
   const modes = [
     { id: 'mix', label: '🎲 Hỗn hợp phản xạ' },
-    { id: 'en2vi', label: '🇬🇧→🇻🇳 Anh – Việt' },
-    { id: 'vi2en', label: '🇻🇳→🇬🇧 Việt – Anh' },
-    { id: 'fill', label: '⚡ Điền từ nhanh' },
-    { id: 'listen', label: '🎧 Nghe & Chọn' },
-    { id: 'scramble', label: '🧩 Ghép câu' },
-    { id: 'error', label: '🔎 Sửa lỗi sai' },
-    { id: 'exam', label: '🎓 IELTS / TOEIC' }
+    { id: 'ai_exam', label: '🎓 Đề thi AI IELTS / TOEIC (2 phút · Live)' }
   ];
 
   const modeBar = `
-    <div class="fc-ex-modes" role="group" aria-label="Chọn dạng bài tập từ vựng">
-      ${modes.map(m => `<button type="button" class="fc-ex-mode-btn ${round.mode === m.id ? 'active' : ''}" data-fc-ex-mode="${m.id}">${m.label}</button>`).join('')}
+    <div class="fc-ex-modes is-dual-mode" role="group" aria-label="Chọn chế độ luyện tập">
+      ${modes.map(m => `<button type="button" class="fc-ex-mode-btn ${activeMode === m.id ? 'active' : ''}" data-fc-ex-mode="${m.id}">${m.label}</button>`).join('')}
     </div>`;
+
+  if (activeMode === 'ai_exam') {
+    return renderLiveAiExamPanel(modeBar, deck);
+  }
 
   if (round.finished) {
     const total = round.questions.length;
@@ -5644,7 +5744,7 @@ function renderVocabExercises(deck) {
           <div class="fc-ex-prompt-sub">
             <span class="vocab-pos-pill">${escapeHtml(card.pos)}</span>
             ${card.ipa ? `<span class="fc-ipa" style="margin:0;">${escapeHtml(card.ipa)}</span>` : ''}
-            <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(card.word)}"><i data-lucide="volume-2" width="15" height="15"></i> Nghe</button>
+            <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(card.word)}" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}"><i data-lucide="volume-2" width="15" height="15"></i> Nghe</button>
           </div>
         ` : q.type === 'vi2en' ? `
           <div class="fc-ex-prompt-kicker">Chọn từ/cụm tiếng Anh đúng cho nghĩa sau:</div>
@@ -5819,7 +5919,7 @@ function renderFlashcardInnerHtml(card) {
           ${card.isMultiSense ? `<span class="game-pos-cue">${escapeHtml(card.cue)}</span>` : ''}
           ${card.exampleHint ? `<div class="en-text" style="font-size:12.5px;color:var(--text-muted);font-style:italic;max-width:440px;text-align:center;">Gợi ý ngữ cảnh: "${escapeHtml(card.exampleHint)}"</div>` : ''}
           ${card.ipa ? `<div class="fc-ipa">${escapeHtml(card.ipa)}</div>` : ''}
-          <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(card.word)}"><i data-lucide="volume-2" width="16" height="16"></i> Nghe phát âm</button>
+          <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(card.word)}" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}"><i data-lucide="volume-2" width="16" height="16"></i> Nghe phát âm</button>
         </div>
         <div style="text-align:center;font-size:13px;font-weight:700;color:var(--text-muted);">👆 Chạm vào thẻ để lật xem nghĩa & mẹo nhớ</div>
       </div>
@@ -5931,7 +6031,7 @@ function renderVocabTable(list) {
                   <td style="font-weight:900;color:var(--text-muted);">${item.displayNo || item.id}</td>
                   <td>
                     <div style="display:flex;align-items:center;gap:6px;">
-                      <button type="button" class="icon-btn" style="width:30px;height:30px;" data-speak="${escapeHtml(item.word)}"><i data-lucide="volume-2" width="14" height="14"></i></button>
+                      <button type="button" class="icon-btn" style="width:30px;height:30px;" data-speak="${escapeHtml(item.word)}" data-speak-ipa="${escapeHtml(item.ipa || '')}" data-speak-pos="${escapeHtml(posSummary || item.pos || '')}"><i data-lucide="volume-2" width="14" height="14"></i></button>
                       <div>
                         <div style="font-weight:900;">${escapeHtml(item.word)} <span style="font-size:12px;color:var(--indigo-text);">(${escapeHtml(posSummary)})</span></div>
                         <div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(item.ipa || '')} · ${escapeHtml(item.unit || 'Tự thêm')}${isMulti ? ` · ${allSenses.length} nghĩa` : ''}</div>
@@ -6154,7 +6254,7 @@ function renderQuizGame() {
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <div style="font-family:'Nunito',sans-serif;font-size:32px;font-weight:900;">${escapeHtml(cur.item.word)}</div>
         <span class="game-pos-cue">${escapeHtml(cur.item.cue || `(${cur.item.pos})`)}</span>
-        <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(cur.item.word)}">🔊 Nghe</button>
+        <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(cur.item.word)}" data-speak-ipa="${escapeHtml(cur.item.ipa || '')}" data-speak-pos="${escapeHtml(cur.item.pos || '')}">🔊 Nghe</button>
       </div>
       ${cur.item.exampleHint ? `<div class="en-text" style="font-size:12.5px;color:var(--text-muted);font-style:italic;">💡 Ngữ cảnh: "${escapeHtml(cur.item.exampleHint)}"</div>` : ''}
       <div class="stack-md" style="gap:10px;">
@@ -7079,7 +7179,7 @@ document.addEventListener('click', async e => {
   const speakBtn = target.closest('[data-speak]');
   if (speakBtn) {
     e.stopPropagation();
-    speakEnglish(speakBtn.dataset.speak, state.speechRate || ENGLISH_SPEECH_RATE);
+    speakEnglish(speakBtn.dataset.speak, state.speechRate || ENGLISH_SPEECH_RATE, { ipa: speakBtn.dataset.speakIpa || '', pos: speakBtn.dataset.speakPos || '' });
     return;
   }
 
@@ -8869,3 +8969,526 @@ document.addEventListener('click', (ev) => {
     setTimeout(openAndScroll, 80);
   }
 });
+
+// === v63 STREAK & TTS PREFETCH START ===
+const STREAK_EVOLUTION_TIERS = [
+  {
+    id: 'spark', min: 0, name: 'Tia Lửa Ngủ', badge: '0 ngày',
+    desc: 'Học 1 bài bất kỳ hôm nay để thắp sáng ngọn lửa đầu tiên!',
+    color: '#64748b', bg: 'rgba(148,163,184,0.14)', border: 'rgba(148,163,184,0.4)',
+    svg: `<svg viewBox="0 0 32 32" fill="none"><path d="M16 7c1.8 3.2 5.2 5.4 5.2 10.1a5.2 5.2 0 1 1-10.4 0C10.8 12.4 14.2 10.2 16 7Z" fill="url(#st0)" stroke="#64748b" stroke-width="1.4"/><circle cx="16" cy="18.2" r="2.1" fill="#e2e8f0"/><defs><linearGradient id="st0" x1="16" y1="7" x2="16" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#cbd5e1"/><stop offset="1" stop-color="#64748b"/></linearGradient></defs></svg>`
+  },
+  {
+    id: 'ember', min: 1, name: 'Ngọn Lửa Khởi Đầu', badge: '1–2 ngày',
+    desc: 'Ngọn lửa cam ấm áp đã bùng lên — giữ nhịp 3 ngày để tiến hóa!',
+    color: '#ea580c', bg: 'rgba(251,146,60,0.16)', border: 'rgba(249,115,22,0.45)',
+    svg: `<svg viewBox="0 0 32 32" fill="none"><path d="M16.5 4.5c.6 4.4 6.5 7 6.5 13.3a7 7 0 1 1-14 0c0-3.4 1.8-6 3.5-8 .2 2.2 1.2 3.3 2.1 3.5-.8-3 .2-6.5 1.9-8.8Z" fill="url(#st1a)" stroke="#9a3412" stroke-width="1.3" stroke-linejoin="round"/><path d="M16.2 14.2c1.8 2 3.1 3.7 3.1 5.8a3.3 3.3 0 1 1-6.6 0c0-2.1 1.6-3.9 3.5-5.8Z" fill="url(#st1b)"/><defs><linearGradient id="st1a" x1="16" y1="4.5" x2="16" y2="25" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="0.45" stop-color="#f97316"/><stop offset="1" stop-color="#dc2626"/></linearGradient><linearGradient id="st1b" x1="16" y1="14" x2="16" y2="23.5" gradientUnits="userSpaceOnUse"><stop stop-color="#fef9c3"/><stop offset="1" stop-color="#facc15"/></linearGradient></defs></svg>`
+  },
+  {
+    id: 'golden', min: 3, name: 'Lửa Nhịp Vàng', badge: '3–6 ngày',
+    desc: 'Ngọn lửa song sinh rực rỡ — nhịp học 2 sách + 1 giao tiếp vào guồng!',
+    color: '#d97706', bg: 'rgba(250,204,21,0.18)', border: 'rgba(245,158,11,0.52)',
+    svg: `<svg viewBox="0 0 32 32" fill="none"><path d="M16 3.2c2.2 3.8 7.5 6.8 7.5 13.4a7.5 7.5 0 1 1-15 0c0-4 2.4-7 4.4-9.3-.1 2.2 1 3.7 1.8 4-.7-3.4-.3-6.1 1.3-8.1Z" fill="url(#st2a)" stroke="#b45309" stroke-width="1.3"/><path d="M16 12.2c2.4 2.4 4.1 4.6 4.1 7.2a4.1 4.1 0 1 1-8.2 0c0-2.6 1.8-4.8 4.1-7.2Z" fill="url(#st2b)"/><circle cx="7.5" cy="9.5" r="1.4" fill="#fbbf24"/><circle cx="24.5" cy="7.8" r="1.2" fill="#f59e0b"/><defs><linearGradient id="st2a" x1="16" y1="3" x2="16" y2="25" gradientUnits="userSpaceOnUse"><stop stop-color="#fef08a"/><stop offset="0.45" stop-color="#f59e0b"/><stop offset="1" stop-color="#ea580c"/></linearGradient><linearGradient id="st2b" x1="16" y1="12" x2="16" y2="23.5" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#fde047"/></linearGradient></defs></svg>`
+  },
+  {
+    id: 'plasma', min: 7, name: 'Lửa Xanh Phản Xạ', badge: '7–13 ngày',
+    desc: '1 tuần liên tiếp! Ngọn lửa Plasma xanh lam sắc bén & cực bền.',
+    color: '#0284c7', bg: 'rgba(56,189,248,0.18)', border: 'rgba(14,165,233,0.55)',
+    svg: `<svg viewBox="0 0 32 32" fill="none"><path d="M16 2.5 20.6 11l3.6-2.4c.5 4.2 1 6.7 1 8.8a9.2 9.2 0 1 1-18.4 0c0-2.6.8-5.8 2.2-8.8l3.1 2.4L16 2.5Z" fill="url(#st3a)" stroke="#0369a1" stroke-width="1.25" stroke-linejoin="round"/><path d="M16 11.5c2.6 2.6 4.4 5 4.4 7.7a4.4 4.4 0 1 1-8.8 0c0-2.7 1.9-5.1 4.4-7.7Z" fill="url(#st3b)"/><defs><linearGradient id="st3a" x1="16" y1="2.5" x2="16" y2="26.5" gradientUnits="userSpaceOnUse"><stop stop-color="#bae6fd"/><stop offset="0.45" stop-color="#0ea5e9"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient><linearGradient id="st3b" x1="16" y1="11.5" x2="16" y2="23.5" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient></defs></svg>`
+  },
+  {
+    id: 'dragon', min: 14, name: 'Hỏa Long Tím', badge: '14–29 ngày',
+    desc: '2 tuần bất bại! Ngọn lửa tím hoàng gia có sừng năng lượng.',
+    color: '#7c3aed', bg: 'rgba(168,85,247,0.18)', border: 'rgba(147,51,234,0.52)',
+    svg: `<svg viewBox="0 0 32 32" fill="none"><path d="M16 2.5c2.2 3.2 3.8 5.2 4.3 7.8 2-1.2 3.4-2.8 4-4.8 1.5 3.6 2 6.8 1.4 10.6-.7 4.7-4.5 8.9-9.7 8.9s-9-4.2-9.7-8.9c-.6-3.8-.1-7 1.4-10.6.6 2 2 3.6 4 4.8.5-2.6 2.1-4.6 4.3-7.8Z" fill="url(#st4a)" stroke="#5b21b6" stroke-width="1.25" stroke-linejoin="round"/><path d="M16 12.2c2.5 2.4 4 4.7 4 7.3a4 4 0 1 1-8 0c0-2.6 1.5-4.9 4-7.3Z" fill="url(#st4b)"/><defs><linearGradient id="st4a" x1="16" y1="2.5" x2="16" y2="25" gradientUnits="userSpaceOnUse"><stop stop-color="#f472b6"/><stop offset="0.5" stop-color="#9333ea"/><stop offset="1" stop-color="#4338ca"/></linearGradient><linearGradient id="st4b" x1="16" y1="12" x2="16" y2="23.5" gradientUnits="userSpaceOnUse"><stop stop-color="#fef08a"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs></svg>`
+  },
+  {
+    id: 'phoenix', min: 30, name: 'Lửa Phượng Hoàng', badge: '30–59 ngày',
+    desc: 'Tròn 1 tháng kỷ luật thép! Đôi cánh lửa đỏ vàng rực cháy.',
+    color: '#dc2626', bg: 'rgba(239,68,68,0.16)', border: 'rgba(239,68,68,0.52)',
+    svg: `<svg viewBox="0 0 32 32" fill="none"><path d="M16 2.2c2.5 3.6 4 6.6 4.1 9.4 2.7-1.7 5.2-4 6.4-6.7.9 4.7-.4 9.5-3.3 13.1-1.9 2.4-4.2 4.3-7.2 4.8-3-.5-5.3-2.4-7.2-4.8C5.9 14.4 4.6 9.6 5.5 4.9c1.2 2.7 3.7 5 6.4 6.7.1-2.8 1.6-5.8 4.1-9.4Z" fill="url(#st5a)" stroke="#991b1b" stroke-width="1.2" stroke-linejoin="round"/><path d="M16 11.4c2.2 2.4 3.6 4.6 3.6 7a3.6 3.6 0 1 1-7.2 0c0-2.4 1.4-4.6 3.6-7Z" fill="url(#st5b)"/><circle cx="16" cy="26.8" r="1.8" fill="#fbbf24"/><defs><linearGradient id="st5a" x1="16" y1="2.2" x2="16" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="0.45" stop-color="#ef4444"/><stop offset="1" stop-color="#991b1b"/></linearGradient><linearGradient id="st5b" x1="16" y1="11.4" x2="16" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs></svg>`
+  },
+  {
+    id: 'solar', min: 60, name: 'Thái Dương Bạch Kim', badge: '60–120 ngày',
+    desc: '2 tháng không nghỉ! Hào quang mặt trời kim cương chói lọi.',
+    color: '#b45309', bg: 'rgba(250,204,21,0.22)', border: 'rgba(234,179,8,0.65)',
+    svg: `<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="17" r="10.2" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="2.5 2.5" opacity=".85"/><path d="M16 2.8 20.5 10l5.3-1.4-2.2 6.8a8.2 8.2 0 1 1-15.2 0L6.2 8.6 11.5 10 16 2.8Z" fill="url(#st6a)" stroke="#b45309" stroke-width="1.2" stroke-linejoin="round"/><path d="M16 10.6 19.6 17 16 22.8 12.4 17 16 10.6Z" fill="#ffffff"/><defs><linearGradient id="st6a" x1="16" y1="2.8" x2="16" y2="26" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="0.4" stop-color="#fde047"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs></svg>`
+  },
+  {
+    id: 'immortal', min: 121, name: 'Ngọn Lửa Bất Diệt V1', badge: '121+ ngày',
+    desc: 'Chinh phục trọn lộ trình 121 ngày Destination B1 · IELTS 5.0!',
+    color: '#0f172a', bg: 'linear-gradient(135deg, rgba(34,211,238,0.2), rgba(168,85,247,0.22), rgba(251,191,36,0.22))', border: 'rgba(168,85,247,0.65)',
+    svg: `<svg viewBox="0 0 32 32" fill="none"><path d="M10.5 5.5 13 8.5 16 3l3 5.5 2.5-3 1.2 4.5H9.3l1.2-4.5Z" fill="#facc15" stroke="#a16207" stroke-width="1"/><path d="M16 9.5c3.8 3.2 8.2 6.6 8.2 11.8a8.2 8.2 0 1 1-16.4 0c0-5.2 4.4-8.6 8.2-11.8Z" fill="url(#st7a)" stroke="#4c1d95" stroke-width="1.2"/><path d="M16 14.5 19.2 20 16 25 12.8 20 16 14.5Z" fill="#ffffff"/><defs><linearGradient id="st7a" x1="8" y1="10" x2="24" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#22d3ee"/><stop offset="0.5" stop-color="#a855f7"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs></svg>`
+  }
+];
+
+function getStreakTier(days) {
+  const n = Math.max(0, Number(days) || 0);
+  let current = STREAK_EVOLUTION_TIERS[0];
+  for (const t of STREAK_EVOLUTION_TIERS) {
+    if (n >= t.min) current = t;
+  }
+  return current;
+}
+
+function renderStreakFlameSvg(tier, size = 20) {
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${size}px;height:${size}px;" aria-hidden="true">${tier.svg}</span>`;
+}
+
+function closeStreakEvolutionPopover() {
+  const existing = document.getElementById('hino-streak-popover');
+  if (existing) existing.remove();
+}
+
+function openStreakEvolutionPopover(anchorEl) {
+  const existing = document.getElementById('hino-streak-popover');
+  if (existing) {
+    const sameAnchor = existing.dataset.anchorId && anchorEl && existing.dataset.anchorId === (anchorEl.id || anchorEl.className);
+    existing.remove();
+    if (sameAnchor) return;
+  }
+
+  const days = Math.max(0, Number(state.streak || 0));
+  const best = Math.max(days, Number(state.bestStreak || days));
+  const curIdx = STREAK_EVOLUTION_TIERS.reduce((acc, t, idx) => (days >= t.min ? idx : acc), 0);
+  const curTier = STREAK_EVOLUTION_TIERS[curIdx];
+  const nextTier = STREAK_EVOLUTION_TIERS[curIdx + 1] || null;
+  const pctToNext = nextTier
+    ? Math.max(6, Math.min(100, Math.round(((days - curTier.min) / Math.max(1, nextTier.min - curTier.min)) * 100)))
+    : 100;
+
+  const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  const todayIdx = (new Date().getDay() + 6) % 7;
+  const activeCount = Math.min(days, todayIdx + 1);
+  const weekHtml = labels.map((lb, i) => {
+    const isToday = i === todayIdx;
+    const isDone = i <= todayIdx && i > todayIdx - activeCount;
+    return `<div class="stp-day ${isDone ? 'is-done' : ''} ${isToday ? 'is-today' : ''}">
+      <span class="stp-day-dot">${isDone ? renderStreakFlameSvg(curTier, 15) : '·'}</span>
+      <span class="stp-day-lbl">${lb}</span>
+    </div>`;
+  }).join('');
+
+  const tiersHtml = STREAK_EVOLUTION_TIERS.map((t, idx) => {
+    const isCurrent = idx === curIdx;
+    const isUnlocked = days >= t.min;
+    return `
+      <div class="stp-tier-card ${isCurrent ? 'is-current' : isUnlocked ? 'is-unlocked' : 'is-locked'}">
+        <div class="stp-tier-ico">${renderStreakFlameSvg(t, 30)}</div>
+        <div class="stp-tier-info">
+          <div class="stp-tier-name">${t.name}</div>
+          <div class="stp-tier-req">${t.badge} · ${isCurrent ? 'Đang giữ' : isUnlocked ? 'Đã mở' : `Cần ${t.min} ngày`}</div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const pop = document.createElement('div');
+  pop.id = 'hino-streak-popover';
+  pop.className = 'hino-streak-popover';
+  pop.dataset.anchorId = anchorEl ? (anchorEl.id || anchorEl.className) : 'global';
+  pop.innerHTML = `
+    <div class="stp-head">
+      <div class="stp-hero-ico">${renderStreakFlameSvg(curTier, 44)}</div>
+      <div class="stp-hero-copy">
+        <div class="stp-kicker">TIẾN HÓA CHUỖI STREAK · CẤP ${curIdx + 1}/8</div>
+        <div class="stp-title">${curTier.name} <span>${days} ngày</span></div>
+        <div class="stp-sub">${curTier.desc}</div>
+      </div>
+      <button type="button" class="stp-close" aria-label="Đóng">✕</button>
+    </div>
+
+    <div class="stp-progress-box">
+      <div class="stp-prog-row">
+        <span>${nextTier ? `Còn <strong>${Math.max(1, nextTier.min - days)} ngày</strong> lên <strong>${nextTier.name}</strong>` : '🏆 Bạn đã đạt dạng ngọn lửa tối thượng!'}</span>
+        <span>Kỷ lục: <strong>${best} ngày</strong></span>
+      </div>
+      <div class="stp-prog-track"><div class="stp-prog-fill" style="width:${pctToNext}%"></div></div>
+      <div class="stp-week-row">${weekHtml}</div>
+    </div>
+
+    <div class="stp-gallery-title">8 hình dạng lửa tiến hóa theo số ngày liên tiếp</div>
+    <div class="stp-gallery-grid">${tiersHtml}</div>
+  `;
+
+  document.body.appendChild(pop);
+
+  // Position smartly below anchor without overflowing viewport
+  if (anchorEl && anchorEl.getBoundingClientRect) {
+    const rect = anchorEl.getBoundingClientRect();
+    const popW = Math.min(430, window.innerWidth - 20);
+    let left = rect.left + rect.width / 2 - popW / 2;
+    left = Math.max(10, Math.min(window.innerWidth - popW - 10, left));
+    let top = rect.bottom + 10;
+    const estH = pop.offsetHeight || 480;
+    if (top + estH > window.innerHeight - 12 && rect.top > estH + 20) {
+      top = rect.top - estH - 10;
+    }
+    pop.style.width = `${popW}px`;
+    pop.style.left = `${left}px`;
+    pop.style.top = `${Math.max(12, top)}px`;
+  }
+
+  pop.querySelector('.stp-close')?.addEventListener('click', closeStreakEvolutionPopover);
+}
+
+// Delegated click for opening/closing Streak Evolution Popover
+document.addEventListener('click', (e) => {
+  const trigger = e.target.closest('[data-open-streak-popover], #header-streak-pill, .streak-fire');
+  if (trigger) {
+    e.preventDefault();
+    e.stopPropagation();
+    playSound('click', state.soundEnabled);
+    openStreakEvolutionPopover(trigger);
+    return;
+  }
+  const pop = document.getElementById('hino-streak-popover');
+  if (pop && !pop.contains(e.target)) {
+    closeStreakEvolutionPopover();
+  }
+}, true);
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeStreakEvolutionPopover();
+});
+
+// Zero-latency TTS Hover Prefetch: hover any [data-speak] button -> audio preloads immediately!
+document.addEventListener('pointerenter', (e) => {
+  const btn = e.target?.closest?.('[data-speak]');
+  if (!btn) return;
+  const txt = btn.dataset.speak;
+  if (txt) {
+    prefetchEnglishSpeech(txt, {
+      ipa: btn.dataset.speakIpa || '',
+      pos: btn.dataset.speakPos || ''
+    });
+  }
+}, true);
+
+// Auto-prefetch active Flashcard / Quiz word whenever DOM updates so clicking 🔊 is 0ms instant!
+(function initAutoTtsPrefetchObserver() {
+  const rootEl = document.getElementById('app-root');
+  if (!rootEl || typeof MutationObserver === 'undefined') return;
+  let prefetchDebounce = null;
+  const runPrefetch = () => {
+    // 1. Active Flashcard front button
+    const fcSpeak = rootEl.querySelector('.flashcard-front [data-speak]');
+    if (fcSpeak?.dataset?.speak) {
+      prefetchEnglishSpeech(fcSpeak.dataset.speak, {
+        ipa: fcSpeak.dataset.speakIpa || '',
+        pos: fcSpeak.dataset.speakPos || ''
+      });
+    }
+    // 2. Active Quiz prompt speaker button
+    const quizSpeak = rootEl.querySelector('.fc-ex-card [data-speak]');
+    if (quizSpeak?.dataset?.speak) {
+      prefetchEnglishSpeech(quizSpeak.dataset.speak, {
+        ipa: quizSpeak.dataset.speakIpa || '',
+        pos: quizSpeak.dataset.speakPos || ''
+      });
+    }
+  };
+  const mo = new MutationObserver(() => {
+    clearTimeout(prefetchDebounce);
+    prefetchDebounce = setTimeout(runPrefetch, 120);
+  });
+  mo.observe(rootEl, { childList: true, subtree: true });
+})();
+// === v63 STREAK & TTS PREFETCH END ===
+
+// === v63 LIVE AI EXAM & ACCORDION START ===
+const AI_EXAM_MAX_SECONDS = 120; // Strict mandatory 2-minute timer
+const liveAiExamState = {
+  loading: false,
+  error: '',
+  exam: null,
+  currentIndex: 0,
+  answers: {},      // qIdx -> optionIdx
+  remainingSec: AI_EXAM_MAX_SECONDS,
+  finished: false,
+  timedOut: false,
+  timerId: null
+};
+
+function stopLiveAiExamTimer() {
+  if (liveAiExamState.timerId) {
+    clearInterval(liveAiExamState.timerId);
+    liveAiExamState.timerId = null;
+  }
+}
+
+function formatCountdownMMSS(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const mm = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
+function startLiveAiExamTimer() {
+  stopLiveAiExamTimer();
+  liveAiExamState.timerId = setInterval(() => {
+    if (!liveAiExamState.exam || liveAiExamState.finished || ui.fcExerciseMode !== 'ai_exam') {
+      stopLiveAiExamTimer();
+      return;
+    }
+    liveAiExamState.remainingSec = Math.max(0, liveAiExamState.remainingSec - 1);
+    const badge = document.getElementById('ai-exam-live-timer');
+    if (badge) {
+      badge.textContent = `⏱️ ${formatCountdownMMSS(liveAiExamState.remainingSec)}`;
+      badge.classList.toggle('is-warn', liveAiExamState.remainingSec <= 45 && liveAiExamState.remainingSec > 20);
+      badge.classList.toggle('is-urgent', liveAiExamState.remainingSec <= 20);
+    }
+    if (liveAiExamState.remainingSec <= 0) {
+      stopLiveAiExamTimer();
+      liveAiExamState.finished = true;
+      liveAiExamState.timedOut = true;
+      playSound('wrong', state.soundEnabled);
+      render();
+    }
+  }, 1000);
+}
+
+async function triggerLiveAiExamGeneration(deck = []) {
+  if (liveAiExamState.loading) return;
+  stopLiveAiExamTimer();
+  liveAiExamState.loading = true;
+  liveAiExamState.error = '';
+  liveAiExamState.exam = null;
+  liveAiExamState.answers = {};
+  liveAiExamState.currentIndex = 0;
+  liveAiExamState.remainingSec = AI_EXAM_MAX_SECONDS;
+  liveAiExamState.finished = false;
+  liveAiExamState.timedOut = false;
+  render();
+
+  try {
+    const words = (deck || []).map(c => c?.word).filter(Boolean);
+    const exam = await generateLiveIeltsToeicExam({ vocabWords: words, count: 6 });
+    liveAiExamState.exam = exam;
+    liveAiExamState.loading = false;
+    liveAiExamState.remainingSec = AI_EXAM_MAX_SECONDS;
+    startLiveAiExamTimer();
+    render();
+    // Auto-prefetch audio if question 1 has audioText
+    if (exam.questions?.[0]?.audioText) {
+      prefetchEnglishSpeech(exam.questions[0].audioText);
+    }
+  } catch (err) {
+    liveAiExamState.loading = false;
+    liveAiExamState.error = err?.message || 'Không thể kết nối Gemini AI lúc này. Sếp kiểm tra lại API Key nhé!';
+    render();
+  }
+}
+
+function renderLiveAiExamPanel(modeBar, deck) {
+  if (liveAiExamState.loading) {
+    return `
+      <section class="card fc-ex-card stack-md">
+        ${modeBar}
+        <div class="ai-exam-loading">
+          <div class="ai-exam-spinner" aria-hidden="true"></div>
+          <div class="ai-exam-loading-title">✨ Gemini AI đang ra đề thi IELTS / TOEIC trực tiếp...</div>
+          <div class="ai-exam-loading-sub">Đề hoàn toàn mới theo xu hướng ra đề mới nhất · Thời gian làm bài bắt buộc tối đa <strong>02:00</strong>.</div>
+        </div>
+      </section>`;
+  }
+
+  if (liveAiExamState.error || !liveAiExamState.exam) {
+    const hasKey = !!getGeminiApiKey();
+    return `
+      <section class="card fc-ex-card stack-md">
+        ${modeBar}
+        <div class="ai-exam-intro">
+          <div class="ai-exam-intro-badge">⚡ LIVE AI SIMULATOR · GIỚI HẠN 2 PHÚT</div>
+          <h3 class="ai-exam-intro-title">Thi thử nhanh IELTS / TOEIC do AI tạo trực tiếp</h3>
+          <p class="ai-exam-intro-desc">Không dùng bộ đề form sẵn. Mỗi lần bấm bắt đầu, Gemini AI mới nhất sẽ tự biên soạn <strong>6 câu hỏi thực chiến</strong> (TOEIC Part 2/5/6 &amp; IELTS Reading MCQ / True-False-NG) theo xu hướng đề thi mới nhất với đồng hồ đếm ngược <strong>02:00 bắt buộc</strong>.</p>
+          ${liveAiExamState.error ? `<div class="ai-exam-err">⚠️ ${escapeHtml(liveAiExamState.error)}</div>` : ''}
+          <div class="ai-exam-intro-actions">
+            <button type="button" class="btn-3d btn-indigo" id="ai-exam-start-btn">🚀 Bắt đầu tạo đề AI (02:00)</button>
+            ${!hasKey ? `<button type="button" class="btn-3d btn-white btn-sm" id="ai-exam-open-key-btn">🔑 Nhập Gemini API Key</button>` : ''}
+          </div>
+        </div>
+      </section>`;
+  }
+
+  const exam = liveAiExamState.exam;
+  const qs = exam.questions;
+
+  if (liveAiExamState.finished) {
+    let correctCount = 0;
+    qs.forEach((q, idx) => {
+      if (Number(liveAiExamState.answers[idx]) === Number(q.answer)) correctCount++;
+    });
+    const usedSec = AI_EXAM_MAX_SECONDS - liveAiExamState.remainingSec;
+    const pct = Math.round((correctCount / Math.max(1, qs.length)) * 100);
+    return `
+      <section class="card fc-ex-card stack-md">
+        ${modeBar}
+        <div class="ai-exam-result-head">
+          <div class="fc-ex-score-ring">${correctCount}<span>/${qs.length}</span></div>
+          <div style="flex:1;min-width:0;">
+            <div class="ai-exam-result-kicker">${liveAiExamState.timedOut ? '⏰ Hết giờ 02:00 · Hệ thống tự động nộp bài' : `✅ Hoàn thành trong ${formatCountdownMMSS(usedSec)}`}</div>
+            <h3 style="margin:2px 0 4px;font-size:19px;">${pct >= 80 ? 'Xuất sắc! Chuẩn phong độ phòng thi!' : pct >= 50 ? 'Khá chắc tay! Xem kỹ bẫy phòng thi bên dưới nhé.' : 'Cần luyện thêm tốc độ & bẫy đề thi!'}</h3>
+            <div style="font-size:12.5px;color:var(--text-secondary);">${escapeHtml(exam.examTitle)} · Tạo lúc ${escapeHtml(exam.generatedAt)}</div>
+          </div>
+          <button type="button" class="btn-3d btn-indigo btn-sm" id="ai-exam-start-btn">🔄 Tạo đề AI mới (2 phút)</button>
+        </div>
+        <div class="ai-exam-review-list">
+          ${qs.map((q, idx) => {
+            const picked = liveAiExamState.answers[idx];
+            const isRight = Number(picked) === Number(q.answer);
+            const letters = ['A', 'B', 'C', 'D'];
+            return `
+              <div class="ai-exam-rev-item ${isRight ? 'is-ok' : 'is-bad'}">
+                <div class="ai-exam-rev-top">
+                  <span class="ai-exam-fmt-pill">Câu ${idx + 1} · ${escapeHtml(q.format)}</span>
+                  <strong>${isRight ? '✅ Đúng' : picked === undefined ? '⚪ Bỏ trống' : `❌ Chọn ${letters[picked]}`} · Đáp án: ${letters[q.answer]}</strong>
+                </div>
+                ${q.passage ? `<div class="ai-exam-rev-passage en-text">${escapeHtml(q.passage)}</div>` : ''}
+                ${q.audioText ? `<div class="ai-exam-rev-audio">🎧 <span class="en-text">"${escapeHtml(q.audioText)}"</span> <button type="button" class="icon-btn" data-speak="${escapeHtml(q.audioText)}" title="Nghe lại">🔊</button></div>` : ''}
+                <div class="ai-exam-rev-prompt en-text">${escapeHtml(q.prompt)}</div>
+                <div class="ai-exam-rev-ans">Đáp án đúng: <strong class="en-text">${letters[q.answer]}. ${escapeHtml(q.options[q.answer])}</strong></div>
+                ${q.explainVi ? `<div class="ai-exam-rev-exp">💡 <strong>Giải thích:</strong> ${escapeHtml(q.explainVi)}</div>` : ''}
+                ${q.examTrapVi ? `<div class="ai-exam-rev-trap">⚠️ <strong>Bẫy đề thi:</strong> ${escapeHtml(q.examTrapVi)}</div>` : ''}
+              </div>`;
+          }).join('')}
+        </div>
+      </section>`;
+  }
+
+  const idx = Math.max(0, Math.min(qs.length - 1, liveAiExamState.currentIndex));
+  const q = qs[idx];
+  const picked = liveAiExamState.answers[idx];
+  const answeredCount = Object.keys(liveAiExamState.answers).length;
+  const letters = ['A', 'B', 'C', 'D'];
+  const timerCls = liveAiExamState.remainingSec <= 20 ? 'is-urgent' : liveAiExamState.remainingSec <= 45 ? 'is-warn' : '';
+
+  return `
+    <section class="card fc-ex-card stack-md">
+      ${modeBar}
+      <div class="ai-exam-hud">
+        <div class="ai-exam-hud-left">
+          <span class="ai-exam-fmt-pill">${escapeHtml(q.format)}</span>
+          <span class="ai-exam-count">Câu <strong>${idx + 1}/${qs.length}</strong> · Đã chọn ${answeredCount}/${qs.length}</span>
+        </div>
+        <div class="ai-exam-hud-right">
+          <span id="ai-exam-live-timer" class="ai-exam-timer ${timerCls}">⏱️ ${formatCountdownMMSS(liveAiExamState.remainingSec)}</span>
+          <button type="button" class="btn-3d btn-green btn-sm" id="ai-exam-submit-btn">Nộp bài</button>
+        </div>
+      </div>
+
+      <div class="ai-exam-dots">
+        ${qs.map((_, i) => `<button type="button" class="ai-exam-dot ${i === idx ? 'is-active' : ''} ${liveAiExamState.answers[i] !== undefined ? 'is-done' : ''}" data-ai-exam-jump="${i}">${i + 1}</button>`).join('')}
+      </div>
+
+      <div class="ai-exam-stage">
+        ${q.passage ? `<div class="ai-exam-passage en-text">${escapeHtml(q.passage)}</div>` : ''}
+        ${q.audioText ? `
+          <div class="ai-exam-audio-bar">
+            <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(q.audioText)}">🔊 Nghe câu hỏi (TOEIC Audio)</button>
+            <span class="ai-exam-audio-hint">Bấm nghe giọng AI bản xứ rồi chọn câu đáp lại tự nhiên nhất</span>
+          </div>` : ''}
+        <div class="ai-exam-prompt en-text">${escapeHtml(q.prompt)}</div>
+        <div class="fc-ex-options">
+          ${q.options.map((opt, optIdx) => `
+            <button type="button" class="fc-ex-opt ${Number(picked) === optIdx ? 'is-selected' : ''}" data-ai-exam-pick="${optIdx}">
+              <span class="opt-key">${letters[optIdx]}</span>
+              <span class="en-text">${escapeHtml(opt)}</span>
+            </button>`).join('')}
+        </div>
+      </div>
+
+      <div class="ai-exam-nav">
+        <button type="button" class="btn-3d btn-white btn-sm" id="ai-exam-prev-btn" ${idx === 0 ? 'disabled' : ''}>← Câu trước</button>
+        <button type="button" class="btn-3d btn-white btn-sm" id="ai-exam-start-btn">🔄 Đổi đề AI mới</button>
+        ${idx + 1 < qs.length
+          ? `<button type="button" class="btn-3d btn-indigo btn-sm" id="ai-exam-next-btn">Câu tiếp →</button>`
+          : `<button type="button" class="btn-3d btn-green btn-sm" id="ai-exam-submit-btn-2">✅ Nộp bài &amp; Chấm điểm</button>`}
+      </div>
+    </section>`;
+}
+
+// Delegated interactions for Live 2-Minute AI Exam
+document.addEventListener('click', (e) => {
+  const modeBtn = e.target.closest('[data-fc-ex-mode]');
+  if (modeBtn && modeBtn.dataset.fcExMode === 'ai_exam') {
+    e.stopImmediatePropagation();
+    ui.fcExerciseMode = 'ai_exam';
+    playSound('click', state.soundEnabled);
+    if (!liveAiExamState.exam && !liveAiExamState.loading && getGeminiApiKey()) {
+      triggerLiveAiExamGeneration(getFilteredVocabDeck ? getFilteredVocabDeck() : []);
+    } else {
+      render();
+    }
+    return;
+  }
+  if (modeBtn && modeBtn.dataset.fcExMode === 'mix') {
+    stopLiveAiExamTimer();
+  }
+
+  if (e.target.closest('#ai-exam-start-btn')) {
+    e.preventDefault();
+    playSound('click', state.soundEnabled);
+    const deck = typeof getFilteredVocabDeck === 'function' ? getFilteredVocabDeck() : [];
+    triggerLiveAiExamGeneration(deck);
+    return;
+  }
+  if (e.target.closest('#ai-exam-open-key-btn')) {
+    e.preventDefault();
+    ui.tab = 'situations';
+    render();
+    showToast('🔑 Nhập Gemini API Key rồi quay lại tab Bài tập để tạo đề AI nhé sếp!');
+    return;
+  }
+  const pickBtn = e.target.closest('[data-ai-exam-pick]');
+  if (pickBtn && liveAiExamState.exam && !liveAiExamState.finished) {
+    const optIdx = Number(pickBtn.dataset.aiExamPick);
+    liveAiExamState.answers[liveAiExamState.currentIndex] = optIdx;
+    playSound('click', state.soundEnabled);
+    if (liveAiExamState.currentIndex + 1 < liveAiExamState.exam.questions.length) {
+      liveAiExamState.currentIndex++;
+      const nextQ = liveAiExamState.exam.questions[liveAiExamState.currentIndex];
+      if (nextQ?.audioText) prefetchEnglishSpeech(nextQ.audioText);
+    }
+    render();
+    return;
+  }
+  const jumpBtn = e.target.closest('[data-ai-exam-jump]');
+  if (jumpBtn && liveAiExamState.exam && !liveAiExamState.finished) {
+    liveAiExamState.currentIndex = Number(jumpBtn.dataset.aiExamJump) || 0;
+    const nextQ = liveAiExamState.exam.questions[liveAiExamState.currentIndex];
+    if (nextQ?.audioText) prefetchEnglishSpeech(nextQ.audioText);
+    render();
+    return;
+  }
+  if (e.target.closest('#ai-exam-prev-btn')) {
+    liveAiExamState.currentIndex = Math.max(0, liveAiExamState.currentIndex - 1);
+    render();
+    return;
+  }
+  if (e.target.closest('#ai-exam-next-btn')) {
+    if (liveAiExamState.exam) {
+      liveAiExamState.currentIndex = Math.min(liveAiExamState.exam.questions.length - 1, liveAiExamState.currentIndex + 1);
+      render();
+    }
+    return;
+  }
+  if (e.target.closest('#ai-exam-submit-btn, #ai-exam-submit-btn-2')) {
+    stopLiveAiExamTimer();
+    liveAiExamState.finished = true;
+    liveAiExamState.timedOut = false;
+    playSound('correct', state.soundEnabled);
+    render();
+    return;
+  }
+}, true);
+
+// Accordion Auto-Close: opening ANY chapter automatically collapses previously opened chapters!
+document.addEventListener('toggle', (e) => {
+  const el = e.target;
+  if (el && el.tagName === 'DETAILS' && el.classList.contains('home-chapter') && el.open) {
+    document.querySelectorAll('details.home-chapter[open]').forEach(other => {
+      if (other !== el) other.open = false;
+    });
+  }
+}, true);
+// === v63 LIVE AI EXAM & ACCORDION END ===

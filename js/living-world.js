@@ -86,6 +86,7 @@ export const ALL_VIETNAM_THEMES = [
     icon: '🎂',
     label: 'Chúc mừng sinh nhật · 13/09',
     shortLabel: 'Sinh nhật 13/09',
+    bgImage: 'assets/bg-birthday-anime.webp',
     particles: ['🎈', '🎊', '💜', '🎂'],
     cheers: [
       'Chúc mừng sinh nhật 13/09! Capy chúc bạn một tuổi mới thật vui và đầy kỷ niệm đẹp. 🎂',
@@ -152,13 +153,13 @@ export const ALL_VIETNAM_THEMES = [
   },
   {
     id: 'hungkings',
-    icon: '🪷',
+    icon: '🌺',
     label: 'Giỗ Tổ Hùng Vương 10/3 ÂL · Hướng Về Cội Nguồn',
     shortLabel: 'Giỗ Tổ 10/3',
     bgImage: 'assets/seasons/bg-spring.jpg',
-    particles: ['🪷', '✨', '🌸', '⭐'],
+    particles: ['🌺', '✨', '🌸', '⭐'],
     cheers: [
-      'Nghỉ lễ Giỗ Tổ Hùng Vương an lành! Ôn nhẹ 5 phút giữ nhịp Streak nha 🪷✨'
+      'Nghỉ lễ Giỗ Tổ Hùng Vương an lành! Ôn nhẹ 5 phút giữ nhịp Streak nha 🌺✨'
     ]
   },
   {
@@ -189,9 +190,9 @@ export const ALL_VIETNAM_THEMES = [
     label: 'Lễ Vu Lan Rằm Tháng 7 · Mùa Báo Hiếu',
     shortLabel: 'Lễ Vu Lan',
     bgImage: 'assets/seasons/bg-spring.jpg',
-    particles: ['🪷', '✨', '🌹', '✨'],
+    particles: ['🌺', '✨', '🌹', '✨'],
     cheers: [
-      'Mùa Vu Lan ấm áp bình an! Cố gắng học giỏi mỗi ngày nhé 🪷✨'
+      'Mùa Vu Lan ấm áp bình an! Cố gắng học giỏi mỗi ngày nhé 🌺✨'
     ]
   },
   {
@@ -225,6 +226,62 @@ export const ALL_VIETNAM_THEMES = [
     particles: ['✨', '🌻', '⭐', '🎓'],
     cheers: [
       'Chào mừng Ngày Nhà giáo Việt Nam 20/11! Chăm học tiếng Anh thật tiến bộ nhé 🎓✨'
+    ]
+  },
+  {
+    id: 'whitevalentine',
+    icon: '🍬',
+    label: 'Valentine Trắng 14/3 · White Day',
+    shortLabel: 'Valentine Trắng 14/3',
+    bgImage: 'assets/seasons/bg-whitevalentine.webp',
+    particles: ['🤍', '✨', '🌸', '🍬'],
+    cheers: [
+      'Valentine Trắng ngọt ngào! Tự thưởng cho mình 15 phút tiếng Anh thật chill nhé 🍬✨',
+      'White Day tinh khôi cùng Capy! Giữ chuỗi Streak hôm nay cực đỉnh luôn 🤍🌸'
+    ]
+  },
+  {
+    id: 'aprilfools',
+    icon: '🎭',
+    label: 'Cá Tháng Tư 1/4 · April Fools’ Day',
+    shortLabel: 'Cá Tháng Tư 1/4',
+    bgImage: 'assets/seasons/bg-aprilfools.webp',
+    particles: ['🎈', '🎉', '✨', '🎊'],
+    cheers: [
+      'Cá Tháng Tư vui vẻ! Đùa gì thì đùa chứ học tiếng Anh cùng Capy là thật 100% nhé 🎭🎉'
+    ]
+  },
+  {
+    id: 'easter',
+    icon: '🥚',
+    label: 'Lễ Phục Sinh · Happy Easter',
+    shortLabel: 'Lễ Phục Sinh',
+    bgImage: 'assets/seasons/bg-easter.webp',
+    particles: ['🥚', '🌼', '✨', '🐰'],
+    cheers: [
+      'Happy Easter! Săn thêm vài từ vựng mới như săn trứng Phục Sinh cùng Capy nhé 🥚🌼'
+    ]
+  },
+  {
+    id: 'thanksgiving',
+    icon: '🍁',
+    label: 'Lễ Tạ Ơn · Happy Thanksgiving',
+    shortLabel: 'Lễ Tạ Ơn',
+    bgImage: 'assets/seasons/bg-thanksgiving.webp',
+    particles: ['🍁', '🍂', '✨', '🎃'],
+    cheers: [
+      'Happy Thanksgiving! Biết ơn bản thân đã kiên trì học tiếng Anh mỗi ngày nhé 🍁✨'
+    ]
+  },
+  {
+    id: 'blackfriday',
+    icon: '🛍️',
+    label: 'Black Friday · Lễ Hội Săn Deal',
+    shortLabel: 'Black Friday',
+    bgImage: 'assets/seasons/bg-blackfriday.webp',
+    particles: ['⚡', '✨', '🛍️', '💛'],
+    cheers: [
+      'Black Friday rực lửa! Săn trọn XP hôm nay trước khi đi săn deal nhé sếp 🛍️⚡'
     ]
   },
   {
@@ -330,7 +387,10 @@ export function getActiveVietnamTheme(dateObj = new Date(), ignoreOverride = fal
   if (md >= 1118 && md <= 1121) return THEME_BY_ID.teachersday;
 
   // Fallback to Vietnam's 4 seasons
-  if (m >= 2 && m <= 4) return THEME_BY_ID.spring;
+  if (m === 3 && d >= 13 && d <= 15) return THEME_BY_ID.whitevalentine;
+  if (m === 4 && d === 1) return THEME_BY_ID.aprilfools;
+  if (m === 11 && d >= 22 && d <= 29) return THEME_BY_ID.blackfriday;
+    if (m >= 2 && m <= 4) return THEME_BY_ID.spring;
   if (m >= 5 && m <= 7) return THEME_BY_ID.summer;
   if (m >= 8 && m <= 10) return THEME_BY_ID.autumn;
   return THEME_BY_ID.winter;

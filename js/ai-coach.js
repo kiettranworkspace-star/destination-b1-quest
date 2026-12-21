@@ -912,3 +912,85 @@ Return ONLY a valid JSON object (no markdown fences, no extra text):
     thinkingBudget: 256
   });
 }
+
+export async function generateLiveIeltsToeicExam({ vocabWords = [], count = 6 } = {}) {
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) {
+    throw new Error('Chưa có Gemini API Key. Sếp hãy nhập Gemini API Key để AI tạo đề thi IELTS/TOEIC trực tiếp nhé!');
+  }
+
+  const now = new Date();
+  const monthYear = `${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+  const sampleVocab = (vocabWords || [])
+    .filter(Boolean)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 14)
+    .join(', ');
+  const seed = Math.floor(100000 + Math.random() * 900000);
+
+  const prompt = `You are a senior IELTS & TOEIC exam writer creating a LIVE, brand-new ${count}-question 2-minute speed mock test for a Vietnamese B1 learner aiming for IELTS 5.0 / TOEIC 550–650 as of ${monthYear}.
+Randomization seed: #${seed} (every call MUST produce completely fresh scenarios, sentences, and questions — never repeat clichés).
+Learner's active B1 vocabulary pool (weave 2–3 of these naturally if helpful): ${sampleVocab || 'affect, ensure, consistently, schedule, deadline, policy, budget, trend'}.
+
+PRIORITIZE the most frequently tested, high-yield & up-to-date question types seen in current ${now.getFullYear()} IELTS & TOEIC exams:
+1. Question 1: "TOEIC Part 5 · Ngữ pháp & Từ loại" (realistic workplace/business incomplete sentence with 4 close distractors).
+2. Question 2: "TOEIC Part 5 · Collocation & Giới từ" (high-frequency B1 collocation/phrasal verb in modern office/remote-work context).
+3. Question 3: "TOEIC Part 2 · Phản xạ Nghe (Best Response)" — provide a short realistic spoken question/statement in "audioText" (1 sentence) and 4 short natural spoken responses in "options" (only 1 fits naturally, no obvious word-repeat traps).
+4. Question 4: "TOEIC Part 6 · Email / Thông báo ngắn" — provide a crisp 2–3 sentence modern workplace email/notice with a blank "_____" in "passage", and ask which word/phrase best completes it.
+5. Question 5: "IELTS Reading · Mini Passage (MCQ)" — provide a concise 3-sentence academic/everyday trend passage (technology, environment, urban life, or study habits in ${now.getFullYear()}) in "passage", and 1 comprehension/paraphrase question in "prompt".
+6. Question 6: "IELTS Reading · True / False / Not Given" — provide a crisp 2–3 sentence factual mini-passage in "passage", 1 statement in "prompt", and options strictly ["TRUE", "FALSE", "NOT GIVEN", "CANNOT BE DETERMINED (Bẫy)"].
+
+RULES:
+- Every question MUST have exactly 4 concise options and 1 unambiguously correct answer index (0, 1, 2, or 3).
+- Keep passages concise (2–3 sentences max) so a learner can finish all ${count} questions within the strict 2-minute timer.
+- "explainVi" and "examTrapVi" MUST be sharp, concise Vietnamese (1–2 sentences) explaining why the answer is right and what common exam trap to avoid.
+
+Return ONLY valid JSON (no markdown fences, no commentary):
+{
+  "examTitle": "Đề thi nhanh IELTS / TOEIC Live · ${monthYear}",
+  "questions": [
+    {
+      "format": "TOEIC Part 5 · Ngữ pháp & Từ loại",
+      "passage": "",
+      "audioText": "",
+      "prompt": "The regional manager asked the team to _____ the quarterly report before Friday afternoon.",
+      "options": ["submit", "submission", "submitted", "submitting"],
+      "answer": 0,
+      "explainVi": "Cấu trúc 'ask somebody to + V-infinitive' nên cần động từ nguyên mẫu 'submit'.",
+      "examTrapVi": "Hay nhầm với danh từ 'submission' nếu đọc lướt không nhìn chữ 'to'."
+    }
+  ]
+}`;
+
+  const raw = await callGeminiWithAutoFallback(prompt, apiKey, {
+    timeoutMs: 26000,
+    maxOutputTokens: 2200,
+    thinkingBudget: 128
+  });
+
+  if (!raw || !Array.isArray(raw.questions) || !raw.questions.length) {
+    throw new Error('AI chưa trả về đúng định dạng đề thi. Sếp bấm tạo lại đề giúp em nhé!');
+  }
+
+  const normalized = raw.questions.slice(0, count).map((q, idx) => ({
+    id: `aiq_${seed}_${idx}`,
+    format: String(q.format || `IELTS / TOEIC #${idx + 1}`).trim(),
+    passage: String(q.passage || '').trim(),
+    audioText: String(q.audioText || '').trim(),
+    prompt: String(q.prompt || '').trim(),
+    options: Array.isArray(q.options) ? q.options.slice(0, 4).map(o => String(o || '').trim()) : [],
+    answer: Math.max(0, Math.min(3, Number(q.answer) || 0)),
+    explainVi: String(q.explainVi || '').trim(),
+    examTrapVi: String(q.examTrapVi || '').trim()
+  })).filter(q => q.prompt && q.options.length === 4);
+
+  if (!normalized.length) {
+    throw new Error('Đề AI tạo ra chưa đủ câu hợp lệ. Sếp thử bấm tạo lại nhé!');
+  }
+
+  return {
+    examTitle: String(raw.examTitle || `Đề thi Live IELTS / TOEIC · ${monthYear}`),
+    generatedAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+    questions: normalized
+  };
+}
