@@ -14,10 +14,10 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-73';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-73';
+} from './ai-coach.js?v=fix-74';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-74';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-73';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-74';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -108,7 +108,7 @@ function createDefaultState() {
 }
 
 let activeAccount = getSavedAccountSession();
-migrateLegacyGmailToGuestIfNeeded();
+// v74: Không tự chuyển dữ liệu cũ sang chế độ khách chưa đăng nhập
 let state = activeAccount
   ? normalizeLoadedState(getCachedAccountProgressSync(activeAccount) || createDefaultState())
   : loadState();
@@ -136,7 +136,7 @@ let studyModalDraft = null;
 const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-73',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-74',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -502,14 +502,8 @@ function renderAccountStudySession(snapshot) {
 }
 
 function loadState() {
-  const base = createDefaultState();
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return base;
-    return normalizeLoadedState(JSON.parse(raw));
-  } catch (_) {
-    return base;
-  }
+  // v74: Chưa đăng nhập luôn bắt đầu web mới hoàn toàn (không tự tải tiến độ khách/IP cũ)
+  return createDefaultState();
 }
 
 function scheduleCloudSync() {
@@ -543,12 +537,8 @@ function saveState({ studyOnly = false } = {}) {
       updateAccountHeaderUi();
       return;
     }
-    const serialized = JSON.stringify(state);
-    localStorage.setItem(STORAGE_KEY, serialized);
-    localStorage.removeItem(GUEST_CLAIMED_KEY);
-    if (currentDeviceIp) {
-      localStorage.setItem(`${STORAGE_KEY}::ip::${currentDeviceIp}`, serialized);
-    }
+    // v74: Chỉ lưu tiến độ khi đã đăng nhập tài khoản; chưa đăng nhập không lưu localStorage/IP
+    return;
   } catch (_) {}
 }
 
@@ -862,7 +852,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-73';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-74';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -882,7 +872,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-73',
+        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-74',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -917,7 +907,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.png?v=fix-73`,
+        src: `assets/streaks/${t.id}.png?v=fix-74`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -942,7 +932,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-73'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-74'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -957,7 +947,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-73'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-74'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -1200,18 +1190,8 @@ async function detectDeviceIp() {
       const data = await res.json();
       if (data?.ip) {
         currentDeviceIp = data.ip;
-        // Only restore IP guest cache if NOT signed in AND guest progress wasn't already claimed into an account
-        const ipKey = `${STORAGE_KEY}::ip::${currentDeviceIp}`;
-        const existingIpRaw = localStorage.getItem(ipKey);
-        const mainRaw = localStorage.getItem(STORAGE_KEY);
-        const guestWasClaimed = !!localStorage.getItem(GUEST_CLAIMED_KEY);
-        if (!activeAccount && existingIpRaw && !mainRaw && !guestWasClaimed) {
-          state = normalizeLoadedState({ ...JSON.parse(existingIpRaw), deviceIp: currentDeviceIp });
-          render();
-        } else {
-          state.deviceIp = currentDeviceIp;
-          if (!activeAccount && mainRaw) saveState();
-        }
+        // v74: Không khôi phục tiến độ theo IP cho thiết bị chưa đăng nhập
+        state.deviceIp = currentDeviceIp;
         updateDeviceIpUi();
         return;
       }
@@ -1227,7 +1207,6 @@ async function detectDeviceIp() {
     }
     currentDeviceIp = localId;
     state.deviceIp = currentDeviceIp;
-    if (!activeAccount && localStorage.getItem(STORAGE_KEY)) saveState();
   }
   updateDeviceIpUi();
 }
@@ -2272,16 +2251,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=fix-73',
-  'assets/capy-idle/02-an-ga.png?v=fix-73',
-  'assets/capy-idle/03-nang-ly.png?v=fix-73',
-  'assets/capy-idle/04-lap-lanh.png?v=fix-73',
-  'assets/capy-idle/05-ve.png?v=fix-73',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-73',
-  'assets/capy-idle/07-lam-banh.png?v=fix-73',
-  'assets/capy-idle/08-hoc-bai.png?v=fix-73',
-  'assets/capy-idle/09-laptop-va-ly.png?v=fix-73',
-  'assets/capy-idle/10-chup-anh.png?v=fix-73'
+  'assets/capy-idle/01-uong-nuoc.png?v=fix-74',
+  'assets/capy-idle/02-an-ga.png?v=fix-74',
+  'assets/capy-idle/03-nang-ly.png?v=fix-74',
+  'assets/capy-idle/04-lap-lanh.png?v=fix-74',
+  'assets/capy-idle/05-ve.png?v=fix-74',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-74',
+  'assets/capy-idle/07-lam-banh.png?v=fix-74',
+  'assets/capy-idle/08-hoc-bai.png?v=fix-74',
+  'assets/capy-idle/09-laptop-va-ly.png?v=fix-74',
+  'assets/capy-idle/10-chup-anh.png?v=fix-74'
 ];
 
 let heroCapyTimerId = null;
@@ -2515,7 +2494,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-73'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-74'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2546,7 +2525,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-73'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-74'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2654,20 +2633,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.png?v=fix-73',
-  2: 'assets/ranks/rank-shield.png?v=fix-73',
-  3: 'assets/ranks/rank-target.png?v=fix-73',
-  4: 'assets/ranks/rank-flame.png?v=fix-73',
-  5: 'assets/ranks/rank-bolt.png?v=fix-73',
-  6: 'assets/ranks/rank-crown.png?v=fix-73',
-  7: 'assets/ranks/ach-laurel.png?v=fix-73',
-  8: 'assets/ranks/ach-grad.png?v=fix-73',
-  9: 'assets/ranks/ach-gem.png?v=fix-73',
-  10: 'assets/ranks/ach-rocket.png?v=fix-73',
-  11: 'assets/ranks/rank-trophy.png?v=fix-73',
-  12: 'assets/ranks/ach-star.png?v=fix-73',
-  13: 'assets/ranks/ach-dragon.png?v=fix-73',
-  14: 'assets/ranks/ach-capyking.png?v=fix-73'
+  1: 'assets/ranks/ach-capy.png?v=fix-74',
+  2: 'assets/ranks/rank-shield.png?v=fix-74',
+  3: 'assets/ranks/rank-target.png?v=fix-74',
+  4: 'assets/ranks/rank-flame.png?v=fix-74',
+  5: 'assets/ranks/rank-bolt.png?v=fix-74',
+  6: 'assets/ranks/rank-crown.png?v=fix-74',
+  7: 'assets/ranks/ach-laurel.png?v=fix-74',
+  8: 'assets/ranks/ach-grad.png?v=fix-74',
+  9: 'assets/ranks/ach-gem.png?v=fix-74',
+  10: 'assets/ranks/ach-rocket.png?v=fix-74',
+  11: 'assets/ranks/rank-trophy.png?v=fix-74',
+  12: 'assets/ranks/ach-star.png?v=fix-74',
+  13: 'assets/ranks/ach-dragon.png?v=fix-74',
+  14: 'assets/ranks/ach-capyking.png?v=fix-74'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3501,7 +3480,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-73" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-74" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -8896,9 +8875,9 @@ async function init() {
   if (checkpointAtStartup) {
     renderAccountStudySession(checkpointAtStartup);
   } else {
-    if (!isReloadNav) ui.tab = 'path';
+    if (!isReloadNav || !activeAccount) ui.tab = 'path';
     render();
-    if (!isReloadNav) {
+    if (!isReloadNav || !activeAccount) {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' }));
     }
@@ -9197,7 +9176,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-73" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-74" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
