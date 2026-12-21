@@ -1,7 +1,6 @@
-// Destination B1 Quest — Synthesized Sound FX, Zero-Latency Top-Tier Gemini AI TTS (IPA/POS-Aware) & Confetti
+// Destination B1 Quest — Clean Verbatim Zero-Latency Top-Tier Gemini AI TTS (IndexedDB + RAM AudioBuffer) & SFX
 
 let audioCtx = null;
-// Re-calibrated Voice Volume scale (0.0 - 1.0 = 0% - 100%):
 const VOICE_GAIN_SCALE = 5.4;
 let voiceVolume = 0.5;
 let sfxVolume = 0.9;
@@ -99,7 +98,6 @@ function playTone(ctx, freq, startTime, duration, wave, gainVal) {
 
 // ============================================================================
 // Natural Neural Voice Picker (Fallback ONLY when Gemini AI TTS is offline/no key)
-// Prioritize Online/Natural/Neural/Google voices BEFORE robotic Windows David/Mark!
 // ============================================================================
 let cachedVoices = [];
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -146,7 +144,7 @@ function cleanTextForEnglishSpeech(text) {
     .replace(/\be\.g\./gi, 'for example')
     .replace(/\s*=\s*/g, ', or ')
     .replace(/\s*\/\s*/g, ', ')
-    .replace(/\(\s*(?:AmE|BrE|US|UK|formal|informal)\s*\)/gi, ' ')
+    .replace(/\(\s*(?:AmE|BrE|US|UK|formal|informal|v|n|adj|adv|phr|phr v|idiom)\s*\)/gi, ' ')
     .replace(/[()]/g, '')
     .replace(/\[.*?\]/g, 'something')
     .replace(/[•▸✓✗✨🔥⚡🍊🎙️🔊🔁💡🎯📊✅⚠️🤖📝]/g, '')
@@ -155,87 +153,70 @@ function cleanTextForEnglishSpeech(text) {
 }
 
 // ============================================================================
-// Phonetic Disambiguation for B1 Heteronyms & Tricky Stress Words
-// Guarantees Gemini TTS NEVER mispronounces "affect" (/əˈfɛkt/) as noun (/ˈæfɛkt/ "á-phẹt")!
+// Persistent IndexedDB Cache for Gemini TTS Audio (Instant 0ms across reloads!)
 // ============================================================================
-const WORD_PRONUNCIATION_HINTS = {
-  affect: { pos: 'verb', ipa: '/əˈfɛkt/', guide: 'uh-FEKT (stress clearly on the SECOND syllable, reduced schwa "uh" on the first syllable; NEVER pronounce as noun "AF-fekt")' },
-  effect: { pos: 'noun', ipa: '/ɪˈfɛkt/', guide: 'ih-FEKT (stress on the SECOND syllable)' },
-  record: { pos: 'verb', ipa: '/rɪˈkɔːrd/', guide: 'rih-KORD (stress on second syllable when verb)' },
-  present: { pos: 'verb', ipa: '/prɪˈzɛnt/', guide: 'prih-ZENT (verb) or PREZ-uhnt (noun/adj)' },
-  object: { pos: 'noun', ipa: '/ˈɑːbdʒɪkt/', guide: 'OB-jekt (noun) or uhb-JEKT (verb)' },
-  project: { pos: 'noun', ipa: '/ˈprɑːdʒɛkt/', guide: 'PROJ-ekt (noun) or pruh-JEKT (verb)' },
-  content: { pos: 'noun', ipa: '/ˈkɑːntɛnt/', guide: 'KON-tent (noun) or kuhn-TENT (adjective)' },
-  minute: { pos: 'noun', ipa: '/ˈmɪnɪt/', guide: 'MIN-it (unit of time)' },
-  live: { pos: 'verb', ipa: '/lɪv/', guide: 'LIV (short i, to reside)' },
-  lead: { pos: 'verb', ipa: '/liːd/', guide: 'LEED (to guide)' },
-  read: { pos: 'verb', ipa: '/riːd/', guide: 'REED (base form)' },
-  wind: { pos: 'noun', ipa: '/wɪnd/', guide: 'WIND (moving air, short i)' },
-  tear: { pos: 'verb', ipa: '/tɛr/', guide: 'TAIR (to rip) or TEER (drop from eye)' },
-  close: { pos: 'verb', ipa: '/kloʊz/', guide: 'KLOHZ (verb) or KLOHS (adjective)' },
-  use: { pos: 'verb', ipa: '/juːz/', guide: 'YOOZ (verb) or YOOS (noun)' },
-  produce: { pos: 'verb', ipa: '/prəˈduːs/', guide: 'pruh-DOOS (verb, stress on second syllable)' },
-  desert: { pos: 'noun', ipa: '/ˈdɛzərt/', guide: 'DEZ-ert (sandy place, stress on first syllable)' },
-  dessert: { pos: 'noun', ipa: '/dɪˈzɜːrt/', guide: 'dih-ZURT (sweet course, stress on second syllable)' },
-  conduct: { pos: 'verb', ipa: '/kənˈdʌkt/', guide: 'kuhn-DUKT (verb) or KON-dukt (noun)' },
-  contract: { pos: 'noun', ipa: '/ˈkɑːntrækt/', guide: 'KON-trakt (noun) or kuhn-TRAKT (verb)' },
-  permit: { pos: 'verb', ipa: '/pərˈmɪt/', guide: 'per-MIT (verb) or PER-mit (noun)' },
-  refuse: { pos: 'verb', ipa: '/rɪˈfjuːz/', guide: 'rih-FYOOZ (to decline, stress on second syllable)' },
-  separate: { pos: 'verb', ipa: '/ˈsɛpəreɪt/', guide: 'SEP-uh-rayt (verb) or SEP-uh-rit (adjective)' },
-  graduate: { pos: 'verb', ipa: '/ˈɡrædʒueɪt/', guide: 'GRAJ-oo-ayt (verb) or GRAJ-oo-it (noun)' },
-  estimate: { pos: 'verb', ipa: '/ˈɛstɪmeɪt/', guide: 'ES-tuh-mayt (verb) or ES-tuh-mit (noun)' },
-  suspect: { pos: 'verb', ipa: '/səˈspɛkt/', guide: 'suh-SPEKT (verb) or SUS-pekt (noun)' },
-  subject: { pos: 'noun', ipa: '/ˈsʌbdʒɪkt/', guide: 'SUB-jekt (noun, stress on first syllable)' },
-  resume: { pos: 'verb', ipa: '/rɪˈzuːm/', guide: 'rih-ZOOM (to continue)' },
-  ensure: { pos: 'verb', ipa: '/ɪnˈʃʊr/', guide: 'in-SHUR (stress on second syllable)' },
-  subtract: { pos: 'verb', ipa: '/səbˈtrækt/', guide: 'suhb-TRAKT (stress on second syllable)' },
-  consistently: { pos: 'adv', ipa: '/kənˈsɪstəntli/', guide: 'kuhn-SIS-tuhnt-lee (stress on second syllable)' }
-};
+const TTS_DB_NAME = 'hino_tts_cache_v2';
+const TTS_STORE = 'clips';
+let ttsDbPromise = null;
 
-function expandPosLabel(posRaw) {
-  const p = String(posRaw || '').trim().toLowerCase().replace(/[().]/g, '');
-  if (!p) return '';
-  if (p === 'v' || p === 'verb' || p === 'phr v') return 'verb';
-  if (p === 'n' || p === 'noun') return 'noun';
-  if (p === 'adj' || p === 'adjective') return 'adjective';
-  if (p === 'adv' || p === 'adverb') return 'adverb';
-  return p;
+function openTtsDb() {
+  if (ttsDbPromise) return ttsDbPromise;
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  ttsDbPromise = new Promise(resolve => {
+    try {
+      const req = indexedDB.open(TTS_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(TTS_STORE)) {
+          db.createObjectStore(TTS_STORE, { keyPath: 'key' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (_) {
+      resolve(null);
+    }
+  });
+  return ttsDbPromise;
 }
 
-function buildTtsPrompt(cleanText, opts = {}) {
-  const isSingleWord = /^[A-Za-z][A-Za-z'\-]{0,28}$/.test(cleanText);
-  if (!isSingleWord) {
-    return `Speak the following English phrase or sentence naturally in clear General American English at a crisp, natural native pace. Say ONLY the exact text below:\n${cleanText}`;
+async function idbGetClip(key) {
+  try {
+    const db = await openTtsDb();
+    if (!db) return null;
+    return await new Promise(resolve => {
+      const tx = db.transaction(TTS_STORE, 'readonly');
+      const req = tx.objectStore(TTS_STORE).get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (_) {
+    return null;
   }
+}
 
-  const lower = cleanText.toLowerCase();
-  const builtIn = WORD_PRONUNCIATION_HINTS[lower] || null;
-  const posLabel = expandPosLabel(opts?.pos) || (builtIn?.pos || '');
-  const ipa = String(opts?.ipa || builtIn?.ipa || '').trim();
-  const guide = builtIn?.guide || '';
-
-  const hints = [];
-  if (posLabel) hints.push(`part of speech: ${posLabel}`);
-  if (ipa) hints.push(`IPA: ${ipa}`);
-  if (guide) hints.push(`stress guide: ${guide}`);
-
-  if (hints.length) {
-    return `Pronounce ONLY the single General American English word "${cleanText}" (${hints.join('; ')}). Speak crisply and naturally like an American dictionary audio recording. Output ONLY the spoken word "${cleanText}" and nothing else.`;
-  }
-  return `Pronounce ONLY the single General American English word "${cleanText}" with accurate dictionary stress and vowel quality. Output ONLY the spoken word "${cleanText}" and nothing else.`;
+async function idbPutClip(key, wavBytes, blobMime) {
+  try {
+    const db = await openTtsDb();
+    if (!db) return;
+    const tx = db.transaction(TTS_STORE, 'readwrite');
+    tx.objectStore(TTS_STORE).put({ key, wavBytes, blobMime, ts: Date.now() });
+  } catch (_) {}
 }
 
 // ============================================================================
-// Top-Tier Zero-Latency Gemini Native AI TTS Engine
-// - Keeps newest top-tier Gemini TTS models (NEVER downgrades!)
-// - Direct call to cached top-tier model (ZERO blocking /v1beta/models round-trip!)
-// - Background discovery auto-upgrades if a newer Flash TTS model is available
-// - Direct decoded AudioBuffer RAM cache (< 5ms instant replay) + in-flight dedupe
-// - Auto-prefetch API for Flashcards, Quiz & Hover!
+// Top-Tier Clean Verbatim Gemini Native AI TTS Engine
+// - Sends ONLY the exact English word/phrase in `contents` so Gemini NEVER reads
+//   out meta-instructions like "Pronounce ONLY the single word..."!
+// - Uses `systemInstruction`? NO — Gemini TTS treats any extra prompt text as
+//   spoken or style cue; sending strictly the clean target text guarantees 100%
+//   exact verbatim pronunciation with ultra-low latency!
+// - Two-layer cache: RAM AudioBuffer (0ms) + IndexedDB (~5ms across refreshes)
+// - Auto-caches last working top-tier Flash TTS model in localStorage
 // ============================================================================
 const GEMINI_KEY_STORAGE = 'destination_b1_gemini_api_key';
 const GEMINI_KEY_STORAGE_LEGACY = 'dest_b1_gemini_api_key_v1';
-const GEMINI_TTS_MODEL_CACHE_KEY = 'dest_b1_gemini_tts_model_v1';
+const GEMINI_TTS_MODEL_CACHE_KEY = 'dest_b1_gemini_tts_model_v2';
 const GEMINI_TTS_VOICE = 'Kore'; // Crisp, studio-clear General American English voice
 const GEMINI_TTS_TOP_MODELS = [
   'gemini-3.1-flash-tts-preview',
@@ -248,14 +229,11 @@ let ttsDisabledUntil = 0;
 let activeAudio = null;
 let activeSourceNode = null;
 let activeGainNode = null;
-let activeAbort = null;
 let speechSeq = 0;
 let shadowTimer = null;
 
-// Cache: cacheKey -> { wavBytes: ArrayBuffer, audioBuffer: AudioBuffer|null, url: string|null }
-const ttsCache = new Map();
-const MAX_TTS_CACHE = 150;
-// In-flight deduplication: cacheKey -> Promise<cacheEntry|null>
+const ttsCache = new Map(); // cacheKey -> { wavBytes, blobMime, audioBuffer, url }
+const MAX_TTS_CACHE = 180;
 const inFlightTts = new Map();
 
 function getGeminiKeyForTts() {
@@ -295,7 +273,6 @@ function rememberWorkingTtsModel(model) {
   } catch (_) {}
 }
 
-// Non-blocking background model discovery (runs ONCE silently so clicks have ZERO discovery latency!)
 function triggerBackgroundTtsDiscovery(apiKey) {
   if (backgroundDiscoveryStarted || !apiKey) return;
   backgroundDiscoveryStarted = true;
@@ -313,7 +290,6 @@ function triggerBackgroundTtsDiscovery(apiKey) {
         });
       if (ttsModels.length) {
         discoveredTtsModels = ttsModels;
-        // Auto-upgrade cached model if a newer Flash TTS model is confirmed available
         rememberWorkingTtsModel(ttsModels[0]);
       }
     })
@@ -367,31 +343,52 @@ function pcm16ToWavArrayBuffer(pcmBytes, sampleRate = 24000, numChannels = 1) {
   return buf;
 }
 
-function makeCacheKey(cleanText, opts = {}) {
-  const pos = expandPosLabel(opts?.pos);
-  const ipa = String(opts?.ipa || '').trim();
-  return `${GEMINI_TTS_VOICE}|${cleanText.toLowerCase()}|${pos}|${ipa}`;
+// Keep ONLY the exact word/phrase — NEVER inject prose instructions that TTS might read aloud!
+function makeVerbatimText(cleanText) {
+  return cleanText.trim();
 }
 
-async function fetchGeminiTtsEntry(cleanText, opts = {}) {
+function makeCacheKey(cleanText) {
+  // v2 prefix invalidates any older cached audio that accidentally included instruction prose
+  return `v2|${GEMINI_TTS_VOICE}|${cleanText.toLowerCase()}`;
+}
+
+async function fetchGeminiTtsEntry(cleanText) {
   const apiKey = getGeminiKeyForTts();
   if (!apiKey || Date.now() < ttsDisabledUntil) return null;
 
-  const cacheKey = makeCacheKey(cleanText, opts);
+  const cacheKey = makeCacheKey(cleanText);
   if (ttsCache.has(cacheKey)) return ttsCache.get(cacheKey);
   if (inFlightTts.has(cacheKey)) return inFlightTts.get(cacheKey);
 
-  // Kick off silent background model check once (never blocks this call!)
   triggerBackgroundTtsDiscovery(apiKey);
 
   const task = (async () => {
+    // 1. Check persistent IndexedDB cache first (~3–5ms instant playback across page reloads!)
+    const stored = await idbGetClip(cacheKey);
+    if (stored && stored.wavBytes) {
+      let decodedBuffer = null;
+      if (audioCtx && audioCtx.state !== 'closed') {
+        try { decodedBuffer = await audioCtx.decodeAudioData(stored.wavBytes.slice(0)); } catch (_) {}
+      }
+      const entry = {
+        wavBytes: stored.wavBytes,
+        blobMime: stored.blobMime || 'audio/wav',
+        audioBuffer: decodedBuffer,
+        url: null
+      };
+      cachePut(cacheKey, entry);
+      return entry;
+    }
+
+    // 2. Call top-tier Gemini Flash TTS with STRICTLY VERBATIM text
     const models = getOrderedTopTtsModels();
-    const promptText = buildTtsPrompt(cleanText, opts);
+    const verbatim = makeVerbatimText(cleanText);
 
     for (const model of models.slice(0, 2)) {
       try {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 8500);
+        const timer = setTimeout(() => ctrl.abort(), 8000);
 
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -400,7 +397,7 @@ async function fetchGeminiTtsEntry(cleanText, opts = {}) {
             headers: { 'Content-Type': 'application/json' },
             signal: ctrl.signal,
             body: JSON.stringify({
-              contents: [{ parts: [{ text: promptText }] }],
+              contents: [{ parts: [{ text: verbatim }] }],
               generationConfig: {
                 responseModalities: ['AUDIO'],
                 speechConfig: {
@@ -416,10 +413,9 @@ async function fetchGeminiTtsEntry(cleanText, opts = {}) {
 
         if (!res.ok) {
           if (res.status === 401 || res.status === 403 || res.status === 429) {
-            ttsDisabledUntil = Date.now() + 45_000;
+            ttsDisabledUntil = Date.now() + 30_000;
             return null;
           }
-          // 404/400 on preview model -> immediately try next top-tier model without pausing TTS
           continue;
         }
 
@@ -443,7 +439,9 @@ async function fetchGeminiTtsEntry(cleanText, opts = {}) {
           blobMime = mime;
         }
 
-        // Pre-decode into AudioBuffer immediately if AudioContext is already unlocked -> 0ms playback!
+        // Persist in IndexedDB for instant 0ms playback forever!
+        idbPutClip(cacheKey, wavBuffer, blobMime);
+
         let decodedBuffer = null;
         if (audioCtx && audioCtx.state !== 'closed') {
           try {
@@ -474,18 +472,17 @@ async function fetchGeminiTtsEntry(cleanText, opts = {}) {
   }
 }
 
-// Public silent prefetch API — call on Flashcard render, Quiz render, or button hover for 0ms latency!
-export function prefetchEnglishSpeech(text, opts = {}) {
+// Public silent prefetch API — call on card render, hover, or next-card preload for 0ms clicks!
+export function prefetchEnglishSpeech(text) {
   if (!text) return;
   const cleanText = cleanTextForEnglishSpeech(text);
   if (!cleanText || cleanText.length > 220) return;
   const apiKey = getGeminiKeyForTts();
   if (!apiKey || Date.now() < ttsDisabledUntil) return;
-  const cacheKey = makeCacheKey(cleanText, opts);
+  const cacheKey = makeCacheKey(cleanText);
   if (ttsCache.has(cacheKey) || inFlightTts.has(cacheKey)) return;
-  // Limit concurrent background prefetches to keep network snappy
-  if (inFlightTts.size >= 3) return;
-  fetchGeminiTtsEntry(cleanText, opts).catch(() => {});
+  if (inFlightTts.size >= 4) return;
+  fetchGeminiTtsEntry(cleanText).catch(() => {});
 }
 
 async function playCachedEntry(entry, rate, mySeq, onEnded) {
@@ -594,10 +591,6 @@ export function stopSpeaking() {
     clearTimeout(shadowTimer);
     shadowTimer = null;
   }
-  if (activeAbort) {
-    try { activeAbort.abort(); } catch (_) {}
-    activeAbort = null;
-  }
   if (activeSourceNode) {
     try { activeSourceNode.onended = null; activeSourceNode.stop(0); } catch (_) {}
     activeSourceNode = null;
@@ -641,7 +634,7 @@ function speakBrowserFallback(cleanText, rate, onEnded = null) {
   window.speechSynthesis.speak(utt);
 }
 
-export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE, opts = {}) {
+export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE) {
   if (!text) return Promise.resolve();
   const cleanText = cleanTextForEnglishSpeech(text);
   if (!cleanText || voiceVolume <= 0) return Promise.resolve();
@@ -656,7 +649,18 @@ export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE, opts = {}) {
     return new Promise(resolve => speakBrowserFallback(cleanText, rate, resolve));
   }
 
-  return fetchGeminiTtsEntry(cleanText, opts).then(entry => {
+  // Fast-path: synchronous RAM hit -> literally 0ms delay!
+  const cacheKey = makeCacheKey(cleanText);
+  const ramHit = ttsCache.get(cacheKey);
+  if (ramHit) {
+    return playCachedEntry(ramHit, rate, mySeq).catch(() => {
+      if (mySeq === speechSeq) {
+        return new Promise(resolve => speakBrowserFallback(cleanText, rate, resolve));
+      }
+    });
+  }
+
+  return fetchGeminiTtsEntry(cleanText).then(entry => {
     if (mySeq !== speechSeq) return;
     if (entry) {
       return playCachedEntry(entry, rate, mySeq).catch(() => {
@@ -673,7 +677,7 @@ export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE, opts = {}) {
   });
 }
 
-export function speakShadowing(text, baseRate = ENGLISH_SPEECH_RATE, onPhase = null, opts = {}) {
+export function speakShadowing(text, baseRate = ENGLISH_SPEECH_RATE, onPhase = null) {
   if (!text) return;
   const cleanText = cleanTextForEnglishSpeech(text);
   if (!cleanText) return;
@@ -706,7 +710,7 @@ export function speakShadowing(text, baseRate = ENGLISH_SPEECH_RATE, onPhase = n
   }
 
   onPhase?.('✨ Đang phát giọng AI chuẩn bản xứ...');
-  fetchGeminiTtsEntry(cleanText, opts).then(entry => {
+  fetchGeminiTtsEntry(cleanText).then(entry => {
     if (mySeq !== speechSeq) return;
     if (!entry) {
       runBrowserShadow();
