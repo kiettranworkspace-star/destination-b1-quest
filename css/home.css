@@ -3792,3 +3792,778 @@ html { scrollbar-gutter: stable; }
   flex-direction: column !important;
   justify-content: space-between;
 }
+
+
+/* ==========================================================================
+   v53: BRIGHT DAYLIGHT 3D BENTO HERO + FLOATING 14-RANK POPOVER +
+        LARGER SKILL QUAD TYPOGRAPHY + VIBRANT GRADIENT HEADERS
+   ========================================================================== */
+
+/* --- 1. BRIGHT DAYLIGHT 3D CRYSTAL & SCULPTURAL BENTO HERO --- */
+.home-hero.hero-flagship.hero-bright-v53 {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 20px;
+  min-height: 416px;
+  border-radius: 28px;
+  background: #eef4ff;
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  box-shadow:
+    0 26px 56px rgba(59, 130, 246, 0.14),
+    0 8px 20px rgba(15, 23, 42, 0.06),
+    inset 0 2px 0 rgba(255, 255, 255, 0.95);
+  overflow: hidden;
+  grid-template-columns: unset;
+}
+.home-hero.hero-flagship.hero-bright-v53::before,
+.home-hero.hero-flagship.hero-bright-v53::after {
+  display: none;
+  content: none;
+}
+.hero-bright-v53 .hero-bg-art {
+  position: absolute;
+  inset: -14px;
+  z-index: 0;
+  pointer-events: none;
+  background: url('../assets/hero-bg-3d.webp?v=fix-53') center center / cover no-repeat;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.hero-bright-v53 .hero-bg-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(100deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.28) 54%, rgba(255, 255, 255, 0.04) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, transparent 45%, rgba(255, 255, 255, 0.24) 100%);
+}
+
+/* Zone 1: Editorial Masthead + 7-Day Streak Strip */
+.hero-bright-v53 .hero-masthead {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hero-bright-v53 .mast-left {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hero-bright-v53 #home-title {
+  margin: 0;
+  font: 900 34px/1.05 'Nunito', sans-serif;
+  letter-spacing: -0.035em;
+  color: #0f172a;
+  text-shadow: none;
+}
+.hero-bright-v53 #home-title .hero-title-accent {
+  background: linear-gradient(110deg, #4f46e5 0%, #2563eb 52%, #0ea5e9 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero-bright-v53 .mast-v1-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #3730a3;
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(99, 102, 241, 0.28);
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.10);
+  backdrop-filter: blur(10px);
+}
+.hero-bright-v53 .mast-v1-tag i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+  display: inline-block;
+}
+.hero-bright-v53 .streak-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(14px);
+}
+.hero-bright-v53 .streak-fire {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #c2410c;
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.hero-bright-v53 .streak-days {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hero-bright-v53 .sday {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #64748b;
+  background: rgba(15, 23, 42, 0.06);
+}
+.hero-bright-v53 .sday.is-done {
+  background: linear-gradient(135deg, #34d399, #059669);
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(16, 185, 129, 0.32);
+}
+.hero-bright-v53 .sday.is-today {
+  background: linear-gradient(135deg, #fbbf24, #f97316);
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.30);
+}
+
+/* Zone 2: Asymmetric Bento Stage */
+.hero-bright-v53 .hero-bento-stage {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(215px, 0.68fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.hero-bright-v53 .hero-left-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Sculptural Electric-Blue Day Launchpad Ticket */
+.hero-bright-v53 .day-ticket {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 18px 20px 16px;
+  background:
+    radial-gradient(circle at 92% 12%, rgba(56, 189, 248, 0.55) 0%, transparent 48%),
+    radial-gradient(circle at 6% 96%, rgba(168, 85, 247, 0.42) 0%, transparent 50%),
+    linear-gradient(125deg, #312e81 0%, #4338ca 42%, #2563eb 80%, #0284c7 100%);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow:
+    0 20px 40px rgba(37, 99, 235, 0.28),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42);
+  display: grid;
+  gap: 14px;
+}
+.hero-bright-v53 .ticket-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.hero-bright-v53 .day-num-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  flex-shrink: 0;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.08));
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(10px);
+}
+.hero-bright-v53 .day-num-badge small {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #bae6fd;
+  text-transform: uppercase;
+}
+.hero-bright-v53 .day-num-badge strong {
+  font: 900 32px/0.95 'Nunito', sans-serif;
+  color: #fff;
+  text-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+}
+.hero-bright-v53 .ticket-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.hero-bright-v53 .ticket-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fde047;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.hero-bright-v53 .ticket-pct {
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: #fff;
+  padding: 2px 9px;
+  border-radius: 999px;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.hero-bright-v53 .ticket-copy h2 {
+  margin: 0;
+  font: 900 18.5px/1.18 'Nunito', sans-serif;
+  color: #fff;
+}
+.hero-bright-v53 .ticket-copy p {
+  margin: 0;
+  font-size: 12px;
+  color: rgba(224, 242, 254, 0.92);
+  font-weight: 500;
+}
+.hero-bright-v53 .seg-track {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+}
+.hero-bright-v53 .seg-track i {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.20);
+  display: block;
+}
+.hero-bright-v53 .seg-track i.is-on {
+  background: linear-gradient(90deg, #fde047, #34d399);
+  box-shadow: 0 0 10px rgba(253, 224, 71, 0.7);
+}
+.hero-bright-v53 .ticket-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hero-bright-v53 .btn-launch.home-cta {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-width: 175px;
+  border: none;
+  border-radius: 14px;
+  padding: 12px 18px;
+  font: 900 14px/1 'Be Vietnam Pro', sans-serif;
+  color: #1e1b4b;
+  cursor: pointer;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  border-bottom: 3px solid #cbd5e1;
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.24);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.hero-bright-v53 .btn-launch.home-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 30px rgba(15, 23, 42, 0.30);
+}
+.hero-bright-v53 .btn-launch.home-cta span {
+  color: #16a34a;
+  font-size: 14px;
+}
+.hero-bright-v53 .btn-drill.hero-quick-btn {
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font: 800 13px/1 'Be Vietnam Pro', sans-serif;
+  color: #fff;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+.hero-bright-v53 .btn-drill.hero-quick-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  transform: translateY(-2px);
+}
+
+/* 3 Sunlit Frosted-White Bento Stat Tiles (wider 3rd tile so Rank Title never clips!) */
+.hero-bright-v53 .bright-stats-row {
+  display: grid;
+  grid-template-columns: 0.90fr 0.96fr 1.24fr;
+  gap: 10px;
+}
+.hero-bright-v53 .bstat-tile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 12px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07), inset 0 1px 0 #fff;
+  backdrop-filter: blur(16px);
+  transition: transform 0.16s ease;
+  min-width: 0;
+}
+.hero-bright-v53 .bstat-tile:hover {
+  transform: translateY(-2px);
+}
+.hero-bright-v53 .bstat-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 900;
+}
+.hero-bright-v53 .bstat-ico.is-xp {
+  background: linear-gradient(135deg, #fef3c7, #fde047);
+  color: #b45309;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.28);
+}
+.hero-bright-v53 .bstat-ico.is-day {
+  background: linear-gradient(135deg, #d1fae5, #34d399);
+  color: #065f46;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.24);
+}
+.hero-bright-v53 .bstat-ico.is-rank {
+  background: linear-gradient(145deg, #0f172a, #1e1b4b);
+  border: 1px solid rgba(251, 191, 36, 0.75);
+}
+.hero-bright-v53 .bstat-ico.is-rank img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.hero-bright-v53 .bstat-tile div {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.hero-bright-v53 .bstat-tile span {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.hero-bright-v53 .bstat-tile strong {
+  font: 900 13px/1.15 'Nunito', sans-serif;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Right Column: Open-Air Pop-Out 4K Capybara */
+.hero-bright-v53 .home-hero-art.hero-mascot-open {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 278px;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.hero-bright-v53 .home-hero-art.hero-mascot-open p.sunlit-tag {
+  position: relative;
+  z-index: 4;
+  margin: 0 0 auto 0;
+  align-self: flex-end;
+  padding: 9px 13px;
+  border-radius: 16px;
+  max-width: 222px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1.5px solid rgba(255, 255, 255, 0.98);
+  box-shadow: 0 12px 26px rgba(59, 130, 246, 0.14);
+  backdrop-filter: blur(14px);
+  font-size: 11px;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.38;
+  text-align: left;
+}
+.hero-bright-v53 .home-hero-art.hero-mascot-open p.sunlit-tag::before,
+.hero-bright-v53 .home-hero-art.hero-mascot-open p.sunlit-tag::after {
+  display: none;
+}
+.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn {
+  width: 234px;
+  height: 234px;
+  margin: 0 0 -18px 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  position: relative;
+  z-index: 3;
+}
+.hero-bright-v53 .home-hero-art.hero-mascot-open .hero-mascot-img {
+  width: 234px;
+  height: 234px;
+  object-fit: contain;
+  filter: drop-shadow(0 20px 26px rgba(37, 99, 235, 0.22)) drop-shadow(0 4px 10px rgba(15, 23, 42, 0.16));
+  animation: capyFloatV53 3.8s ease-in-out infinite;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+@keyframes capyFloatV53 {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+.hero-bright-v53 .capy-xp-pill {
+  position: absolute;
+  right: 0;
+  bottom: 6px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #065f46;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1.5px solid #34d399;
+  box-shadow: 0 8px 18px rgba(16, 185, 129, 0.22);
+}
+
+/* --- 2. FLOATING 14-RANK OBSIDIAN & 24K GOLD POPOVER (HÌNH 1) --- */
+.home-progress,
+.home-honor-board.is-featured {
+  overflow: visible !important;
+}
+.home-honor-board .honor-head-right {
+  position: relative;
+}
+.home-honor-board .honor-roadmap-btn.is-open {
+  background: linear-gradient(135deg, #fde047, #f59e0b) !important;
+  color: #451a03 !important;
+  border-color: #fef08a !important;
+}
+.home-honor-board .honor-roadmap-panel.is-floating-popover {
+  position: absolute;
+  top: 52px;
+  right: 12px;
+  width: 356px;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 14px;
+  border-radius: 20px;
+  z-index: 120;
+  background: linear-gradient(160deg, rgba(11, 17, 32, 0.98) 0%, rgba(23, 21, 34, 0.98) 55%, rgba(36, 24, 12, 0.98) 100%) !important;
+  border: 1.5px solid rgba(251, 191, 36, 0.68) !important;
+  box-shadow: 0 26px 54px rgba(2, 6, 23, 0.65), 0 0 32px rgba(251, 191, 36, 0.18) !important;
+  backdrop-filter: blur(18px);
+  transform-origin: top right;
+  animation: popInV53 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes popInV53 {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.home-honor-board .honor-roadmap-panel.is-floating-popover::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: 26px;
+  width: 12px;
+  height: 12px;
+  background: #141625;
+  border-left: 1.5px solid rgba(251, 191, 36, 0.68);
+  border-top: 1.5px solid rgba(251, 191, 36, 0.68);
+  transform: rotate(45deg);
+}
+.honor-roadmap-panel.is-floating-popover .pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.22);
+}
+.honor-roadmap-panel.is-floating-popover .pop-head div strong {
+  display: block;
+  font: 900 12.5px/1.2 'Nunito', sans-serif;
+  color: #fde047;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.honor-roadmap-panel.is-floating-popover .pop-head div small {
+  font-size: 10.5px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+.honor-roadmap-panel.is-floating-popover .pop-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  cursor: pointer;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.honor-roadmap-panel.is-floating-popover .pop-close:hover {
+  background: rgba(251, 191, 36, 0.25);
+  color: #fef08a;
+}
+.honor-roadmap-panel.is-floating-popover .pop-list {
+  display: grid;
+  gap: 7px;
+  max-height: 348px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.honor-roadmap-panel.is-floating-popover .pop-list::-webkit-scrollbar {
+  width: 5px;
+}
+.honor-roadmap-panel.is-floating-popover .pop-list::-webkit-scrollbar-thumb {
+  background: rgba(251, 191, 36, 0.38);
+  border-radius: 999px;
+}
+.honor-roadmap-panel.is-floating-popover .pop-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.honor-roadmap-panel.is-floating-popover .pop-row.is-done {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.32);
+}
+.honor-roadmap-panel.is-floating-popover .pop-row.is-current {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.26), rgba(217, 119, 6, 0.18));
+  border-color: rgba(253, 224, 71, 0.78);
+}
+.honor-roadmap-panel.is-floating-popover .pop-row.is-next {
+  background: rgba(251, 191, 36, 0.09);
+  border: 1px dashed rgba(253, 224, 71, 0.52);
+}
+.honor-roadmap-panel.is-floating-popover .pop-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.22), rgba(15, 23, 42, 0.8));
+  border: 1px solid rgba(251, 191, 36, 0.42);
+}
+.honor-roadmap-panel.is-floating-popover .pop-ico img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+}
+.honor-roadmap-panel.is-floating-popover .pop-row.is-locked .pop-ico img {
+  filter: grayscale(0.75) brightness(0.85);
+  opacity: 0.78;
+}
+.honor-roadmap-panel.is-floating-popover .pop-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.honor-roadmap-panel.is-floating-popover .pop-info strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+}
+.honor-roadmap-panel.is-floating-popover .pop-row.is-current .pop-info strong {
+  color: #fef08a;
+}
+.honor-roadmap-panel.is-floating-popover .pop-status {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+.honor-roadmap-panel.is-floating-popover .pop-row.is-done .pop-status { color: #6ee7b7; }
+.honor-roadmap-panel.is-floating-popover .pop-row.is-current .pop-status { color: #fde047; }
+.honor-roadmap-panel.is-floating-popover .pop-row.is-next .pop-status { color: #fcd34d; }
+.honor-roadmap-panel.is-floating-popover .pop-xp {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #fde68a;
+  white-space: nowrap;
+}
+
+/* --- 3. ENLARGED 4 SKILL QUADRANTS TYPOGRAPHY (HÌNH 3) --- */
+.skill-quad-cell .quad-title {
+  font-size: 18.5px !important;
+  line-height: 1.2 !important;
+}
+.skill-quad-cell .quad-sub {
+  font-size: 13.5px !important;
+  line-height: 1.45 !important;
+}
+.skill-quad-cell .quad-prog-head {
+  font-size: 12px !important;
+}
+.skill-quad-cell .quad-prog-track {
+  height: 7px !important;
+}
+.skill-quad-cell .quad-action {
+  font-size: 13px !important;
+  padding: 9px 15px !important;
+}
+
+/* --- 4. VIBRANT GRADIENT SECTION HEADERS (HÌNH 4) --- */
+.home-discover .skill-quad-header {
+  position: relative;
+  overflow: hidden;
+  padding: 13px 20px !important;
+  background:
+    radial-gradient(circle at 86% 15%, rgba(56, 189, 248, 0.55), transparent 42%),
+    radial-gradient(circle at 12% 100%, rgba(168, 85, 247, 0.45), transparent 46%),
+    linear-gradient(115deg, #3730a3 0%, #4f46e5 48%, #0284c7 100%) !important;
+  color: #fff !important;
+  border-bottom: none !important;
+}
+.home-discover .skill-quad-header .skill-quad-badge-icon {
+  background: rgba(255, 255, 255, 0.20) !important;
+  border: 1px solid rgba(255, 255, 255, 0.38) !important;
+  color: #fff !important;
+}
+.home-discover .skill-quad-header h2,
+.home-discover .skill-quad-header .skill-quad-header-text h2 {
+  color: #fff !important;
+  font-size: 18px !important;
+}
+.home-discover .skill-quad-header .skill-quad-kicker {
+  color: rgba(241, 245, 249, 0.90) !important;
+  font-size: 12px !important;
+}
+.home-discover .skill-quad-header .skill-quad-pill {
+  background: rgba(255, 255, 255, 0.20) !important;
+  border: 1px solid rgba(255, 255, 255, 0.36) !important;
+  color: #fff !important;
+}
+
+.home-quests {
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.09);
+  background: rgba(255, 255, 255, 0.97);
+  border: 1.5px solid #fff;
+}
+.home-quests .home-quests-head {
+  margin: 0 !important;
+  padding: 13px 18px !important;
+  border-radius: 0 !important;
+  background:
+    radial-gradient(circle at 88% 15%, rgba(250, 204, 21, 0.35), transparent 42%),
+    radial-gradient(circle at 10% 100%, rgba(45, 212, 191, 0.42), transparent 46%),
+    linear-gradient(115deg, #065f46 0%, #059669 52%, #0d9488 100%) !important;
+  color: #fff !important;
+}
+.home-quests .home-quests-head::after {
+  display: none !important;
+}
+.home-quests .home-quests-head .section-emoji-badge.is-emerald {
+  background: rgba(255, 255, 255, 0.20) !important;
+  border: 1px solid rgba(255, 255, 255, 0.38) !important;
+  color: #fff !important;
+}
+.home-quests .home-quests-head #home-quests-title {
+  color: #fff !important;
+  font-size: 18px !important;
+  margin: 0 !important;
+}
+.home-quests .home-quests-head .home-quests-kicker {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(241, 245, 249, 0.90);
+}
+.home-quests .home-quests-head .section-pill.is-emerald {
+  background: rgba(255, 255, 255, 0.20) !important;
+  border: 1px solid rgba(255, 255, 255, 0.36) !important;
+  color: #fff !important;
+}
+.home-quests .home-quest-panel.is-compact-quests {
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* --- Responsive for Bright Daylight Hero & Popover --- */
+@media (max-width: 960px) {
+  .hero-bright-v53 .hero-bento-stage {
+    grid-template-columns: 1fr;
+  }
+  .hero-bright-v53 .home-hero-art.hero-mascot-open {
+    min-height: 200px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .hero-bright-v53 .home-hero-art.hero-mascot-open p.sunlit-tag {
+    margin: 0;
+    align-self: center;
+  }
+  .hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn,
+  .hero-bright-v53 .home-hero-art.hero-mascot-open .hero-mascot-img {
+    width: 170px;
+    height: 170px;
+    margin: 0;
+  }
+}
+@media (max-width: 640px) {
+  .home-hero.hero-flagship.hero-bright-v53 {
+    padding: 16px 14px;
+    border-radius: 22px;
+  }
+  .hero-bright-v53 #home-title {
+    font-size: 26px;
+  }
+  .hero-bright-v53 .bright-stats-row {
+    grid-template-columns: 1fr;
+  }
+  .home-honor-board .honor-roadmap-panel.is-floating-popover {
+    width: calc(100vw - 32px);
+    right: -4px;
+  }
+}

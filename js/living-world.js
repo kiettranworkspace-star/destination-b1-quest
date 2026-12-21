@@ -450,16 +450,16 @@ let currentPoseIdx = 2;
 const CORNERS = ['pos-br', 'pos-bl'];
 
 const CORNER_CAPY_ASSETS = [
-  'assets/capy-idle/01-uong-nuoc.png?v=41',
-  'assets/capy-idle/02-an-ga.png?v=41',
-  'assets/capy-idle/03-nang-ly.png?v=41',
-  'assets/capy-idle/04-lap-lanh.png?v=41',
-  'assets/capy-idle/05-ve.png?v=41',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=41',
-  'assets/capy-idle/07-lam-banh.png?v=41',
-  'assets/capy-idle/08-hoc-bai.png?v=41',
-  'assets/capy-idle/09-laptop-va-ly.png?v=41',
-  'assets/capy-idle/10-chup-anh.png?v=41'
+  'assets/capy-idle/01-uong-nuoc.png?v=fix-53',
+  'assets/capy-idle/02-an-ga.png?v=fix-53',
+  'assets/capy-idle/03-nang-ly.png?v=fix-53',
+  'assets/capy-idle/04-lap-lanh.png?v=fix-53',
+  'assets/capy-idle/05-ve.png?v=fix-53',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-53',
+  'assets/capy-idle/07-lam-banh.png?v=fix-53',
+  'assets/capy-idle/08-hoc-bai.png?v=fix-53',
+  'assets/capy-idle/09-laptop-va-ly.png?v=fix-53',
+  'assets/capy-idle/10-chup-anh.png?v=fix-53'
 ];
 
 export function getCornerCapySrc() {

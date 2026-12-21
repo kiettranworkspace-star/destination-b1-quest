@@ -41,20 +41,20 @@ const NAV_ITEMS = [
 ];
 
 const RANKS = [
-  { min: 0, title: 'Tân binh B1', icon: '🌱' },
-  { min: 150, title: 'Chiến binh B1', icon: '⚔️' },
-  { min: 450, title: 'Thợ săn Từ Vựng', icon: '🎯' },
-  { min: 900, title: 'Cao thủ Ngữ Pháp', icon: '🔥' },
-  { min: 1600, title: 'Chiến thần Phản Xạ', icon: '⚡' },
-  { min: 2500, title: 'Huyền thoại B1', icon: '👑' },
-  { min: 3800, title: 'Kỵ sĩ B2', icon: '🛡️' },
-  { min: 5500, title: 'Chinh phục TOEIC 750+', icon: '🦅' },
-  { min: 7800, title: 'Cao thủ IELTS 6.5+', icon: '💎' },
-  { min: 11000, title: 'Siêu sao Giao Tiếp', icon: '🚀' },
-  { min: 15000, title: 'Đại kiện tướng Anh Ngữ', icon: '🏆' },
-  { min: 20500, title: 'Học giả C1', icon: '🌟' },
-  { min: 28000, title: 'Bá chủ TOEIC 900+', icon: '🐉' },
-  { min: 40000, title: 'Đế vương Song Ngữ', icon: '👑' }
+  { min: 0, title: 'Tân binh Nhập môn', icon: '🌱' },
+  { min: 250, title: 'Người Gác Cổng A2', icon: '🛡️' },
+  { min: 700, title: 'Thợ săn Từ Vựng', icon: '🎯' },
+  { min: 1400, title: 'Ngọn Lửa Ngữ Pháp', icon: '🔥' },
+  { min: 2400, title: 'Tia Chớp Phản Xạ', icon: '⚡' },
+  { min: 3700, title: 'Vương Miện A2+', icon: '👑' },
+  { min: 5300, title: 'Chiến Binh B1', icon: '🌿' },
+  { min: 7200, title: 'Học Giả Destination', icon: '🎓' },
+  { min: 9400, title: 'Kim Cương Từ Vựng', icon: '💎' },
+  { min: 11800, title: 'Phi Hành Gia Giao Tiếp', icon: '🚀' },
+  { min: 14500, title: 'Chinh Phục IELTS 4.5', icon: '🏆' },
+  { min: 17500, title: 'Ngôi Sao B1 Vững Chắc', icon: '🌟' },
+  { min: 20600, title: 'Bá Chủ Destination B1', icon: '🐉' },
+  { min: 24000, title: 'Đỉnh Cao IELTS 5.0', icon: '👑' }
 ];
 
 const OWL_QUOTES = [
@@ -136,7 +136,7 @@ let studyModalDraft = null;
 const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=41',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-53',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -2001,16 +2001,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=41',
-  'assets/capy-idle/02-an-ga.png?v=41',
-  'assets/capy-idle/03-nang-ly.png?v=41',
-  'assets/capy-idle/04-lap-lanh.png?v=41',
-  'assets/capy-idle/05-ve.png?v=41',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=41',
-  'assets/capy-idle/07-lam-banh.png?v=41',
-  'assets/capy-idle/08-hoc-bai.png?v=41',
-  'assets/capy-idle/09-laptop-va-ly.png?v=41',
-  'assets/capy-idle/10-chup-anh.png?v=41'
+  'assets/capy-idle/01-uong-nuoc.png?v=fix-53',
+  'assets/capy-idle/02-an-ga.png?v=fix-53',
+  'assets/capy-idle/03-nang-ly.png?v=fix-53',
+  'assets/capy-idle/04-lap-lanh.png?v=fix-53',
+  'assets/capy-idle/05-ve.png?v=fix-53',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-53',
+  'assets/capy-idle/07-lam-banh.png?v=fix-53',
+  'assets/capy-idle/08-hoc-bai.png?v=fix-53',
+  'assets/capy-idle/09-laptop-va-ly.png?v=fix-53',
+  'assets/capy-idle/10-chup-anh.png?v=fix-53'
 ];
 
 let heroCapyTimerId = null;
@@ -2216,6 +2216,7 @@ function renderDailyQuestsCard() {
           <span class="section-emoji-badge is-emerald"><i data-lucide="award" width="17" height="17" aria-hidden="true"></i></span>
           <div class="home-section-head-titles">
             <h2 id="home-quests-title">Huy hiệu &amp; Target ngày</h2>
+            <span class="home-quests-kicker">Tích điểm mở khóa rương kho báu</span>
           </div>
         </div>
         <span class="section-pill is-emerald">${questsDone}/${quests.length} target</span>
@@ -3110,65 +3111,104 @@ function renderDailyPath() {
   return `
     <div class="hino-home">
       <div class="home-overview">
-        <section class="home-hero hero-banner hero-flagship" aria-labelledby="home-title">
-          <div class="home-hero-copy">
-            <div class="hero-kicker-row">
-              <span class="home-hero-kicker hero-pill hero-pill-green">✨ Lộ trình B1 · ${DAILY_PLAN.length} ngày</span>
-              <span class="hero-status-chip">🔥 ${state.streak || 0} ngày</span>
-              <span class="hero-greeting-chip">👋 ${finished ? 'Đã xong lộ trình B1!' : greeting}</span>
+        <section class="home-hero hero-banner hero-flagship hero-bright-v53" id="bright-hero-stage" aria-labelledby="home-title">
+          <div class="hero-bg-art" id="hero-bg-parallax" aria-hidden="true"></div>
+          <div class="hero-bg-scrim" aria-hidden="true"></div>
+
+          <div class="hero-masthead">
+            <div class="mast-left">
+              <h1 id="home-title">Học tiếng Anh <span class="hero-title-accent">mỗi ngày.</span></h1>
+              <span class="mast-v1-tag"><i></i> App V1 · IELTS 5.0</span>
             </div>
-            <h1 id="home-title">Học tiếng Anh<br><span class="hero-title-accent">mỗi ngày.</span></h1>
-            <div class="hero-mission-card">
-              <div class="hero-mission-top">
-                <span class="hero-mission-eyebrow">🎯 BÀI HỌC HÔM NAY</span>
-                <span class="hero-mission-pct">${Math.round((completedDays.size / Math.max(1, DAILY_PLAN.length)) * 100)}% lộ trình</span>
-              </div>
-              <div class="home-today">
-                <span class="home-today-icon"><i data-lucide="book-open" aria-hidden="true"></i></span>
-                <div class="home-today-meta">
-                  <strong>Ngày ${curDay.day} · ${escapeHtml(curDay.title)}</strong>
-                  <span>${escapeHtml(curDay.kind === 'curriculum' ? curDay.subtitle : curDay.pageRangeLabel)}</span>
-                </div>
-              </div>
-              <div class="hero-mission-bar" aria-hidden="true">
-                <i style="width:${Math.max(4, Math.min(100, Math.round((completedDays.size / Math.max(1, DAILY_PLAN.length)) * 100)))}%"></i>
-              </div>
-            </div>
-            <div class="hero-actions-row">
-              <button class="home-cta btn-3d btn-green btn-lg" type="button" data-open-day="${curDay.id}">
-                <i data-lucide="play" aria-hidden="true"></i> ${finished ? 'Ôn lại' : 'Bắt đầu'} Ngày ${curDay.day}
-              </button>
-              <button class="hero-quick-btn" type="button" data-tab="exercises">
-                <i data-lucide="zap" width="16" height="16" aria-hidden="true"></i> Luyện bài tập
-              </button>
-            </div>
-            <div class="hero-pulse-strip" aria-label="Tóm tắt tiến độ nhanh">
-              <div class="hero-pulse-item">
-                <span>TỔNG ĐIỂM XP</span>
-                <strong>${(state.xp || 0).toLocaleString('vi-VN')} XP</strong>
-              </div>
-              <div class="hero-pulse-item">
-                <span>TIẾN ĐỘ LỘ TRÌNH</span>
-                <strong>${completedDays.size} / ${DAILY_PLAN.length} ngày</strong>
-              </div>
-              <div class="hero-pulse-item">
-                <span>DANH HIỆU HIỆN TẠI</span>
-                <strong>${escapeHtml(rank.current.title)}</strong>
+            <div class="streak-strip" title="${finished ? 'Đã hoàn thành lộ trình B1!' : greeting}">
+              <span class="streak-fire">🔥 ${state.streak || 0} ngày</span>
+              <div class="streak-days" aria-label="Nhịp học 7 ngày trong tuần">
+                ${(() => {
+                  const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+                  const todayIdx = (new Date().getDay() + 6) % 7;
+                  const sCount = Math.min(7, Math.max(0, state.streak || 0));
+                  return labels.map((lb, i) => {
+                    const cls = i === todayIdx
+                      ? 'is-today'
+                      : (i < todayIdx && (todayIdx - i) <= sCount ? 'is-done' : '');
+                    return `<span class="sday ${cls}">${lb}</span>`;
+                  }).join('');
+                })()}
               </div>
             </div>
           </div>
-          <div class="home-hero-art">
-            <div class="hero-capy-stage">
-              <span class="hero-capy-aura" aria-hidden="true"></span>
+
+          <div class="hero-bento-stage">
+            <div class="hero-left-col">
+              <div class="day-ticket">
+                <div class="ticket-top">
+                  <div class="day-num-badge">
+                    <small>NGÀY</small>
+                    <strong>${curDay.day}</strong>
+                  </div>
+                  <div class="ticket-copy">
+                    <div class="ticket-kicker">
+                      <span>NHIỆM VỤ HÔM NAY · DESTINATION B1</span>
+                      <span class="ticket-pct">${Math.round((completedDays.size / Math.max(1, DAILY_PLAN.length)) * 100)}% · ${completedDays.size}/${DAILY_PLAN.length}</span>
+                    </div>
+                    <h2>${escapeHtml(curDay.title)}</h2>
+                    <p>${escapeHtml(curDay.kind === 'curriculum' ? curDay.subtitle : curDay.pageRangeLabel)}</p>
+                  </div>
+                </div>
+
+                <div class="seg-track" aria-hidden="true">
+                  ${(() => {
+                    const filled = Math.max(1, Math.min(12, Math.round((completedDays.size / Math.max(1, DAILY_PLAN.length)) * 12)));
+                    return Array.from({ length: 12 }, (_, idx) => `<i class="${idx < filled ? 'is-on' : ''}"></i>`).join('');
+                  })()}
+                </div>
+
+                <div class="ticket-actions">
+                  <button class="btn-launch home-cta" type="button" data-open-day="${curDay.id}">
+                    <span aria-hidden="true">▶</span> ${finished ? 'Ôn lại' : 'Bắt đầu'} Ngày ${curDay.day}
+                  </button>
+                  <button class="btn-drill hero-quick-btn" type="button" data-tab="exercises">
+                    ⚡ Luyện bài tập
+                  </button>
+                </div>
+              </div>
+
+              <div class="bright-stats-row" aria-label="Tóm tắt tiến độ nhanh">
+                <div class="bstat-tile">
+                  <span class="bstat-ico is-xp" aria-hidden="true">⚡</span>
+                  <div>
+                    <span>TỔNG ĐIỂM XP</span>
+                    <strong>${(state.xp || 0).toLocaleString('vi-VN')} XP</strong>
+                  </div>
+                </div>
+                <div class="bstat-tile">
+                  <span class="bstat-ico is-day" aria-hidden="true">✓</span>
+                  <div>
+                    <span>LỘ TRÌNH B1</span>
+                    <strong>${completedDays.size} / ${DAILY_PLAN.length} ngày</strong>
+                  </div>
+                </div>
+                <div class="bstat-tile">
+                  <span class="bstat-ico is-rank" aria-hidden="true"><img src="${RANK_3D_ASSETS[rank.level] || RANK_3D_ASSETS[1]}" alt="" /></span>
+                  <div>
+                    <span>DANH HIỆU V1</span>
+                    <strong>${escapeHtml(rank.current.title)}</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="home-hero-art hero-mascot-open">
+              <p class="sunlit-tag mascot-bubble home-mascot-note" id="owl-bubble-text">${OWL_QUOTES[ui.owlQuoteIdx]}</p>
+              <p class="sunlit-tag mascot-bubble home-birthday-speech">Chúc mừng sinh nhật!</p>
               <button type="button" id="owl-mascot-btn" aria-label="Đổi tạo dáng và lời nhắn của HiNo">
                 <span class="capy-stage-shell" data-capy-placement="hero">
-                  <img class="mascot-capy-photo" src="${ui.heroCapySrc}" alt="">
+                  <img class="mascot-capy-photo hero-mascot-img" id="hero-capy-parallax" src="${ui.heroCapySrc}" alt="HiNo Capybara">
                   ${renderCapyAccessories(getActiveVietnamTheme().id, ui.heroCapySrc, 'hero')}
                 </span>
               </button>
+              <span class="capy-xp-pill">⚡ +${dailyXp} / ${state.dailyGoal} XP</span>
             </div>
-            <p class="mascot-bubble home-mascot-note" id="owl-bubble-text">${OWL_QUOTES[ui.owlQuoteIdx]}</p>
-            <p class="mascot-bubble home-birthday-speech">Chúc mừng sinh nhật!</p>
           </div>
         </section>
 
@@ -3216,10 +3256,17 @@ function renderDailyPath() {
               </div>
             </div>
             ${rank.upcoming ? `<div class="honor-upcoming"><span>Mốc kế tiếp: <strong>${rank.upcoming.icon} ${rank.upcoming.title}</strong> · ${rank.upcoming.min.toLocaleString('vi-VN')} XP</span></div>` : ''}
-            <div class="honor-roadmap-panel ${ui.honorRoadmapOpen ? 'is-open' : ''}" id="honor-roadmap-panel" ${ui.honorRoadmapOpen ? '' : 'hidden'}>
-              <div class="honor-roadmap-caption">🎯 Lộ trình 14 danh hiệu &amp; mốc XP target</div>
-              <div class="honor-roadmap-list">
+            <div class="honor-roadmap-panel is-floating-popover ${ui.honorRoadmapOpen ? 'is-open' : ''}" id="honor-roadmap-panel" role="dialog" aria-label="Lộ trình 14 danh hiệu App V1" ${ui.honorRoadmapOpen ? '' : 'hidden'}>
+              <div class="pop-head">
+                <div>
+                  <strong>Lộ trình 14 danh hiệu App V1</strong>
+                  <small>Destination B1 → Đỉnh cao IELTS 5.0 (24.000 XP)</small>
+                </div>
+                <button type="button" class="pop-close" id="close-honor-roadmap-btn" aria-label="Đóng bảng lộ trình">✕</button>
+              </div>
+              <div class="pop-list honor-roadmap-list">
                 ${RANKS.map((r, idx) => {
+                  const lv = idx + 1;
                   const isCurrent = idx === (rank.level - 1);
                   const isDone = idx < (rank.level - 1);
                   const isNextTarget = idx === rank.level;
@@ -3228,18 +3275,21 @@ function renderDailyPath() {
                   const statusLabel = isDone
                     ? '✅ Đã đạt'
                     : isCurrent
-                      ? '⭐ Hiện tại'
+                      ? '⭐ Đang giữ'
                       : `🎯 +${diffXp.toLocaleString('vi-VN')} XP`;
+                  const iconSrc = RANK_3D_ASSETS[lv] || RANK_3D_ASSETS[1];
                   return `
-                    <div class="honor-rm-row ${rowCls}">
-                      <span class="honor-rm-lv">#${idx + 1}</span>
-                      <span class="honor-rm-name">${r.icon} <strong>${escapeHtml(r.title)}</strong></span>
-                      <span class="honor-rm-xp">${r.min.toLocaleString('vi-VN')} XP</span>
-                      <span class="honor-rm-status">${statusLabel}</span>
+                    <div class="pop-row ${rowCls}">
+                      <span class="pop-ico"><img src="${iconSrc}" alt="LV.${lv}" loading="lazy" decoding="async" /></span>
+                      <div class="pop-info">
+                        <strong>LV.${lv} · ${escapeHtml(r.title)}</strong>
+                        <span class="pop-status">${statusLabel}</span>
+                      </div>
+                      <span class="pop-xp">${r.min.toLocaleString('vi-VN')} XP</span>
                     </div>`;
                 }).join('')}
               </div>
-            </div>
+            </div></div>
           </div>
 
           <div class="home-panel-head home-panel-head-sub">
@@ -6750,6 +6800,21 @@ document.addEventListener('click', async e => {
     return;
   }
 
+  const closeHonorBtn = target.closest('#close-honor-roadmap-btn');
+  if (closeHonorBtn) {
+    ui.honorRoadmapOpen = false;
+    const panel = document.getElementById('honor-roadmap-panel');
+    const btn = document.getElementById('toggle-honor-roadmap-btn');
+    if (panel) { panel.hidden = true; panel.classList.remove('is-open'); }
+    if (btn) {
+      btn.setAttribute('aria-expanded', 'false');
+      btn.classList.remove('is-open');
+      const lbl = btn.querySelector('span');
+      if (lbl) lbl.textContent = '14 mốc ▾';
+    }
+    return;
+  }
+
   const honorBtn = target.closest('#toggle-honor-roadmap-btn');
   if (honorBtn) {
     ui.honorRoadmapOpen = !ui.honorRoadmapOpen;
@@ -6759,6 +6824,7 @@ document.addEventListener('click', async e => {
       panel.classList.toggle('is-open', ui.honorRoadmapOpen);
     }
     honorBtn.setAttribute('aria-expanded', ui.honorRoadmapOpen ? 'true' : 'false');
+    honorBtn.classList.toggle('is-open', ui.honorRoadmapOpen);
     const lbl = honorBtn.querySelector('span');
     if (lbl) lbl.textContent = ui.honorRoadmapOpen ? 'Thu gọn ▴' : '14 mốc ▾';
     return;
@@ -8555,3 +8621,34 @@ document.addEventListener('click', (e) => {
   const w = document.getElementById('nw-word')?.value.trim();
   if (w) speakEnglish(w, state.speechRate || ENGLISH_SPEECH_RATE);
 });
+
+// v53: Close floating 14-rank popover on outside click + smooth 3D Hero mouse parallax
+document.addEventListener('click', (ev) => {
+  if (!ui.honorRoadmapOpen) return;
+  const t = ev.target;
+  if (t.closest('#honor-roadmap-panel') || t.closest('#toggle-honor-roadmap-btn')) return;
+  ui.honorRoadmapOpen = false;
+  const panel = document.getElementById('honor-roadmap-panel');
+  const btn = document.getElementById('toggle-honor-roadmap-btn');
+  if (panel) { panel.hidden = true; panel.classList.remove('is-open'); }
+  if (btn) {
+    btn.setAttribute('aria-expanded', 'false');
+    btn.classList.remove('is-open');
+    const lbl = btn.querySelector('span');
+    if (lbl) lbl.textContent = '14 mốc ▾';
+  }
+});
+
+document.addEventListener('pointermove', (ev) => {
+  if (ev.pointerType !== 'mouse') return;
+  const hero = document.getElementById('bright-hero-stage');
+  if (!hero) return;
+  const rect = hero.getBoundingClientRect();
+  if (ev.clientX < rect.left || ev.clientX > rect.right || ev.clientY < rect.top || ev.clientY > rect.bottom) return;
+  const x = (ev.clientX - rect.left) / rect.width - 0.5;
+  const y = (ev.clientY - rect.top) / rect.height - 0.5;
+  const bg = document.getElementById('hero-bg-parallax');
+  const capy = document.getElementById('hero-capy-parallax');
+  if (bg) bg.style.transform = `translate3d(${x * -14}px, ${y * -10}px, 0) scale(1.03)`;
+  if (capy) capy.style.transform = `translate3d(${x * 10}px, ${y * 7}px, 0)`;
+}, { passive: true });
