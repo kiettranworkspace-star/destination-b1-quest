@@ -8326,3 +8326,24 @@ input.input-field, textarea.input-field, select.select-field, .blank-input,
   margin-inline: clamp(16px, 2.2vw, 24px) !important;
 }
 /* === v85 END === */
+
+/* === v86 EXERCISES TAB TYPOGRAPHY & VIETNAMESE LINE-HEIGHT FIX === */
+.fc-ex-prompt-main {
+  font-size: clamp(18px, 2.1vw, 23px) !important;
+  line-height: 1.55 !important;
+  font-weight: 800 !important;
+  padding-block: 4px !important;
+}
+.fc-ex-cloze {
+  font-size: clamp(16px, 1.7vw, 18px) !important;
+  line-height: 1.9 !important;
+}
+.fc-ex-opt {
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+}
+.ai-exam-prompt {
+  font-size: clamp(16px, 1.7vw, 18px) !important;
+  line-height: 1.58 !important;
+}
+/* === v86 END === */
