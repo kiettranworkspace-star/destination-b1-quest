@@ -5493,3 +5493,296 @@ section.card:has(#scenario-title) {
   box-shadow: none !important;
   border-radius: 9px !important;
 }
+
+
+/* === v61 HERO VERTICAL COMPACTION === */
+.home-overview {
+  align-items: stretch !important;
+}
+#bright-hero-stage.hero-bright-v53 {
+  min-height: 0 !important;
+  padding: 18px 22px 16px !important;
+  gap: 10px !important;
+  justify-content: space-between !important;
+}
+#bright-hero-stage .hero-masthead {
+  gap: 8px 14px !important;
+  margin-bottom: 0 !important;
+}
+#bright-hero-stage .hero-bento-stage {
+  flex: 1 1 auto !important;
+  align-items: center !important;
+  gap: 16px !important;
+  margin: 0 !important;
+}
+#bright-hero-stage .hero-left-col {
+  gap: 10px !important;
+  justify-content: center !important;
+}
+#bright-hero-stage .day-ticket {
+  padding: 16px 18px !important;
+}
+#bright-hero-stage .home-hero-art {
+  gap: 6px !important;
+  padding: 0 !important;
+}
+#bright-hero-stage .home-hero-art .mascot-bubble {
+  margin-bottom: 2px !important;
+}
+#bright-hero-stage .bright-stats-row.is-fullwidth-dock {
+  margin-top: 2px !important;
+}
+
+/* Match right-hand Progress Card height cleanly so both sides stay level & compact */
+.home-overview .home-progress {
+  padding: 16px 18px !important;
+  gap: 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+}
+.home-overview .home-progress .home-honor-board {
+  padding: 14px 16px !important;
+}
+.home-overview .home-progress .home-metrics {
+  gap: 8px !important;
+}
+.home-overview .home-progress .home-goal {
+  padding: 10px 12px !important;
+}
+
+
+/* === v62 EXECUTIVE POLISH === */
+
+/* H3: 100% GLOBAL FONT LOCK (fixes every synthesized bold/italic fallback) */
+*, *::before, *::after {
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+}
+.en-text, .fc-word, .vocab-word, .idiom-review-headline, .idiom-example-en, .fc-ex-prompt-main.en-text, .fc-ex-cloze.en-text, [lang="en"] {
+  font-family: 'Atkinson Hyperlegible Next', 'Be Vietnam Pro', system-ui, sans-serif !important;
+  font-variant-ligatures: none !important;
+  letter-spacing: 0.01em;
+}
+code, pre, .fc-ipa, [style*="monospace"] {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+}
+
+/* H2: ENLARGED & BOLDER LỘ TRÌNH 121 NGÀY */
+.hino-v58-roadmap-deck {
+  grid-template-columns: 336px 1fr !important;
+  border-radius: 28px !important;
+  box-shadow: 0 28px 64px -22px rgba(30,27,75,0.34) !important;
+}
+.hino-v58-rm-left {
+  padding: 24px 26px !important;
+  gap: 18px !important;
+}
+.hino-v58-ring, .hino-v58-ring svg {
+  width: 72px !important;
+  height: 72px !important;
+}
+.hino-v58-ring-lbl strong {
+  font-size: 16.5px !important;
+}
+.hino-v58-ring-lbl span {
+  font-size: 10px !important;
+}
+.hino-v58-rm-title {
+  font-size: 23px !important;
+  font-weight: 900 !important;
+}
+.hino-v58-rm-sub {
+  font-size: 13px !important;
+}
+.hino-v58-rm-cta {
+  padding: 13px 18px !important;
+  font-size: 15px !important;
+  border-radius: 15px !important;
+}
+.hino-v58-rm-right {
+  padding: 20px 24px !important;
+  gap: 16px !important;
+}
+.hino-v58-ftab {
+  padding: 7px 13px !important;
+  font-size: 13px !important;
+}
+.hino-v58-live-chip {
+  padding: 6px 13px !important;
+  font-size: 12.5px !important;
+}
+.hino-v58-zone {
+  padding: 11px !important;
+  border-radius: 17px !important;
+  gap: 9px !important;
+}
+.hino-v58-zone-hd {
+  font-size: 11px !important;
+}
+.hino-v58-beacon {
+  padding: 9px 4px 8px !important;
+  border-radius: 12px !important;
+  gap: 3px !important;
+}
+.hino-v58-beacon .b-top {
+  font-size: 12.5px !important;
+}
+.hino-v58-beacon .b-sub {
+  font-size: 10px !important;
+}
+.hino-v58-beacon .b-bar {
+  height: 5px !important;
+}
+
+/* H4: REDESIGNED SMART VOCABULARY VAULT (Spacious Card-Rows) */
+.vocab-table {
+  border-collapse: separate !important;
+  border-spacing: 0 10px !important;
+  background: transparent !important;
+  border: none !important;
+}
+.vocab-table thead th {
+  background: transparent !important;
+  border: none !important;
+  padding: 4px 16px 6px !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  color: #64748b !important;
+  letter-spacing: 0.06em !important;
+}
+.vocab-table tbody tr {
+  background: #ffffff !important;
+  box-shadow: 0 8px 24px -14px rgba(15,23,42,0.14) !important;
+}
+.vocab-table tbody tr:hover {
+  background: #f8faff !important;
+  box-shadow: 0 12px 28px -12px rgba(79,70,229,0.22) !important;
+}
+.vocab-table tbody td {
+  border-top: 1.5px solid #e2e8f0 !important;
+  border-bottom: 1.5px solid #e2e8f0 !important;
+  padding: 16px 16px !important;
+}
+.vocab-table tbody td:first-child {
+  border-left: 1.5px solid #e2e8f0 !important;
+  border-radius: 16px 0 0 16px !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  color: #475569 !important;
+}
+.vocab-table tbody td:last-child {
+  border-right: 1.5px solid #e2e8f0 !important;
+  border-radius: 0 16px 16px 0 !important;
+}
+.vocab-table tbody td .icon-btn[data-speak] {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #eff6ff, #dbeafe) !important;
+  color: #2563eb !important;
+  border: 1px solid #bfdbfe !important;
+  box-shadow: none !important;
+}
+.vocab-table tbody td .icon-btn[data-speak]:hover {
+  background: #2563eb !important;
+  color: #ffffff !important;
+}
+.vocab-table tbody td div[style*="font-weight:800"] {
+  font-size: 15.5px !important;
+  color: #0f172a !important;
+  margin-bottom: 5px !important;
+}
+.vocab-table tbody td div[style*="font-style:italic"] {
+  display: block !important;
+  padding: 7px 11px !important;
+  background: #f8faff !important;
+  border-left: 3px solid #6366f1 !important;
+  border-radius: 0 10px 10px 0 !important;
+  font-size: 13.5px !important;
+  color: #1e293b !important;
+}
+.vocab-table tbody td div[style*="var(--text-muted);margin-top:2px"],
+.vocab-table tbody td div[style*="var(--text-muted);"] {
+  margin-top: 6px !important;
+}
+
+/* H5: REDESIGNED DYNAMIC QUIZ ARENA */
+.fc-ex-card {
+  padding: 0 !important;
+  border-radius: 26px !important;
+  overflow: hidden !important;
+  background: #ffffff !important;
+  border: 1.5px solid rgba(15,23,42,0.08) !important;
+  box-shadow: 0 26px 60px -24px rgba(15,23,42,0.22) !important;
+}
+.fc-ex-modes {
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 58%, #1d4ed8 100%) !important;
+  padding: 16px 20px !important;
+  border-radius: 0 !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+.fc-ex-mode-btn {
+  padding: 8px 14px !important;
+  border-radius: 999px !important;
+  background: rgba(255,255,255,0.1) !important;
+  border: 1px solid rgba(255,255,255,0.18) !important;
+  color: #e2e8f0 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+.fc-ex-mode-btn.active {
+  background: #ffffff !important;
+  color: #1e1b4b !important;
+  border-color: #ffffff !important;
+  font-weight: 900 !important;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.22) !important;
+}
+.fc-ex-meta {
+  padding: 14px 24px 0 !important;
+}
+.fc-ex-card > .progress-track {
+  margin: 0 24px !important;
+  width: auto !important;
+}
+.fc-ex-prompt {
+  margin: 0 24px !important;
+  padding: 26px 24px !important;
+  border-radius: 20px !important;
+  background: linear-gradient(145deg, #f8faff 0%, #eef2ff 100%) !important;
+  border: 1.5px solid #c7d2fe !important;
+}
+.fc-ex-prompt-main {
+  font-size: clamp(28px, 3.6vw, 40px) !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+}
+.fc-ex-options {
+  padding: 0 24px 24px !important;
+  gap: 13px !important;
+}
+.fc-ex-opt {
+  padding: 16px 18px !important;
+  border-radius: 16px !important;
+  border: 2px solid #e2e8f0 !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  font-size: 15.5px !important;
+  font-weight: 700 !important;
+}
+.fc-ex-opt:hover:not(:disabled) {
+  border-color: #6366f1 !important;
+  background: #f8faff !important;
+  transform: translateY(-2px) !important;
+}
+.fc-ex-fill-row,
+.fc-sc-wrap,
+.fc-ex-feedback,
+.fc-ex-nav {
+  margin-left: 24px !important;
+  margin-right: 24px !important;
+}
+.fc-ex-card > :last-child {
+  margin-bottom: 24px !important;
+}

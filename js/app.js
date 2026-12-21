@@ -14,10 +14,10 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip
-} from './ai-coach.js?v=situations-ai-2';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=audio-boost-40';
+} from './ai-coach.js?v=fix-62';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-62';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-51';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-62';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,

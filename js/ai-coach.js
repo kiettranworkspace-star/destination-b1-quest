@@ -3,7 +3,7 @@
 
 const GEMINI_KEY_STORAGE = 'destination_b1_gemini_api_key';
 const GEMINI_MODEL_STORAGE = 'destination_b1_gemini_model';
-const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_MODEL = 'gemini-2.5-flash';
 
 export function getSavedGeminiKey() {
   try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (_) { return ''; }
@@ -330,9 +330,9 @@ function rankGeminiModels(modelNames) {
   const score = name => {
     const lower = name.toLowerCase();
     let s = 0;
-    if (lower.includes('flash-lite')) s += 2000;
-    else if (lower.includes('flash')) s += 1200;
-    else if (lower.includes('pro')) s += 100;
+    if (lower.includes('flash') && !lower.includes('flash-lite')) s += 2500;
+    else if (lower.includes('pro')) s += 1600;
+    else if (lower.includes('flash-lite')) s += 900;
 
     const verMatch = lower.match(/^gemini-(\d+(?:\.\d+)?)/);
     if (verMatch) {

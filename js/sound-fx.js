@@ -165,11 +165,12 @@ function cleanTextForEnglishSpeech(text) {
 // ============================================================================
 // Gemini Native AI TTS Engine (Natural Human-like Voice across the entire app)
 // ============================================================================
-const GEMINI_KEY_STORAGE = 'dest_b1_gemini_api_key_v1';
-const GEMINI_TTS_VOICE = 'Charon'; // Clear, natural, conversational American English male voice
+const GEMINI_KEY_STORAGE = 'destination_b1_gemini_api_key';
+const GEMINI_KEY_STORAGE_LEGACY = 'dest_b1_gemini_api_key_v1';
+const GEMINI_TTS_VOICE = 'Kore'; // Crisp, warm, natural American English voice with clear word stress
 const GEMINI_TTS_FALLBACK_MODELS = [
-  'gemini-2.5-flash-preview-tts',
-  'gemini-3.1-flash-tts-preview'
+  'gemini-3.1-flash-tts-preview',
+  'gemini-2.5-flash-preview-tts'
 ];
 
 let discoveredTtsModels = null;
@@ -184,7 +185,11 @@ const ttsAudioCache = new Map(); // cacheKey -> objectURL (max 80 items)
 
 function getGeminiKeyForTts() {
   try {
-    return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+    return (
+      localStorage.getItem(GEMINI_KEY_STORAGE) ||
+      localStorage.getItem(GEMINI_KEY_STORAGE_LEGACY) ||
+      ''
+    ).trim();
   } catch (_) {
     return '';
   }
@@ -269,7 +274,10 @@ async function synthesizeGeminiAudioUrl(cleanText, signal) {
   if (ttsAudioCache.has(cacheKey)) return ttsAudioCache.get(cacheKey);
 
   const models = await resolveTtsModels(apiKey, signal);
-  const promptText = `Read the following English text naturally like a warm, friendly native American English male speaker in everyday conversation. Read ONLY the exact text below with natural rhythm and intonation:\n${cleanText}`;
+  const isSingleWord = /^[A-Za-z][A-Za-z'\-]{0,28}$/.test(cleanText);
+  const promptText = isSingleWord
+    ? `Pronounce this single English word clearly with accurate General American English stress and vowel quality (dictionary standard). Say ONLY the word:\n${cleanText}`
+    : `Read the following English text naturally like a warm, clear native American English speaker in everyday conversation. Read ONLY the exact text below with natural rhythm and intonation:\n${cleanText}`;
 
   for (const model of models.slice(0, 2)) {
     try {
