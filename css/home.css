@@ -52,7 +52,7 @@
 
 .hino-home { display: grid; gap: 28px; }
 .hino-home h1, .hino-home h2, .hino-home p { margin: 0; }
-.hino-home h2 { font: 900 clamp(20px, 2.1vw, 25px)/1.3 'Nunito', 'Be Vietnam Pro', sans-serif; }
+.hino-home h2 { font: 900 clamp(20px, 2.1vw, 25px)/1.3 'Be Vietnam Pro',system-ui,sans-serif; }
 .hino-home button svg { flex: none; }
 .hino-home :is(button, summary) { -webkit-tap-highlight-color: transparent; }
 .hino-home summary::-webkit-details-marker, .mobile-nav summary::-webkit-details-marker { display: none; }
@@ -76,7 +76,7 @@
 .home-hero-copy { position: relative; z-index: 1; min-width: 0; }
 .home-hero p.home-hero-kicker { margin-bottom: 12px; }
 .home-hero #home-title {
-  font: 900 clamp(37px,4.4vw,60px)/1.06 'Nunito','Be Vietnam Pro',sans-serif;
+  font: 900 clamp(37px,4.4vw,60px)/1.06 'Be Vietnam Pro',system-ui,sans-serif;
   letter-spacing: -.04em;
 }
 
@@ -195,7 +195,7 @@
 .home-skill-icon { display: grid; place-items: center; flex: 0 0 48px; height: 48px; border-radius: 14px; }
 .home-skill-icon svg { width: 23px; height: 23px; }
 .home-shortcut-copy { display: grid; gap: 5px; }
-.home-shortcut-copy strong { font: 900 18px/1.2 'Nunito','Be Vietnam Pro',sans-serif; }
+.home-shortcut-copy strong { font: 900 18px/1.2 'Be Vietnam Pro',system-ui,sans-serif; }
 .home-shortcut-copy > span { font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
 .home-shortcut[data-tab="situations"] { grid-column: span 2; grid-row: 3; min-height: 0; }
 
@@ -206,7 +206,7 @@
 
 .scenario-page { max-width: 820px; margin: 0 auto; display: grid; gap: 17px; }
 .scenario-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-.scenario-header h1 { margin: 0; font: 900 clamp(23px, 4vw, 35px)/1.15 'Nunito','Be Vietnam Pro',sans-serif; }
+.scenario-header h1 { margin: 0; font: 900 clamp(23px, 4vw, 35px)/1.15 'Be Vietnam Pro',system-ui,sans-serif; }
 .scenario-header p { margin: 6px 0 0; color: var(--text-secondary); font-size: 14px; }
 .scenario-step { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text-secondary); }
 .scenario-conversation { display: grid; gap: 12px; }
@@ -308,7 +308,7 @@
 
 .home-chest:disabled, .home-chest:disabled .chest-icon-btn { cursor: default; }
 .home-chest-copy { display: grid; gap: 5px; justify-items: start; }
-.home-chest-copy strong { font: 900 20px/1.2 'Nunito','Be Vietnam Pro',sans-serif; }
+.home-chest-copy strong { font: 900 20px/1.2 'Be Vietnam Pro',system-ui,sans-serif; }
 .home-chest-reward { font-size: 13px; font-weight: 800; color: var(--amber-text); }
 .home-chest .chest-icon-btn { flex: none; padding-right: 6px; }
 .home-quest-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
@@ -333,7 +333,7 @@
 .home-chapter[open] summary { min-height: 82px; }
 .home-chapter-title { display: grid; min-width: 0; gap: 2px; }
 .home-chapter-title small { font-size: 11.5px; font-weight: 900; text-transform: uppercase; }
-.home-chapter-title strong { font: 900 19px/1.2 'Nunito','Be Vietnam Pro',sans-serif; overflow-wrap: anywhere; }
+.home-chapter-title strong { font: 900 19px/1.2 'Be Vietnam Pro',system-ui,sans-serif; overflow-wrap: anywhere; }
 .home-chapter-end { display: flex; align-items: center; flex-shrink: 0; gap: 7px; }
 .home-chapter-count { white-space: nowrap; }
 .home-chapter-chevron { width: 17px; height: 17px; }
@@ -404,9 +404,7 @@
   --lg-blob-3: radial-gradient(circle, #fbc675, transparent 68%);
 }
 
-[data-season-theme="birthday"] .hino-preview .hino-unified-header[data-tab-theme="path"] {
-  background: linear-gradient(125deg, #9f2b79, #7738af 60%, #5036a6) !important;
-}
+[data-season-theme="birthday"] .hino-preview .hino-unified-header[data-tab-theme="path"] { background: linear-gradient(135deg, rgba(255,255,255,0.94), rgba(255,244,250,0.92)) !important; color: #0f172a !important; }
 
 [data-season-theme="birthday"] .home-hero { background: linear-gradient(130deg, #6a287f, #a33ba7 57%, #943fd4); }
 [data-season-theme="birthday"] .home-hero-kicker { background: #fff0b938; border-color: #fff6c784; }
@@ -457,7 +455,7 @@
   border: 2px solid #49245f;
   border-radius: 17px;
   color: #522366;
-  font: 900 clamp(12px,1.5vw,19px)/1.15 'Nunito','Be Vietnam Pro',sans-serif;
+  font: 900 clamp(12px,1.5vw,19px)/1.15 'Be Vietnam Pro',system-ui,sans-serif;
   box-shadow: 3px 4px #49245f;
 }
 .home-birthday-speech::before { width: 12px; height: 12px; top: -8px; border-top: 2px solid #49245f; border-left: 2px solid #49245f; }
@@ -706,7 +704,7 @@
   box-shadow: 0 3px 8px rgba(79, 70, 229, 0.25);
 }
 .home-section-head-titles { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.home-skills-head h2 { margin: 0; font: 900 18.5px/1.15 'Nunito', 'Be Vietnam Pro', sans-serif; color: #1e1b4b; }
+.home-skills-head h2 { margin: 0; font: 900 18.5px/1.15 'Be Vietnam Pro',system-ui,sans-serif; color: #1e1b4b; }
 .section-kicker { font-size: 11.5px; font-weight: 700; color: #64748b; }
 .section-pill {
   display: inline-flex;
@@ -793,7 +791,7 @@
   background: var(--c-icon); color: #fff; flex-shrink: 0;
   box-shadow: 0 4px 10px var(--c-glow), inset 0 -2px 0 rgba(0, 0, 0, 0.16);
 }
-.skill-top-left strong { font: 900 17px/1.15 'Nunito', 'Be Vietnam Pro', sans-serif; color: #0f172a; }
+.skill-top-left strong { font: 900 17px/1.15 'Be Vietnam Pro',system-ui,sans-serif; color: #0f172a; }
 .skill-stat {
   display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px;
   background: rgba(255, 255, 255, 0.92); border: 1.5px solid var(--c-border);
@@ -858,7 +856,7 @@
   background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.28);
   color: #fff; font-size: 11px; font-weight: 800;
 }
-.skill-hero-title { display: block; font: 900 19.5px/1.15 'Nunito', 'Be Vietnam Pro', sans-serif; color: #fff; }
+.skill-hero-title { display: block; font: 900 19.5px/1.15 'Be Vietnam Pro',system-ui,sans-serif; color: #fff; }
 .skill-hero-desc { display: block; font-size: 12.5px; line-height: 1.42; color: #e0f2fe; }
 .skill-hero-right { display: grid; gap: 8px; }
 .mini-chat-preview {
@@ -902,7 +900,7 @@ html { scrollbar-gutter: stable; }
   border-radius: 16px; background: var(--surface-subtle); border: 1.5px solid var(--border);
 }
 .fc-ex-prompt-kicker { font-size: 12.5px; font-weight: 800; color: var(--text-secondary); }
-.fc-ex-prompt-main { font: 900 clamp(22px, 3.2vw, 30px)/1.2 'Nunito', 'Be Vietnam Pro', sans-serif; color: var(--text-primary); }
+.fc-ex-prompt-main { font: 900 clamp(22px, 3.2vw, 30px)/1.2 'Be Vietnam Pro',system-ui,sans-serif; color: var(--text-primary); }
 .fc-ex-cloze { font-size: 19px; font-weight: 800; line-height: 1.85; color: var(--text-primary); }
 .fc-ex-cloze-standalone { margin-top: 6px; }
 .fc-cloze-blank-wrap {
@@ -1207,7 +1205,7 @@ html { scrollbar-gutter: stable; }
   box-shadow: 0 5px 12px rgba(225, 29, 72, 0.30), inset 0 -2px 0 rgba(0, 0, 0, 0.16);
 }
 .ex-title-wrap { display: grid; gap: 4px; min-width: 0; }
-.ex-title { font: 900 18.5px/1.15 'Nunito', 'Be Vietnam Pro', sans-serif; color: #0f172a; }
+.ex-title { font: 900 18.5px/1.15 'Be Vietnam Pro',system-ui,sans-serif; color: #0f172a; }
 .ex-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .ex-badge {
   padding: 2.5px 9px; border-radius: 999px;
@@ -1240,7 +1238,7 @@ html { scrollbar-gutter: stable; }
 }
 .ex-stats-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; text-align: center; }
 .ex-stat-box { background: #fff5f7; border: 1px solid #ffe4e6; border-radius: 10px; padding: 6px 4px; }
-.ex-stat-num { display: block; font: 900 15.5px/1.1 'Nunito', sans-serif; color: #be123c; }
+.ex-stat-num { display: block; font: 900 15.5px/1.1 'Be Vietnam Pro', sans-serif; color: #be123c; }
 .ex-stat-lbl { display: block; font-size: 9.5px; font-weight: 700; color: #64748b; margin-top: 2px; white-space: nowrap; }
 .ex-cta {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -1339,7 +1337,7 @@ html { scrollbar-gutter: stable; }
   display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
 }
 .honor-title {
-  font: 900 12.5px/1.15 'Nunito', 'Be Vietnam Pro', sans-serif;
+  font: 900 12.5px/1.15 'Be Vietnam Pro',system-ui,sans-serif;
   letter-spacing: 0.04em;
   color: #92400e;
 }
@@ -1564,7 +1562,7 @@ html { scrollbar-gutter: stable; }
 }
 .home-hero.hero-flagship #home-title {
   margin: 0;
-  font: 900 clamp(34px, 3.8vw, 52px)/1.05 'Nunito', 'Be Vietnam Pro', sans-serif;
+  font: 900 clamp(34px, 3.8vw, 52px)/1.05 'Be Vietnam Pro',system-ui,sans-serif;
   letter-spacing: -0.035em;
   color: #ffffff;
   text-shadow: 0 4px 18px rgba(15, 23, 42, 0.28);
@@ -1594,7 +1592,7 @@ html { scrollbar-gutter: stable; }
   gap: 8px;
 }
 .hero-mission-eyebrow {
-  font: 900 10.5px/1 'Nunito', 'Be Vietnam Pro', sans-serif;
+  font: 900 10.5px/1 'Be Vietnam Pro',system-ui,sans-serif;
   letter-spacing: 0.06em;
   color: #fde047;
 }
@@ -1666,7 +1664,7 @@ html { scrollbar-gutter: stable; }
   border: 1.5px solid rgba(255, 255, 255, 0.32);
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
-  font: 800 13.5px/1 'Nunito', 'Be Vietnam Pro', sans-serif;
+  font: 800 13.5px/1 'Be Vietnam Pro',system-ui,sans-serif;
   cursor: pointer;
   backdrop-filter: blur(8px);
   transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
@@ -2112,7 +2110,7 @@ html { scrollbar-gutter: stable; }
   flex-wrap: nowrap;
 }
 .vault-title {
-  font: 900 12.5px/1.15 'Nunito', 'Be Vietnam Pro', sans-serif;
+  font: 900 12.5px/1.15 'Be Vietnam Pro',system-ui,sans-serif;
   letter-spacing: 0.04em;
   color: #065f46;
 }
@@ -3193,7 +3191,7 @@ html { scrollbar-gutter: stable; }
 }
 .skill-quad-header-text h2 {
   margin: 0;
-  font: 900 17px/1.2 'Nunito', 'Be Vietnam Pro', sans-serif;
+  font: 900 17px/1.2 'Be Vietnam Pro',system-ui,sans-serif;
   color: #0f172a;
   letter-spacing: -0.015em;
 }
@@ -3375,7 +3373,7 @@ html { scrollbar-gutter: stable; }
   min-width: 0;
 }
 .quad-title {
-  font: 900 16.5px/1.22 'Nunito', 'Be Vietnam Pro', sans-serif;
+  font: 900 16.5px/1.22 'Be Vietnam Pro',system-ui,sans-serif;
   color: #0f172a;
   letter-spacing: -0.015em;
 }
@@ -3578,7 +3576,7 @@ html { scrollbar-gutter: stable; }
   position: absolute;
   bottom: 0;
   z-index: 3;
-  font: 900 9px/1 'Nunito', sans-serif;
+  font: 900 9px/1 'Be Vietnam Pro', sans-serif;
   letter-spacing: 0.06em;
   padding: 3px 9px;
   border-radius: 999px;
@@ -3724,7 +3722,7 @@ html { scrollbar-gutter: stable; }
   text-overflow: ellipsis;
 }
 .hero-pulse-item strong {
-  font: 900 13.5px/1.2 'Nunito', 'Be Vietnam Pro', sans-serif;
+  font: 900 13.5px/1.2 'Be Vietnam Pro',system-ui,sans-serif;
   color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
@@ -3861,7 +3859,7 @@ html { scrollbar-gutter: stable; }
 }
 .hero-bright-v53 #home-title {
   margin: 0;
-  font: 900 34px/1.05 'Nunito', sans-serif;
+  font: 900 34px/1.05 'Be Vietnam Pro', sans-serif;
   letter-spacing: -0.035em;
   color: #0f172a;
   text-shadow: none;
@@ -4005,7 +4003,7 @@ html { scrollbar-gutter: stable; }
   text-transform: uppercase;
 }
 .hero-bright-v53 .day-num-badge strong {
-  font: 900 32px/0.95 'Nunito', sans-serif;
+  font: 900 32px/0.95 'Be Vietnam Pro', sans-serif;
   color: #fff;
   text-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
 }
@@ -4038,7 +4036,7 @@ html { scrollbar-gutter: stable; }
 }
 .hero-bright-v53 .ticket-copy h2 {
   margin: 0;
-  font: 900 18.5px/1.18 'Nunito', sans-serif;
+  font: 900 18.5px/1.18 'Be Vietnam Pro', sans-serif;
   color: #fff;
 }
 .hero-bright-v53 .ticket-copy p {
@@ -4177,7 +4175,7 @@ html { scrollbar-gutter: stable; }
   white-space: nowrap;
 }
 .hero-bright-v53 .bstat-tile strong {
-  font: 900 13px/1.15 'Nunito', sans-serif;
+  font: 900 13px/1.15 'Be Vietnam Pro', sans-serif;
   color: #0f172a;
   white-space: nowrap;
   overflow: hidden;
@@ -4318,7 +4316,7 @@ html { scrollbar-gutter: stable; }
 }
 .honor-roadmap-panel.is-floating-popover .pop-head div strong {
   display: block;
-  font: 900 12.5px/1.2 'Nunito', sans-serif;
+  font: 900 12.5px/1.2 'Be Vietnam Pro', sans-serif;
   color: #fde047;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -5000,7 +4998,7 @@ html { scrollbar-gutter: stable; }
 }
 .vault-drawer.is-floating-popover .pop-head div strong {
   display: block;
-  font: 900 12.5px/1.2 'Nunito', sans-serif;
+  font: 900 12.5px/1.2 'Be Vietnam Pro', sans-serif;
   color: #6ee7b7;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -5132,7 +5130,7 @@ html { scrollbar-gutter: stable; }
   box-shadow: 0 0 10px rgba(16, 185, 129, 0.42);
 }
 .hero-bright-v53 .hdb-val {
-  font: 900 12.5px/1 'Nunito', sans-serif;
+  font: 900 12.5px/1 'Be Vietnam Pro', sans-serif;
   color: #047857;
   white-space: nowrap;
 }
