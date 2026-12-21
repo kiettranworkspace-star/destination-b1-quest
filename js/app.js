@@ -3368,24 +3368,82 @@ function renderDailyPath() {
       ${renderHomeVipBannerRow(allVocab.length)}
 
       <section class="home-path" aria-labelledby="home-path-title">
-        <div class="card card-compact home-path-controls">
-          <div class="home-path-head">
-            <div class="home-path-title-wrap">
-              <span class="home-path-ico" aria-hidden="true">🗺️</span>
-              <div>
-                <h2 id="home-path-title">Lộ trình ${DAILY_PLAN.length} ngày</h2>
-                <p>2 ngày giáo trình, 1 ngày giao tiếp, xen kẽ các buổi ôn tập định kỳ.</p>
+        ${(() => {
+          const totalDays = Math.max(1, DAILY_PLAN.length);
+          const doneDaysCount = completedDays.size;
+          const pctNum = Math.round((doneDaysCount / totalDays) * 100);
+          const ringCirc = 157.1;
+          const ringOffset = (ringCirc * (1 - Math.min(1, doneDaysCount / totalDays))).toFixed(1);
+          const allChapIds = Array.from(chapterBounds.keys()).sort((a, b) => a - b);
+          const curChap = curDay?.chapter || 1;
+          const makeBeacon = (ch) => {
+            const b = chapterBounds.get(ch);
+            if (!b) return '';
+            const cnt = b.last.day - b.first.day + 1;
+            const d = b.done || 0;
+            const p = cnt > 0 ? Math.round((d / cnt) * 100) : 0;
+            const isDone = d >= cnt && cnt > 0;
+            const isCur = ch === curChap;
+            const isPart = d > 0 && !isDone && !isCur;
+            const isLast = ch === allChapIds[allChapIds.length - 1];
+            const topic = b.first.code === b.last.code ? b.first.code : `${b.first.code} → ${b.last.code}`;
+            const cls = isDone ? 'is-done' : isCur ? 'is-current' : isPart ? 'is-partial' : isLast ? 'is-goal' : 'is-todo';
+            const topLbl = isLast && !isDone ? '🏆' : `C${ch}`;
+            const subLbl = isDone ? '✓' : isLast && !isDone ? '5.0' : `${d}/${cnt}`;
+            return `<button type="button" class="hino-v58-beacon ${cls}" data-jump-chapter="${ch}" title="Chặng ${ch} · Ngày ${b.first.day}–${b.last.day} · ${escapeHtml(topic)} (${d}/${cnt} ngày)"><span class="b-top">${topLbl}</span><span class="b-sub">${subLbl}</span><span class="b-bar"><i style="width:${p}%"></i></span></button>`;
+          };
+          const z1 = allChapIds.filter(c => c <= 4);
+          const z2 = allChapIds.filter(c => c >= 5 && c <= 9);
+          const z3 = allChapIds.filter(c => c >= 10);
+          const curB = chapterBounds.get(curChap);
+          const curTopic = curB ? (curB.first.code === curB.last.code ? curB.first.code : `${curB.first.code} → ${curB.last.code}`) : '';
+          const curCnt = curB ? (curB.last.day - curB.first.day + 1) : 10;
+          const curDone = curB ? (curB.done || 0) : 0;
+          const dotColor = { all: '#0f172a', curriculum: '#4f46e5', comm: '#0ea5e9', 'comm-review': '#10b981', todo: '#f59e0b' };
+          return `
+          <div class="hino-v58-roadmap-deck">
+            <div class="hino-v58-rm-left">
+              <div class="hino-v58-rm-glow"></div>
+              <div class="hino-v58-rm-top">
+                <div class="hino-v58-ring">
+                  <svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="25" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="5.5"/><circle cx="31" cy="31" r="25" fill="none" stroke="#34d399" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${ringCirc}" stroke-dashoffset="${ringOffset}"/></svg>
+                  <div class="hino-v58-ring-lbl"><strong>${pctNum}%</strong><span>${doneDaysCount}/${totalDays}</span></div>
+                </div>
+                <div>
+                  <div class="hino-v58-kicker">App V1 · A2 → B1</div>
+                  <h2 id="home-path-title" class="hino-v58-rm-title">Lộ trình ${totalDays} ngày</h2>
+                  <p class="hino-v58-rm-sub">2 ngày sách · 1 ngày giao tiếp</p>
+                </div>
+              </div>
+              <button class="hino-v58-rm-cta" type="button" id="jump-current-day-btn">
+                <span>🚀 Tiếp tục Ngày ${curDay.day}</span>
+                <span class="hino-v58-cta-arr">→</span>
+              </button>
+            </div>
+            <div class="hino-v58-rm-right">
+              <div class="hino-v58-rm-bar">
+                <div class="hino-v58-rm-filters" role="group" aria-label="Lọc lộ trình" data-scroll-preserve="path-filters">
+                  ${filters.map(({ id, label }) => `<button type="button" class="hino-v58-ftab ${ui.pathFilter === id ? 'active' : ''}" data-path-filter="${id}" aria-pressed="${ui.pathFilter === id}">${id !== 'all' ? `<i class="fdot" style="background:${dotColor[id] || '#64748b'}"></i>` : ''}${label}</button>`).join('')}
+                </div>
+                <span class="hino-v58-live-chip" id="hino-rm-live-chip">● Chặng ${curChap} · ${escapeHtml(curTopic)} · ${curDone}/${curCnt}</span>
+              </div>
+              <div class="hino-v58-zones">
+                <div class="hino-v58-zone z-emerald" style="flex:${Math.max(1, z1.length)};">
+                  <div class="hino-v58-zone-hd"><span>Nền tảng A2+</span><i></i></div>
+                  <div class="hino-v58-zone-grid" style="grid-template-columns:repeat(${Math.max(1, z1.length)},minmax(0,1fr));">${z1.map(makeBeacon).join('')}</div>
+                </div>
+                <div class="hino-v58-zone z-indigo" style="flex:${Math.max(1, z2.length)};">
+                  <div class="hino-v58-zone-hd"><span>Tăng tốc B1</span><i></i></div>
+                  <div class="hino-v58-zone-grid" style="grid-template-columns:repeat(${Math.max(1, z2.length)},minmax(0,1fr));">${z2.map(makeBeacon).join('')}</div>
+                </div>
+                <div class="hino-v58-zone z-amber" style="flex:${Math.max(1, z3.length)};">
+                  <div class="hino-v58-zone-hd"><span>Về đích IELTS 5.0</span><i></i></div>
+                  <div class="hino-v58-zone-grid" style="grid-template-columns:repeat(${Math.max(1, z3.length)},minmax(0,1fr));">${z3.map(makeBeacon).join('')}</div>
+                </div>
               </div>
             </div>
-            <div class="home-path-head-right">
-              <span class="home-path-pct-pill">✓ ${completedDays.size} / ${DAILY_PLAN.length} ngày · ${Math.round((completedDays.size / Math.max(1, DAILY_PLAN.length)) * 100)}%</span>
-              <button class="home-jump btn-3d btn-indigo btn-sm" type="button" id="jump-current-day-btn"><i data-lucide="locate-fixed" aria-hidden="true"></i> Đến Ngày ${curDay.day}</button>
-            </div>
-          </div>
-          <div class="home-filters segmented" role="group" aria-label="Lọc lộ trình" data-scroll-preserve="path-filters">
-            ${filters.map(({ id, label }) => `<button type="button" class="seg-btn ${ui.pathFilter === id ? 'active' : ''}" data-path-filter="${id}" aria-pressed="${ui.pathFilter === id}">${label}</button>`).join('')}
-          </div>
-        </div>
+          </div>`;
+        })()}
         <div class="home-chapters">
           ${Array.from(chapters, ([chapter, days]) => renderHomeChapter(chapter, days, curDay, completedDays, chapterBounds.get(chapter), defaultOpenChapter)).join('')
             || '<p class="card">Bạn đã hoàn thành tất cả các ngày trong lộ trình.</p>'}
@@ -3480,7 +3538,7 @@ function renderPdfStudy() {
             </div>
 
             <!-- Jump by Section/Unit -->
-            <select id="pdf-section-select" class="select-field" style="max-width:340px;">
+            <select id="pdf-section-select" class="select-field" style="min-width:260px;max-width:440px;flex:1;">
               <optgroup label="Đầu sách (Tr. 1–5 · Không số hóa)">
                 <option value="1" ${pageNum <= 2 ? 'selected' : ''}>Tr. 1–2 — Bìa & Thông tin sách</option>
                 <option value="3" ${pageNum >= 3 && pageNum <= 5 ? 'selected' : ''}>Tr. 3–5 — Mục lục (Contents)</option>
@@ -3502,8 +3560,6 @@ function renderPdfStudy() {
               <button type="button" id="pdf-offset-plus" class="icon-btn" style="width:24px;height:24px;border-radius:7px;">+</button>
             </div>
             ${hasPdf ? `
-              <button type="button" id="pdf-zoom-out" class="icon-btn" title="Thu nhỏ"><i data-lucide="zoom-out" width="16" height="16"></i></button>
-              <button type="button" id="pdf-zoom-in" class="icon-btn" title="Phóng to"><i data-lucide="zoom-in" width="16" height="16"></i></button>
               <button type="button" id="pdf-clear-btn" class="icon-btn" style="color:var(--rose);" title="Gỡ file PDF"><i data-lucide="trash-2" width="16" height="16"></i></button>
             ` : ''}
           </div>
@@ -8785,5 +8841,31 @@ document.addEventListener('click', (ev) => {
     btn.setAttribute('aria-expanded', 'false');
     const lbl = btn.querySelector('span');
     if (lbl) lbl.textContent = `${COLLECTIBLE_STICKERS.length} huy hiệu ▾`;
+  }
+});
+
+// v59: Delegated quick-jump handler for 3-Zone Beacon Deck (C1-C13)
+document.addEventListener('click', (ev) => {
+  const btn = ev.target?.closest?.('[data-jump-chapter]');
+  if (!btn) return;
+  const ch = Number(btn.dataset.jumpChapter);
+  if (!Number.isFinite(ch)) return;
+  const chip = document.getElementById('hino-rm-live-chip');
+  if (chip && btn.title) chip.textContent = '● ' + btn.title;
+  const openAndScroll = () => {
+    const target = document.querySelector(`.home-chapter[data-path-chapter="${ch}"]`);
+    if (!target) return false;
+    target.open = true;
+    if (typeof ui === 'object' && ui?.pathChapterOpen) ui.pathChapterOpen.set(ch, true);
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target.classList.add('is-jump-flash');
+    setTimeout(() => target.classList.remove('is-jump-flash'), 1200);
+    return true;
+  };
+  if (!openAndScroll() && typeof ui === 'object' && ui.pathFilter !== 'all') {
+    ui.pathFilter = 'all';
+    if (ui?.pathChapterOpen) ui.pathChapterOpen.set(ch, true);
+    if (typeof render === 'function') render();
+    setTimeout(openAndScroll, 80);
   }
 });
