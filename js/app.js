@@ -14,10 +14,10 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-78';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-78';
+} from './ai-coach.js?v=fix-79';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-79';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-78';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-79';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -136,7 +136,7 @@ let studyModalDraft = null;
 const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-78',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-79',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -869,7 +869,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-78';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-79';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -889,7 +889,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-78',
+        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-79',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -924,7 +924,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.png?v=fix-78`,
+        src: `assets/streaks/${t.id}.png?v=fix-79`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -949,7 +949,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-78'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-79'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -964,7 +964,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-78'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-79'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -2268,16 +2268,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=fix-78',
-  'assets/capy-idle/02-an-ga.png?v=fix-78',
-  'assets/capy-idle/03-nang-ly.png?v=fix-78',
-  'assets/capy-idle/04-lap-lanh.png?v=fix-78',
-  'assets/capy-idle/05-ve.png?v=fix-78',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-78',
-  'assets/capy-idle/07-lam-banh.png?v=fix-78',
-  'assets/capy-idle/08-hoc-bai.png?v=fix-78',
-  'assets/capy-idle/09-laptop-va-ly.png?v=fix-78',
-  'assets/capy-idle/10-chup-anh.png?v=fix-78'
+  'assets/capy-idle/01-uong-nuoc.png?v=fix-79',
+  'assets/capy-idle/02-an-ga.png?v=fix-79',
+  'assets/capy-idle/03-nang-ly.png?v=fix-79',
+  'assets/capy-idle/04-lap-lanh.png?v=fix-79',
+  'assets/capy-idle/05-ve.png?v=fix-79',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-79',
+  'assets/capy-idle/07-lam-banh.png?v=fix-79',
+  'assets/capy-idle/08-hoc-bai.png?v=fix-79',
+  'assets/capy-idle/09-laptop-va-ly.png?v=fix-79',
+  'assets/capy-idle/10-chup-anh.png?v=fix-79'
 ];
 
 let heroCapyTimerId = null;
@@ -2511,7 +2511,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-78'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-79'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2542,7 +2542,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-78'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-79'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2650,20 +2650,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.png?v=fix-78',
-  2: 'assets/ranks/rank-shield.png?v=fix-78',
-  3: 'assets/ranks/rank-target.png?v=fix-78',
-  4: 'assets/ranks/rank-flame.png?v=fix-78',
-  5: 'assets/ranks/rank-bolt.png?v=fix-78',
-  6: 'assets/ranks/rank-crown.png?v=fix-78',
-  7: 'assets/ranks/ach-laurel.png?v=fix-78',
-  8: 'assets/ranks/ach-grad.png?v=fix-78',
-  9: 'assets/ranks/ach-gem.png?v=fix-78',
-  10: 'assets/ranks/ach-rocket.png?v=fix-78',
-  11: 'assets/ranks/rank-trophy.png?v=fix-78',
-  12: 'assets/ranks/ach-star.png?v=fix-78',
-  13: 'assets/ranks/ach-dragon.png?v=fix-78',
-  14: 'assets/ranks/ach-capyking.png?v=fix-78'
+  1: 'assets/ranks/ach-capy.png?v=fix-79',
+  2: 'assets/ranks/rank-shield.png?v=fix-79',
+  3: 'assets/ranks/rank-target.png?v=fix-79',
+  4: 'assets/ranks/rank-flame.png?v=fix-79',
+  5: 'assets/ranks/rank-bolt.png?v=fix-79',
+  6: 'assets/ranks/rank-crown.png?v=fix-79',
+  7: 'assets/ranks/ach-laurel.png?v=fix-79',
+  8: 'assets/ranks/ach-grad.png?v=fix-79',
+  9: 'assets/ranks/ach-gem.png?v=fix-79',
+  10: 'assets/ranks/ach-rocket.png?v=fix-79',
+  11: 'assets/ranks/rank-trophy.png?v=fix-79',
+  12: 'assets/ranks/ach-star.png?v=fix-79',
+  13: 'assets/ranks/ach-dragon.png?v=fix-79',
+  14: 'assets/ranks/ach-capyking.png?v=fix-79'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3223,33 +3223,53 @@ function renderSituations() {
   const lastMsg = sess.messages[sess.messages.length - 1];
   const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
 
+  const capyImg = scenarioRuntime.listening
+    ? 'assets/capy-idle/08-hoc-bai.png?v=fix-79'
+    : (scenarioRuntime.loading || scenarioRuntime.evaluating)
+      ? 'assets/capy-idle/05-suy-nghi.png?v=fix-79'
+      : sess.finished
+        ? 'assets/capy-idle/04-vui-ve.png?v=fix-79'
+        : 'assets/capy-laptop-nobg.png?v=fix-79';
+
+  const capyStatusText = scenarioRuntime.listening
+    ? '🎙️ Capy đang chăm chú nghe bạn nói...'
+    : scenarioRuntime.loading
+      ? '💭 Capy đang suy nghĩ câu đáp lại...'
+      : scenarioRuntime.evaluating
+        ? '✨ Capy đang chấm điểm & góp ý cho bạn...'
+        : sess.finished
+          ? '🎉 Tuyệt vời! Hoàn thành hội thoại rồi!'
+          : '💬 Capy đã nói xong — tới lượt bạn phản xạ!';
+
+  const capyMoodCls = scenarioRuntime.listening ? 'is-listening' : (scenarioRuntime.loading || scenarioRuntime.evaluating) ? 'is-thinking' : sess.finished ? 'is-done' : 'is-ready';
+
   return `
-    <section class="card scenario-page" aria-labelledby="scenario-title">
-      <div class="scenario-header">
-        <div>
-          <h1 id="scenario-title">Luyện phản xạ tình huống</h1>
-          <p>Đối thoại trực tiếp ${maxTurns} lượt theo đúng nội dung bạn nói/nhập, sau đó AI đánh giá tổng thể cả bài.</p>
+    <section class="card scenario-page capy-roleplay-studio" aria-labelledby="scenario-title">
+      <div class="capy-rp-topbar">
+        <div class="capy-rp-title-wrap">
+          <span class="capy-rp-kicker">🦫 ĐỐI THOẠI TRỰC TIẾP CÙNG CAPY AI</span>
+          <h1 id="scenario-title">Luyện phản xạ giao tiếp</h1>
         </div>
         <div class="scenario-header-actions">
           <button type="button" class="btn-3d btn-white btn-sm" id="scenario-key-toggle" title="Cấu hình Gemini API Key cho đối thoại AI thật">
             ${hasKey ? '🔑 AI Đã bật' : '🔑 Bật AI tương tác'}
           </button>
-          <button type="button" class="btn-3d btn-white" id="scenario-new"><i data-lucide="shuffle" width="18" height="18" aria-hidden="true"></i> Đổi tình huống</button>
+          <button type="button" class="btn-3d btn-indigo btn-sm" id="scenario-new"><i data-lucide="shuffle" width="16" height="16" aria-hidden="true"></i> Đổi tình huống</button>
         </div>
       </div>
 
       ${(!hasKey || scenarioRuntime.showKeyConfig) ? `
         <div class="scenario-key-box">
           <div class="scenario-key-copy">
-            <strong>${hasKey ? '🔑 Gemini API Key đang hoạt động' : '✨ Nhập Gemini API Key (miễn phí) để người đối diện tương tác thật theo từng câu bạn nói & AI chấm điểm cuối bài'}</strong>
-            <span>Key chỉ lưu riêng trên trình duyệt của bạn (dùng chung với mục Giao tiếp AI). <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--indigo-text);font-weight:800;text-decoration:underline;">Lấy key miễn phí tại Google AI Studio ↗</a></span>
+            <strong>${hasKey ? '🔑 Gemini API Key đang hoạt động' : '✨ Nhập Gemini API Key (miễn phí) để Capy tương tác thật theo từng câu bạn nói & chấm điểm cuối bài'}</strong>
+            <span>Key chỉ lưu riêng trên trình duyệt của bạn. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--indigo-text);font-weight:800;text-decoration:underline;">Lấy key miễn phí tại Google AI Studio ↗</a></span>
             ${!hasKey ? `
               <details class="scenario-key-guide">
-                <summary>📖 Hướng dẫn lấy Gemini API Key miễn phí (chỉ mất 30 giây) ▾</summary>
+                <summary>📖 Hướng dẫn lấy Gemini API Key miễn phí (30 giây) ▾</summary>
                 <ol>
-                  <li>Mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio — API Keys</a> và đăng nhập bằng tài khoản Google.</li>
+                  <li>Mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio — API Keys</a> và đăng nhập Google.</li>
                   <li>Bấm <strong>Create API key</strong> → chọn project mặc định để tạo khóa (bắt đầu bằng <code>AIza...</code>).</li>
-                  <li>Sao chép khóa đó, dán vào ô bên dưới rồi bấm <strong>Lưu &amp; Bật AI</strong>.</li>
+                  <li>Dán vào ô bên dưới rồi bấm <strong>Lưu &amp; Bật AI</strong>.</li>
                 </ol>
               </details>` : ''}
           </div>
@@ -3261,91 +3281,117 @@ function renderSituations() {
           ${scenarioRuntime.keyStatus ? `<div class="scenario-key-status">${escapeHtml(scenarioRuntime.keyStatus)}</div>` : ''}
         </div>` : ''}
 
-      <div class="scenario-step">
-        <span class="badge ${level === 'Dễ' ? 'badge-green' : 'badge-amber'}">${level}</span>
-        <span>${sess.finished ? `Hoàn thành ${maxTurns}/${maxTurns} lượt` : `Lượt ${currentTurnDisplay}/${maxTurns}`}</span>
-        <span class="badge ${hasKey ? 'badge-sky' : 'badge-amber'}">${hasKey ? '🤖 Tương tác AI thật' : '📝 Chế độ mẫu (chưa gắn Key)'}</span>
-        <div class="scenario-filters" role="group" aria-label="Lọc độ khó tình huống">
-          <button type="button" class="scenario-filter-btn ${activeFilter === 'all' ? 'active' : ''}" data-scenario-filter="all">Tất cả (${SITUATIONS.length})</button>
-          <button type="button" class="scenario-filter-btn ${activeFilter === 'Dễ' ? 'active' : ''}" data-scenario-filter="Dễ">Dễ (${easyCount})</button>
-          <button type="button" class="scenario-filter-btn ${activeFilter === 'Trung bình' ? 'active' : ''}" data-scenario-filter="Trung bình">Trung bình (${medCount})</button>
+      <div class="capy-rp-stage">
+        <aside class="capy-rp-partner ${capyMoodCls}">
+          <div class="capy-rp-avatar-ring">
+            <img src="${capyImg}" alt="Capybara đối thoại" class="capy-rp-avatar-img" onerror="this.src='assets/capy-laptop-nobg.png'">
+          </div>
+          <div class="capy-rp-partner-meta">
+            <div class="capy-rp-name-row">
+              <strong>Capy Coach</strong>
+              <span class="badge ${level === 'Dễ' ? 'badge-green' : 'badge-amber'}">${level}</span>
+            </div>
+            <div class="capy-rp-status">${capyStatusText}</div>
+            <div class="capy-rp-progress" aria-label="Tiến độ lượt hội thoại">
+              ${Array.from({ length: maxTurns }).map((_, i) => `<span class="capy-rp-dot ${i < sess.turn ? 'is-done' : i === sess.turn && !sess.finished ? 'is-now' : ''}"></span>`).join('')}
+              <span class="capy-rp-turn-lbl">${sess.finished ? `${maxTurns}/${maxTurns}` : `Lượt ${currentTurnDisplay}/${maxTurns}`}</span>
+            </div>
+            <div class="scenario-filters capy-rp-filters" role="group" aria-label="Lọc độ khó tình huống">
+              <button type="button" class="scenario-filter-btn ${activeFilter === 'all' ? 'active' : ''}" data-scenario-filter="all">Tất cả (${SITUATIONS.length})</button>
+              <button type="button" class="scenario-filter-btn ${activeFilter === 'Dễ' ? 'active' : ''}" data-scenario-filter="Dễ">Dễ (${easyCount})</button>
+              <button type="button" class="scenario-filter-btn ${activeFilter === 'Trung bình' ? 'active' : ''}" data-scenario-filter="Trung bình">Trung bình (${medCount})</button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="capy-rp-chat-col">
+          <div class="scenario-conversation capy-rp-feed" data-scroll-preserve="capy-rp-feed">
+            ${sess.messages.map((m, idx) => {
+              if (m.role === 'partner') {
+                return `
+                  <div class="capy-msg-row is-partner">
+                    <img src="assets/capy-laptop-nobg.png" alt="" class="capy-msg-mini-avt" aria-hidden="true">
+                    <div class="scenario-bubble capy-bubble-partner">
+                      <span class="scenario-speaker">${m.turn ? `Capy · Lượt ${m.turn}` : 'Capy · Kết thúc'}</span>
+                      <div class="scenario-line"><strong lang="en">${escapeHtml(m.en)}</strong><button class="icon-btn capy-speak-btn" type="button" data-speak="${escapeHtml(m.en)}" aria-label="Nghe câu Capy ${idx + 1}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
+                      ${m.vi ? `<details class="capy-vi-toggle"><summary>Xem nghĩa tiếng Việt</summary><span>${escapeHtml(m.vi)}</span></details>` : ''}
+                    </div>
+                  </div>`;
+              }
+              return `
+                <div class="capy-msg-row is-user">
+                  <div class="scenario-bubble scenario-user-reply capy-bubble-user">
+                    <span class="scenario-speaker">${m.viaMic ? '🎙️ Bạn nói' : '⌨️ Bạn nhập'} · Lượt ${m.turn}</span>
+                    <div class="scenario-line"><strong lang="en">${escapeHtml(m.text)}</strong><button class="icon-btn capy-speak-btn" type="button" data-speak="${escapeHtml(m.text)}" aria-label="Nghe lại câu bạn trả lời lượt ${m.turn}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
+                  </div>
+                </div>`;
+            }).join('')}
+
+            ${scenarioRuntime.loading ? `
+              <div class="capy-msg-row is-partner">
+                <img src="assets/capy-laptop-nobg.png" alt="" class="capy-msg-mini-avt" aria-hidden="true">
+                <div class="scenario-bubble scenario-loading-bubble capy-bubble-partner" role="status">
+                  <span class="scenario-speaker">Capy Coach</span>
+                  <div>⏳ Đang nghe và đáp lại đúng theo câu bạn vừa nói...</div>
+                </div>
+              </div>` : ''}
+
+            ${scenarioRuntime.evaluating ? `
+              <div class="capy-msg-row is-partner">
+                <img src="assets/capy-laptop-nobg.png" alt="" class="capy-msg-mini-avt" aria-hidden="true">
+                <div class="scenario-bubble scenario-loading-bubble capy-bubble-partner" role="status">
+                  <span class="scenario-speaker">🤖 Capy AI Coach</span>
+                  <div>⏳ Đang chấm điểm toàn bộ ${maxTurns} lượt hội thoại của bạn...</div>
+                </div>
+              </div>` : ''}
+          </div>
+
+          ${scenarioRuntime.errorMsg ? `
+            <div class="scenario-error-box">
+              <span>⚠️ ${escapeHtml(scenarioRuntime.errorMsg)}</span>
+              ${needsRetryTurn ? '<button type="button" class="btn-3d btn-amber btn-sm" id="scenario-retry-turn">Thử phản hồi lại</button>' : ''}
+              ${sess.finished && !sess.evaluation ? '<button type="button" class="btn-3d btn-amber btn-sm" id="scenario-retry-eval">Chấm điểm lại</button>' : ''}
+            </div>` : ''}
+
+          ${!sess.finished && !scenarioRuntime.loading && !needsRetryTurn ? `
+            <div class="scenario-composer capy-rp-composer">
+              ${sess.hintOpen && lastPartner?.hintEn ? `
+                <div class="scenario-hint-box">
+                  <div class="scenario-hint-head">💡 Gợi ý mở lời (nói theo ý bạn thoải mái nhé):</div>
+                  <div class="scenario-line"><strong lang="en">${escapeHtml(lastPartner.hintEn)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(lastPartner.hintEn)}" aria-label="Nghe câu gợi ý"><i data-lucide="volume-2" width="16" height="16" aria-hidden="true"></i></button></div>
+                  ${lastPartner.hintVi ? `<span class="scenario-hint-vi">${escapeHtml(lastPartner.hintVi)}</span>` : ''}
+                </div>` : ''}
+              ${scenarioRuntime.listening ? `
+                <div class="scenario-mic-live-box" role="status" aria-live="polite">
+                  <span class="scenario-mic-dot" aria-hidden="true"></span>
+                  <div id="scenario-mic-live">${scenarioRuntime.interimText ? `“${escapeHtml(scenarioRuntime.interimText)}”` : '<span class="scenario-mic-hint">Hãy nói bằng tiếng Anh — bấm Dừng &amp; gửi khi nói xong...</span>'}</div>
+                </div>` : ''}
+              <form id="scenario-reply-form" class="scenario-input-row">
+                ${micSupported ? `
+                  <button type="button" class="btn-3d ${scenarioRuntime.listening ? 'mic-btn-recording' : 'btn-green'}" id="scenario-mic-btn" aria-pressed="${scenarioRuntime.listening ? 'true' : 'false'}">
+                    <i data-lucide="${scenarioRuntime.listening ? 'square' : 'mic'}" width="18" height="18" aria-hidden="true"></i>
+                    ${scenarioRuntime.listening ? 'Dừng & gửi' : 'Nói'}
+                  </button>` : ''}
+                <input id="scenario-reply-input" class="input-field" type="text" placeholder="Nói hoặc gõ câu tiếng Anh trả lời Capy..." autocomplete="off" value="${escapeHtml(sess.draft || '')}" ${scenarioRuntime.listening ? 'disabled' : ''}>
+                <button type="submit" class="btn-3d btn-sky" id="scenario-submit-btn" ${scenarioRuntime.listening ? 'disabled' : ''}>Gửi</button>
+              </form>
+              ${lastPartner?.hintEn ? `
+                <div class="scenario-hint-actions">
+                  <button type="button" class="btn-3d btn-white btn-sm" id="scenario-hint-toggle">
+                    ${sess.hintOpen ? '🙈 Ẩn gợi ý' : '💡 Bí từ? Xem câu gợi ý'}
+                  </button>
+                </div>` : ''}
+            </div>` : ''}
+
+          ${sess.finished && sess.evaluation ? renderScenarioEvaluation(sess.evaluation) : ''}
+
+          ${sess.finished && !scenarioRuntime.evaluating ? `
+            <div class="scenario-actions">
+              <button type="button" class="btn-3d btn-green" id="scenario-another">🔄 Luyện tình huống khác</button>
+              <button type="button" class="btn-3d btn-white" id="scenario-replay">🔁 Luyện lại tình huống này</button>
+            </div>` : ''}
         </div>
       </div>
-
-      <div class="scenario-conversation">
-        ${sess.messages.map((m, idx) => {
-          if (m.role === 'partner') {
-            return `
-              <div class="scenario-bubble">
-                <span class="scenario-speaker">${m.turn ? `Người đối diện · Lượt ${m.turn}` : 'Người đối diện · Kết thúc'}</span>
-                <div class="scenario-line"><strong lang="en">${escapeHtml(m.en)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(m.en)}" aria-label="Nghe câu người đối diện ${idx + 1}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
-                ${m.vi ? `<details><summary>Xem nghĩa</summary><span>${escapeHtml(m.vi)}</span></details>` : ''}
-              </div>`;
-          }
-          return `
-            <div class="scenario-bubble scenario-user-reply">
-              <span class="scenario-speaker">${m.viaMic ? '🎙️ Bạn đã nói' : '⌨️ Bạn đã nhập'} · Lượt ${m.turn}</span>
-              <div class="scenario-line"><strong lang="en">${escapeHtml(m.text)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(m.text)}" aria-label="Nghe lại câu bạn trả lời lượt ${m.turn}"><i data-lucide="volume-2" width="18" height="18" aria-hidden="true"></i></button></div>
-            </div>`;
-        }).join('')}
-
-        ${scenarioRuntime.loading ? `
-          <div class="scenario-bubble scenario-loading-bubble" role="status">
-            <span class="scenario-speaker">Người đối diện</span>
-            <div>⏳ Đang lắng nghe và phản hồi đúng theo câu bạn vừa nói...</div>
-          </div>` : ''}
-
-        ${scenarioRuntime.evaluating ? `
-          <div class="scenario-bubble scenario-loading-bubble" role="status">
-            <span class="scenario-speaker">🤖 AI Coach</span>
-            <div>⏳ Đang phân tích toàn bộ ${maxTurns} lượt hội thoại để đánh giá điểm mạnh, điểm yếu và gợi ý cải thiện...</div>
-          </div>` : ''}
-      </div>
-
-      ${scenarioRuntime.errorMsg ? `
-        <div class="scenario-error-box">
-          <span>⚠️ ${escapeHtml(scenarioRuntime.errorMsg)}</span>
-          ${needsRetryTurn ? '<button type="button" class="btn-3d btn-amber btn-sm" id="scenario-retry-turn">Thử phản hồi lại</button>' : ''}
-          ${sess.finished && !sess.evaluation ? '<button type="button" class="btn-3d btn-amber btn-sm" id="scenario-retry-eval">Chấm điểm lại</button>' : ''}
-        </div>` : ''}
-
-      ${!sess.finished && !scenarioRuntime.loading && !needsRetryTurn ? `
-        <div class="scenario-composer">
-          ${sess.hintOpen && lastPartner?.hintEn ? `
-            <div class="scenario-hint-box">
-              <div class="scenario-hint-head">💡 Gợi ý tham khảo để bạn dễ mở lời (không tự điền thay câu trả lời của bạn):</div>
-              <div class="scenario-line"><strong lang="en">${escapeHtml(lastPartner.hintEn)}</strong><button class="icon-btn" type="button" data-speak="${escapeHtml(lastPartner.hintEn)}" aria-label="Nghe câu gợi ý"><i data-lucide="volume-2" width="16" height="16" aria-hidden="true"></i></button></div>
-              ${lastPartner.hintVi ? `<span class="scenario-hint-vi">${escapeHtml(lastPartner.hintVi)}</span>` : ''}
-            </div>` : ''}
-          ${scenarioRuntime.listening ? `
-            <div class="scenario-mic-live-box" role="status" aria-live="polite">
-              <span class="scenario-mic-dot" aria-hidden="true"></span>
-              <div id="scenario-mic-live">${scenarioRuntime.interimText ? `“${escapeHtml(scenarioRuntime.interimText)}”` : '<span class="scenario-mic-hint">Hãy nói bằng tiếng Anh — bấm Dừng &amp; gửi khi nói xong...</span>'}</div>
-            </div>` : ''}
-          <form id="scenario-reply-form" class="scenario-input-row">
-            ${micSupported ? `
-              <button type="button" class="btn-3d ${scenarioRuntime.listening ? 'mic-btn-recording' : 'btn-green'}" id="scenario-mic-btn" aria-pressed="${scenarioRuntime.listening ? 'true' : 'false'}">
-                <i data-lucide="${scenarioRuntime.listening ? 'square' : 'mic'}" width="18" height="18" aria-hidden="true"></i>
-                ${scenarioRuntime.listening ? 'Dừng & gửi' : 'Nói'}
-              </button>` : ''}
-            <input id="scenario-reply-input" class="input-field" type="text" placeholder="Nhập câu trả lời tiếng Anh của bạn..." autocomplete="off" value="${escapeHtml(sess.draft || '')}" ${scenarioRuntime.listening ? 'disabled' : ''}>
-            <button type="submit" class="btn-3d btn-sky" id="scenario-submit-btn" ${scenarioRuntime.listening ? 'disabled' : ''}>Gửi</button>
-          </form>
-          ${lastPartner?.hintEn ? `
-            <div class="scenario-hint-actions">
-              <button type="button" class="btn-3d btn-white btn-sm" id="scenario-hint-toggle">
-                ${sess.hintOpen ? '🙈 Ẩn câu gợi ý' : '💡 Xem câu trả lời gợi ý'}
-              </button>
-            </div>` : ''}
-        </div>` : ''}
-
-      ${sess.finished && sess.evaluation ? renderScenarioEvaluation(sess.evaluation) : ''}
-
-      ${sess.finished && !scenarioRuntime.evaluating ? `
-        <div class="scenario-actions">
-          <button type="button" class="btn-3d btn-green" id="scenario-another">Luyện tình huống khác</button>
-          <button type="button" class="btn-3d btn-white" id="scenario-replay">Luyện lại tình huống này</button>
-        </div>` : ''}
     </section>`;
 }
 
@@ -3497,7 +3543,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-78" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-79" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -3761,49 +3807,51 @@ function renderPdfStudy() {
         </section>
       ` : ''}
 
-      <!-- Top 256-Page Navigator & PDF Controls -->
-      <section class="card card-compact stack-md">
-        <div class="toolbar-row">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <!-- Top 256-Page Navigator & PDF Controls (Beginner-Friendly) -->
+      <section class="card card-compact pdf-nav-card">
+        <div class="pdf-howto-strip">
+          <span class="pdf-howto-badge">💡 Cách học nhanh</span>
+          <span class="pdf-howto-steps"><strong>1.</strong> ${hasPdf ? 'Xem trang sách PDF bên trái' : 'Tải file Destination B1.pdf 1 lần'} &nbsp;→&nbsp; <strong>2.</strong> Chọn Unit hoặc số trang &nbsp;→&nbsp; <strong>3.</strong> ${meta.kind === 'theory' ? 'Đọc tóm tắt tiếng Việt bên phải' : 'Điền đáp án bên phải & bấm Chấm tự động'}</span>
+        </div>
+        <div class="pdf-nav-row">
+          <div class="pdf-nav-group">
             <label class="btn-3d ${hasPdf ? 'btn-green' : 'btn-indigo'} btn-sm" style="cursor:pointer;">
               <i data-lucide="upload" width="15" height="15"></i>
-              ${hasPdf ? '✓ Đổi file PDF' : '📂 Nạp Destination B1.pdf (Lưu 1 lần)'}
+              ${hasPdf ? '✓ Đổi sách PDF' : '📂 Tải sách Destination B1.pdf'}
               <input id="pdf-upload-input" type="file" accept="application/pdf" class="sr-only">
             </label>
 
-            <!-- Direct Page Stepper 1..256 -->
-            <div style="display:inline-flex;align-items:center;gap:5px;background:var(--surface-subtle);border:2px solid var(--border);padding:4px 8px;border-radius:14px;">
-              <button type="button" id="page-prev-btn" class="icon-btn" style="width:28px;height:28px;" title="Trang trước">←</button>
-              <span style="font-size:12px;font-weight:800;">Tr.</span>
-              <input id="page-jump-input" type="number" min="1" max="256" value="${pageNum}" class="input-field" style="width:66px;padding:4px 6px;text-align:center;font-weight:900;">
-              <span style="font-size:12px;color:var(--text-muted);font-weight:800;">/ 256</span>
-              <button type="button" id="page-next-btn" class="icon-btn" style="width:28px;height:28px;" title="Trang sau">→</button>
+            <div class="pdf-page-stepper" title="Chuyển nhanh trang sách (1 đến 256)">
+              <button type="button" id="page-prev-btn" class="icon-btn" style="width:30px;height:30px;" title="Trang trước">←</button>
+              <span class="pdf-step-lbl">Trang</span>
+              <input id="page-jump-input" type="number" min="1" max="256" value="${pageNum}" class="input-field" style="width:62px;padding:4px 6px;text-align:center;font-weight:900;">
+              <span class="pdf-step-total">/ 256</span>
+              <button type="button" id="page-next-btn" class="icon-btn" style="width:30px;height:30px;" title="Trang sau">→</button>
             </div>
 
-            <!-- Jump by Section/Unit -->
-            <select id="pdf-section-select" class="select-field" style="min-width:260px;max-width:440px;flex:1;">
-              <optgroup label="Đầu sách (Tr. 1–5 · Không số hóa)">
+            <select id="pdf-section-select" class="select-field pdf-unit-select" aria-label="Chọn bài học theo Unit">
+              <optgroup label="Đầu sách (Tr. 1–5)">
                 <option value="1" ${pageNum <= 2 ? 'selected' : ''}>Tr. 1–2 — Bìa & Thông tin sách</option>
                 <option value="3" ${pageNum >= 3 && pageNum <= 5 ? 'selected' : ''}>Tr. 3–5 — Mục lục (Contents)</option>
               </optgroup>
               <optgroup label="Giáo trình 42 Units + 14 Reviews + 2 Tests (Tr. 6–181)">
                 ${CURRICULUM.map(c => `<option value="${c.page}" ${meta.unit?.id === c.id ? 'selected' : ''}>${escapeHtml(c.code)} (Tr. ${c.page}–${c.page + c.pages - 1}) — ${escapeHtml(c.title)}</option>`).join('')}
               </optgroup>
-              <optgroup label="Phụ lục & Đáp án cuối sách (Tr. 182–256 · Không số hóa)">
+              <optgroup label="Phụ lục & Đáp án cuối sách (Tr. 182–256)">
                 ${REFERENCE_APPENDIX.map(r => `<option value="${r.page}" ${pageNum >= r.page && pageNum < r.page + r.pages ? 'selected' : ''}>${escapeHtml(r.code)} — ${escapeHtml(r.title)}</option>`).join('')}
               </optgroup>
             </select>
           </div>
 
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <div style="display:inline-flex;align-items:center;gap:5px;background:var(--surface-subtle);border:2px solid var(--border);padding:4px 8px;border-radius:14px;font-size:12px;font-weight:800;">
-              <span>Lệch trang:</span>
-              <button type="button" id="pdf-offset-minus" class="icon-btn" style="width:24px;height:24px;border-radius:7px;">-</button>
-              <span style="min-width:20px;text-align:center;">${state.pdfOffset || 0}</span>
-              <button type="button" id="pdf-offset-plus" class="icon-btn" style="width:24px;height:24px;border-radius:7px;">+</button>
+          <div class="pdf-nav-tools">
+            <div class="pdf-offset-pill" title="Nếu trang PDF hiển thị không khớp số trang in trên sách, bấm - hoặc + để căn khớp 1 lần">
+              <span>Khớp trang PDF:</span>
+              <button type="button" id="pdf-offset-minus" class="icon-btn" style="width:24px;height:24px;border-radius:7px;" title="Lùi 1 trang PDF">-</button>
+              <strong style="min-width:20px;text-align:center;">${state.pdfOffset || 0}</strong>
+              <button type="button" id="pdf-offset-plus" class="icon-btn" style="width:24px;height:24px;border-radius:7px;" title="Tăng 1 trang PDF">+</button>
             </div>
             ${hasPdf ? `
-              <button type="button" id="pdf-clear-btn" class="icon-btn" style="color:var(--rose);" title="Gỡ file PDF"><i data-lucide="trash-2" width="16" height="16"></i></button>
+              <button type="button" id="pdf-clear-btn" class="icon-btn" style="color:var(--rose);" title="Gỡ file PDF khỏi máy"><i data-lucide="trash-2" width="16" height="16"></i></button>
             ` : ''}
           </div>
         </div>
@@ -3866,7 +3914,7 @@ function renderPdfStudy() {
                 ${meta.unit ? Array.from({ length: meta.unit.pages }).map((_, idx) => {
                   const p = meta.unit.page + idx;
                   const pm = getBookPageMeta(p, CURRICULUM);
-                  return `<button type="button" class="btn-3d ${p === pageNum ? 'btn-indigo' : 'btn-white'} btn-sm" style="padding:5px 10px;font-size:11.5px;" data-goto-page="${p}">Tr. ${p} (${pm.kind === 'theory' ? 'LT' : 'BT'})</button>`;
+                  return `<button type="button" class="btn-3d ${p === pageNum ? 'btn-indigo' : 'btn-white'} btn-sm" style="padding:5px 10px;font-size:11.5px;" data-goto-page="${p}">${pm.kind === 'theory' ? '📘' : '✍️'} Tr. ${p} · ${pm.kind === 'theory' ? 'Lý thuyết' : 'Bài tập'}</button>`;
                 }).join('') : ''}
               </div>
             </div>
@@ -4424,26 +4472,27 @@ function renderComm() {
         ${list.map(c => {
           const isDone = state.completedComm.includes(c.id);
           const linkedDay = DAILY_PLAN.find(d => d.commId === c.id);
+          const catCls = c.category === 'office' ? 'is-office' : 'is-daily';
           return `
-            <div class="comm-card ${isDone ? 'done' : ''}" data-open-comm="${c.id}">
-              <div>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px;">
-                  <div style="display:flex;align-items:center;gap:8px;">
-                    <span class="scene-badge">${getSceneBadgeSvg(c.category === 'office' ? 'office' : 'daily')}</span>
-                    <span class="badge ${c.category === 'office' ? 'badge-sky' : 'badge-amber'}">
-                      ${c.category === 'office' ? '💼 Văn phòng' : '🏠 Hằng ngày'}
-                    </span>
-                  </div>
-                  <div style="display:flex;gap:5px;">
-                    ${linkedDay ? `<span class="badge badge-slate">Ngày ${linkedDay.day}</span>` : '<span class="badge badge-indigo">Mở rộng</span>'}
-                    ${isDone ? '<span class="badge badge-green">✓ Xong</span>' : ''}
-                  </div>
+            <div class="comm-card comm-card-v2 ${catCls} ${isDone ? 'done' : ''}" data-open-comm="${c.id}">
+              <div class="comm-v2-accent" aria-hidden="true"></div>
+              <div class="comm-v2-top">
+                <div class="comm-v2-emblem" aria-hidden="true">${c.icon || (c.category === 'office' ? '💼' : '☀️')}</div>
+                <div class="comm-v2-badges">
+                  <span class="badge ${c.category === 'office' ? 'badge-indigo' : 'badge-amber'}">
+                    ${c.category === 'office' ? '💼 Văn phòng' : '🏠 Hằng ngày'}
+                  </span>
+                  ${linkedDay ? `<span class="badge badge-slate">Ngày ${linkedDay.day}</span>` : '<span class="badge badge-sky">Mở rộng</span>'}
+                  ${isDone ? '<span class="badge badge-green">✓ Xong</span>' : ''}
                 </div>
-                <div style="font-weight:900;font-size:15.5px;line-height:1.3;margin-bottom:4px;">${c.icon} ${escapeHtml(c.title)}</div>
-                <div style="font-size:12.5px;color:var(--text-secondary);">${escapeHtml(c.subtitle)}</div>
               </div>
-              <div style="font-size:12px;font-weight:800;color:var(--indigo-text);padding-top:6px;border-top:1px solid var(--border);">
-                ${c.vocab.length} từ · ${c.patterns.length} mẫu câu · 🎙️ Luyện nói AI →
+              <div class="comm-v2-body">
+                <div class="comm-v2-title">${escapeHtml(c.title)}</div>
+                <div class="comm-v2-sub">${escapeHtml(c.subtitle)}</div>
+              </div>
+              <div class="comm-v2-foot">
+                <span class="comm-v2-stats">📚 ${c.vocab.length} từ · 💬 ${c.patterns.length} mẫu câu</span>
+                <span class="comm-v2-cta">🎙️ Luyện nói →</span>
               </div>
             </div>
           `;
@@ -4508,40 +4557,42 @@ function renderIdioms() {
     const lm = levelMeta[item.level] || levelMeta.easy;
     const catObj = IDIOM_CATEGORIES.find(c => c.id === item.category);
     const num = indexMap.get(item.id) || 1;
+    const lvlCls = item.level === 'hard' ? 'lvl-hard' : item.level === 'medium' ? 'lvl-medium' : 'lvl-easy';
     return `
-      <article class="idiom-card ${isSaved ? 'is-saved' : ''} ${isRemembered ? 'is-remembered' : ''}">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-            <span class="scene-badge" style="width:38px;height:38px;">${getSceneBadgeSvg(item.category)}</span>
-            <div style="display:flex;flex-wrap:wrap;gap:5px;">
-              <span class="badge ${lm.cls}">${lm.label}</span>
-              ${catObj ? `<span class="badge badge-slate">${catObj.icon} ${escapeHtml(catObj.label)}</span>` : ''}
-              ${isRemembered ? '<span class="badge badge-green">✓ Đã nhớ</span>' : ''}
-            </div>
+      <article class="idiom-card idiom-card-v2 ${lvlCls} ${isSaved ? 'is-saved' : ''} ${isRemembered ? 'is-remembered' : ''}">
+        <div class="idiom-v2-top">
+          <div class="idiom-v2-tags">
+            <span class="idiom-v2-num">#${num}</span>
+            <span class="badge ${lm.cls}">${lm.label}</span>
+            ${catObj ? `<span class="badge badge-slate">${catObj.icon} ${escapeHtml(catObj.label)}</span>` : ''}
+            ${isRemembered ? '<span class="badge badge-green">✓ Đã nhớ</span>' : ''}
           </div>
-          <button type="button" class="icon-btn" style="width:34px;height:34px;color:${isSaved ? '#d97706' : 'var(--text-muted)'};border-color:${isSaved ? 'var(--amber-dark)' : 'var(--border)'};" data-toggle-idiom="${item.id}" title="${isSaved ? 'Bỏ lưu' : 'Lưu thành ngữ yêu thích'}">
+          <button type="button" class="icon-btn idiom-v2-star" style="color:${isSaved ? '#d97706' : 'var(--text-muted)'};border-color:${isSaved ? 'var(--amber-dark)' : 'var(--border)'};" data-toggle-idiom="${item.id}" title="${isSaved ? 'Bỏ lưu' : 'Lưu thành ngữ yêu thích'}">
             ${isSaved ? '⭐' : '☆'}
           </button>
         </div>
 
-        <div>
-          <div class="idiom-title"><span style="color:var(--text-muted);font-size:13px;font-weight:800;">#${num}</span> ${escapeHtml(item.idiom)}</div>
-          <div class="idiom-literal">Nghĩa đen: "${escapeHtml(item.literal)}"</div>
+        <div class="idiom-v2-hero">
+          <div class="idiom-v2-phrase" lang="en">${escapeHtml(item.idiom)}</div>
+          <div class="idiom-v2-meaning">💡 ${escapeHtml(item.meaning)}</div>
         </div>
 
-        <div class="idiom-meaning">💡 Nghĩa bóng: ${escapeHtml(item.meaning)}</div>
+        <details class="idiom-v2-details">
+          <summary>📖 Xem ví dụ &amp; mẹo dùng</summary>
+          <div class="idiom-v2-more-body">
+            <div class="idiom-v2-lit">Nghĩa đen: <em>"${escapeHtml(item.literal)}"</em></div>
+            <div class="idiom-example-box">
+              <div class="idiom-example-en" lang="en">"${escapeHtml(item.example)}"</div>
+              <div class="idiom-example-vi">→ ${escapeHtml(item.exampleVi)}</div>
+            </div>
+            <div class="idiom-tip">✨ ${escapeHtml(item.tip)}</div>
+          </div>
+        </details>
 
-        <div class="idiom-example-box">
-          <div class="idiom-example-en">"${escapeHtml(item.example)}"</div>
-          <div class="idiom-example-vi">→ ${escapeHtml(item.exampleVi)}</div>
-        </div>
-
-        <div class="idiom-tip">✨ ${escapeHtml(item.tip)}</div>
-
-        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:auto;padding-top:4px;">
-          <button type="button" class="btn-3d btn-sky btn-sm" style="flex:1;" data-speak="${escapeHtml(item.idiom + '. ' + item.example)}">🔊 Nghe mẫu</button>
+        <div class="idiom-v2-actions">
+          <button type="button" class="btn-3d btn-sky btn-sm" style="flex:1;" data-speak="${escapeHtml(item.idiom)}">🔊 Nghe</button>
           <button type="button" class="btn-3d btn-amber btn-sm" data-shadow="${escapeHtml(item.example)}">🔁 Shadow</button>
-          <button type="button" class="btn-3d ${isRemembered ? 'btn-white' : 'btn-green'} btn-sm" data-remember-idiom="${item.id}" title="${isRemembered ? 'Bỏ đánh dấu để đưa lại lên đầu danh sách' : 'Đánh dấu đã nhớ (sẽ xám nhẹ và xếp xuống cuối)'}">
+          <button type="button" class="btn-3d ${isRemembered ? 'btn-white' : 'btn-green'} btn-sm" data-remember-idiom="${item.id}" title="${isRemembered ? 'Bỏ đánh dấu để đưa lại lên đầu danh sách' : 'Đánh dấu đã nhớ'}">
             ${isRemembered ? '↩️ Học lại' : '✅ Đã nhớ'}
           </button>
         </div>
@@ -5778,7 +5829,7 @@ function renderVocabExercises(deck) {
   const activeMode = ui.fcExerciseMode === 'ai_exam' ? 'ai_exam' : 'mix';
   const modes = [
     { id: 'mix', label: '🎲 Hỗn hợp phản xạ' },
-    { id: 'ai_exam', label: '🎓 Đề thi AI IELTS / TOEIC (2 phút · Live)' }
+    { id: 'ai_exam', label: '🎓 Đề thi AI IELTS / TOEIC (Live)' }
   ];
 
   const modeBar = `
@@ -9210,7 +9261,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-78" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-79" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
@@ -9402,25 +9453,18 @@ function formatCountdownMMSS(sec) {
 }
 
 function startLiveAiExamTimer() {
+  // v79: Đã bỏ giới hạn 2 phút — chỉ đếm giờ làm bài tham khảo, không tự động nộp bài
   stopLiveAiExamTimer();
+  liveAiExamState.elapsedSec = 0;
   liveAiExamState.timerId = setInterval(() => {
     if (!liveAiExamState.exam || liveAiExamState.finished || ui.fcExerciseMode !== 'ai_exam') {
       stopLiveAiExamTimer();
       return;
     }
-    liveAiExamState.remainingSec = Math.max(0, liveAiExamState.remainingSec - 1);
+    liveAiExamState.elapsedSec = (liveAiExamState.elapsedSec || 0) + 1;
     const badge = document.getElementById('ai-exam-live-timer');
     if (badge) {
-      badge.textContent = `⏱️ ${formatCountdownMMSS(liveAiExamState.remainingSec)}`;
-      badge.classList.toggle('is-warn', liveAiExamState.remainingSec <= 45 && liveAiExamState.remainingSec > 20);
-      badge.classList.toggle('is-urgent', liveAiExamState.remainingSec <= 20);
-    }
-    if (liveAiExamState.remainingSec <= 0) {
-      stopLiveAiExamTimer();
-      liveAiExamState.finished = true;
-      liveAiExamState.timedOut = true;
-      playSound('wrong', state.soundEnabled);
-      render();
+      badge.textContent = `⏱️ ${formatCountdownMMSS(liveAiExamState.elapsedSec)}`;
     }
   }, 1000);
 }
@@ -9465,7 +9509,7 @@ function renderLiveAiExamPanel(modeBar, deck) {
         <div class="ai-exam-loading">
           <div class="ai-exam-spinner" aria-hidden="true"></div>
           <div class="ai-exam-loading-title">✨ Gemini AI đang ra đề thi IELTS / TOEIC trực tiếp...</div>
-          <div class="ai-exam-loading-sub">Đề hoàn toàn mới theo xu hướng ra đề mới nhất · Thời gian làm bài bắt buộc tối đa <strong>02:00</strong>.</div>
+          <div class="ai-exam-loading-sub">Đề hoàn toàn mới theo xu hướng ra đề mới nhất · Làm bài thoải mái, không giới hạn thời gian.</div>
         </div>
       </section>`;
   }
@@ -9476,12 +9520,12 @@ function renderLiveAiExamPanel(modeBar, deck) {
       <section class="card fc-ex-card stack-md">
         ${modeBar}
         <div class="ai-exam-intro">
-          <div class="ai-exam-intro-badge">⚡ LIVE AI SIMULATOR · GIỚI HẠN 2 PHÚT</div>
+          <div class="ai-exam-intro-badge">⚡ LIVE AI SIMULATOR · KHÔNG GIỚI HẠN GIỜ</div>
           <h3 class="ai-exam-intro-title">Thi thử nhanh IELTS / TOEIC do AI tạo trực tiếp</h3>
-          <p class="ai-exam-intro-desc">Không dùng bộ đề form sẵn. Mỗi lần bấm bắt đầu, Gemini AI mới nhất sẽ tự biên soạn <strong>6 câu hỏi thực chiến</strong> (TOEIC Part 2/5/6 &amp; IELTS Reading MCQ / True-False-NG) theo xu hướng đề thi mới nhất với đồng hồ đếm ngược <strong>02:00 bắt buộc</strong>.</p>
+          <p class="ai-exam-intro-desc">Không dùng bộ đề form sẵn. Mỗi lần bấm bắt đầu, Gemini AI mới nhất sẽ tự biên soạn <strong>6 câu hỏi thực chiến</strong> (TOEIC Part 2/5/6 &amp; IELTS Reading MCQ / True-False-NG) theo xu hướng đề thi mới nhất, làm bài thoải mái không áp lực thời gian và tự bấm Nộp bài khi hoàn thành.</p>
           ${liveAiExamState.error ? `<div class="ai-exam-err">⚠️ ${escapeHtml(liveAiExamState.error)}</div>` : ''}
           <div class="ai-exam-intro-actions">
-            <button type="button" class="btn-3d btn-indigo" id="ai-exam-start-btn">🚀 Bắt đầu tạo đề AI (02:00)</button>
+            <button type="button" class="btn-3d btn-indigo" id="ai-exam-start-btn">🚀 Bắt đầu tạo đề AI</button>
             ${!hasKey ? `<button type="button" class="btn-3d btn-white btn-sm" id="ai-exam-open-key-btn">🔑 Nhập Gemini API Key</button>` : ''}
           </div>
         </div>
@@ -9496,7 +9540,7 @@ function renderLiveAiExamPanel(modeBar, deck) {
     qs.forEach((q, idx) => {
       if (Number(liveAiExamState.answers[idx]) === Number(q.answer)) correctCount++;
     });
-    const usedSec = AI_EXAM_MAX_SECONDS - liveAiExamState.remainingSec;
+    const usedSec = liveAiExamState.elapsedSec || 0;
     const pct = Math.round((correctCount / Math.max(1, qs.length)) * 100);
     return `
       <section class="card fc-ex-card stack-md">
@@ -9504,11 +9548,11 @@ function renderLiveAiExamPanel(modeBar, deck) {
         <div class="ai-exam-result-head">
           <div class="fc-ex-score-ring">${correctCount}<span>/${qs.length}</span></div>
           <div style="flex:1;min-width:0;">
-            <div class="ai-exam-result-kicker">${liveAiExamState.timedOut ? '⏰ Hết giờ 02:00 · Hệ thống tự động nộp bài' : `✅ Hoàn thành trong ${formatCountdownMMSS(usedSec)}`}</div>
+            <div class="ai-exam-result-kicker">✅ Hoàn thành bài thi · Thời gian làm: ${formatCountdownMMSS(usedSec)}</div>
             <h3 style="margin:2px 0 4px;font-size:19px;">${pct >= 80 ? 'Xuất sắc! Chuẩn phong độ phòng thi!' : pct >= 50 ? 'Khá chắc tay! Xem kỹ bẫy phòng thi bên dưới nhé.' : 'Cần luyện thêm tốc độ & bẫy đề thi!'}</h3>
             <div style="font-size:12.5px;color:var(--text-secondary);">${escapeHtml(exam.examTitle)} · Tạo lúc ${escapeHtml(exam.generatedAt)}</div>
           </div>
-          <button type="button" class="btn-3d btn-indigo btn-sm" id="ai-exam-start-btn">🔄 Tạo đề AI mới (2 phút)</button>
+          <button type="button" class="btn-3d btn-indigo btn-sm" id="ai-exam-start-btn">🔄 Tạo đề AI mới</button>
         </div>
         <div class="ai-exam-review-list">
           ${qs.map((q, idx) => {
@@ -9538,7 +9582,7 @@ function renderLiveAiExamPanel(modeBar, deck) {
   const picked = liveAiExamState.answers[idx];
   const answeredCount = Object.keys(liveAiExamState.answers).length;
   const letters = ['A', 'B', 'C', 'D'];
-  const timerCls = liveAiExamState.remainingSec <= 20 ? 'is-urgent' : liveAiExamState.remainingSec <= 45 ? 'is-warn' : '';
+  const timerCls = '';
 
   return `
     <section class="card fc-ex-card stack-md">
@@ -9549,7 +9593,7 @@ function renderLiveAiExamPanel(modeBar, deck) {
           <span class="ai-exam-count">Câu <strong>${idx + 1}/${qs.length}</strong> · Đã chọn ${answeredCount}/${qs.length}</span>
         </div>
         <div class="ai-exam-hud-right">
-          <span id="ai-exam-live-timer" class="ai-exam-timer ${timerCls}">⏱️ ${formatCountdownMMSS(liveAiExamState.remainingSec)}</span>
+          <span id="ai-exam-live-timer" class="ai-exam-timer">⏱️ ${formatCountdownMMSS(liveAiExamState.elapsedSec || 0)}</span>
           <button type="button" class="btn-3d btn-green btn-sm" id="ai-exam-submit-btn">Nộp bài</button>
         </div>
       </div>
@@ -9754,7 +9798,7 @@ function openOnboardingGuideModal({ isFirstTime = false, username = '' } = {}) {
         <div>
           <div class="hino-ob-kicker">${isFirstTime ? '🎉 CHÀO MỪNG THIẾT BỊ MỚI' : '📖 HƯỚNG DẪN THIẾT LẬP'}</div>
           <h2 id="hino-ob-title">${who ? `Bắt đầu chuẩn chỉnh cùng @${escapeHtml(who)}` : 'Hướng dẫn chuẩn bị trước khi học'}</h2>
-          <p class="hino-ob-sub">Hoàn tất 3 bước nhanh dưới đây để mở khóa đầy đủ giọng AI bản xứ, đề thi Live 2 phút và sách Destination B1 trên thiết bị này.</p>
+          <p class="hino-ob-sub">Hoàn tất 3 bước nhanh dưới đây để mở khóa đầy đủ giọng AI bản xứ, đề thi AI Live và sách Destination B1 trên thiết bị này.</p>
         </div>
         <button type="button" class="hino-ob-close" id="hino-ob-close-btn" aria-label="Đóng hướng dẫn">✕</button>
       </div>
@@ -9766,7 +9810,7 @@ function openOnboardingGuideModal({ isFirstTime = false, username = '' } = {}) {
             <div class="hino-ob-step-title">
               🔑 Gắn Gemini API Key <span class="hino-ob-pill ${hasApiKey ? 'is-ok' : 'is-warn'}">${hasApiKey ? 'Đã có trên máy' : 'Chưa cài'}</span>
             </div>
-            <p>Dùng cho <strong>giọng đọc AI chuẩn bản xứ</strong> (không độ trễ), <strong>Luyện phản xạ tình huống 1-1</strong> và <strong>Đề thi AI IELTS / TOEIC Live (2 phút)</strong>. API Key chỉ lưu riêng trên trình duyệt máy này để bảo mật.</p>
+            <p>Dùng cho <strong>giọng đọc AI chuẩn bản xứ</strong> (không độ trễ), <strong>Luyện phản xạ tình huống 1-1</strong> và <strong>Đề thi AI IELTS / TOEIC Live</strong>. API Key chỉ lưu riêng trên trình duyệt máy này để bảo mật.</p>
             <button type="button" class="hino-ob-action" data-ob-goto="situations">Mở mục Tình huống để nhập API →</button>
           </div>
         </div>
