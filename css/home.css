@@ -6663,3 +6663,211 @@ html:not([data-theme="dark"]) .hino-unified-header .brand-mascot-box {
 }
 /* v66 Chapter Scroll Offset */
 details.home-chapter { scroll-margin-top: 126px !important; }
+
+/* === v67 UNIVERSAL DESKTOP RESPONSIVE START === */
+/* 1. Global Zero-Overflow & Fluid Box Guard across ALL desktop ratios */
+html, body {
+  overflow-x: clip !important;
+}
+.hino-home,
+.home-overview,
+.home-discover,
+.home-overview > *,
+.home-discover > *,
+#bright-hero-stage .hero-bento-stage > *,
+#bright-hero-stage .bright-stats-row > *,
+.hino-v58-roadmap-deck > * {
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* 2. Fluid Header & 7-Tab Nav Bar — stays crisp & 1-line across 1080px–2560px */
+@media (min-width: 960px) {
+  .hino-unified-header .hino-header-top {
+    padding: 7px clamp(12px, 1.8vw, 24px) 5px !important;
+    gap: clamp(6px, 0.9vw, 12px) !important;
+  }
+  .hino-unified-header .hino-header-nav-row,
+  .hino-unified-header .hino-nav-wrap {
+    padding: 0 clamp(10px, 1.6vw, 22px) 7px !important;
+  }
+  .hino-unified-header .hino-nav-tabs,
+  .hino-unified-header .hino-nav-dock {
+    max-width: 100% !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    gap: clamp(2px, 0.4vw, 6px) !important;
+    padding: 4px !important;
+  }
+  .hino-unified-header .hino-nav-tabs::-webkit-scrollbar { display: none; }
+  .hino-unified-header .hino-nav-btn {
+    white-space: nowrap !important;
+    font-size: clamp(12px, 1.02vw, 14px) !important;
+    padding: 6px clamp(9px, 0.95vw, 14px) !important;
+    flex-shrink: 0 !important;
+  }
+  .hino-unified-header .hino-stat-pill,
+  .hino-unified-header .home-season-btn {
+    white-space: nowrap !important;
+    font-size: clamp(11.5px, 0.95vw, 13px) !important;
+    padding: 5px clamp(8px, 0.8vw, 12px) !important;
+  }
+  .hino-preview #app-root:has(.hino-home) {
+    padding: clamp(10px, 1.3vw, 18px) clamp(12px, 1.8vw, 24px) 32px !important;
+  }
+  .hino-home {
+    gap: clamp(12px, 1.5vw, 20px) !important;
+  }
+}
+
+/* 3. Fluid Laptop / 125%–150% Windows DPI Scaling (1081px–1480px: 1280x720, 1366x768, 1440x900) */
+@media (max-width: 1480px) and (min-width: 1061px) {
+  .home-overview {
+    grid-template-columns: minmax(0, 1.52fr) minmax(276px, 0.76fr) !important;
+    gap: clamp(12px, 1.3vw, 18px) !important;
+  }
+  #bright-hero-stage #home-title {
+    font-size: clamp(27px, 2.75vw, 40px) !important;
+    line-height: 1.06 !important;
+  }
+  #bright-hero-stage .mast-v1-tag {
+    font-size: clamp(11px, 0.9vw, 12.5px) !important;
+    padding: 4px 11px !important;
+  }
+  #bright-hero-stage .streak-strip {
+    padding: 5px 10px !important;
+    gap: 7px !important;
+    max-width: 100% !important;
+  }
+  #bright-hero-stage .streak-days .sday {
+    width: clamp(27px, 2.3vw, 32px) !important;
+    height: clamp(27px, 2.3vw, 32px) !important;
+    font-size: 11.5px !important;
+  }
+  #bright-hero-stage .hero-bento-stage {
+    grid-template-columns: minmax(0, 1.38fr) minmax(145px, 0.72fr) !important;
+    gap: clamp(10px, 1.1vw, 14px) !important;
+  }
+  #bright-hero-stage .day-ticket {
+    padding: 12px 14px !important;
+  }
+  #bright-hero-stage .day-ticket .btn-3d,
+  #bright-hero-stage .day-ticket button {
+    font-size: clamp(12px, 1vw, 13.5px) !important;
+    padding: 8px clamp(10px, 1vw, 14px) !important;
+    white-space: nowrap !important;
+  }
+  #bright-hero-stage .home-hero-art #owl-mascot-btn {
+    width: clamp(138px, 13.5vw, 182px) !important;
+  }
+  #bright-hero-stage .home-hero-art .mascot-bubble,
+  #bright-hero-stage .home-hero-art .home-birthday-speech {
+    font-size: clamp(11px, 0.9vw, 12px) !important;
+    padding: 6px 10px !important;
+    max-width: 100% !important;
+  }
+  #bright-hero-stage .bright-stats-row.is-fullwidth-dock {
+    gap: clamp(7px, 0.8vw, 11px) !important;
+  }
+  #bright-hero-stage .bright-stats-row .bright-stat-card {
+    padding: 8px 10px !important;
+    gap: 8px !important;
+  }
+  #bright-hero-stage .bright-stats-row .bright-stat-val {
+    font-size: clamp(13px, 1.15vw, 15.5px) !important;
+    white-space: nowrap !important;
+  }
+  .home-discover {
+    grid-template-columns: minmax(0, 1.46fr) minmax(276px, 0.84fr) !important;
+    gap: clamp(12px, 1.3vw, 18px) !important;
+  }
+  .home-discover .skill-quad-cell {
+    padding: 11px 13px 10px !important;
+  }
+  .home-discover .skill-quad-cell .quad-title {
+    font-size: clamp(15.5px, 1.35vw, 18px) !important;
+  }
+  .home-discover .skill-quad-cell .quad-sub {
+    font-size: clamp(12px, 0.98vw, 13px) !important;
+  }
+  .home-discover .skill-quad-cell .quad-action {
+    padding: 6px 11px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+  }
+  .hino-v58-roadmap-deck {
+    grid-template-columns: minmax(215px, 245px) minmax(0, 1fr) !important;
+  }
+  .hino-v58-zones {
+    gap: 7px !important;
+  }
+  .hino-v58-beacon {
+    padding: 5px 4px !important;
+    font-size: 11px !important;
+  }
+}
+
+/* 4. Short-Height Laptop Screens (1366x768, 1280x720, 150% DPI) — full Hero fits cleanly above the fold */
+@media (max-height: 790px) and (min-width: 1061px) {
+  .hino-unified-header .hino-header-top {
+    padding-top: 5px !important;
+    padding-bottom: 4px !important;
+  }
+  .hino-unified-header .hino-header-nav-row,
+  .hino-unified-header .hino-nav-wrap {
+    padding-bottom: 5px !important;
+  }
+  #bright-hero-stage.hero-bright-v53 {
+    padding: 12px 16px 11px !important;
+    gap: 6px !important;
+  }
+  #bright-hero-stage .hero-masthead {
+    gap: 5px 10px !important;
+  }
+  #bright-hero-stage .day-ticket {
+    padding: 11px 13px !important;
+  }
+  #bright-hero-stage .hero-daily-bar {
+    padding: 6px 12px !important;
+  }
+  #bright-hero-stage .home-hero-art #owl-mascot-btn {
+    width: clamp(132px, 12.5vw, 168px) !important;
+  }
+  .home-overview .home-progress {
+    padding: 10px 12px !important;
+    gap: 6px !important;
+  }
+  .home-overview .home-progress .home-honor-board {
+    padding: 8px 11px !important;
+  }
+  .home-overview .home-progress .honor-shield-wrap,
+  .home-overview .home-progress .honor-3d-stage {
+    width: 48px !important;
+    height: 50px !important;
+  }
+  .home-overview .home-progress .honor-3d-img {
+    width: 42px !important;
+    height: 42px !important;
+  }
+}
+
+/* 5. Split-Screen / Narrow Desktop (<= 1060px): stack cleanly BEFORE any squishing or overlap */
+@media (max-width: 1060px) {
+  .home-overview,
+  .home-discover {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+  }
+  .hino-v58-roadmap-deck {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .hino-v58-zones {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .peeking-bino-btn {
+    transform: scale(0.86);
+    transform-origin: bottom right;
+  }
+}
+/* === v67 UNIVERSAL DESKTOP RESPONSIVE END === */
