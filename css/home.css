@@ -8320,3 +8320,9 @@ input.input-field, textarea.input-field, select.select-field, .blank-input,
   box-shadow: 0 8px 20px -6px rgba(22, 163, 74, 0.55) !important;
 }
 /* === v84 END === */
+
+/* === v85 AI EXAM FOOTER & ALL CHILDREN BREATHING ROOM === */
+.fc-ex-card > :not(.fc-ex-modes) {
+  margin-inline: clamp(16px, 2.2vw, 24px) !important;
+}
+/* === v85 END === */
