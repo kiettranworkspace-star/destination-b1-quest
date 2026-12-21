@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-84';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-84';
+} from './ai-coach.js?v=fix-89';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-89';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-84';
-import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-89';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-89';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -136,7 +136,7 @@ let studyModalDraft = null;
 const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-84',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-89',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -147,8 +147,8 @@ const ui = {
   currentPage: 6,
   activeDayId: 'day-1',
   studySubTab: 'main', // 'main' (Theory or Answer Sheet) | 'notes' | 'capture'
-  pdfMeta: null,
-  pdfTotalPages: 0,
+  pdfMeta: { ...BUILTIN_BOOK_META },
+  pdfTotalPages: 256,
   pageGraded: {}, // { [pageNum]: { score, total, pct, details } }
   wbHintsShown: {},
   lessonQuizAnswers: {},
@@ -869,7 +869,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-84';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-89';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -889,7 +889,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-84',
+        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-89',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -924,7 +924,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.png?v=fix-84`,
+        src: `assets/streaks/${t.id}.png?v=fix-89`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -949,7 +949,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-84'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-89'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -964,7 +964,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-84'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-89'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -2268,16 +2268,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=fix-84',
-  'assets/capy-idle/02-an-ga.png?v=fix-84',
-  'assets/capy-idle/03-nang-ly.png?v=fix-84',
-  'assets/capy-idle/04-lap-lanh.png?v=fix-84',
-  'assets/capy-idle/05-ve.png?v=fix-84',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-84',
-  'assets/capy-idle/07-lam-banh.png?v=fix-84',
-  'assets/capy-idle/08-hoc-bai.png?v=fix-84',
-  'assets/capy-idle/09-laptop-va-ly.png?v=fix-84',
-  'assets/capy-idle/10-chup-anh.png?v=fix-84'
+  'assets/capy-idle/01-uong-nuoc.png?v=fix-89',
+  'assets/capy-idle/02-an-ga.png?v=fix-89',
+  'assets/capy-idle/03-nang-ly.png?v=fix-89',
+  'assets/capy-idle/04-lap-lanh.png?v=fix-89',
+  'assets/capy-idle/05-ve.png?v=fix-89',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-89',
+  'assets/capy-idle/07-lam-banh.png?v=fix-89',
+  'assets/capy-idle/08-hoc-bai.png?v=fix-89',
+  'assets/capy-idle/09-laptop-va-ly.png?v=fix-89',
+  'assets/capy-idle/10-chup-anh.png?v=fix-89'
 ];
 
 let heroCapyTimerId = null;
@@ -2511,7 +2511,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-84'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-89'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2542,7 +2542,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-84'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-89'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2650,20 +2650,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.png?v=fix-84',
-  2: 'assets/ranks/rank-shield.png?v=fix-84',
-  3: 'assets/ranks/rank-target.png?v=fix-84',
-  4: 'assets/ranks/rank-flame.png?v=fix-84',
-  5: 'assets/ranks/rank-bolt.png?v=fix-84',
-  6: 'assets/ranks/rank-crown.png?v=fix-84',
-  7: 'assets/ranks/ach-laurel.png?v=fix-84',
-  8: 'assets/ranks/ach-grad.png?v=fix-84',
-  9: 'assets/ranks/ach-gem.png?v=fix-84',
-  10: 'assets/ranks/ach-rocket.png?v=fix-84',
-  11: 'assets/ranks/rank-trophy.png?v=fix-84',
-  12: 'assets/ranks/ach-star.png?v=fix-84',
-  13: 'assets/ranks/ach-dragon.png?v=fix-84',
-  14: 'assets/ranks/ach-capyking.png?v=fix-84'
+  1: 'assets/ranks/ach-capy.png?v=fix-89',
+  2: 'assets/ranks/rank-shield.png?v=fix-89',
+  3: 'assets/ranks/rank-target.png?v=fix-89',
+  4: 'assets/ranks/rank-flame.png?v=fix-89',
+  5: 'assets/ranks/rank-bolt.png?v=fix-89',
+  6: 'assets/ranks/rank-crown.png?v=fix-89',
+  7: 'assets/ranks/ach-laurel.png?v=fix-89',
+  8: 'assets/ranks/ach-grad.png?v=fix-89',
+  9: 'assets/ranks/ach-gem.png?v=fix-89',
+  10: 'assets/ranks/ach-rocket.png?v=fix-89',
+  11: 'assets/ranks/rank-trophy.png?v=fix-89',
+  12: 'assets/ranks/ach-star.png?v=fix-89',
+  13: 'assets/ranks/ach-dragon.png?v=fix-89',
+  14: 'assets/ranks/ach-capyking.png?v=fix-89'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3224,12 +3224,12 @@ function renderSituations() {
   const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
 
   const capyImg = scenarioRuntime.listening
-    ? 'assets/capy-idle/06-deo-tai-nghe.png?v=fix-84'
+    ? 'assets/capy-idle/06-deo-tai-nghe.png?v=fix-89'
     : (scenarioRuntime.loading || scenarioRuntime.evaluating)
-      ? 'assets/capy-idle/08-hoc-bai.png?v=fix-84'
+      ? 'assets/capy-idle/08-hoc-bai.png?v=fix-89'
       : sess.finished
-        ? 'assets/capy-idle/04-lap-lanh.png?v=fix-84'
-        : 'assets/capy-idle/09-laptop-va-ly.png?v=fix-84';
+        ? 'assets/capy-idle/04-lap-lanh.png?v=fix-89'
+        : 'assets/capy-idle/09-laptop-va-ly.png?v=fix-89';
 
   const capyStatusText = scenarioRuntime.listening
     ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'
@@ -3565,7 +3565,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-84" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-89" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -3780,7 +3780,8 @@ function renderPdfStudy() {
   const isDayOfThisPage = activeDay && activeDay.kind === 'curriculum' && activeDay.pages.includes(pageNum);
   const isDayDone = activeDay && state.completedDays.includes(activeDay.id);
   const hasPdf = !!ui.pdfMeta;
-  const targetPdfPage = Math.max(1, pageNum + (state.pdfOffset || 0));
+  const isBuiltinPdf = !ui.pdfMeta || !!ui.pdfMeta.builtin;
+  const targetPdfPage = isBuiltinPdf ? pageNum : Math.max(1, pageNum + (state.pdfOffset || 0));
 
   const isDigitized = meta.kind === 'theory' || meta.kind === 'exercise';
   const kindBadge = meta.kind === 'theory'
@@ -3833,13 +3834,14 @@ function renderPdfStudy() {
       <section class="card card-compact pdf-nav-card">
         <div class="pdf-howto-strip">
           <span class="pdf-howto-badge">💡 Cách học nhanh</span>
-          <span class="pdf-howto-steps"><strong>1.</strong> ${hasPdf ? 'Xem trang sách PDF bên trái' : 'Tải file Destination B1.pdf 1 lần'} &nbsp;→&nbsp; <strong>2.</strong> Chọn Unit hoặc số trang &nbsp;→&nbsp; <strong>3.</strong> ${meta.kind === 'theory' ? 'Đọc tóm tắt tiếng Việt bên phải' : 'Điền đáp án bên phải & bấm Chấm tự động'}</span>
+          <span class="pdf-howto-steps"><strong>1.</strong> Sách Destination B1 tích hợp sẵn tự nhảy đúng trang bên trái &nbsp;→&nbsp; <strong>2.</strong> Chọn Unit hoặc số trang &nbsp;→&nbsp; <strong>3.</strong> ${meta.kind === 'theory' ? 'Đọc tóm tắt tiếng Việt bên phải' : 'Điền đáp án bên phải & bấm Chấm tự động'}</span>
         </div>
         <div class="pdf-nav-row">
           <div class="pdf-nav-group">
-            <label class="btn-3d ${hasPdf ? 'btn-green' : 'btn-indigo'} btn-sm" style="cursor:pointer;">
-              <i data-lucide="upload" width="15" height="15"></i>
-              ${hasPdf ? '✓ Đổi sách PDF' : '📂 Tải sách Destination B1.pdf'}
+            <span class="badge badge-green" style="padding:6px 11px;font-size:12px;">✓ Sách tích hợp sẵn · Khớp 100%</span>
+            <label class="btn-3d btn-white btn-sm" style="cursor:pointer;" title="Tùy chọn: Nạp bản PDF riêng từ máy">
+              <i data-lucide="upload" width="14" height="14"></i>
+              ${isBuiltinPdf ? 'Nạp PDF riêng' : 'Đổi PDF riêng'}
               <input id="pdf-upload-input" type="file" accept="application/pdf" class="sr-only">
             </label>
 
@@ -3866,15 +3868,17 @@ function renderPdfStudy() {
           </div>
 
           <div class="pdf-nav-tools">
-            <div class="pdf-offset-pill" title="Nếu trang PDF hiển thị không khớp số trang in trên sách, bấm - hoặc + để căn khớp 1 lần">
-              <span>Khớp trang PDF:</span>
-              <button type="button" id="pdf-offset-minus" class="icon-btn" style="width:24px;height:24px;border-radius:7px;" title="Lùi 1 trang PDF">-</button>
-              <strong style="min-width:20px;text-align:center;">${state.pdfOffset || 0}</strong>
-              <button type="button" id="pdf-offset-plus" class="icon-btn" style="width:24px;height:24px;border-radius:7px;" title="Tăng 1 trang PDF">+</button>
-            </div>
-            ${hasPdf ? `
-              <button type="button" id="pdf-clear-btn" class="icon-btn" style="color:var(--rose);" title="Gỡ file PDF khỏi máy"><i data-lucide="trash-2" width="16" height="16"></i></button>
-            ` : ''}
+            ${!isBuiltinPdf ? `
+              <div class="pdf-offset-pill" title="Nếu file PDF riêng của bạn bị lệch số trang, bấm - hoặc + để căn khớp">
+                <span>Khớp trang PDF:</span>
+                <button type="button" id="pdf-offset-minus" class="icon-btn" style="width:24px;height:24px;border-radius:7px;" title="Lùi 1 trang PDF">-</button>
+                <strong style="min-width:20px;text-align:center;">${state.pdfOffset || 0}</strong>
+                <button type="button" id="pdf-offset-plus" class="icon-btn" style="width:24px;height:24px;border-radius:7px;" title="Tăng 1 trang PDF">+</button>
+              </div>
+              <button type="button" id="pdf-clear-btn" class="icon-btn" style="color:var(--rose);" title="Quay về sách tích hợp sẵn"><i data-lucide="trash-2" width="16" height="16"></i></button>
+            ` : `
+              <a href="https://drive.google.com/file/d/1hyYOeFPIHIADPxD0dpZ34u9awn9z5QO-/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="btn-3d btn-white btn-sm" style="text-decoration:none;font-size:12px;">📥 Tải PDF về máy ↗</a>
+            `}
           </div>
         </div>
       </section>
@@ -3905,20 +3909,30 @@ function renderPdfStudy() {
                 <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Vừa khít khung sách (100%)">Vừa khung</button>
               </div>
             </div>
-            <div class="pdf-canvas-box has-pdf" data-scroll-preserve="pdf-canvas-box">
+            <div class="pdf-canvas-box has-pdf" data-scroll-preserve="pdf-canvas-box" style="position:relative;">
+              <div id="pdf-loading-badge" class="pdf-loading-badge">⏳ Đang tải trang sách Tr. ${pageNum}...</div>
               <canvas id="pdf-render-canvas"></canvas>
             </div>
           ` : `
-            <div class="pdf-canvas-box" style="min-height:300px;">
-              <div style="max-width:480px;text-align:center;" class="stack-md">
-                <div style="font-size:44px;">📖</div>
-                <div style="font-weight:900;font-size:16px;">Trang ${pageNum} không có nội dung lý thuyết / bài tập cần số hóa</div>
-                <p style="margin:0;font-size:13px;color:var(--text-secondary);">Nạp file <code>Destination B1.pdf</code> 1 lần duy nhất để xem toàn khung trang ${pageNum} ngay tại đây.</p>
-                <label class="btn-3d btn-indigo btn-sm" style="cursor:pointer;margin:0 auto;">
-                  <i data-lucide="folder-open" width="16" height="16"></i> Chọn file Destination B1.pdf từ máy
+            <div class="pdf-drive-bar">
+              <span class="pdf-drive-status">📖 Sách Destination B1 tích hợp sẵn · Cuộn tới <strong>Tr. ${pageNum}</strong></span>
+              <div class="pdf-drive-actions">
+                <a href="https://drive.google.com/file/d/1hyYOeFPIHIADPxD0dpZ34u9awn9z5QO-/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="btn-3d btn-white btn-sm" style="text-decoration:none;padding:5px 10px;font-size:11.5px;">↗ Mở toàn màn hình</a>
+                <label class="btn-3d btn-indigo btn-sm" style="cursor:pointer;padding:5px 10px;font-size:11.5px;" title="Nạp file PDF từ máy để tự nhảy trang &amp; học offline">
+                  ⚡ Nạp PDF tự nhảy trang
                   <input id="pdf-upload-input-2" type="file" accept="application/pdf" class="sr-only">
                 </label>
               </div>
+            </div>
+            <div class="pdf-drive-frame-wrap">
+              <iframe
+                id="hino-drive-pdf-iframe"
+                class="pdf-drive-iframe"
+                src="https://drive.google.com/file/d/1hyYOeFPIHIADPxD0dpZ34u9awn9z5QO-/preview"
+                title="Sách Destination B1 PDF tích hợp sẵn"
+                allow="autoplay"
+                loading="lazy"
+              ></iframe>
             </div>
           `}
         </section>
@@ -3951,28 +3965,37 @@ function renderPdfStudy() {
                   <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Vừa khít khung sách (100%)">Vừa khung</button>
                 </div>
               </div>
-              <div class="pdf-canvas-box has-pdf">
+              <div class="pdf-canvas-box has-pdf" style="position:relative;">
+                <div id="pdf-loading-badge" class="pdf-loading-badge">⏳ Đang tải trang sách Tr. ${pageNum}...</div>
                 <canvas id="pdf-render-canvas"></canvas>
               </div>
-              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);font-weight:700;">
-                <span>File: ${escapeHtml(ui.pdfMeta.name)}</span>
-                <span>Trang sách ${pageNum} → PDF #${targetPdfPage}${ui.pdfTotalPages ? ` / ${ui.pdfTotalPages}` : ''}</span>
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);font-weight:700;flex-wrap:wrap;gap:6px;">
+                <span>📘 ${escapeHtml(ui.pdfMeta.name)}</span>
+                <span>Trang sách ${pageNum} / 256 ${isBuiltinPdf ? '· Khớp 1:1' : `→ PDF #${targetPdfPage}`}</span>
               </div>
             ` : `
-              <div class="pdf-canvas-box" style="min-height:420px;">
-                <div style="max-width:440px;text-align:center;" class="stack-md">
-                  <div style="font-size:48px;">${meta.kind === 'theory' ? '📘' : '✍️'}</div>
-                  <h3 style="margin:0;font-size:20px;font-weight:900;">Trang ${pageNum}: ${escapeHtml(meta.label)}</h3>
-                  <p style="margin:0;font-size:13.5px;color:var(--text-secondary);">${escapeHtml(meta.desc)}</p>
-                  <div style="padding:14px;border-radius:16px;background:var(--surface);border:2px solid var(--border);text-align:left;font-size:12.5px;">
-                    <div style="font-weight:900;color:var(--indigo-text);margin-bottom:4px;">📂 Mở song song trang sách scan PDF</div>
-                    Chọn file <code>Destination B1.pdf</code> từ máy bạn <strong>1 lần duy nhất</strong> để xem đúng đề bài trên <strong>Tr. ${pageNum}</strong> ngay tại khung này (lưu offline bằng IndexedDB).
-                  </div>
-                  <label class="btn-3d btn-green" style="cursor:pointer;margin:0 auto;">
-                    <i data-lucide="folder-open" width="17" height="17"></i> Nạp file Destination B1.pdf
+              <div class="pdf-drive-bar">
+                <span class="pdf-drive-status">📖 Sách tích hợp sẵn · Xem <strong>Tr. ${pageNum}</strong></span>
+                <div class="pdf-drive-actions">
+                  <a href="https://drive.google.com/file/d/1hyYOeFPIHIADPxD0dpZ34u9awn9z5QO-/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="btn-3d btn-white btn-sm" style="text-decoration:none;padding:5px 10px;font-size:11.5px;">↗ Toàn màn hình</a>
+                  <label class="btn-3d btn-green btn-sm" style="cursor:pointer;padding:5px 10px;font-size:11.5px;" title="Tùy chọn: Nạp file PDF từ máy để tự động nhảy trang theo Unit">
+                    ⚡ PDF tự nhảy trang
                     <input id="pdf-upload-input-2" type="file" accept="application/pdf" class="sr-only">
                   </label>
                 </div>
+              </div>
+              <div class="pdf-drive-frame-wrap">
+                <iframe
+                  id="hino-drive-pdf-iframe"
+                  class="pdf-drive-iframe"
+                  src="https://drive.google.com/file/d/1hyYOeFPIHIADPxD0dpZ34u9awn9z5QO-/preview"
+                  title="Sách Destination B1 PDF tích hợp sẵn"
+                  allow="autoplay"
+                  loading="lazy"
+                ></iframe>
+              </div>
+              <div class="pdf-drive-tip">
+                💡 Sách đã tích hợp sẵn không cần tải lên. Muốn tự động nhảy đúng trang theo từng Unit hoặc học offline, bấm <strong>⚡ PDF tự nhảy trang</strong>.
               </div>
             `}
           </section>
@@ -6867,12 +6890,19 @@ function bindPdfBoxAutoFit(canvas) {
 async function renderCurrentPdfCanvas() {
   const canvas = document.getElementById('pdf-render-canvas');
   if (!canvas) return;
+  const loader = document.getElementById('pdf-loading-badge');
+  if (loader) loader.style.display = 'inline-flex';
   bindPdfBoxAutoFit(canvas);
-  const target = Math.max(1, ui.currentPage + (state.pdfOffset || 0));
+  const isBuiltin = !ui.pdfMeta || !!ui.pdfMeta.builtin;
+  const target = isBuiltin ? Math.max(1, Math.min(256, ui.currentPage)) : Math.max(1, ui.currentPage + (state.pdfOffset || 0));
   try {
     const res = await renderPdfPageToCanvas(canvas, target, state.pdfZoom || 1.0);
     if (res.rendered && res.totalPages !== ui.pdfTotalPages) ui.pdfTotalPages = res.totalPages;
-  } catch (_) {
+    if (loader && !res.cancelled) loader.style.display = 'none';
+  } catch (err) {
+    if (loader) {
+      loader.textContent = '⚠️ Chưa tải được trang sách. Hãy đảm bảo đã upload 2 file trong assets/books/ hoặc bấm Nạp PDF riêng.';
+    }
     showToast('⚠️ Không thể hiển thị trang PDF này.');
   }
 }
@@ -7495,8 +7525,8 @@ document.addEventListener('click', async e => {
   if (target.closest('#pdf-clear-btn')) {
     if (confirm('Gỡ file PDF đã lưu khỏi trình duyệt?')) {
       await deletePdfFromIndexedDB();
-      ui.pdfMeta = null;
-      ui.pdfTotalPages = 0;
+      ui.pdfMeta = { ...BUILTIN_BOOK_META };
+      ui.pdfTotalPages = 256;
       render();
     }
     return;
@@ -9283,7 +9313,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-84" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-89" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
@@ -9837,12 +9867,17 @@ function openOnboardingGuideModal({ isFirstTime = false, username = '' } = {}) {
           </div>
         </div>
 
-        <div class="hino-ob-step">
-          <div class="hino-ob-num">2</div>
+        <div class="hino-ob-step is-done">
+          <div class="hino-ob-num">✓</div>
           <div class="hino-ob-copy">
-            <div class="hino-ob-step-title">📕 Tải sách Destination B1 (PDF)</div>
-            <p>Vì sách PDF lưu cục bộ trong <strong>IndexedDB</strong> từng thiết bị, khi đổi máy sếp nhớ tải file PDF vào mục <strong>Học trang sách</strong> một lần để mở nhanh toàn bộ 256 trang kèm ghi chú &amp; bài tập.</p>
-            <button type="button" class="hino-ob-action" data-ob-goto="book">Đi tới Học trang sách →</button>
+            <div class="hino-ob-step-title">
+              📕 Sách Destination B1 (256 trang) <span class="hino-ob-pill is-ok">Tích hợp sẵn · Khớp 100%</span>
+            </div>
+            <p>Toàn bộ 256 trang giáo trình <strong>Destination B1</strong> đã được tích hợp sẵn và căn khớp chính xác 1:1 với bài tập điện tử bên phải — chọn Unit nào sách tự nhảy đúng trang đó, lưu cache tự động để học siêu mượt không cần nạp file.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+              <button type="button" class="hino-ob-action" data-ob-goto="pdfstudy">Mở Học trang sách ngay →</button>
+              <a href="https://drive.google.com/file/d/1hyYOeFPIHIADPxD0dpZ34u9awn9z5QO-/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="hino-ob-action" style="background:#f8fafc;color:#1e293b;border:1.5px solid #cbd5e1;text-decoration:none;display:inline-flex;align-items:center;gap:5px;">📥 Tải bản PDF về máy ↗</a>
+            </div>
           </div>
         </div>
 

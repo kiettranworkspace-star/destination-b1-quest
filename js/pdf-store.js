@@ -1,12 +1,27 @@
-// Destination B1 Quest — IndexedDB Offline PDF Storage + PDF.js Page Renderer
+// Destination B1 Quest — Built-in 2-Part Book Auto-Loader + IndexedDB Offline Cache + PDF.js Renderer (v89)
 
 const DB_NAME = 'DestinationB1QuestPDF';
 const STORE_NAME = 'files';
 const PDF_KEY = 'destination_b1_book';
 
+export const BUILTIN_BOOK_META = {
+  name: 'Destination B1 (Tích hợp sẵn · Khớp trang 100%)',
+  size: 0,
+  savedAt: 0,
+  builtin: true,
+  totalPages: 256
+};
+
+const BUILTIN_PARTS = [
+  { key: 'builtin_dest_b1_part1_v89', url: './assets/books/destination-b1-part1.pdf', startPage: 1, endPage: 128 },
+  { key: 'builtin_dest_b1_part2_v89', url: './assets/books/destination-b1-part2.pdf', startPage: 129, endPage: 256 }
+];
+
 let pdfjsLibPromise = null;
-let cachedPdfDoc = null;
+let cachedCustomDoc = null;
 let cachedPdfMeta = null;
+const cachedPartDocs = new Map();
+const inflightPartPromises = new Map();
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -22,6 +37,34 @@ function openDb() {
   });
 }
 
+async function idbGet(key) {
+  try {
+    const db = await openDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
+async function idbPut(key, value) {
+  try {
+    const db = await openDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(value, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (_) {
+    // Ignore quota / private-mode IndexedDB errors; RAM cache still works
+  }
+}
+
 export async function savePdfToIndexedDB(file) {
   const buffer = await file.arrayBuffer();
   const payload = {
@@ -30,50 +73,41 @@ export async function savePdfToIndexedDB(file) {
     savedAt: Date.now(),
     data: buffer
   };
-  const db = await openDb();
-  await new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).put(payload, PDF_KEY);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-  cachedPdfDoc = null;
-  cachedPdfMeta = { name: file.name, size: file.size, savedAt: payload.savedAt };
+  await idbPut(PDF_KEY, payload);
+  cachedCustomDoc = null;
+  cachedPdfMeta = { name: file.name, size: file.size, savedAt: payload.savedAt, builtin: false };
   return cachedPdfMeta;
 }
 
 export async function loadPdfRecord() {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const req = tx.objectStore(STORE_NAME).get(PDF_KEY);
-    req.onsuccess = () => resolve(req.result || null);
-    req.onerror = () => reject(req.error);
-  });
+  return idbGet(PDF_KEY);
 }
 
 export async function deletePdfFromIndexedDB() {
-  const db = await openDb();
-  await new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).delete(PDF_KEY);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-  cachedPdfDoc = null;
-  cachedPdfMeta = null;
+  try {
+    const db = await openDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(PDF_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (_) {}
+  cachedCustomDoc = null;
+  cachedPdfMeta = { ...BUILTIN_BOOK_META };
 }
 
 export async function getPdfMeta() {
   if (cachedPdfMeta) return cachedPdfMeta;
   try {
     const rec = await loadPdfRecord();
-    if (!rec) return null;
-    cachedPdfMeta = { name: rec.name, size: rec.size, savedAt: rec.savedAt };
-    return cachedPdfMeta;
-  } catch (_) {
-    return null;
-  }
+    if (rec && rec.data) {
+      cachedPdfMeta = { name: rec.name, size: rec.size, savedAt: rec.savedAt, builtin: false };
+      return cachedPdfMeta;
+    }
+  } catch (_) {}
+  cachedPdfMeta = { ...BUILTIN_BOOK_META };
+  return cachedPdfMeta;
 }
 
 async function ensurePdfJs() {
@@ -98,39 +132,94 @@ async function ensurePdfJs() {
   return pdfjsLibPromise;
 }
 
-export async function getPdfDocument() {
-  if (cachedPdfDoc) return cachedPdfDoc;
+async function getCustomPdfDocument() {
+  if (cachedCustomDoc) return cachedCustomDoc;
   const rec = await loadPdfRecord();
   if (!rec || !rec.data) return null;
-
   const pdfjsLib = await ensurePdfJs();
   const loadingTask = pdfjsLib.getDocument({ data: rec.data.slice(0) });
-  cachedPdfDoc = await loadingTask.promise;
-  return cachedPdfDoc;
+  cachedCustomDoc = await loadingTask.promise;
+  return cachedCustomDoc;
+}
+
+async function getBuiltinPartDocument(part) {
+  if (cachedPartDocs.has(part.key)) return cachedPartDocs.get(part.key);
+  if (inflightPartPromises.has(part.key)) return inflightPartPromises.get(part.key);
+
+  const p = (async () => {
+    const pdfjsLib = await ensurePdfJs();
+    let buffer = null;
+
+    const cached = await idbGet(part.key);
+    if (cached && cached.data && cached.data.byteLength > 100000) {
+      buffer = cached.data;
+    } else {
+      const res = await fetch(part.url, { cache: 'force-cache' });
+      if (!res.ok) throw new Error(`HTTP ${res.status} loading ${part.url}`);
+      buffer = await res.arrayBuffer();
+      idbPut(part.key, { savedAt: Date.now(), data: buffer.slice(0) });
+    }
+
+    const loadingTask = pdfjsLib.getDocument({ data: buffer.slice(0) });
+    const doc = await loadingTask.promise;
+    cachedPartDocs.set(part.key, doc);
+    return doc;
+  })();
+
+  inflightPartPromises.set(part.key, p);
+  try {
+    return await p;
+  } finally {
+    inflightPartPromises.delete(part.key);
+  }
+}
+
+export async function getPdfDocument() {
+  const custom = await getCustomPdfDocument();
+  if (custom) return custom;
+  return getBuiltinPartDocument(BUILTIN_PARTS[0]);
 }
 
 let activeRenderTask = null;
 
 export async function renderPdfPageToCanvas(canvas, pageNum, zoomFactor = 1.0) {
-  const doc = await getPdfDocument();
-  if (!doc) return { rendered: false, totalPages: 0 };
+  const meta = await getPdfMeta();
+  let doc = null;
+  let localPage = 1;
+  let totalPages = 256;
+  let isBuiltin = true;
+
+  if (meta && !meta.builtin) {
+    doc = await getCustomPdfDocument();
+    if (doc) {
+      isBuiltin = false;
+      totalPages = doc.numPages;
+      localPage = Math.max(1, Math.min(doc.numPages, pageNum));
+    }
+  }
+
+  if (!doc) {
+    const clampedBookPage = Math.max(1, Math.min(256, Number(pageNum) || 1));
+    const part = BUILTIN_PARTS.find(p => clampedBookPage >= p.startPage && clampedBookPage <= p.endPage) || BUILTIN_PARTS[0];
+    doc = await getBuiltinPartDocument(part);
+    localPage = Math.max(1, Math.min(doc.numPages, clampedBookPage - part.startPage + 1));
+    totalPages = 256;
+    isBuiltin = true;
+  }
 
   if (activeRenderTask) {
     try { activeRenderTask.cancel(); } catch (_) {}
     activeRenderTask = null;
   }
 
-  const clampedPage = Math.max(1, Math.min(doc.numPages, pageNum));
-  const page = await doc.getPage(clampedPage);
+  const page = await doc.getPage(localPage);
   const baseViewport = page.getViewport({ scale: 1 });
 
-  // Measure the book frame container so 100% (zoomFactor = 1.0) ALWAYS fits the frame width cleanly
   const container = canvas.closest('.pdf-canvas-box') || canvas.parentElement;
   let availableWidth = 640;
   if (container) {
     const cs = window.getComputedStyle(container);
     const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
-    // Reserve ~18px for vertical scrollbar so 100% never triggers an unwanted horizontal scrollbar
     const inner = container.clientWidth - padX - 18;
     if (inner > 180) availableWidth = inner;
   }
@@ -157,12 +246,12 @@ export async function renderPdfPageToCanvas(canvas, pageNum, zoomFactor = 1.0) {
     await task.promise;
   } catch (err) {
     if (err?.name === 'RenderingCancelledException') {
-      return { rendered: false, cancelled: true, pageNum: clampedPage, totalPages: doc.numPages };
+      return { rendered: false, cancelled: true, pageNum, totalPages, builtin: isBuiltin };
     }
     throw err;
   } finally {
     if (activeRenderTask === task) activeRenderTask = null;
   }
 
-  return { rendered: true, pageNum: clampedPage, totalPages: doc.numPages };
+  return { rendered: true, pageNum, totalPages, builtin: isBuiltin };
 }
