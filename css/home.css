@@ -6661,3 +6661,5 @@ html:not([data-theme="dark"]) .hino-unified-header .brand-mascot-box {
   width: 62px !important;
   height: 62px !important;
 }
+/* v66 Chapter Scroll Offset */
+details.home-chapter { scroll-margin-top: 126px !important; }
