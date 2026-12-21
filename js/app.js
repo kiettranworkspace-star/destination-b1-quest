@@ -3289,7 +3289,7 @@ function renderDailyPath() {
                     </div>`;
                 }).join('')}
               </div>
-            </div></div>
+            </div>
           </div>
 
           <div class="home-panel-head home-panel-head-sub">

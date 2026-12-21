@@ -4567,3 +4567,124 @@ html { scrollbar-gutter: stable; }
     right: -4px;
   }
 }
+
+
+/* ==========================================================================
+   v54 HOTFIX: Crisp Dark Title, Zero Dirty Shadow on Gradient Accent,
+               Larger 4K Capybara, Clean Pearlescent Border, Zero Truncation
+   ========================================================================== */
+.home-hero.hero-flagship.hero-bright-v53 {
+  border: 1.5px solid rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.94) !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 #home-title {
+  color: #0f172a !important;
+  text-shadow: none !important;
+  filter: none !important;
+  font-size: 36px !important;
+  line-height: 1.06 !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 #home-title .hero-title-accent {
+  background: linear-gradient(110deg, #4f46e5 0%, #2563eb 52%, #0284c7 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+/* Bigger, crisper 4K Capybara pop-out on the right */
+.home-hero.hero-flagship.hero-bright-v53 .hero-bento-stage {
+  grid-template-columns: minmax(0, 1.24fr) minmax(240px, 0.76fr) !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open {
+  min-height: 292px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn {
+  width: 274px !important;
+  height: 274px !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 0 -22px 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell {
+  width: 274px !important;
+  height: 274px !important;
+  max-width: none !important;
+  max-height: none !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img.hero-mascot-img,
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .mascot-capy-photo {
+  width: 274px !important;
+  height: 274px !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  filter: drop-shadow(0 18px 24px rgba(37, 99, 235, 0.20)) drop-shadow(0 4px 8px rgba(15, 23, 42, 0.14)) !important;
+}
+
+/* Balanced 3 Stat Tiles so "18 / 121 ngày" and "Tia Chớp Phản Xạ" fit 100% cleanly */
+.home-hero.hero-flagship.hero-bright-v53 .bright-stats-row {
+  grid-template-columns: 0.88fr 1.06fr 1.22fr !important;
+  gap: 8px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .bstat-tile {
+  padding: 10px 10px !important;
+  gap: 8px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .bstat-ico {
+  width: 32px !important;
+  height: 32px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .bstat-tile strong {
+  font-size: 12.5px !important;
+}
+
+@media (max-width: 960px) {
+  .home-hero.hero-flagship.hero-bright-v53 .hero-bento-stage {
+    grid-template-columns: 1fr !important;
+  }
+  .home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn,
+  .home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell,
+  .home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img.hero-mascot-img {
+    width: 196px !important;
+    height: 196px !important;
+    margin: 0 !important;
+  }
+}
+@media (max-width: 640px) {
+  .home-hero.hero-flagship.hero-bright-v53 #home-title {
+    font-size: 26px !important;
+  }
+  .home-hero.hero-flagship.hero-bright-v53 .bright-stats-row {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+
+/* ==========================================================================
+   v55 HOTFIX: Remove stacked dark drop-shadow bug on Hero Capybara
+   ========================================================================== */
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn,
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn:hover,
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell {
+  filter: none !important;
+  -webkit-filter: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img.hero-mascot-img,
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .mascot-capy-photo {
+  filter: drop-shadow(0 8px 14px rgba(59, 130, 246, 0.13)) !important;
+  -webkit-filter: drop-shadow(0 8px 14px rgba(59, 130, 246, 0.13)) !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
