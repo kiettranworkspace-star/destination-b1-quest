@@ -3667,3 +3667,128 @@ html { scrollbar-gutter: stable; }
   filter: grayscale(0.85) brightness(0.82);
   opacity: 0.72;
 }
+
+
+/* ==========================================================================
+   v52 Balance & Precision Alignment: Full Purple Hero + Equal-Height Discover Row
+   ========================================================================== */
+
+/* 1. Make Left Purple Hero Card richly filled & vertically balanced */
+.home-hero.hero-flagship {
+  padding: 26px 28px 24px !important;
+  align-items: center !important;
+  gap: 14px !important;
+}
+.home-hero.hero-flagship .home-hero-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 15px;
+}
+.home-hero.hero-flagship #home-title {
+  margin: 0 !important;
+  line-height: 1.05 !important;
+}
+.home-hero.hero-flagship .hero-mission-card {
+  margin: 0 !important;
+}
+.home-hero.hero-flagship .hero-actions-row {
+  margin: 0 !important;
+}
+.hero-pulse-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+.hero-pulse-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  min-width: 0;
+}
+.hero-pulse-item span {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: rgba(224, 231, 255, 0.78);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hero-pulse-item strong {
+  font: 900 13.5px/1.2 'Nunito', 'Be Vietnam Pro', sans-serif;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-hero.hero-flagship .home-hero-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.home-hero.hero-flagship .hero-capy-stage img,
+.home-hero.hero-flagship #owl-mascot-btn img {
+  width: clamp(168px, 16vw, 212px) !important;
+  height: auto !important;
+}
+@media (max-width: 640px) {
+  .hero-pulse-strip {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+/* 2. Equalize Left (Học theo kỹ năng) & Right (Huy hiệu & Target ngày) Heights */
+.home-discover {
+  align-items: stretch !important;
+}
+.home-discover > .home-shortcuts,
+.home-discover > .home-quests {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100%;
+}
+.home-discover .skill-quad-card.is-unified {
+  flex: 1 1 auto;
+  height: 100%;
+}
+.home-discover .skill-quad-header {
+  padding: 11px 18px !important;
+}
+.home-discover .skill-quad-grid {
+  flex: 1 1 auto;
+}
+.home-discover .skill-quad-cell {
+  padding: 15px 18px 14px !important;
+  gap: 10px !important;
+}
+.home-discover .quad-icon-box {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 13px !important;
+}
+.home-discover .quad-icon-box svg {
+  width: 23px !important;
+  height: 23px !important;
+}
+.home-discover .quad-action {
+  padding: 7px 13px !important;
+  font-size: 12px !important;
+}
+.home-discover > .home-quests > .card {
+  flex: 1 1 auto;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between;
+}

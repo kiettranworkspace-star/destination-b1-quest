@@ -3142,6 +3142,20 @@ function renderDailyPath() {
                 <i data-lucide="zap" width="16" height="16" aria-hidden="true"></i> Luyện bài tập
               </button>
             </div>
+            <div class="hero-pulse-strip" aria-label="Tóm tắt tiến độ nhanh">
+              <div class="hero-pulse-item">
+                <span>TỔNG ĐIỂM XP</span>
+                <strong>${(state.xp || 0).toLocaleString('vi-VN')} XP</strong>
+              </div>
+              <div class="hero-pulse-item">
+                <span>TIẾN ĐỘ LỘ TRÌNH</span>
+                <strong>${completedDays.size} / ${DAILY_PLAN.length} ngày</strong>
+              </div>
+              <div class="hero-pulse-item">
+                <span>DANH HIỆU HIỆN TẠI</span>
+                <strong>${escapeHtml(rank.current.title)}</strong>
+              </div>
+            </div>
           </div>
           <div class="home-hero-art">
             <div class="hero-capy-stage">
