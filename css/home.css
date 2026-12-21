@@ -7028,3 +7028,298 @@ html, body {
   filter: grayscale(0.85) opacity(0.65);
 }
 /* === v69 REAL MEDAL COIN END === */
+
+/* === v70 RANK COLLECTION START === */
+.auth-coll-pills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.auth-coll-pill {
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(15, 23, 42, 0.10);
+  background: #f8fafc;
+  color: #475569;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.auth-coll-pill.is-active {
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  border-color: #f59e0b;
+  color: #fde68a;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+}
+.auth-badge-item.is-rank-current {
+  border-color: #f59e0b !important;
+  background: linear-gradient(135deg, #fffbeb, #fef3c7) !important;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.18);
+}
+.auth-rank-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.auth-rank-pill.is-cur {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+}
+.auth-rank-pill.is-lock {
+  background: #e2e8f0;
+  color: #475569;
+}
+/* === v70 RANK COLLECTION END === */
+
+/* === v71 SPOTLIGHT STAGE START === */
+#account-auth-modal .modal-box.is-stage-wide {
+  max-width: 680px !important;
+  transition: max-width 0.22s ease;
+}
+.hst-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 18px 0 12px;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(251, 191, 36, 0.22) 0%, rgba(15, 23, 42, 0) 68%),
+    linear-gradient(180deg, #0b1020 0%, #111827 58%, #090d16 100%);
+  border: 1.5px solid rgba(251, 191, 36, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(254, 240, 138, 0.32),
+    inset 0 -24px 40px rgba(0, 0, 0, 0.55),
+    0 16px 36px rgba(15, 23, 42, 0.30);
+}
+.hst-stage-glow {
+  position: absolute;
+  inset: auto 8% 36px 8%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.55), transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+.hst-viewport {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+}
+.hst-track {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  width: max-content;
+  padding: 10px 14px 10px;
+  will-change: transform;
+}
+.hst-track.is-ranks-track {
+  animation: hstScrollLeft 44s linear infinite;
+}
+.hst-track.is-badges-track {
+  animation: hstScrollLeft 60s linear infinite;
+}
+.hst-viewport:hover .hst-track,
+.hst-viewport:active .hst-track {
+  animation-play-state: paused;
+}
+@keyframes hstScrollLeft {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+.hst-card {
+  position: relative;
+  width: 186px;
+  flex: 0 0 186px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 14px 12px 13px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(15, 23, 42, 0.55) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.hst-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(251, 191, 36, 0.72);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.45), 0 0 22px rgba(251, 191, 36, 0.20);
+}
+.hst-card.is-current {
+  border-color: rgba(250, 204, 21, 0.85);
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.18) 0%, rgba(30, 27, 15, 0.78) 100%);
+  box-shadow: 0 0 26px rgba(250, 204, 21, 0.28), inset 0 1px 0 rgba(254, 249, 195, 0.45);
+}
+.hst-card.is-unlocked {
+  border-color: rgba(52, 211, 153, 0.42);
+}
+
+/* Overhead Spotlight Cone Beam */
+.hst-beam {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 148px;
+  height: 150px;
+  background: conic-gradient(from 180deg at 50% 0%, transparent 0deg, rgba(254, 240, 138, 0.04) 22deg, rgba(254, 240, 138, 0.22) 34deg, rgba(254, 240, 138, 0.04) 46deg, transparent 68deg);
+  filter: blur(4px);
+  pointer-events: none;
+  z-index: 0;
+}
+.hst-card.is-locked .hst-beam {
+  background: conic-gradient(from 180deg at 50% 0%, transparent 0deg, rgba(148, 163, 184, 0.12) 34deg, transparent 68deg);
+}
+
+/* Sculpted 3D Pedestal + Large Crisp Trophy/Medal */
+.hst-pedestal-wrap {
+  position: relative;
+  z-index: 1;
+  width: 132px;
+  height: 126px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+.hst-trophy-img {
+  position: relative;
+  z-index: 2;
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 14px rgba(251, 191, 36, 0.32));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hst-card:hover .hst-trophy-img {
+  transform: translateY(-6px) scale(1.07);
+}
+.hst-card.is-locked .hst-trophy-img {
+  filter: grayscale(0.9) brightness(0.75) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.6));
+  opacity: 0.78;
+}
+.hst-pedestal {
+  position: relative;
+  z-index: 1;
+  width: 112px;
+  height: 22px;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(254, 240, 138, 0.68) 0%, rgba(217, 119, 6, 0.34) 48%, rgba(15, 23, 42, 0.85) 100%);
+  border: 1.5px solid rgba(253, 224, 71, 0.62);
+  box-shadow:
+    0 8px 0 rgba(120, 53, 15, 0.65),
+    0 12px 22px rgba(0, 0, 0, 0.72),
+    0 0 22px rgba(251, 191, 36, 0.42);
+}
+.hst-card.is-locked .hst-pedestal {
+  background: radial-gradient(ellipse at 50% 35%, rgba(148, 163, 184, 0.35) 0%, rgba(30, 41, 59, 0.85) 100%);
+  border-color: rgba(148, 163, 184, 0.38);
+  box-shadow: 0 7px 0 rgba(15, 23, 42, 0.85), 0 10px 18px rgba(0, 0, 0, 0.65);
+}
+
+/* Info Below Pedestal */
+.hst-info {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.hst-kicker {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fde68a;
+  opacity: 0.92;
+}
+.hst-card.is-locked .hst-kicker { color: #94a3b8; }
+.hst-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #ffffff;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hst-card.is-locked .hst-title { color: #cbd5e1; }
+.hst-desc {
+  font-size: 11px;
+  line-height: 1.35;
+  color: rgba(226, 232, 240, 0.82);
+  min-height: 28px;
+}
+.hst-time {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #6ee7b7;
+  margin-top: 2px;
+}
+.hst-pill-row { margin-top: 4px; }
+.hst-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+.hst-pill.is-cur { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; }
+.hst-pill.is-ok { background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(52, 211, 153, 0.55); color: #6ee7b7; }
+.hst-pill.is-lock { background: rgba(148, 163, 184, 0.18); border: 1px solid rgba(148, 163, 184, 0.35); color: #cbd5e1; }
+.hst-hint {
+  position: relative;
+  z-index: 2;
+  margin-top: 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(254, 240, 138, 0.72);
+}
+/* === v71 SPOTLIGHT STAGE END === */
+
+/* === v71 MODAL Z-INDEX FIX === */
+#account-auth-modal,
+.modal-backdrop,
+.modal-overlay {
+  z-index: 10020 !important;
+  padding: 20px 16px !important;
+  box-sizing: border-box !important;
+}
+#account-auth-modal .modal-box {
+  position: relative !important;
+  z-index: 10021 !important;
+  max-height: calc(100vh - 40px) !important;
+  overflow-y: auto !important;
+  margin: auto !important;
+}
+/* v71 3-Tab Spotlight Pill Switcher + Streaks Track Speed */
+.auth-coll-pills.is-triple {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.hst-track.is-streaks-track {
+  animation: hstScrollLeft 34s linear infinite;
+}
+@media (max-width: 560px) {
+  .auth-coll-pills.is-triple {
+    grid-template-columns: 1fr !important;
+  }
+}

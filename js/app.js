@@ -14,10 +14,10 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-69';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-69';
+} from './ai-coach.js?v=fix-71';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-71';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-69';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-71';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -136,7 +136,7 @@ let studyModalDraft = null;
 const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-69',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-71',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -825,10 +825,124 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const streakTierNow = getStreakTier(state.streak || 0);
     const curRankNow = getRankInfo(state.xp || 0);
     const activeProfileTab = window.__hinoProfileModalTab || 'profile';
+    const activeCollTab = window.__hinoCollSubTab || 'badges';
+    if (!state.rankUnlockedAt || typeof state.rankUnlockedAt !== 'object') {
+      state.rankUnlockedAt = {};
+    }
+    let rankTsAdded = false;
+    const curXpNum = Number(state.xp || 0);
+    RANKS.forEach((rk, i) => {
+      const lv = i + 1;
+      if (curXpNum >= rk.min && !state.rankUnlockedAt[lv]) {
+        state.rankUnlockedAt[lv] = nowIso;
+        rankTsAdded = true;
+      }
+    });
+    if (rankTsAdded) {
+      try { saveState(); } catch (_) {}
+    }
+    const unlockedRanksCount = RANKS.filter(rk => curXpNum >= rk.min).length;
+    const renderStageCard = ({ src, alt, kicker, title, desc, timeText, stateCls, pillHtml }) => `
+      <div class="hst-card ${stateCls}">
+        <div class="hst-beam" aria-hidden="true"></div>
+        <div class="hst-pedestal-wrap">
+          <img class="hst-trophy-img" src="${src}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" />
+          <div class="hst-pedestal" aria-hidden="true"></div>
+        </div>
+        <div class="hst-info">
+          <div class="hst-kicker">${escapeHtml(kicker)}</div>
+          <div class="hst-title">${escapeHtml(title)}</div>
+          <div class="hst-desc">${desc}</div>
+          ${timeText ? `<div class="hst-time">🕒 ${escapeHtml(timeText)}</div>` : ''}
+          <div class="hst-pill-row">${pillHtml}</div>
+        </div>
+      </div>`;
+
+    const rankStageItems = RANKS.map((rk, i) => {
+      const lv = i + 1;
+      const isCurrent = lv === curRankNow.level;
+      const isUnlocked = curXpNum >= rk.min;
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-71';
+      return renderStageCard({
+        src,
+        alt: rk.title,
+        kicker: `LV.${lv} / ${RANKS.length}`,
+        title: rk.title,
+        desc: `Mốc: <strong>${rk.min.toLocaleString('vi-VN')} XP</strong>`,
+        timeText: isUnlocked ? formatBadgeTime(state.rankUnlockedAt[lv]) : '',
+        stateCls: isCurrent ? 'is-current' : isUnlocked ? 'is-unlocked' : 'is-locked',
+        pillHtml: isCurrent
+          ? '<span class="hst-pill is-cur">👑 Đang giữ</span>'
+          : isUnlocked
+            ? '<span class="hst-pill is-ok">✓ Đã đạt</span>'
+            : `<span class="hst-pill is-lock">🔒 +${(rk.min - curXpNum).toLocaleString('vi-VN')} XP</span>`
+      });
+    }).join('');
+    // Duplicate track once for seamless infinite slow marquee loop
+    const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
+      const isOwn = unlockedSet.has(b.id);
+      return renderStageCard({
+        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-71',
+        alt: b.name || '',
+        kicker: b.tier || 'Thành tựu',
+        title: b.name || b.title || b.id,
+        desc: escapeHtml(b.desc || b.requirement || 'Thành tựu HiNo English'),
+        timeText: isOwn ? formatBadgeTime(state.stickerUnlockedAt[b.id]) : '',
+        stateCls: isOwn ? 'is-unlocked' : 'is-locked',
+        pillHtml: isOwn
+          ? '<span class="hst-pill is-ok">✓ Đã mở</span>'
+          : '<span class="hst-pill is-lock">🔒 Chưa mở</span>'
+      });
+    }).join('');
+    const badgesStageHtml = `
+      <div class="hst-stage" aria-label="Sân khấu 20 huy hiệu">
+        <div class="hst-stage-glow" aria-hidden="true"></div>
+        <div class="hst-viewport">
+          <div class="hst-track is-badges-track">${badgeStageItems}${badgeStageItems}</div>
+        </div>
+        <div class="hst-hint">✨ Tự cuộn chậm · Rê chuột để dừng xem chi tiết huy hiệu</div>
+      </div>`;
+    const ranksListHtml = `
+      <div class="hst-stage" aria-label="Sân khấu 14 danh hiệu">
+        <div class="hst-stage-glow" aria-hidden="true"></div>
+        <div class="hst-viewport">
+          <div class="hst-track is-ranks-track">${rankStageItems}${rankStageItems}</div>
+        </div>
+        <div class="hst-hint">✨ Tự cuộn chậm · Rê chuột để dừng ngắm từng danh hiệu</div>
+      </div>`;
+    const streakDaysNum = Math.max(0, Number(state.streak || 0));
+    const bestStreakNum = Math.max(streakDaysNum, Number(state.bestStreak || streakDaysNum));
+    const unlockedStreaksCount = STREAK_EVOLUTION_TIERS.filter(t => bestStreakNum >= t.min).length;
+    const streakStageItems = STREAK_EVOLUTION_TIERS.map(t => {
+      const isCurrent = t.id === streakTierNow.id;
+      const isUnlocked = bestStreakNum >= t.min;
+      return renderStageCard({
+        src: `assets/streaks/${t.id}.png?v=fix-71`,
+        alt: t.name,
+        kicker: t.badge,
+        title: t.name,
+        desc: escapeHtml(t.desc),
+        timeText: isCurrent ? `Hiện tại: ${streakDaysNum} ngày` : isUnlocked ? `Đã vượt mốc ${t.min} ngày` : '',
+        stateCls: isCurrent ? 'is-current' : isUnlocked ? 'is-unlocked' : 'is-locked',
+        pillHtml: isCurrent
+          ? '<span class="hst-pill is-cur">🔥 Đang giữ</span>'
+          : isUnlocked
+            ? '<span class="hst-pill is-ok">✓ Đã đạt</span>'
+            : `<span class="hst-pill is-lock">🔒 Cần ${t.min} ngày</span>`
+      });
+    }).join('');
+    const streaksStageHtml = `
+      <div class="hst-stage" aria-label="Sân khấu 8 ngọn lửa Streak 3D">
+        <div class="hst-stage-glow" aria-hidden="true"></div>
+        <div class="hst-viewport">
+          <div class="hst-track is-streaks-track">${streakStageItems}${streakStageItems}</div>
+        </div>
+        <div class="hst-hint">✨ Tự cuộn chậm · Rê chuột để dừng ngắm 8 ngọn lửa 3D</div>
+      </div>`;
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-69'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-71'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -843,7 +957,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-69'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-71'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -853,6 +967,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
          </details>`
       : '';
 
+    document.querySelector('#account-auth-modal .modal-box')?.classList.toggle('is-stage-wide', activeProfileTab === 'badges');
     body.innerHTML = `
       <div class="auth-mini-tabs" role="tablist">
         <button type="button" class="auth-mini-tab ${activeProfileTab === 'profile' ? 'is-active' : ''}" data-profile-subtab="profile">👤 Hồ sơ</button>
@@ -865,8 +980,20 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
           <div class="auth-bs-chip"><span>🏆 Danh hiệu V1</span><strong>${escapeHtml(curRankNow?.current?.title || 'Cấp ' + (curRankNow?.level || 1))}</strong></div>
           <div class="auth-bs-chip"><span>🔥 Dạng Streak</span><strong style="display:inline-flex;align-items:center;gap:4px;">${renderStreakFlameSvg(streakTierNow, 15)}${escapeHtml(streakTierNow.name)}</strong></div>
         </div>
-        <div class="auth-badge-list">${badgesListHtml}</div>
-        ${lockedListHtml}
+        <div class="auth-coll-pills is-triple" role="tablist">
+          <button type="button" class="auth-coll-pill ${activeCollTab === 'badges' ? 'is-active' : ''}" data-coll-subtab="badges">🎖️ Huy hiệu (${unlockedBadges.length}/${COLLECTIBLE_STICKERS.length})</button>
+          <button type="button" class="auth-coll-pill ${activeCollTab === 'ranks' ? 'is-active' : ''}" data-coll-subtab="ranks">🏆 Danh hiệu (${unlockedRanksCount}/${RANKS.length})</button>
+          <button type="button" class="auth-coll-pill ${activeCollTab === 'streaks' ? 'is-active' : ''}" data-coll-subtab="streaks">🔥 BST Streak (${unlockedStreaksCount}/${STREAK_EVOLUTION_TIERS.length})</button>
+        </div>
+        <div data-coll-pane="badges" style="${activeCollTab === 'badges' ? '' : 'display:none;'}">
+          ${badgesStageHtml}
+        </div>
+        <div data-coll-pane="ranks" style="${activeCollTab === 'ranks' ? '' : 'display:none;'}">
+          ${ranksListHtml}
+        </div>
+        <div data-coll-pane="streaks" style="${activeCollTab === 'streaks' ? '' : 'display:none;'}">
+          ${streaksStageHtml}
+        </div>
       </div>
 
       <div class="auth-subpane" data-profile-pane="profile" style="${activeProfileTab === 'profile' ? '' : 'display:none;'}">
@@ -945,6 +1072,15 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
         window.__hinoProfileModalTab = tab;
         body.querySelectorAll('[data-profile-subtab]').forEach(b => b.classList.toggle('is-active', b.dataset.profileSubtab === tab));
         body.querySelectorAll('[data-profile-pane]').forEach(p => { p.style.display = p.dataset.profilePane === tab ? '' : 'none'; });
+        document.querySelector('#account-auth-modal .modal-box')?.classList.toggle('is-stage-wide', tab === 'badges');
+      });
+    });
+    body.querySelectorAll('[data-coll-subtab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sub = btn.dataset.collSubtab;
+        window.__hinoCollSubTab = sub;
+        body.querySelectorAll('[data-coll-subtab]').forEach(b => b.classList.toggle('is-active', b.dataset.collSubtab === sub));
+        body.querySelectorAll('[data-coll-pane]').forEach(p => { p.style.display = p.dataset.collPane === sub ? '' : 'none'; });
       });
     });
     return;
@@ -977,6 +1113,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       </div>
     `;
 
+    document.querySelector('#account-auth-modal .modal-box')?.classList.toggle('is-stage-wide', activeProfileTab === 'badges');
     body.innerHTML = `
       ${tabsHtml}
       ${preserveBanner}
@@ -1027,7 +1164,8 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     </div>
   ` : '';
 
-  body.innerHTML = `
+  document.querySelector('#account-auth-modal .modal-box')?.classList.toggle('is-stage-wide', activeProfileTab === 'badges');
+    body.innerHTML = `
     ${tabsHtml}
     <div style="padding:10px 12px;border-radius:12px;background:var(--indigo-soft);border:1.5px solid #a5b4fc;font-size:12.5px;line-height:1.55;color:var(--indigo-text);font-weight:700;">
       🔑 Chỉ cần nhập đúng <strong>Tên đăng nhập</strong> và <strong>Mật khẩu</strong> — hệ thống sẽ tự mở đúng tiến độ học của tài khoản đó (không cần Gmail)!
@@ -2135,16 +2273,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=fix-69',
-  'assets/capy-idle/02-an-ga.png?v=fix-69',
-  'assets/capy-idle/03-nang-ly.png?v=fix-69',
-  'assets/capy-idle/04-lap-lanh.png?v=fix-69',
-  'assets/capy-idle/05-ve.png?v=fix-69',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-69',
-  'assets/capy-idle/07-lam-banh.png?v=fix-69',
-  'assets/capy-idle/08-hoc-bai.png?v=fix-69',
-  'assets/capy-idle/09-laptop-va-ly.png?v=fix-69',
-  'assets/capy-idle/10-chup-anh.png?v=fix-69'
+  'assets/capy-idle/01-uong-nuoc.png?v=fix-71',
+  'assets/capy-idle/02-an-ga.png?v=fix-71',
+  'assets/capy-idle/03-nang-ly.png?v=fix-71',
+  'assets/capy-idle/04-lap-lanh.png?v=fix-71',
+  'assets/capy-idle/05-ve.png?v=fix-71',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-71',
+  'assets/capy-idle/07-lam-banh.png?v=fix-71',
+  'assets/capy-idle/08-hoc-bai.png?v=fix-71',
+  'assets/capy-idle/09-laptop-va-ly.png?v=fix-71',
+  'assets/capy-idle/10-chup-anh.png?v=fix-71'
 ];
 
 let heroCapyTimerId = null;
@@ -2378,7 +2516,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-69'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-71'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2409,7 +2547,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-69'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-71'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2517,20 +2655,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.png?v=fix-69',
-  2: 'assets/ranks/rank-shield.png?v=fix-69',
-  3: 'assets/ranks/rank-target.png?v=fix-69',
-  4: 'assets/ranks/rank-flame.png?v=fix-69',
-  5: 'assets/ranks/rank-bolt.png?v=fix-69',
-  6: 'assets/ranks/rank-crown.png?v=fix-69',
-  7: 'assets/ranks/ach-laurel.png?v=fix-69',
-  8: 'assets/ranks/ach-grad.png?v=fix-69',
-  9: 'assets/ranks/ach-gem.png?v=fix-69',
-  10: 'assets/ranks/ach-rocket.png?v=fix-69',
-  11: 'assets/ranks/rank-trophy.png?v=fix-69',
-  12: 'assets/ranks/ach-star.png?v=fix-69',
-  13: 'assets/ranks/ach-dragon.png?v=fix-69',
-  14: 'assets/ranks/ach-capyking.png?v=fix-69'
+  1: 'assets/ranks/ach-capy.png?v=fix-71',
+  2: 'assets/ranks/rank-shield.png?v=fix-71',
+  3: 'assets/ranks/rank-target.png?v=fix-71',
+  4: 'assets/ranks/rank-flame.png?v=fix-71',
+  5: 'assets/ranks/rank-bolt.png?v=fix-71',
+  6: 'assets/ranks/rank-crown.png?v=fix-71',
+  7: 'assets/ranks/ach-laurel.png?v=fix-71',
+  8: 'assets/ranks/ach-grad.png?v=fix-71',
+  9: 'assets/ranks/ach-gem.png?v=fix-71',
+  10: 'assets/ranks/ach-rocket.png?v=fix-71',
+  11: 'assets/ranks/rank-trophy.png?v=fix-71',
+  12: 'assets/ranks/ach-star.png?v=fix-71',
+  13: 'assets/ranks/ach-dragon.png?v=fix-71',
+  14: 'assets/ranks/ach-capyking.png?v=fix-71'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3364,7 +3502,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-69" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-71" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -9042,7 +9180,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-69" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-71" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
