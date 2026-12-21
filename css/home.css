@@ -2542,3 +2542,16 @@ html { scrollbar-gutter: stable; }
     font-size: 12px !important;
   }
 }
+
+
+/* v42 Fix: Align left VIP Exercises card text flush with button (override inherited align-items: center) */
+.skill-card-ex.is-vip-card,
+.home-vip-row .skill-card-ex.is-vip-card {
+  align-items: stretch !important;
+  text-align: left !important;
+}
+.skill-card-ex.is-vip-card .ex-vip-top {
+  width: 100% !important;
+  justify-items: start;
+  text-align: left;
+}
