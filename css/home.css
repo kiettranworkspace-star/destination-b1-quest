@@ -4688,3 +4688,111 @@ html { scrollbar-gutter: stable; }
   box-shadow: none !important;
   background: transparent !important;
 }
+
+
+/* ==========================================================================
+   v56 LAYOUT FIX: Eliminate awkward middle gap in Hero left column &
+                   keep quote bubble tightly paired with 4K Capybara
+   ========================================================================== */
+.home-hero.hero-flagship.hero-bright-v53 {
+  gap: 18px !important;
+  padding: 24px 26px 22px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .hero-bento-stage {
+  align-items: stretch !important;
+  gap: 20px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .hero-left-col {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  gap: 16px !important;
+}
+/* Let the Electric-Blue Day Launchpad Ticket breathe & fill height evenly */
+.home-hero.hero-flagship.hero-bright-v53 .day-ticket {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 18px !important;
+  padding: 22px 24px 20px !important;
+  border-radius: 24px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .day-num-badge {
+  width: 76px !important;
+  height: 76px !important;
+  border-radius: 20px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .day-num-badge strong {
+  font-size: 36px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .ticket-copy h2 {
+  font-size: 21px !important;
+  line-height: 1.2 !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .ticket-copy p {
+  font-size: 13px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .seg-track i {
+  height: 7px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .btn-launch.home-cta {
+  padding: 14px 20px !important;
+  font-size: 14.5px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .btn-drill.hero-quick-btn {
+  padding: 14px 18px !important;
+  font-size: 13.5px !important;
+}
+
+/* Chunkier, fuller bottom stat tiles */
+.home-hero.hero-flagship.hero-bright-v53 .bright-stats-row {
+  grid-template-columns: 0.90fr 1.05fr 1.20fr !important;
+  gap: 10px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .bstat-tile {
+  padding: 13px 12px !important;
+  border-radius: 20px !important;
+  gap: 9px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .bstat-ico {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 12px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .bstat-tile strong {
+  font-size: 13.5px !important;
+}
+
+/* Pair quote bubble closely above larger 4K Capybara (no floating void!) */
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open {
+  justify-content: flex-end !important;
+  gap: 10px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open p.sunlit-tag {
+  margin: 0 !important;
+  align-self: center !important;
+  max-width: 245px !important;
+  padding: 11px 15px !important;
+  font-size: 12px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn,
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell,
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img.hero-mascot-img,
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .mascot-capy-photo {
+  width: 286px !important;
+  height: 286px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn {
+  margin: 0 0 -16px 0 !important;
+}
+
+@media (max-width: 960px) {
+  .home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn,
+  .home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell,
+  .home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img.hero-mascot-img,
+  .home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .mascot-capy-photo {
+    width: 196px !important;
+    height: 196px !important;
+  }
+}
