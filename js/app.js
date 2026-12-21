@@ -17,7 +17,7 @@ import {
 } from './ai-coach.js?v=situations-ai-2';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=audio-boost-40';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-41';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-51';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -2232,15 +2232,23 @@ function renderDailyQuestsCard() {
               </button>
             </div>
           </div>
-          <div class="vault-showcase">
+          <div class="vault-showcase is-medal-rack" aria-label="4 huy hiệu thành tựu nổi bật">
             ${previewBadges.map(st => {
               const isOwn = unlocked.has(st.id);
               const isNext = nextBadge && nextBadge.id === st.id;
+              const cls = isOwn ? 'is-owned' : isNext ? 'is-next' : 'is-locked';
+              const statusIcon = isOwn ? '✓' : '🔒';
               return `
-                <span class="vault-chip ${isOwn ? 'is-owned' : isNext ? 'is-next' : 'is-locked'}" title="${escapeHtml(st.name)} — ${escapeHtml(st.desc)}">
-                  <span class="vault-chip-ic">${isOwn ? st.icon : '🔒'}</span>
-                  <span class="vault-chip-nm">${escapeHtml(st.name)}</span>
-                </span>`;
+                <div class="vault-medal ${cls}" title="${escapeHtml(st.name)} — ${escapeHtml(st.desc)}">
+                  <span class="vault-medal-emblem" aria-hidden="true">
+                    <span class="vault-medal-ribbon"></span>
+                    <span class="vault-medal-coin">
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-51'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                    </span>
+                    <span class="vault-medal-state">${statusIcon}</span>
+                  </span>
+                  <span class="vault-medal-nm">${escapeHtml(st.name)}</span>
+                </div>`;
             }).join('')}
           </div>
           <div class="vault-bar-wrap">
@@ -2260,7 +2268,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic">${st.icon}</span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-51'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2318,6 +2326,83 @@ function renderHomeMetric({ icon, label, value, total, tone }) {
     </div>`;
 }
 
+const SKILL_LUXE_SVGS = {
+  pdfstudy: `<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <defs><linearGradient id="skIndigo" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#818CF8"/><stop offset="1" stop-color="#4338CA"/></linearGradient></defs>
+    <path d="M5 7.5A3.5 3.5 0 0 1 8.5 4H15v22H8.5A3.5 3.5 0 0 0 5 28.5v-21Z" fill="url(#skIndigo)" fill-opacity=".22" stroke="url(#skIndigo)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M27 7.5A3.5 3.5 0 0 0 23.5 4H17v22h6.5a3.5 3.5 0 0 1 3.5 2.5v-21Z" fill="url(#skIndigo)" stroke="url(#skIndigo)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M20.5 4v7.5l2-1.6 2 1.6V4" fill="#EEF2FF"/>
+  </svg>`,
+  comm: `<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <defs><linearGradient id="skCyan" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#38BDF8"/><stop offset="1" stop-color="#0369A1"/></linearGradient></defs>
+    <path d="M6 14.5C6 9.25 10.48 5 16 5s10 4.25 10 9.5S21.52 24 16 24c-1.58 0-3.08-.34-4.4-.96L6.5 25l1.38-4.32A9.14 9.14 0 0 1 6 14.5Z" fill="url(#skCyan)" fill-opacity=".2" stroke="url(#skCyan)" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="11.5" y="13" width="2.2" height="5" rx="1.1" fill="url(#skCyan)"/>
+    <rect x="15" y="10.5" width="2.2" height="10" rx="1.1" fill="url(#skCyan)"/>
+    <rect x="18.5" y="12" width="2.2" height="7" rx="1.1" fill="url(#skCyan)"/>
+  </svg>`,
+  flashcards: `<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <defs><linearGradient id="skAmber" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#FBBF24"/><stop offset="1" stop-color="#B45309"/></linearGradient></defs>
+    <rect x="8" y="5" width="18" height="14" rx="3.5" fill="url(#skAmber)" fill-opacity=".22" stroke="url(#skAmber)" stroke-width="2"/>
+    <rect x="5" y="10" width="18" height="15" rx="3.5" fill="url(#skAmber)" stroke="url(#skAmber)" stroke-width="2"/>
+    <path d="M14 14.5l1.1 2.2 2.4.35-1.75 1.7.42 2.4L14 20l-2.17 1.15.42-2.4-1.75-1.7 2.4-.35L14 14.5Z" fill="#FFFBEB"/>
+  </svg>`,
+  idioms: `<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <defs><linearGradient id="skEmerald" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#34D399"/><stop offset="1" stop-color="#047857"/></linearGradient></defs>
+    <path d="M16 4l2.9 7.6L26.5 14.5l-7.6 2.9L16 25l-2.9-7.6-7.6-2.9 7.6-2.9L16 4Z" fill="url(#skEmerald)" fill-opacity=".22" stroke="url(#skEmerald)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M16 9.5l1.35 3.65L21 14.5l-3.65 1.35L16 19.5l-1.35-3.65L11 14.5l3.65-1.35L16 9.5Z" fill="url(#skEmerald)"/>
+    <circle cx="24.5" cy="7.5" r="2" fill="#10B981"/>
+  </svg>`
+};
+
+const SKILL_WM_SVGS = {
+  pdfstudy: `<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <path d="M5 7.5A3.5 3.5 0 0 1 8.5 4H15v22H8.5A3.5 3.5 0 0 0 5 28.5v-21Z" fill="currentColor" fill-opacity=".28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M27 7.5A3.5 3.5 0 0 0 23.5 4H17v22h6.5a3.5 3.5 0 0 1 3.5 2.5v-21Z" fill="currentColor" fill-opacity=".5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+  </svg>`,
+  comm: `<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <path d="M6 14.5C6 9.25 10.48 5 16 5s10 4.25 10 9.5S21.52 24 16 24c-1.58 0-3.08-.34-4.4-.96L6.5 25l1.38-4.32A9.14 9.14 0 0 1 6 14.5Z" fill="currentColor" fill-opacity=".28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <rect x="11.5" y="13" width="2.2" height="5" rx="1.1" fill="currentColor"/>
+    <rect x="15" y="10.5" width="2.2" height="10" rx="1.1" fill="currentColor"/>
+    <rect x="18.5" y="12" width="2.2" height="7" rx="1.1" fill="currentColor"/>
+  </svg>`,
+  flashcards: `<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <rect x="8" y="5" width="18" height="14" rx="3.5" fill="currentColor" fill-opacity=".24" stroke="currentColor" stroke-width="1.6"/>
+    <rect x="5" y="10" width="18" height="15" rx="3.5" fill="currentColor" fill-opacity=".42" stroke="currentColor" stroke-width="1.6"/>
+  </svg>`,
+  idioms: `<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <path d="M16 4l2.9 7.6L26.5 14.5l-7.6 2.9L16 25l-2.9-7.6-7.6-2.9 7.6-2.9L16 4Z" fill="currentColor" fill-opacity=".34" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="24.5" cy="7.5" r="2.2" fill="currentColor"/>
+  </svg>`
+};
+
+const RANK_3D_ASSETS = {
+  1: 'assets/ranks/ach-capy.png?v=fix-51',
+  2: 'assets/ranks/rank-shield.png?v=fix-51',
+  3: 'assets/ranks/rank-target.png?v=fix-51',
+  4: 'assets/ranks/rank-flame.png?v=fix-51',
+  5: 'assets/ranks/rank-bolt.png?v=fix-51',
+  6: 'assets/ranks/rank-crown.png?v=fix-51',
+  7: 'assets/ranks/ach-laurel.png?v=fix-51',
+  8: 'assets/ranks/ach-grad.png?v=fix-51',
+  9: 'assets/ranks/ach-gem.png?v=fix-51',
+  10: 'assets/ranks/ach-rocket.png?v=fix-51',
+  11: 'assets/ranks/rank-trophy.png?v=fix-51',
+  12: 'assets/ranks/ach-star.png?v=fix-51',
+  13: 'assets/ranks/ach-dragon.png?v=fix-51',
+  14: 'assets/ranks/ach-capyking.png?v=fix-51'
+};
+
+function renderHonorShieldSvg(level, isTarget = false) {
+  const src = RANK_3D_ASSETS[level] || RANK_3D_ASSETS[6];
+  return `
+    <span class="honor-3d-stage ${isTarget ? 'is-target-3d' : 'is-current-3d'}">
+      <span class="honor-3d-aura" aria-hidden="true"></span>
+      <img class="honor-3d-img" src="${src}" alt="Huy hiệu cấp ${level}" loading="lazy" decoding="async" />
+      <span class="honor-3d-pedestal" aria-hidden="true"></span>
+      <span class="honor-3d-lv">LV.${level}</span>
+    </span>`;
+}
+
 function renderHomeShortcuts(vocabCount) {
   const allVocab = getAllVocab();
   const masteredVocab = allVocab.filter(v => getVocabStatus(v.id) === 'mastered').length;
@@ -2339,90 +2424,85 @@ function renderHomeShortcuts(vocabCount) {
   const coreSkills = [
     {
       id: 'pdfstudy',
+      corner: 'tl',
       theme: 'indigo',
       title: 'Trang sách B1',
-      icon: 'book-open',
       stat: '256 trang',
-      detail: 'Lý thuyết song ngữ, bài tập điền trực tiếp & lời giải chuẩn.',
-      tags: ['42 Units', 'Chấm tự động'],
-      progLabel: 'Tiến độ sách',
+      detail: 'Lý thuyết & bài tập tự chấm',
+      cta: 'Mở sách',
       progText: `${bookPct}%`,
       pct: bookPct
     },
     {
       id: 'comm',
+      corner: 'tr',
       theme: 'sky',
       title: 'Giao tiếp thực chiến',
-      icon: 'message-circle',
       stat: `${ALL_COMM_LESSONS.length} bài`,
-      detail: 'Luyện nói Đời sống & Văn phòng, nhại giọng Shadowing.',
-      tags: ['Giọng AI', 'Shadowing'],
-      progLabel: 'Đã hoàn thành',
-      progText: `${commDone}/${ALL_COMM_LESSONS.length} bài`,
+      detail: 'Đời sống, Văn phòng & Shadowing',
+      cta: 'Luyện nói',
+      progText: `${commDone}/${ALL_COMM_LESSONS.length}`,
       pct: commPct
     },
     {
       id: 'flashcards',
+      corner: 'bl',
       theme: 'amber',
       title: 'Từ vựng SRS 3D',
-      icon: 'layers',
       stat: `${vocabCount} thẻ`,
-      detail: 'Lật thẻ thông minh, nghe phát âm tự nhiên và mini-game.',
-      tags: ['Lật thẻ 3D', 'Ôn hay quên'],
-      progLabel: 'Đã thuộc',
-      progText: `${masteredVocab}/${vocabCount} thẻ`,
+      detail: 'Lật thẻ 3D & nhắc ôn hay quên',
+      cta: 'Ôn thẻ',
+      progText: `${masteredVocab}/${vocabCount}`,
       pct: vocabPct
     },
     {
       id: 'idioms',
+      corner: 'br',
       theme: 'green',
       title: 'Thành ngữ bản xứ',
-      icon: 'sparkles',
       stat: `${IDIOMS_100.length} cụm`,
-      detail: 'Nói tự nhiên như người Mỹ qua tình huống đời thực dễ nhớ.',
-      tags: ['Ví dụ song ngữ', 'Lưu yêu thích'],
-      progLabel: 'Đã ghi nhớ',
-      progText: `${idiomDone}/${IDIOMS_100.length} cụm`,
+      detail: 'Nói tự nhiên như người bản xứ',
+      cta: 'Xem cụm',
+      progText: `${idiomDone}/${IDIOMS_100.length}`,
       pct: idiomPct
     }
   ];
 
   return `
     <section class="home-shortcuts" aria-labelledby="home-shortcuts-title">
-      <div class="home-section-head home-skills-head">
-        <div class="home-section-head-left">
-          <span class="section-emoji-badge"><i data-lucide="compass" width="17" height="17" aria-hidden="true"></i></span>
-          <div class="home-section-head-titles">
-            <h2 id="home-shortcuts-title">Học theo kỹ năng</h2>
-            <span class="section-kicker">· Chọn 1 trong 6 chế độ bên dưới</span>
+      <div class="skill-quad-card is-unified" role="group" aria-label="Học theo kỹ năng">
+        <div class="skill-quad-header">
+          <div class="skill-quad-header-left">
+            <span class="skill-quad-badge-icon"><i data-lucide="compass" width="17" height="17" aria-hidden="true"></i></span>
+            <div class="skill-quad-header-text">
+              <h2 id="home-shortcuts-title">Học theo kỹ năng</h2>
+              <span class="skill-quad-kicker">Chọn 1 trong 4 chế độ để bắt đầu ngay</span>
+            </div>
           </div>
+          <span class="skill-quad-pill">4 chế độ cốt lõi</span>
         </div>
-        <span class="section-pill">6 kỹ năng <i data-lucide="chevron-down" width="14" height="14" aria-hidden="true"></i></span>
-      </div>
-      <div class="home-shortcut-grid">
-        ${coreSkills.map(s => `
-          <button class="skill-card theme-${s.theme}${s.wide ? ' skill-card-wide' : ''}" type="button" data-tab="${s.id}">
-            <i class="skill-card-wm" data-lucide="${s.icon}" width="76" height="76" aria-hidden="true"></i>
-            <span class="skill-top">
-              <span class="skill-top-left">
-                <span class="skill-icon"><i data-lucide="${s.icon}" width="20" height="20" aria-hidden="true"></i></span>
-                <strong>${s.title}</strong>
+        <div class="skill-quad-grid">
+          ${coreSkills.map(s => `
+            <button class="skill-quad-cell is-${s.corner} theme-${s.theme}" type="button" data-tab="${s.id}">
+              <span class="quad-corner-glow" aria-hidden="true"></span>
+              <span class="quad-wm" aria-hidden="true">${SKILL_WM_SVGS[s.id]}</span>
+              <span class="quad-top">
+                <span class="quad-icon-box">${SKILL_LUXE_SVGS[s.id]}</span>
+                <span class="quad-stat-pill">${s.stat}</span>
               </span>
-              <span class="skill-stat">${s.stat}</span>
-            </span>
-            <span class="skill-mid">
-              <span class="skill-desc">${s.detail}</span>
-              <span class="skill-tags">${s.tags.map(t => `<span class="skill-tag">${t}</span>`).join('')}</span>
-            </span>
-            <span class="skill-foot">
-              <span class="skill-progress-wrap">
-                <span class="skill-progress-label"><span>${s.progLabel}</span><span>${s.progText}</span></span>
-                <span class="skill-bar"><i style="width:${Math.max(0, Math.min(100, s.pct))}%;"></i></span>
+              <span class="quad-body">
+                <strong class="quad-title">${s.title}</strong>
+                <span class="quad-sub">${s.detail}</span>
               </span>
-              <span class="skill-go"><i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
-            </span>
-          </button>`).join('')}
-
+              <span class="quad-foot">
+                <span class="quad-prog">
+                  <span class="quad-prog-head"><span>Tiến độ</span><strong>${s.progText}</strong></span>
+                  <span class="quad-prog-track"><i style="width:${Math.max(0, Math.min(100, s.pct))}%;"></i></span>
+                </span>
+                <span class="quad-action">${s.cta} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+              </span>
+            </button>`).join('')}
+        </div>
       </div>
     </section>`;
 }
@@ -3082,7 +3162,10 @@ function renderDailyPath() {
           <div class="home-honor-board is-featured" aria-label="Bảng vàng thành tích và mục tiêu danh hiệu">
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
-              <span class="honor-title">🏅 BẢNG VÀNG</span>
+              <span class="honor-title">
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-51" alt="" aria-hidden="true" />
+                BẢNG VÀNG DANH HIỆU
+              </span>
               <div class="honor-head-right">
                 <span class="honor-level-pill">Cấp ${rank.level}/${rank.totalLevels}</span>
                 <button type="button" class="honor-roadmap-btn" id="toggle-honor-roadmap-btn" aria-expanded="${ui.honorRoadmapOpen ? 'true' : 'false'}" title="Xem trước toàn bộ 14 danh hiệu & mốc XP target">
@@ -3090,9 +3173,26 @@ function renderDailyPath() {
                 </button>
               </div>
             </div>
-            <div class="honor-ladder">
-              <span class="honor-cur">${rank.current.icon} <strong>${rank.current.title}</strong></span>
-              ${rank.next ? `<span class="honor-arrow">→</span><span class="honor-next">${rank.next.icon} <strong>${rank.next.title}</strong></span>` : '<span class="honor-max-pill">✨ Đỉnh cao tối thượng</span>'}
+            <div class="honor-crest-stage is-luxe-shields" aria-label="Huy hiệu danh hiệu hiện tại và mục tiêu kế tiếp">
+              <div class="honor-crest is-current">
+                <span class="honor-shield-wrap">${renderHonorShieldSvg(rank.level, false)}</span>
+                <span class="honor-rank-kicker">ĐANG GIỮ</span>
+                <strong class="honor-crest-name">${escapeHtml(rank.current.title)}</strong>
+              </div>
+              ${rank.next ? `
+                <div class="honor-crest-bridge" aria-hidden="true">
+                  <span class="honor-bridge-line"></span>
+                  <span class="honor-bridge-arrow">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg>
+                  </span>
+                  <span class="honor-bridge-line"></span>
+                </div>
+                <div class="honor-crest is-target">
+                  <span class="honor-shield-wrap">${renderHonorShieldSvg(rank.level + 1, true)}</span>
+                  <span class="honor-rank-kicker is-next">MỤC TIÊU</span>
+                  <strong class="honor-crest-name">${escapeHtml(rank.next.title)}</strong>
+                </div>` : `
+                <div class="honor-max-pill">ĐỈNH CAO TỐI THƯỢNG</div>`}
             </div>
             <div class="honor-bar-wrap">
               <div class="honor-bar"><i style="width:${rank.pct}%;"></i></div>
