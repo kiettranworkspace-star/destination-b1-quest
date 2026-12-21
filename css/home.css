@@ -6871,3 +6871,160 @@ html, body {
   }
 }
 /* === v67 UNIVERSAL DESKTOP RESPONSIVE END === */
+
+/* === v68 ONBOARDING GUIDE CSS START === */
+.auth-guide-reopen-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 2px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(59, 130, 246, 0.25);
+  background: linear-gradient(135deg, #eff6ff, #f8fafc);
+  color: #0f172a;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.auth-guide-reopen-btn:hover {
+  transform: translateY(-1px);
+  border-color: #2563eb;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.14);
+}
+.auth-guide-reopen-btn > span:first-child { font-size: 19px; flex-shrink: 0; }
+.auth-guide-reopen-btn > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.auth-guide-reopen-btn strong { font-size: 12.5px; font-weight: 800; color: #1e3a8a; }
+.auth-guide-reopen-btn small { font-size: 11px; color: #475569; font-weight: 600; }
+.auth-guide-reopen-btn > span:last-child { font-weight: 900; color: #2563eb; font-size: 15px; }
+
+.hino-ob-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: obFadeIn 0.18s ease;
+}
+@keyframes obFadeIn { from { opacity: 0; } to { opacity: 1; } }
+.hino-ob-card {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  border-radius: 24px;
+  background: #ffffff;
+  border: 1.5px solid rgba(15, 23, 42, 0.10);
+  box-shadow: 0 30px 80px rgba(15, 23, 42, 0.32);
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  color: #0f172a;
+}
+.hino-ob-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 15px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0d9488 100%);
+  color: #ffffff;
+  border-radius: 22px 22px 0 0;
+}
+.hino-ob-kicker {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  margin-bottom: 6px;
+}
+.hino-ob-head h2 { margin: 0 0 4px; font-size: 19px; font-weight: 800; line-height: 1.25; color: #fff; }
+.hino-ob-sub { margin: 0; font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.86); }
+.hino-ob-close {
+  width: 32px; height: 32px; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff; font-weight: 800; cursor: pointer; flex-shrink: 0;
+}
+.hino-ob-close:hover { background: rgba(255, 255, 255, 0.24); }
+.hino-ob-body {
+  padding: 16px 20px;
+  display: grid;
+  gap: 11px;
+}
+.hino-ob-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #f8fafc;
+  border: 1.5px solid rgba(15, 23, 42, 0.08);
+}
+.hino-ob-step.is-done {
+  background: #f0fdf4;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+.hino-ob-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  color: #fff; font-weight: 900; font-size: 13px;
+  display: grid; place-items: center; flex-shrink: 0; margin-top: 1px;
+}
+.hino-ob-step.is-done .hino-ob-num { background: linear-gradient(135deg, #10b981, #059669); }
+.hino-ob-copy { flex: 1; min-width: 0; }
+.hino-ob-step-title { font-size: 14px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.hino-ob-pill { font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+.hino-ob-pill.is-ok { background: #d1fae5; color: #065f46; }
+.hino-ob-pill.is-warn { background: #fef3c7; color: #92400e; }
+.hino-ob-copy p { margin: 4px 0 7px; font-size: 12.5px; line-height: 1.5; color: #334155; }
+.hino-ob-list { margin: 5px 0 0; padding-left: 17px; display: grid; gap: 4px; font-size: 12.5px; line-height: 1.48; color: #334155; }
+.hino-ob-action {
+  padding: 5px 11px; border-radius: 9px;
+  border: 1.5px solid rgba(37, 99, 235, 0.25);
+  background: #ffffff; color: #1d4ed8;
+  font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.hino-ob-action:hover { background: #eff6ff; border-color: #2563eb; }
+.hino-ob-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid rgba(15, 23, 42, 0.07);
+}
+/* === v68 ONBOARDING GUIDE CSS END === */
+
+/* === v69 REAL MEDAL COIN START === */
+.auth-badge-ico.is-real-medal {
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 50% !important;
+  padding: 4px !important;
+  background: radial-gradient(circle at 32% 28%, #261b0f 0%, #0f172a 100%) !important;
+  border: 2px solid rgba(251, 191, 36, 0.78) !important;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.25), 0 0 10px rgba(251, 191, 36, 0.28) !important;
+  overflow: hidden !important;
+}
+.auth-badge-ico.is-real-medal img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  display: block !important;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+}
+.auth-badge-ico.is-real-medal.is-locked-medal {
+  border-color: rgba(148, 163, 184, 0.55) !important;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.14) !important;
+}
+.auth-badge-ico.is-real-medal.is-locked-medal img {
+  filter: grayscale(0.85) opacity(0.65);
+}
+/* === v69 REAL MEDAL COIN END === */

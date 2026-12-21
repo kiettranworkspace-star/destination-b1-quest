@@ -14,10 +14,10 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-67';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-67';
+} from './ai-coach.js?v=fix-69';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-69';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-67';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-69';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -136,7 +136,7 @@ let studyModalDraft = null;
 const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-67',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-69',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -750,6 +750,9 @@ async function activateAccountSession(session, { isNewRegistration = false, pres
   closeAccountAuthModal();
   renderAccountStudySession(restoreAccountStudySession());
   refreshMarginVocabCards(true);
+  if (typeof maybeShowFirstTimeOnboarding === 'function') {
+    maybeShowFirstTimeOnboarding(session?.username || '', !!isNewRegistration);
+  }
 }
 
 function openAccountAuthModal(preferredTab = null) {
@@ -825,7 +828,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico">${b.emoji || '🏅'}</div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-69'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -840,7 +843,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico">${b.emoji || '🎖️'}</div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-69'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -860,7 +863,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
         <div class="auth-badge-summary">
           <div class="auth-bs-chip"><span>🎖️ Đã thu thập</span><strong>${unlockedBadges.length} / ${COLLECTIBLE_STICKERS.length}</strong></div>
           <div class="auth-bs-chip"><span>🏆 Danh hiệu V1</span><strong>${escapeHtml(curRankNow?.current?.title || 'Cấp ' + (curRankNow?.level || 1))}</strong></div>
-          <div class="auth-bs-chip"><span>🔥 Dạng Streak</span><strong>${escapeHtml(streakTierNow.name)}</strong></div>
+          <div class="auth-bs-chip"><span>🔥 Dạng Streak</span><strong style="display:inline-flex;align-items:center;gap:4px;">${renderStreakFlameSvg(streakTierNow, 15)}${escapeHtml(streakTierNow.name)}</strong></div>
         </div>
         <div class="auth-badge-list">${badgesListHtml}</div>
         ${lockedListHtml}
@@ -907,6 +910,12 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
         <button type="button" id="account-save-now-btn" class="btn-3d btn-green btn-sm" style="flex:1;">💾 Lưu tiến độ ngay</button>
         <button type="button" id="account-signout-btn" class="btn-3d btn-amber btn-sm" style="flex:1;">🚪 Đăng xuất</button>
       </div>
+
+      <button type="button" id="account-open-onboarding-btn" class="auth-guide-reopen-btn">
+        <span>📖</span>
+        <span><strong>Hướng dẫn thiết lập ban đầu</strong><small>Tải Gemini API, sách PDF &amp; lưu ý trước khi học</small></span>
+        <span aria-hidden="true">→</span>
+      </button>
 
       <details style="border:1.5px solid var(--border);border-radius:14px;padding:10px 12px;background:var(--bg-subtle);">
         <summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:var(--text-secondary);">🔐 Đổi mật khẩu tài khoản</summary>
@@ -2126,16 +2135,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=fix-67',
-  'assets/capy-idle/02-an-ga.png?v=fix-67',
-  'assets/capy-idle/03-nang-ly.png?v=fix-67',
-  'assets/capy-idle/04-lap-lanh.png?v=fix-67',
-  'assets/capy-idle/05-ve.png?v=fix-67',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-67',
-  'assets/capy-idle/07-lam-banh.png?v=fix-67',
-  'assets/capy-idle/08-hoc-bai.png?v=fix-67',
-  'assets/capy-idle/09-laptop-va-ly.png?v=fix-67',
-  'assets/capy-idle/10-chup-anh.png?v=fix-67'
+  'assets/capy-idle/01-uong-nuoc.png?v=fix-69',
+  'assets/capy-idle/02-an-ga.png?v=fix-69',
+  'assets/capy-idle/03-nang-ly.png?v=fix-69',
+  'assets/capy-idle/04-lap-lanh.png?v=fix-69',
+  'assets/capy-idle/05-ve.png?v=fix-69',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-69',
+  'assets/capy-idle/07-lam-banh.png?v=fix-69',
+  'assets/capy-idle/08-hoc-bai.png?v=fix-69',
+  'assets/capy-idle/09-laptop-va-ly.png?v=fix-69',
+  'assets/capy-idle/10-chup-anh.png?v=fix-69'
 ];
 
 let heroCapyTimerId = null;
@@ -2369,7 +2378,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-67'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-69'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2400,7 +2409,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-67'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-69'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2508,20 +2517,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.png?v=fix-67',
-  2: 'assets/ranks/rank-shield.png?v=fix-67',
-  3: 'assets/ranks/rank-target.png?v=fix-67',
-  4: 'assets/ranks/rank-flame.png?v=fix-67',
-  5: 'assets/ranks/rank-bolt.png?v=fix-67',
-  6: 'assets/ranks/rank-crown.png?v=fix-67',
-  7: 'assets/ranks/ach-laurel.png?v=fix-67',
-  8: 'assets/ranks/ach-grad.png?v=fix-67',
-  9: 'assets/ranks/ach-gem.png?v=fix-67',
-  10: 'assets/ranks/ach-rocket.png?v=fix-67',
-  11: 'assets/ranks/rank-trophy.png?v=fix-67',
-  12: 'assets/ranks/ach-star.png?v=fix-67',
-  13: 'assets/ranks/ach-dragon.png?v=fix-67',
-  14: 'assets/ranks/ach-capyking.png?v=fix-67'
+  1: 'assets/ranks/ach-capy.png?v=fix-69',
+  2: 'assets/ranks/rank-shield.png?v=fix-69',
+  3: 'assets/ranks/rank-target.png?v=fix-69',
+  4: 'assets/ranks/rank-flame.png?v=fix-69',
+  5: 'assets/ranks/rank-bolt.png?v=fix-69',
+  6: 'assets/ranks/rank-crown.png?v=fix-69',
+  7: 'assets/ranks/ach-laurel.png?v=fix-69',
+  8: 'assets/ranks/ach-grad.png?v=fix-69',
+  9: 'assets/ranks/ach-gem.png?v=fix-69',
+  10: 'assets/ranks/ach-rocket.png?v=fix-69',
+  11: 'assets/ranks/rank-trophy.png?v=fix-69',
+  12: 'assets/ranks/ach-star.png?v=fix-69',
+  13: 'assets/ranks/ach-dragon.png?v=fix-69',
+  14: 'assets/ranks/ach-capyking.png?v=fix-69'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3355,7 +3364,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-67" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-69" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -9033,7 +9042,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-67" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-69" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
@@ -9499,3 +9508,147 @@ document.addEventListener('toggle', (e) => {
   }
 }, true);
 // === v63 LIVE AI EXAM & ACCORDION END ===
+
+// === v68 ONBOARDING GUIDE START ===
+const ONBOARDING_DEVICE_KEY = 'hino_onboarding_seen_v1';
+
+function hasSeenOnboardingOnDevice(username = '') {
+  try {
+    const raw = localStorage.getItem(ONBOARDING_DEVICE_KEY);
+    if (!raw) return false;
+    const map = JSON.parse(raw);
+    if (map && typeof map === 'object') {
+      return !!(map[username || '__any'] || map.__any);
+    }
+    return raw === '1';
+  } catch (_) {
+    return false;
+  }
+}
+
+function markOnboardingSeenOnDevice(username = '') {
+  try {
+    let map = {};
+    const raw = localStorage.getItem(ONBOARDING_DEVICE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') map = parsed;
+    }
+    map.__any = new Date().toISOString();
+    if (username) map[username] = map.__any;
+    localStorage.setItem(ONBOARDING_DEVICE_KEY, JSON.stringify(map));
+  } catch (_) {}
+}
+
+function maybeShowFirstTimeOnboarding(username = '', isNewRegistration = false) {
+  if (isNewRegistration || !hasSeenOnboardingOnDevice(username)) {
+    setTimeout(() => {
+      openOnboardingGuideModal({ isFirstTime: true, username });
+    }, 320);
+  }
+}
+
+function closeOnboardingGuideModal(markSeen = true) {
+  const modal = document.getElementById('hino-onboarding-modal');
+  if (modal) modal.remove();
+  if (markSeen) {
+    markOnboardingSeenOnDevice(activeAccount?.username || '');
+  }
+}
+
+function openOnboardingGuideModal({ isFirstTime = false, username = '' } = {}) {
+  document.getElementById('hino-onboarding-modal')?.remove();
+  const hasApiKey = typeof getSavedGeminiKey === 'function' && !!getSavedGeminiKey();
+  const who = username || activeAccount?.username || '';
+
+  const overlay = document.createElement('div');
+  overlay.id = 'hino-onboarding-modal';
+  overlay.className = 'hino-ob-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-labelledby', 'hino-ob-title');
+  overlay.innerHTML = `
+    <div class="hino-ob-card">
+      <div class="hino-ob-head">
+        <div>
+          <div class="hino-ob-kicker">${isFirstTime ? '🎉 CHÀO MỪNG THIẾT BỊ MỚI' : '📖 HƯỚNG DẪN THIẾT LẬP'}</div>
+          <h2 id="hino-ob-title">${who ? `Bắt đầu chuẩn chỉnh cùng @${escapeHtml(who)}` : 'Hướng dẫn chuẩn bị trước khi học'}</h2>
+          <p class="hino-ob-sub">Hoàn tất 3 bước nhanh dưới đây để mở khóa đầy đủ giọng AI bản xứ, đề thi Live 2 phút và sách Destination B1 trên thiết bị này.</p>
+        </div>
+        <button type="button" class="hino-ob-close" id="hino-ob-close-btn" aria-label="Đóng hướng dẫn">✕</button>
+      </div>
+
+      <div class="hino-ob-body">
+        <div class="hino-ob-step ${hasApiKey ? 'is-done' : ''}">
+          <div class="hino-ob-num">${hasApiKey ? '✓' : '1'}</div>
+          <div class="hino-ob-copy">
+            <div class="hino-ob-step-title">
+              🔑 Gắn Gemini API Key <span class="hino-ob-pill ${hasApiKey ? 'is-ok' : 'is-warn'}">${hasApiKey ? 'Đã có trên máy' : 'Chưa cài'}</span>
+            </div>
+            <p>Dùng cho <strong>giọng đọc AI chuẩn bản xứ</strong> (không độ trễ), <strong>Luyện phản xạ tình huống 1-1</strong> và <strong>Đề thi AI IELTS / TOEIC Live (2 phút)</strong>. API Key chỉ lưu riêng trên trình duyệt máy này để bảo mật.</p>
+            <button type="button" class="hino-ob-action" data-ob-goto="situations">Mở mục Tình huống để nhập API →</button>
+          </div>
+        </div>
+
+        <div class="hino-ob-step">
+          <div class="hino-ob-num">2</div>
+          <div class="hino-ob-copy">
+            <div class="hino-ob-step-title">📕 Tải sách Destination B1 (PDF)</div>
+            <p>Vì sách PDF lưu cục bộ trong <strong>IndexedDB</strong> từng thiết bị, khi đổi máy sếp nhớ tải file PDF vào mục <strong>Học trang sách</strong> một lần để mở nhanh toàn bộ 256 trang kèm ghi chú &amp; bài tập.</p>
+            <button type="button" class="hino-ob-action" data-ob-goto="book">Đi tới Học trang sách →</button>
+          </div>
+        </div>
+
+        <div class="hino-ob-step">
+          <div class="hino-ob-num">3</div>
+          <div class="hino-ob-copy">
+            <div class="hino-ob-step-title">🎧 Lưu ý quan trọng trước khi học</div>
+            <ul class="hino-ob-list">
+              <li><strong>Nhịp vàng 121 ngày:</strong> 2 ngày giáo trình (2–3 trang/ngày) + 1 ngày giao tiếp thực chiến, hướng tới <strong>Destination B1 · IELTS 5.0</strong>.</li>
+              <li><strong>Âm thanh &amp; tốc độ:</strong> Bấm nút tốc độ ở góc trên để chỉnh nhịp nghe, giữ chuột lên nút loa để tải trước âm thanh mượt hơn.</li>
+              <li><strong>Đồng bộ &amp; sao lưu:</strong> Tiến độ XP, Streak, từ vựng và huy hiệu tự lưu theo tài khoản; sếp có thể mở lại hướng dẫn này bất cứ lúc nào trong <strong>Tài khoản → Hướng dẫn thiết lập ban đầu</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="hino-ob-foot">
+        <button type="button" class="btn-3d btn-white btn-sm" id="hino-ob-later-btn">Để sau</button>
+        <button type="button" class="btn-3d btn-green" id="hino-ob-start-btn">✅ Đã hiểu, bắt đầu học ngay!</button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  overlay.querySelector('#hino-ob-close-btn')?.addEventListener('click', () => closeOnboardingGuideModal(true));
+  overlay.querySelector('#hino-ob-later-btn')?.addEventListener('click', () => closeOnboardingGuideModal(true));
+  overlay.querySelector('#hino-ob-start-btn')?.addEventListener('click', () => {
+    playSound('click', state.soundEnabled);
+    closeOnboardingGuideModal(true);
+  });
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) closeOnboardingGuideModal(true);
+  });
+  overlay.querySelectorAll('[data-ob-goto]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const dest = btn.dataset.obGoto;
+      closeOnboardingGuideModal(true);
+      if (dest) {
+        ui.tab = dest;
+        render({ scrollToTop: true });
+      }
+    });
+  });
+}
+
+// Re-open onboarding anytime from Account Modal
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#account-open-onboarding-btn')) {
+    e.preventDefault();
+    playSound('click', state.soundEnabled);
+    closeAccountAuthModal();
+    openOnboardingGuideModal({ isFirstTime: false, username: activeAccount?.username || '' });
+  }
+}, true);
+// === v68 ONBOARDING GUIDE END ===
