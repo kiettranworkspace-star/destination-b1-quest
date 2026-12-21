@@ -4327,3 +4327,107 @@ main,
 .flashcard-back {
   overflow-y: auto;
 }
+
+
+/* ==========================================================================
+   v41 Fixes: Compact Non-Blocking Capybara Dock, Ambient FX Toggle & Clearance
+   ========================================================================== */
+.app-main {
+  padding-bottom: 108px !important;
+}
+@media (max-width: 767px) {
+  .app-main {
+    padding-bottom: 124px !important;
+  }
+}
+
+/* Compact bottom-corner Capybara so it never covers cards/buttons */
+.peeking-bino-dock.pos-br {
+  right: 8px;
+  bottom: 4px;
+}
+.peeking-bino-dock.pos-bl {
+  left: 8px;
+  bottom: 4px;
+}
+.peeking-bino-btn {
+  width: 76px !important;
+  height: 76px !important;
+}
+.peeking-bino-dock.pos-br.is-tucked,
+.peeking-bino-dock.pos-bl.is-tucked {
+  transform: translateY(58px) !important;
+  opacity: 0.78;
+}
+.peeking-bino-dock.is-tucked:hover {
+  opacity: 1;
+}
+.peeking-bino-bubble {
+  max-width: 220px !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  padding: 7px 11px !important;
+  pointer-events: none !important;
+}
+.peeking-bino-mini-btn {
+  width: 26px !important;
+  height: 26px !important;
+  font-size: 13px !important;
+}
+
+/* Ambient FX / Snow toggle & prefers-reduced-motion */
+[data-ambient-fx="off"] .ambient-season-particles,
+[data-ambient-fx="off"] .season-particle {
+  display: none !important;
+  animation: none !important;
+}
+[data-ambient-fx="off"] .season-bg-photo {
+  opacity: 0.14 !important;
+}
+[data-ambient-fx="off"] *,
+[data-ambient-fx="off"] *::before,
+[data-ambient-fx="off"] *::after {
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ambient-season-particles,
+  .season-particle {
+    display: none !important;
+    animation: none !important;
+  }
+}
+
+/* Gemini API Key 30-second collapsible guide */
+.scenario-key-guide {
+  margin-top: 8px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px dashed var(--border-strong, rgba(99, 102, 241, 0.35));
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+[data-theme="dark"] .scenario-key-guide {
+  background: rgba(15, 23, 42, 0.55);
+}
+.scenario-key-guide summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: var(--indigo-text);
+  list-style: none;
+}
+.scenario-key-guide summary::-webkit-details-marker {
+  display: none;
+}
+.scenario-key-guide ol {
+  margin: 6px 0 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+}
+.scenario-key-guide a {
+  color: var(--indigo-text);
+  font-weight: 800;
+  text-decoration: underline;
+}

@@ -17,7 +17,7 @@ import {
 } from './ai-coach.js?v=situations-ai-2';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=audio-boost-40';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=badge-vault-36';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-41';
 import { savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=20261218f';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -2001,16 +2001,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=28',
-  'assets/capy-idle/02-an-ga.png?v=28',
-  'assets/capy-idle/03-nang-ly.png?v=28',
-  'assets/capy-idle/04-lap-lanh.png?v=28',
-  'assets/capy-idle/05-ve.png?v=28',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=28',
-  'assets/capy-idle/07-lam-banh.png?v=28',
-  'assets/capy-idle/08-hoc-bai.png?v=28',
-  'assets/capy-idle/09-laptop-va-ly.png?v=28',
-  'assets/capy-idle/10-chup-anh.png?v=28'
+  'assets/capy-idle/01-uong-nuoc.png?v=41',
+  'assets/capy-idle/02-an-ga.png?v=41',
+  'assets/capy-idle/03-nang-ly.png?v=41',
+  'assets/capy-idle/04-lap-lanh.png?v=41',
+  'assets/capy-idle/05-ve.png?v=41',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=41',
+  'assets/capy-idle/07-lam-banh.png?v=41',
+  'assets/capy-idle/08-hoc-bai.png?v=41',
+  'assets/capy-idle/09-laptop-va-ly.png?v=41',
+  'assets/capy-idle/10-chup-anh.png?v=41'
 ];
 
 let heroCapyTimerId = null;
@@ -2868,7 +2868,16 @@ function renderSituations() {
         <div class="scenario-key-box">
           <div class="scenario-key-copy">
             <strong>${hasKey ? '🔑 Gemini API Key đang hoạt động' : '✨ Nhập Gemini API Key (miễn phí) để người đối diện tương tác thật theo từng câu bạn nói & AI chấm điểm cuối bài'}</strong>
-            <span>Key được lưu riêng trên trình duyệt của bạn và dùng chung với mục Giao tiếp AI.</span>
+            <span>Key chỉ lưu riêng trên trình duyệt của bạn (dùng chung với mục Giao tiếp AI). <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--indigo-text);font-weight:800;text-decoration:underline;">Lấy key miễn phí tại Google AI Studio ↗</a></span>
+            ${!hasKey ? `
+              <details class="scenario-key-guide">
+                <summary>📖 Hướng dẫn lấy Gemini API Key miễn phí (chỉ mất 30 giây) ▾</summary>
+                <ol>
+                  <li>Mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio — API Keys</a> và đăng nhập bằng tài khoản Google.</li>
+                  <li>Bấm <strong>Create API key</strong> → chọn project mặc định để tạo khóa (bắt đầu bằng <code>AIza...</code>).</li>
+                  <li>Sao chép khóa đó, dán vào ô bên dưới rồi bấm <strong>Lưu &amp; Bật AI</strong>.</li>
+                </ol>
+              </details>` : ''}
           </div>
           <form id="scenario-key-form" class="scenario-key-form">
             <input id="scenario-key-input" class="input-field" type="password" placeholder="Dán Gemini API Key (AIza...) vào đây" value="${escapeHtml(getSavedGeminiKey() || '')}" autocomplete="off">
@@ -3112,7 +3121,7 @@ function renderDailyPath() {
             <progress value="${Math.min(dailyXp, state.dailyGoal)}" max="${state.dailyGoal}" aria-label="Mục tiêu XP hôm nay"></progress>
           </div>
           <details class="home-settings" ${ui.homeSettingsOpen ? 'open' : ''}>
-            <summary><i data-lucide="sliders-horizontal" aria-hidden="true"></i> Tùy chỉnh mục tiêu <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+            <summary><i data-lucide="sliders-horizontal" aria-hidden="true"></i> Tùy chỉnh &amp; Sao lưu <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
             <div class="home-settings-fields">
               <span class="home-rank-next">${rank.next ? `Còn ${rank.next.min - state.xp} XP lên hạng ${rank.next.title}` : 'Đã đạt hạng tối đa'}<progress value="${rank.pct}" max="100" aria-label="Tiến độ lên hạng"></progress></span>
               <label for="dash-name-input">Tên hiển thị</label>
@@ -3121,6 +3130,10 @@ function renderDailyPath() {
               <select id="dash-goal-select" class="select-field">
                 ${[30, 60, 100].map(goal => `<option value="${goal}" ${state.dailyGoal === goal ? 'selected' : ''}>${goal} XP/ngày</option>`).join('')}
               </select>
+              <div class="home-backup-row">
+                <button type="button" class="btn-3d btn-white btn-sm" data-export-json="1" title="Tải file JSON sao lưu toàn bộ tiến độ học">💾 Xuất JSON</button>
+                <button type="button" class="btn-3d btn-white btn-sm" data-import-json="1" title="Khôi phục tiến độ từ file JSON đã sao lưu">📥 Nhập JSON</button>
+              </div>
             </div>
           </details>
         </section>
@@ -3172,10 +3185,10 @@ function renderPdfStudy() {
 
   const isDigitized = meta.kind === 'theory' || meta.kind === 'exercise';
   const kindBadge = meta.kind === 'theory'
-    ? '<span class="badge badge-indigo">📘 Trang Lý thuyết (Trường hợp 1)</span>'
+    ? '<span class="badge badge-indigo">📘 Lý thuyết &amp; Ví dụ song ngữ</span>'
     : meta.kind === 'exercise'
-      ? '<span class="badge badge-green">✍️ Trang Bài tập số hóa (Trường hợp 2)</span>'
-      : '<span class="badge badge-slate">📄 Trang đọc / Tra cứu (Không số hóa bài tập)</span>';
+      ? '<span class="badge badge-green">✍️ Bài tập điền trực tiếp &amp; Chấm tự động</span>'
+      : '<span class="badge badge-slate">📄 Trang tham khảo &amp; Tra cứu</span>';
 
   return `
     <div class="stack-lg fade-in">
@@ -5320,7 +5333,7 @@ function renderVocabExercises(deck) {
     <section class="card fc-ex-card stack-md">
       ${modeBar}
       <div class="fc-ex-meta">
-        <span>Câu <strong>${round.index + 1} / ${round.questions.length}</strong>${(q.type === 'exam' || q.type === 'error') ? '' : card.isIdiomCard ? ` · <span class="badge badge-amber">✨ Thành ngữ #${card.idiomNum}</span>` : ` · <span class="badge badge-indigo">STT ${card.displayNo || card.parentId}</span>`}</span>
+        <span>Câu <strong>${round.index + 1} / ${round.questions.length}</strong>${q.type === 'exam' ? ` · <span class="badge badge-indigo" title="Mỗi lượt bốc ngẫu nhiên 20–30 câu từ toàn bộ ngân hàng đề">Ngẫu nhiên từ kho ${IELTS_TOEIC_DRILLS.length} câu</span>` : q.type === 'error' ? ` · <span class="badge badge-indigo" title="Mỗi lượt bốc ngẫu nhiên từ toàn bộ ngân hàng sửa lỗi">Ngẫu nhiên từ kho ${ERROR_SPOT_DRILLS.length} câu</span>` : card.isIdiomCard ? ` · <span class="badge badge-amber">✨ Thành ngữ #${card.idiomNum}</span>` : ` · <span class="badge badge-indigo">STT ${card.displayNo || card.parentId}</span>`}</span>
         <div class="fc-ex-meta-right">
           <span class="badge badge-sky">${typeTag}</span>
           <span class="badge badge-green">Đúng: ${round.score}</span>
@@ -5946,6 +5959,10 @@ function renderErrors() {
               ? `Đang tự động sao lưu vào tài khoản <strong>@${escapeHtml(activeAccount.username)}</strong> (chạm Capybara ở góc dưới để đồng bộ ngay).`
               : 'Đăng nhập hoặc tạo tài khoản ở góc trên để tự động lưu & đồng bộ tiến độ trên mọi thiết bị.'}
           </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-3d btn-white btn-sm" data-export-json="1" style="flex:1;">💾 Xuất JSON sao lưu</button>
+            <button type="button" class="btn-3d btn-white btn-sm" data-import-json="1" style="flex:1;">📥 Nhập JSON khôi phục</button>
+          </div>
           <button type="button" id="reset-progress-btn" class="btn-3d btn-white btn-sm" style="width:100%;color:var(--rose-text);">Đặt lại toàn bộ tiến độ</button>
         </div>
       </section>
@@ -6264,6 +6281,52 @@ document.addEventListener('click', async e => {
     ui.homeStickersOpen = !homeDisclosure.open;
   } else if (homeDisclosure?.classList.contains('home-settings')) {
     ui.homeSettingsOpen = !homeDisclosure.open;
+  }
+
+  // Local JSON Backup & Restore (works with or without account login)
+  if (target.closest('[data-export-json]')) {
+    playSound('click', state.soundEnabled);
+    try {
+      const payload = JSON.stringify(state, null, 2);
+      const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `hino-english-backup-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('💾 Đã tải xuống file sao lưu tiến độ (.json)!');
+    } catch (err) {
+      showToast('❌ Không thể xuất file sao lưu: ' + (err?.message || 'Lỗi trình duyệt'));
+    }
+    return;
+  }
+
+  if (target.closest('[data-import-json]')) {
+    playSound('click', state.soundEnabled);
+    const picker = document.createElement('input');
+    picker.type = 'file';
+    picker.accept = 'application/json,.json';
+    picker.addEventListener('change', async () => {
+      const file = picker.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== 'object') throw new Error('File JSON không hợp lệ.');
+        state = normalizeLoadedState(parsed);
+        saveState();
+        render();
+        showToast('📥 Đã khôi phục tiến độ thành công từ file JSON!');
+      } catch (err) {
+        showToast('❌ File sao lưu không hợp lệ: ' + (err?.message || 'Vui lòng chọn đúng file JSON của HiNo English'));
+      }
+    });
+    picker.click();
+    return;
   }
 
   // Web Account (Username + Password) Modal Buttons

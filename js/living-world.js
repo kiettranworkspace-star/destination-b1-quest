@@ -43,6 +43,29 @@ const MID_AUTUMN_WINDOWS = [
 ];
 
 const SEASON_OVERRIDE_KEY = 'hino_season_preview_override';
+const AMBIENT_FX_KEY = 'hino_ambient_fx';
+const BINO_TUCKED_KEY = 'hino_bino_tucked';
+
+function ambientFxEnabled() {
+  try {
+    const saved = localStorage.getItem(AMBIENT_FX_KEY);
+    if (saved === 'off') return false;
+    if (saved === 'on') return true;
+  } catch (_) {}
+  return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+function applyAmbientFx(enabled) {
+  document.documentElement.setAttribute('data-ambient-fx', enabled ? 'on' : 'off');
+}
+
+function getSavedBinoTucked() {
+  try { return localStorage.getItem(BINO_TUCKED_KEY) === '1'; } catch (_) { return false; }
+}
+
+function saveBinoTucked(val) {
+  try { localStorage.setItem(BINO_TUCKED_KEY, val ? '1' : '0'); } catch (_) {}
+}
 const CAPY_MOTION_KEY = 'hino_capy_motion';
 
 function capyMotionEnabled() {
@@ -332,6 +355,7 @@ export function refreshCapyAccessories(shell, themeId = getActiveVietnamTheme().
 export function applyActiveVietnamThemeToDom() {
   const season = getActiveVietnamTheme();
   document.documentElement.setAttribute('data-season-theme', season.id);
+  applyAmbientFx(ambientFxEnabled());
 
   // Update scenic background photo behind Liquid Glass
   const bg = document.getElementById('ambient-living-bg');
@@ -426,16 +450,16 @@ let currentPoseIdx = 2;
 const CORNERS = ['pos-br', 'pos-bl'];
 
 const CORNER_CAPY_ASSETS = [
-  'assets/capy-idle/01-uong-nuoc.png?v=28',
-  'assets/capy-idle/02-an-ga.png?v=28',
-  'assets/capy-idle/03-nang-ly.png?v=28',
-  'assets/capy-idle/04-lap-lanh.png?v=28',
-  'assets/capy-idle/05-ve.png?v=28',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=28',
-  'assets/capy-idle/07-lam-banh.png?v=28',
-  'assets/capy-idle/08-hoc-bai.png?v=28',
-  'assets/capy-idle/09-laptop-va-ly.png?v=28',
-  'assets/capy-idle/10-chup-anh.png?v=28'
+  'assets/capy-idle/01-uong-nuoc.png?v=41',
+  'assets/capy-idle/02-an-ga.png?v=41',
+  'assets/capy-idle/03-nang-ly.png?v=41',
+  'assets/capy-idle/04-lap-lanh.png?v=41',
+  'assets/capy-idle/05-ve.png?v=41',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=41',
+  'assets/capy-idle/07-lam-banh.png?v=41',
+  'assets/capy-idle/08-hoc-bai.png?v=41',
+  'assets/capy-idle/09-laptop-va-ly.png?v=41',
+  'assets/capy-idle/10-chup-anh.png?v=41'
 ];
 
 export function getCornerCapySrc() {
@@ -582,7 +606,10 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
           `).join('')}
         </div>
         <button type="button" class="spp-item home-motion-btn" aria-pressed="${capyMotionEnabled()}">
-          <span>Chuyển động Capybara</span><small>${capyMotionEnabled() ? 'Đang bật' : 'Đang tắt'}</small>
+          <span>🐾 Chuyển động Capybara</span><small>${capyMotionEnabled() ? 'Đang bật' : 'Đang tắt'}</small>
+        </button>
+        <button type="button" class="spp-item home-ambient-fx-btn" aria-pressed="${ambientFxEnabled()}">
+          <span>❄️ Hiệu ứng tuyết &amp; nền động</span><small>${ambientFxEnabled() ? 'Đang bật' : 'Đang tắt'}</small>
         </button>
       `;
       document.body.appendChild(pop);
@@ -603,6 +630,15 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
           applyCapyMotion(enabled);
           motion.setAttribute('aria-pressed', String(enabled));
           motion.querySelector('small').textContent = enabled ? 'Đang bật' : 'Đang tắt';
+          return;
+        }
+        const ambBtn = ev.target.closest('.home-ambient-fx-btn');
+        if (ambBtn) {
+          const enabled = ambBtn.getAttribute('aria-pressed') !== 'true';
+          try { localStorage.setItem(AMBIENT_FX_KEY, enabled ? 'on' : 'off'); } catch (_) {}
+          applyAmbientFx(enabled);
+          ambBtn.setAttribute('aria-pressed', String(enabled));
+          ambBtn.querySelector('small').textContent = enabled ? 'Đang bật' : 'Đang tắt';
           return;
         }
         const btn = ev.target.closest('[data-season-pick]');
@@ -845,9 +881,17 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
       triggerInstantAccountBackup();
     });
 
+    if (getSavedBinoTucked()) {
+      isBinoTucked = true;
+      dock.classList.remove('is-hiding');
+      dock.classList.add('is-tucked');
+      if (toggleBtn) toggleBtn.textContent = '🍊';
+    }
+
     toggleBtn?.addEventListener('click', e => {
       e.stopPropagation();
       isBinoTucked = dock.classList.toggle('is-tucked');
+      saveBinoTucked(isBinoTucked);
       toggleBtn.textContent = isBinoTucked ? '🍊' : '🙈';
       if (isBinoTucked) {
         hideBinoSpeech();
