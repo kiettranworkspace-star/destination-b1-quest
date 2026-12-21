@@ -914,7 +914,7 @@ Return ONLY a valid JSON object (no markdown fences, no extra text):
 }
 
 export async function generateLiveIeltsToeicExam({ vocabWords = [], count = 6 } = {}) {
-  const apiKey = getGeminiApiKey();
+  const apiKey = getSavedGeminiKey();
   if (!apiKey) {
     throw new Error('Chưa có Gemini API Key. Sếp hãy nhập Gemini API Key để AI tạo đề thi IELTS/TOEIC trực tiếp nhé!');
   }
