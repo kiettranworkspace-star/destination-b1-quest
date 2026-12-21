@@ -4530,3 +4530,335 @@ main,
     0 8px 18px rgba(0, 0, 0, 0.22),
     inset 0 1px 0 #ffffff !important;
 }
+
+
+/* ==========================================================================
+   v57: MULTI-LAYER FLAGSHIP ARCHITECTURAL GLASS HEADER (LIGHT PEARL + DEPTH)
+   Layer 1: Translucent frosted pearl glass shell with ambient iridescent aura
+   Layer 2: Elevated brand medallion + gradient typography
+   Layer 3: Tactile recessed stat & utility capsules + signature account CTA
+   Layer 4: Floating segmented glass navigation dock with sculpted active pill
+   ========================================================================== */
+.hino-unified-header,
+.hino-unified-header[data-tab-theme="path"],
+.hino-unified-header[data-tab-theme="pdfstudy"],
+.hino-unified-header[data-tab-theme="comm"],
+.hino-unified-header[data-tab-theme="idioms"],
+.hino-unified-header[data-tab-theme="flashcards"],
+.hino-unified-header[data-tab-theme="practice"],
+.hino-unified-header[data-tab-theme="errors"] {
+  position: sticky !important;
+  top: 0;
+  z-index: 90;
+  background:
+    radial-gradient(ellipse 38% 120% at 10% 0%, rgba(16, 185, 129, 0.16) 0%, transparent 68%),
+    radial-gradient(ellipse 36% 120% at 52% 0%, rgba(59, 130, 246, 0.14) 0%, transparent 66%),
+    radial-gradient(ellipse 36% 120% at 92% 0%, rgba(139, 92, 246, 0.14) 0%, transparent 68%),
+    rgba(255, 255, 255, 0.84) !important;
+  backdrop-filter: blur(22px) saturate(1.45) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.45) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.07),
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+  color: #0f172a !important;
+  padding-bottom: 10px !important;
+}
+.hino-unified-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, #10b981 0%, #0ea5e9 48%, #6366f1 100%) !important;
+  opacity: 0.92 !important;
+  pointer-events: none;
+}
+
+/* Layer 2: Brand Lockup with Soft Floating Medallion */
+.hino-unified-header .hino-chibi-logo {
+  background: linear-gradient(145deg, #ffffff 0%, #eff6ff 100%) !important;
+  border: 1.5px solid rgba(99, 102, 241, 0.18) !important;
+  border-radius: 16px !important;
+  padding: 3px !important;
+  box-shadow:
+    0 8px 18px rgba(37, 99, 235, 0.12),
+    inset 0 1px 0 #ffffff !important;
+}
+.hino-unified-header .hino-chibi-logo img {
+  filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.16)) !important;
+}
+.hino-unified-header .hino-brand-title {
+  color: #0f172a !important;
+  text-shadow: none !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.03em !important;
+}
+.hino-unified-header .hino-accent-word {
+  background: linear-gradient(110deg, #059669 0%, #0284c7 55%, #4f46e5 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  text-shadow: none !important;
+}
+.hino-unified-header .hino-brand-tagline {
+  color: #64748b !important;
+  font-weight: 700 !important;
+}
+
+/* Layer 3: Sculpted Multi-Tone Glass Utility & Stat Pills */
+.hino-unified-header .hino-glass-btn,
+.hino-unified-header .hino-stat-pill,
+.hino-unified-header .hino-icon-btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(241, 245, 249, 0.92) 100%) !important;
+  color: #1e293b !important;
+  border: 1px solid rgba(15, 23, 42, 0.09) !important;
+  border-bottom: 2px solid rgba(15, 23, 42, 0.13) !important;
+  box-shadow:
+    0 4px 12px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 #ffffff !important;
+  backdrop-filter: blur(10px) !important;
+  font-weight: 800 !important;
+}
+.hino-unified-header .hino-glass-btn:hover,
+.hino-unified-header .hino-icon-btn:hover {
+  background: #ffffff !important;
+  border-color: rgba(59, 130, 246, 0.30) !important;
+  box-shadow:
+    0 8px 18px rgba(37, 99, 235, 0.12),
+    inset 0 1px 0 #ffffff !important;
+  transform: translateY(-1.5px) !important;
+}
+.hino-unified-header #header-streak-pill {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
+  color: #b45309 !important;
+  border-color: rgba(245, 158, 11, 0.30) !important;
+  border-bottom-color: rgba(217, 119, 6, 0.36) !important;
+}
+.hino-unified-header #header-xp-pill {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%) !important;
+  color: #047857 !important;
+  border-color: rgba(16, 185, 129, 0.30) !important;
+  border-bottom-color: rgba(5, 150, 105, 0.36) !important;
+}
+.hino-unified-header .hino-eyebrow.hino-glass-btn {
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%) !important;
+  color: #166534 !important;
+  border-color: rgba(34, 197, 94, 0.28) !important;
+}
+
+/* Signature Elevated Indigo-Blue Account Pill */
+.hino-unified-header .hino-glass-btn.btn-account {
+  background: linear-gradient(135deg, #312e81 0%, #4338ca 52%, #2563eb 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  border-bottom: 3px solid #1e1b4b !important;
+  box-shadow:
+    0 8px 20px rgba(67, 56, 202, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36) !important;
+}
+.hino-unified-header .hino-glass-btn.btn-account:hover {
+  transform: translateY(-2px) !important;
+  box-shadow:
+    0 12px 24px rgba(67, 56, 202, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48) !important;
+}
+
+/* Layer 4: Floating Segmented Recessed Glass Navigation Dock */
+.hino-unified-header .hino-desktop-nav {
+  background: transparent !important;
+  border-top: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 2px 16px 0 !important;
+}
+.hino-unified-header .hino-desktop-nav .desktop-nav-inner {
+  width: fit-content !important;
+  max-width: 100% !important;
+  margin: 0 auto !important;
+  padding: 5px !important;
+  border-radius: 18px !important;
+  background: rgba(15, 23, 42, 0.055) !important;
+  border: 1px solid rgba(15, 23, 42, 0.07) !important;
+  box-shadow:
+    inset 0 2px 5px rgba(15, 23, 42, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.90) !important;
+  gap: 4px !important;
+}
+.hino-unified-header .hino-desktop-nav .nav-tab {
+  color: #475569 !important;
+  font-weight: 800 !important;
+  border-radius: 13px !important;
+  padding: 8px 15px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+}
+.hino-unified-header .hino-desktop-nav .nav-tab:hover:not(.active) {
+  color: #0f172a !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+}
+.hino-unified-header .hino-desktop-nav .nav-tab.active {
+  background: linear-gradient(135deg, #059669 0%, #0d9488 55%, #0284c7 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  border-bottom: 2.5px solid #065f46 !important;
+  box-shadow:
+    0 8px 18px rgba(5, 150, 105, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
+}
+
+/* Dark Theme Harmony for Multi-Layer Glass Header */
+[data-theme="dark"] .hino-unified-header,
+[data-theme="dark"] .hino-unified-header[data-tab-theme] {
+  background:
+    radial-gradient(ellipse 38% 120% at 10% 0%, rgba(16, 185, 129, 0.18) 0%, transparent 68%),
+    radial-gradient(ellipse 36% 120% at 90% 0%, rgba(99, 102, 241, 0.20) 0%, transparent 68%),
+    rgba(15, 23, 42, 0.86) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.10) !important;
+  color: #f8fafc !important;
+}
+[data-theme="dark"] .hino-unified-header .hino-brand-title { color: #f8fafc !important; }
+[data-theme="dark"] .hino-unified-header .hino-brand-tagline { color: #94a3b8 !important; }
+[data-theme="dark"] .hino-unified-header .hino-glass-btn,
+[data-theme="dark"] .hino-unified-header .hino-stat-pill,
+[data-theme="dark"] .hino-unified-header .hino-icon-btn {
+  background: rgba(30, 41, 59, 0.88) !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+[data-theme="dark"] .hino-unified-header .hino-desktop-nav .desktop-nav-inner {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.30) !important;
+}
+[data-theme="dark"] .hino-unified-header .hino-desktop-nav .nav-tab { color: #cbd5e1 !important; }
+
+
+/* ==========================================================================
+   v57: HYPER-LEGIBLE i / I / l TYPOGRAPHY (Atkinson Hyperlegible Next) &
+        CUSTOM USER AVATAR UPLOAD UI
+   ========================================================================== */
+.en-text,
+.flashcard-front,
+.flashcard-word,
+.vocab-word,
+.idiom-phrase,
+.comm-line-en,
+.exercise-prompt,
+.exercise-option,
+.quiz-word,
+.study-en,
+input.input-field,
+textarea.input-field,
+.blank-input,
+[lang="en"] {
+  font-family: 'Atkinson Hyperlegible Next', 'Be Vietnam Pro', system-ui, sans-serif !important;
+  font-variant-ligatures: none;
+  letter-spacing: 0.01em;
+}
+body {
+  font-family: 'Atkinson Hyperlegible Next', 'Be Vietnam Pro', system-ui, sans-serif;
+}
+
+/* Header Account Avatar Image */
+#header-account-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  line-height: 1;
+}
+#header-account-avatar.has-photo {
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+  background: #fff;
+}
+#header-account-avatar img.header-avt-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Interactive Avatar Upload Frame in Account Modal */
+.auth-avatar-upload-wrap {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.auth-avatar-upload-wrap .auth-avatar-circle {
+  width: 64px !important;
+  height: 64px !important;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2.5px solid rgba(99, 102, 241, 0.35);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.14);
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  font-weight: 900;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+.auth-avatar-upload-wrap:hover .auth-avatar-circle {
+  transform: scale(1.04);
+  border-color: #4f46e5;
+}
+.auth-avatar-upload-wrap .auth-avatar-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.auth-avatar-cam-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4f46e5, #2563eb);
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.38);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  pointer-events: none;
+}
+.auth-avatar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.auth-avt-btn {
+  border: 1px solid rgba(79, 70, 229, 0.28);
+  background: rgba(79, 70, 229, 0.08);
+  color: #4338ca;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.auth-avt-btn:hover {
+  background: rgba(79, 70, 229, 0.16);
+}
+.auth-avt-btn.is-remove {
+  border-color: rgba(239, 68, 68, 0.28);
+  background: rgba(239, 68, 68, 0.08);
+  color: #dc2626;
+}
+.auth-avt-btn.is-remove:hover {
+  background: rgba(239, 68, 68, 0.16);
+}

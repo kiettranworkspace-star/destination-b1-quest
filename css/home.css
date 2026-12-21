@@ -4796,3 +4796,458 @@ html { scrollbar-gutter: stable; }
     height: 196px !important;
   }
 }
+
+
+/* ==========================================================================
+   v57 PROPORTION FIX: Compact Crisp Day Ticket (zero empty blue void) +
+                       Full-Width 3-Card Bottom Bento Dock (zero truncation)
+   ========================================================================== */
+.home-hero.hero-flagship.hero-bright-v53 {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  padding: 22px 24px 20px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .hero-bento-stage {
+  flex: 1 1 auto !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.24fr) minmax(240px, 0.76fr) !important;
+  align-items: center !important;
+  gap: 20px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .hero-left-col {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+}
+/* Keep the Electric-Blue Day Launchpad Ticket tight, crisp, zero internal empty void */
+.home-hero.hero-flagship.hero-bright-v53 .day-ticket {
+  flex: 0 0 auto !important;
+  display: grid !important;
+  gap: 16px !important;
+  padding: 20px 22px 18px !important;
+  border-radius: 22px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .day-num-badge {
+  width: 70px !important;
+  height: 70px !important;
+  border-radius: 18px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .day-num-badge strong {
+  font-size: 33px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .ticket-copy h2 {
+  font-size: 19.5px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .btn-launch.home-cta,
+.home-hero.hero-flagship.hero-bright-v53 .btn-drill.hero-quick-btn {
+  padding: 13px 18px !important;
+}
+
+/* Mascot column cleanly centered with quote right above Capybara */
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open {
+  min-height: 0 !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn,
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell,
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img.hero-mascot-img,
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .mascot-capy-photo {
+  width: 248px !important;
+  height: 248px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn {
+  margin: 0 !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .capy-xp-pill {
+  bottom: 4px !important;
+  right: 6px !important;
+}
+
+/* Full-width 3-Card Bento Dock across bottom of Hero: ZERO truncation! */
+.home-hero.hero-flagship.hero-bright-v53 .bright-stats-row.is-fullwidth-dock {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr 1.25fr !important;
+  gap: 12px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .bright-stats-row.is-fullwidth-dock .bstat-tile {
+  padding: 13px 15px !important;
+  border-radius: 18px !important;
+  gap: 11px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .bright-stats-row.is-fullwidth-dock .bstat-ico {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 12px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .bright-stats-row.is-fullwidth-dock .bstat-tile span {
+  font-size: 10px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .bright-stats-row.is-fullwidth-dock .bstat-tile strong {
+  font-size: 15px !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+@media (max-width: 640px) {
+  .home-hero.hero-flagship.hero-bright-v53 .bright-stats-row.is-fullwidth-dock {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+
+/* ==========================================================================
+   v57 POPOVER FIX: Wider 396px popover + flex-shrink protection -> ZERO overlap
+   ========================================================================== */
+.home-honor-board .honor-roadmap-panel.is-floating-popover {
+  width: 396px !important;
+  max-width: calc(100vw - 24px) !important;
+}
+.honor-roadmap-panel.is-floating-popover .pop-row {
+  gap: 10px !important;
+  padding: 8px 11px !important;
+}
+.honor-roadmap-panel.is-floating-popover .pop-ico {
+  width: 36px !important;
+  height: 36px !important;
+}
+.honor-roadmap-panel.is-floating-popover .pop-ico img {
+  width: 28px !important;
+  height: 28px !important;
+}
+.honor-roadmap-panel.is-floating-popover .pop-info {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+.honor-roadmap-panel.is-floating-popover .pop-info strong {
+  font-size: 12px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  display: block !important;
+}
+.honor-roadmap-panel.is-floating-popover .pop-xp {
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+  padding-left: 8px !important;
+  font-size: 11.5px !important;
+  text-align: right !important;
+  white-space: nowrap !important;
+}
+
+
+/* ==========================================================================
+   v57 FLOATING 20-BADGE VAULT POPOVER (Matches Bảng Vàng 14-Rank Popover!)
+   ========================================================================== */
+.home-quests,
+.home-quests .home-quest-panel.is-compact-quests,
+.home-quests .home-badge-vault {
+  overflow: visible !important;
+}
+.home-quests .home-quests-head {
+  border-radius: 22px 22px 0 0 !important;
+}
+.home-quests .home-quest-panel.is-compact-quests {
+  border-radius: 0 0 22px 22px !important;
+}
+.home-badge-vault {
+  position: relative !important;
+}
+.home-badge-vault .vault-drawer.is-floating-popover {
+  position: absolute !important;
+  top: 46px !important;
+  right: 8px !important;
+  width: 396px !important;
+  max-width: calc(100vw - 24px) !important;
+  margin: 0 !important;
+  padding: 14px !important;
+  border-radius: 20px !important;
+  z-index: 125 !important;
+  background: linear-gradient(160deg, rgba(10, 20, 28, 0.98) 0%, rgba(15, 32, 30, 0.98) 56%, rgba(28, 24, 14, 0.98) 100%) !important;
+  border: 1.5px solid rgba(52, 211, 153, 0.62) !important;
+  box-shadow: 0 26px 54px rgba(2, 6, 23, 0.65), 0 0 32px rgba(16, 185, 129, 0.18) !important;
+  backdrop-filter: blur(18px) !important;
+  transform-origin: top right;
+  animation: popInV53 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-badge-vault .vault-drawer.is-floating-popover::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: 26px;
+  width: 12px;
+  height: 12px;
+  background: #0e1e26;
+  border-left: 1.5px solid rgba(52, 211, 153, 0.62);
+  border-top: 1.5px solid rgba(52, 211, 153, 0.62);
+  transform: rotate(45deg);
+}
+.vault-drawer.is-floating-popover .pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(52, 211, 153, 0.24);
+}
+.vault-drawer.is-floating-popover .pop-head div strong {
+  display: block;
+  font: 900 12.5px/1.2 'Nunito', sans-serif;
+  color: #6ee7b7;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.vault-drawer.is-floating-popover .pop-head div small {
+  font-size: 10.5px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+.vault-drawer.is-floating-popover .pop-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  cursor: pointer;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.vault-drawer.is-floating-popover .pop-close:hover {
+  background: rgba(52, 211, 153, 0.25);
+  color: #a7f3d0;
+}
+.vault-drawer.is-floating-popover .vault-drawer-list {
+  display: grid !important;
+  gap: 7px !important;
+  max-height: 360px !important;
+  overflow-y: auto !important;
+  padding-right: 4px !important;
+}
+.vault-drawer.is-floating-popover .vault-drawer-list::-webkit-scrollbar {
+  width: 5px;
+}
+.vault-drawer.is-floating-popover .vault-drawer-list::-webkit-scrollbar-thumb {
+  background: rgba(52, 211, 153, 0.40);
+  border-radius: 999px;
+}
+.vault-drawer.is-floating-popover .vault-row {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 14px !important;
+  padding: 8px 10px !important;
+}
+.vault-drawer.is-floating-popover .vault-row.is-owned {
+  background: rgba(16, 185, 129, 0.15) !important;
+  border-color: rgba(52, 211, 153, 0.42) !important;
+}
+.vault-drawer.is-floating-popover .vault-row.is-next {
+  background: rgba(251, 191, 36, 0.12) !important;
+  border: 1px dashed rgba(253, 224, 71, 0.55) !important;
+}
+.vault-drawer.is-floating-popover .vault-row-top strong {
+  color: #f8fafc !important;
+  font-size: 12px !important;
+}
+.vault-drawer.is-floating-popover .vault-row-sub span {
+  color: #cbd5e1 !important;
+  font-size: 11px !important;
+}
+.vault-drawer.is-floating-popover .vault-tier {
+  background: rgba(52, 211, 153, 0.18) !important;
+  color: #a7f3d0 !important;
+  border: 1px solid rgba(52, 211, 153, 0.34) !important;
+}
+.vault-drawer.is-floating-popover .vault-row-st {
+  color: #fde68a !important;
+  font-weight: 800 !important;
+}
+
+
+/* ==========================================================================
+   v57 FINAL POLISH:
+   1. Tight & Lush Hero Left Column (Daily Momentum Strip + 264px Capybara)
+   2. Deep 3D Spotlight Cards (Rose-Crimson Arena + Cyber-Sapphire AI Studio)
+   3. Layered Executive 121-Day Roadmap Command Bar
+   ========================================================================== */
+.home-hero.hero-flagship.hero-bright-v53 {
+  gap: 14px !important;
+  padding: 20px 24px 18px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .hero-left-col {
+  gap: 12px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .day-ticket {
+  padding: 20px 22px 18px !important;
+  gap: 15px !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .ticket-kicker {
+  flex-wrap: nowrap !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 .ticket-pct {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+/* Sleek 1-Line Daily Momentum Strip inside Hero Left Column */
+.hero-bright-v53 .hero-daily-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06), inset 0 1px 0 #ffffff;
+  backdrop-filter: blur(14px);
+}
+.hero-bright-v53 .hdb-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #334155;
+  white-space: nowrap;
+}
+.hero-bright-v53 .hdb-track {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  display: block;
+}
+.hero-bright-v53 .hdb-track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981 0%, #0ea5e9 55%, #6366f1 100%);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.42);
+}
+.hero-bright-v53 .hdb-val {
+  font: 900 12.5px/1 'Nunito', sans-serif;
+  color: #047857;
+  white-space: nowrap;
+}
+
+/* Crisp 264px 4K Capybara nicely balanced on the right */
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn,
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell,
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img.hero-mascot-img,
+.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .mascot-capy-photo {
+  width: 264px !important;
+  height: 264px !important;
+}
+
+/* --- 2. REDESIGNED DEEP 3D SPOTLIGHT CARDS --- */
+.home-vip-row .skill-card-ex.is-vip-card {
+  position: relative !important;
+  border-radius: 26px !important;
+  background:
+    radial-gradient(circle at 90% 15%, rgba(244, 63, 94, 0.24) 0%, transparent 48%),
+    radial-gradient(circle at 8% 90%, rgba(251, 146, 60, 0.20) 0%, transparent 48%),
+    linear-gradient(140deg, #fff5f7 0%, #ffe4e6 52%, #fff1f2 100%) !important;
+  border: 1.5px solid rgba(244, 63, 94, 0.28) !important;
+  border-bottom: 4px solid #e11d48 !important;
+  box-shadow: 0 22px 44px rgba(225, 29, 72, 0.14), inset 0 1.5px 0 #ffffff !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+.home-vip-row .skill-card-ex.is-vip-card:hover {
+  transform: translateY(-3px) !important;
+  box-shadow: 0 28px 52px rgba(225, 29, 72, 0.20), inset 0 1.5px 0 #ffffff !important;
+}
+.home-vip-row .skill-card-ex.is-vip-card .ex-cta {
+  background: linear-gradient(135deg, #e11d48 0%, #f43f5e 60%, #fb7185 100%) !important;
+  border-bottom: 3px solid #9f1239 !important;
+  box-shadow: 0 12px 24px rgba(225, 29, 72, 0.30) !important;
+  border-radius: 15px !important;
+}
+
+.skill-hero-wrap.is-vip-card .skill-hero {
+  position: relative !important;
+  border-radius: 26px !important;
+  background:
+    radial-gradient(circle at 86% 14%, rgba(56, 189, 248, 0.45) 0%, transparent 45%),
+    radial-gradient(circle at 10% 95%, rgba(168, 85, 247, 0.40) 0%, transparent 50%),
+    linear-gradient(130deg, #0f172a 0%, #1e3a8a 44%, #0284c7 84%, #06b6d4 100%) !important;
+  border: 1.5px solid rgba(125, 211, 252, 0.42) !important;
+  border-bottom: 4px solid #0369a1 !important;
+  box-shadow: 0 24px 48px rgba(14, 116, 144, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.34) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+.skill-hero-wrap.is-vip-card .skill-hero:hover {
+  transform: translateY(-3px) !important;
+  box-shadow: 0 30px 56px rgba(14, 116, 144, 0.36), inset 0 1.5px 0 rgba(255, 255, 255, 0.44) !important;
+}
+.skill-hero-wrap.is-vip-card .hero-cta-btn {
+  background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%) !important;
+  color: #0c4a6e !important;
+  border-bottom: 3px solid #7dd3fc !important;
+  box-shadow: 0 12px 26px rgba(2, 6, 23, 0.30) !important;
+  border-radius: 15px !important;
+}
+
+/* --- 3. LAYERED EXECUTIVE 121-DAY ROADMAP COMMAND BAR --- */
+.home-path .card.home-path-controls {
+  border-radius: 24px !important;
+  padding: 20px 24px !important;
+  background:
+    radial-gradient(circle at 94% 12%, rgba(99, 102, 241, 0.16), transparent 40%),
+    radial-gradient(circle at 6% 90%, rgba(16, 185, 129, 0.12), transparent 36%),
+    rgba(255, 255, 255, 0.94) !important;
+  border: 1.5px solid #ffffff !important;
+  border-left: 5px solid #4f46e5 !important;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff !important;
+}
+.home-path-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.home-path-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #4f46e5, #2563eb);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.28);
+}
+.home-path-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.home-path-pct-pill {
+  padding: 7px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid rgba(16, 185, 129, 0.30);
+  white-space: nowrap;
+}
+.home-path .home-filters.segmented {
+  padding: 5px !important;
+  border-radius: 16px !important;
+  background: rgba(15, 23, 42, 0.055) !important;
+  border: 1px solid rgba(15, 23, 42, 0.07) !important;
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.05) !important;
+}
+.home-path .home-filters.segmented .seg-btn.active {
+  background: linear-gradient(135deg, #4f46e5, #2563eb) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 14px rgba(79, 70, 229, 0.28) !important;
+}

@@ -576,7 +576,13 @@ function updateAccountHeaderUi() {
     labelEl.textContent = shortName;
     btn.title = `Đang học bằng tài khoản @${activeAccount.username} (${activeAccount.mode === 'cloud' ? 'Cloud Sync' : 'Lưu tự động trên thiết bị'}) — Bấm để quản lý`;
     if (avatarEl) {
-      avatarEl.textContent = '👤';
+      if (state.userAvatar) {
+        avatarEl.classList.add('has-photo');
+        avatarEl.innerHTML = `<img class="header-avt-img" src="${state.userAvatar}" alt="Avatar" />`;
+      } else {
+        avatarEl.classList.remove('has-photo');
+        avatarEl.textContent = '👤';
+      }
     }
     if (autoPill && autoText) {
       autoPill.classList.remove('hidden');
@@ -600,7 +606,15 @@ function updateAccountHeaderUi() {
     btn.classList.remove('is-signed-in');
     labelEl.textContent = 'Đăng nhập';
     btn.title = 'Đăng nhập hoặc tạo tài khoản để học đúng tiến độ của bạn';
-    if (avatarEl) avatarEl.textContent = '👤';
+    if (avatarEl) {
+      if (state.userAvatar) {
+        avatarEl.classList.add('has-photo');
+        avatarEl.innerHTML = `<img class="header-avt-img" src="${state.userAvatar}" alt="Avatar" />`;
+      } else {
+        avatarEl.classList.remove('has-photo');
+        avatarEl.textContent = '👤';
+      }
+    }
     if (autoPill) autoPill.classList.add('hidden');
   }
 }
@@ -777,13 +791,23 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
 
     body.innerHTML = `
       <div class="auth-account-card">
-        <div class="auth-avatar-circle">${escapeHtml(initial)}</div>
+        <div class="auth-avatar-upload-wrap" id="account-avatar-trigger" title="Bấm để tải ảnh đại diện của bạn">
+          <div class="auth-avatar-circle">
+            ${state.userAvatar ? `<img src="${state.userAvatar}" alt="Avatar" />` : escapeHtml(initial)}
+          </div>
+          <span class="auth-avatar-cam-badge" aria-hidden="true">📷</span>
+          <input type="file" id="account-avatar-file-input" accept="image/*" hidden />
+        </div>
         <div style="min-width:0;flex:1;">
           <div style="font-weight:900;font-size:15.5px;color:var(--text-primary);">${escapeHtml(activeAccount.displayName || activeAccount.username)}</div>
           <div style="font-size:12.5px;color:var(--indigo-text);font-weight:800;word-break:break-all;">@${escapeHtml(activeAccount.username)}</div>
           <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
             ${modeBadge}
             ${syncBadge}
+          </div>
+          <div class="auth-avatar-actions">
+            <button type="button" id="account-avatar-upload-btn" class="auth-avt-btn">📷 Đổi ảnh đại diện</button>
+            ${state.userAvatar ? '<button type="button" id="account-avatar-remove-btn" class="auth-avt-btn is-remove">🗑️ Xóa ảnh</button>' : ''}
           </div>
         </div>
       </div>
@@ -2259,8 +2283,14 @@ function renderDailyQuestsCard() {
               <span><strong>${badgePct}%</strong></span>
             </div>
           </div>
-          <div class="vault-drawer ${ui.homeStickersOpen ? 'is-open' : ''}" id="badge-vault-drawer" ${ui.homeStickersOpen ? '' : 'hidden'}>
-            <div class="vault-drawer-caption">💎 Xem trước ${totalBadges} huy hiệu &amp; cách mở khóa</div>
+          <div class="vault-drawer is-floating-popover ${ui.homeStickersOpen ? 'is-open' : ''}" id="badge-vault-drawer" role="dialog" aria-label="Bộ sưu tập 20 huy hiệu thành tích" ${ui.homeStickersOpen ? '' : 'hidden'}>
+            <div class="pop-head">
+              <div>
+                <strong>Tủ 20 Huy Hiệu Thành Tích 3D</strong>
+                <small>Sưu tầm ${unlockedCount}/${totalBadges} huy hiệu qua bài học &amp; rương kho báu</small>
+              </div>
+              <button type="button" class="pop-close" id="close-badge-vault-btn" aria-label="Đóng tủ huy hiệu">✕</button>
+            </div>
             <div class="vault-drawer-list">
               ${COLLECTIBLE_STICKERS.map((st, idx) => {
                 const isOwn = unlocked.has(st.id);
@@ -3173,29 +3203,12 @@ function renderDailyPath() {
                 </div>
               </div>
 
-              <div class="bright-stats-row" aria-label="Tóm tắt tiến độ nhanh">
-                <div class="bstat-tile">
-                  <span class="bstat-ico is-xp" aria-hidden="true">⚡</span>
-                  <div>
-                    <span>TỔNG ĐIỂM XP</span>
-                    <strong>${(state.xp || 0).toLocaleString('vi-VN')} XP</strong>
-                  </div>
-                </div>
-                <div class="bstat-tile">
-                  <span class="bstat-ico is-day" aria-hidden="true">✓</span>
-                  <div>
-                    <span>LỘ TRÌNH B1</span>
-                    <strong>${completedDays.size} / ${DAILY_PLAN.length} ngày</strong>
-                  </div>
-                </div>
-                <div class="bstat-tile">
-                  <span class="bstat-ico is-rank" aria-hidden="true"><img src="${RANK_3D_ASSETS[rank.level] || RANK_3D_ASSETS[1]}" alt="" /></span>
-                  <div>
-                    <span>DANH HIỆU V1</span>
-                    <strong>${escapeHtml(rank.current.title)}</strong>
-                  </div>
-                </div>
+              <div class="hero-daily-bar" aria-label="Tiến độ mục tiêu XP hôm nay">
+                <span class="hdb-label">🎯 Mục tiêu hôm nay</span>
+                <span class="hdb-track"><i style="width:${Math.min(100, Math.round((dailyXp / Math.max(1, state.dailyGoal || 100)) * 100))}%"></i></span>
+                <strong class="hdb-val">${dailyXp} / ${state.dailyGoal} XP</strong>
               </div>
+
             </div>
 
             <div class="home-hero-art hero-mascot-open">
@@ -3208,6 +3221,30 @@ function renderDailyPath() {
                 </span>
               </button>
               <span class="capy-xp-pill">⚡ +${dailyXp} / ${state.dailyGoal} XP</span>
+            </div>
+          </div>
+
+          <div class="bright-stats-row is-fullwidth-dock" aria-label="Tóm tắt tiến độ nhanh">
+            <div class="bstat-tile">
+              <span class="bstat-ico is-xp" aria-hidden="true">⚡</span>
+              <div>
+                <span>TỔNG ĐIỂM XP</span>
+                <strong>${(state.xp || 0).toLocaleString('vi-VN')} XP</strong>
+              </div>
+            </div>
+            <div class="bstat-tile">
+              <span class="bstat-ico is-day" aria-hidden="true">✓</span>
+              <div>
+                <span>LỘ TRÌNH B1</span>
+                <strong>${completedDays.size} / ${DAILY_PLAN.length} ngày</strong>
+              </div>
+            </div>
+            <div class="bstat-tile">
+              <span class="bstat-ico is-rank" aria-hidden="true"><img src="${RANK_3D_ASSETS[rank.level] || RANK_3D_ASSETS[1]}" alt="" /></span>
+              <div>
+                <span>DANH HIỆU V1</span>
+                <strong>${escapeHtml(rank.current.title)}</strong>
+              </div>
             </div>
           </div>
         </section>
@@ -3333,8 +3370,17 @@ function renderDailyPath() {
       <section class="home-path" aria-labelledby="home-path-title">
         <div class="card card-compact home-path-controls">
           <div class="home-path-head">
-            <div><h2 id="home-path-title">Lộ trình ${DAILY_PLAN.length} ngày</h2><p>2 ngày giáo trình, 1 ngày giao tiếp, xen kẽ các buổi ôn tập.</p></div>
-            <button class="home-jump btn-3d btn-indigo btn-sm" type="button" id="jump-current-day-btn"><i data-lucide="locate-fixed" aria-hidden="true"></i> Đến Ngày ${curDay.day}</button>
+            <div class="home-path-title-wrap">
+              <span class="home-path-ico" aria-hidden="true">🗺️</span>
+              <div>
+                <h2 id="home-path-title">Lộ trình ${DAILY_PLAN.length} ngày</h2>
+                <p>2 ngày giáo trình, 1 ngày giao tiếp, xen kẽ các buổi ôn tập định kỳ.</p>
+              </div>
+            </div>
+            <div class="home-path-head-right">
+              <span class="home-path-pct-pill">✓ ${completedDays.size} / ${DAILY_PLAN.length} ngày · ${Math.round((completedDays.size / Math.max(1, DAILY_PLAN.length)) * 100)}%</span>
+              <button class="home-jump btn-3d btn-indigo btn-sm" type="button" id="jump-current-day-btn"><i data-lucide="locate-fixed" aria-hidden="true"></i> Đến Ngày ${curDay.day}</button>
+            </div>
           </div>
           <div class="home-filters segmented" role="group" aria-label="Lọc lộ trình" data-scroll-preserve="path-filters">
             ${filters.map(({ id, label }) => `<button type="button" class="seg-btn ${ui.pathFilter === id ? 'active' : ''}" data-path-filter="${id}" aria-pressed="${ui.pathFilter === id}">${label}</button>`).join('')}
@@ -8652,3 +8698,92 @@ document.addEventListener('pointermove', (ev) => {
   if (bg) bg.style.transform = `translate3d(${x * -14}px, ${y * -10}px, 0) scale(1.03)`;
   if (capy) capy.style.transform = `translate3d(${x * 10}px, ${y * 7}px, 0)`;
 }, { passive: true });
+
+// v57: Custom User Avatar Upload (auto center-crop 160x160 compressed WebP/JPEG saved in state.userAvatar)
+function processUserAvatarFile(file) {
+  if (!file || !file.type.startsWith('image/')) {
+    if (typeof showToast === 'function') showToast('Vui lòng chọn file ảnh (JPG, PNG, WebP).');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 160;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide) / 2;
+      const sy = (img.height - minSide) / 2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+      let dataUrl = '';
+      try {
+        dataUrl = canvas.toDataURL('image/webp', 0.86);
+        if (!dataUrl.startsWith('data:image/webp')) dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      } catch (_) {
+        dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      }
+      state.userAvatar = dataUrl;
+      if (typeof saveState === 'function') saveState();
+      updateAccountHeaderUi();
+      renderAccountAuthModal();
+      if (typeof showToast === 'function') showToast('✅ Đã cập nhật ảnh đại diện!');
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.addEventListener('click', (ev) => {
+  const t = ev.target;
+  if (t.closest('#account-avatar-upload-btn') || (t.closest('#account-avatar-trigger') && t.id !== 'account-avatar-file-input')) {
+    const inp = document.getElementById('account-avatar-file-input');
+    if (inp) inp.click();
+    return;
+  }
+  if (t.closest('#account-avatar-remove-btn')) {
+    state.userAvatar = '';
+    if (typeof saveState === 'function') saveState();
+    updateAccountHeaderUi();
+    renderAccountAuthModal();
+    if (typeof showToast === 'function') showToast('Đã gỡ ảnh đại diện.');
+  }
+});
+
+document.addEventListener('change', (ev) => {
+  if (ev.target && ev.target.id === 'account-avatar-file-input') {
+    const file = ev.target.files && ev.target.files[0];
+    if (file) processUserAvatarFile(file);
+    ev.target.value = '';
+  }
+});
+
+// v57: Close floating 20-badge vault popover via close button or outside click
+document.addEventListener('click', (ev) => {
+  const t = ev.target;
+  if (t.closest('#close-badge-vault-btn')) {
+    ui.homeStickersOpen = false;
+    const dr = document.getElementById('badge-vault-drawer');
+    const btn = document.getElementById('toggle-badge-vault-btn');
+    if (dr) { dr.hidden = true; dr.classList.remove('is-open'); }
+    if (btn) {
+      btn.setAttribute('aria-expanded', 'false');
+      const lbl = btn.querySelector('span');
+      if (lbl) lbl.textContent = `${COLLECTIBLE_STICKERS.length} huy hiệu ▾`;
+    }
+    return;
+  }
+  if (!ui.homeStickersOpen) return;
+  if (t.closest('#badge-vault-drawer') || t.closest('#toggle-badge-vault-btn')) return;
+  ui.homeStickersOpen = false;
+  const dr = document.getElementById('badge-vault-drawer');
+  const btn = document.getElementById('toggle-badge-vault-btn');
+  if (dr) { dr.hidden = true; dr.classList.remove('is-open'); }
+  if (btn) {
+    btn.setAttribute('aria-expanded', 'false');
+    const lbl = btn.querySelector('span');
+    if (lbl) lbl.textContent = `${COLLECTIBLE_STICKERS.length} huy hiệu ▾`;
+  }
+});
