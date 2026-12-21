@@ -7957,3 +7957,37 @@ input.input-field, textarea.input-field, select.select-field, .blank-input,
   font-family: 'Be Vietnam Pro', 'Segoe UI', 'DejaVu Sans', system-ui, sans-serif !important;
 }
 /* === v82 END === */
+
+/* === v83 ZERO-OVERLAP MARGIN VOCAB RAIL & BOOK STUDIO GUTTER FIX === */
+@media (max-width: 1619px) {
+  .margin-vocab-rail {
+    display: none !important;
+  }
+  body.has-left-vocab-rail .app-main,
+  body.has-left-vocab-rail .app-main:has(.pdf-split) {
+    max-width: 1360px !important;
+    margin-inline: auto !important;
+    padding-left: clamp(12px, 2vw, 22px) !important;
+    padding-right: clamp(12px, 2vw, 22px) !important;
+  }
+}
+@media (min-width: 1620px) {
+  .margin-vocab-rail.rail-left {
+    left: 12px !important;
+    width: 168px !important;
+    top: max(190px, 22vh) !important;
+  }
+  body.has-left-vocab-rail .app-main {
+    max-width: 1200px !important;
+    margin-inline: auto !important;
+    padding-left: max(20px, calc(196px - max(0px, (100vw - 1200px) / 2))) !important;
+    padding-right: 20px !important;
+  }
+  body.has-left-vocab-rail .app-main:has(.pdf-split) {
+    max-width: none !important;
+    margin-inline: 0 !important;
+    padding-left: 196px !important;
+    padding-right: 22px !important;
+  }
+}
+/* === v83 END === */
