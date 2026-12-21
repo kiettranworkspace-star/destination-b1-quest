@@ -5258,7 +5258,7 @@ html, body, button, input, select, textarea, h1, h2, h3, h4, th, td, label, opti
   font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
 }
 .en-text, .fc-word, .vocab-word, .idiom-review-headline, .idiom-example-en, [lang="en"] {
-  font-family: 'Atkinson Hyperlegible Next', 'Be Vietnam Pro', system-ui, sans-serif !important;
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
   font-variant-ligatures: none !important;
   letter-spacing: 0.01em;
 }
@@ -5518,7 +5518,7 @@ section.card:has(#scenario-title) {
   font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
 }
 .en-text, .fc-word, .vocab-word, .idiom-review-headline, .idiom-example-en, .fc-ex-prompt-main.en-text, .fc-ex-cloze.en-text, [lang="en"] {
-  font-family: 'Atkinson Hyperlegible Next', 'Be Vietnam Pro', system-ui, sans-serif !important;
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
   font-variant-ligatures: none !important;
   letter-spacing: 0.01em;
 }
@@ -7930,3 +7930,30 @@ html, body {
   cursor: help;
 }
 /* === v79 END === */
+
+/* === v80 AI EXAM CARD INNER PADDING / BREATHING ROOM === */
+.fc-ex-card {
+  padding-bottom: 20px !important;
+}
+.fc-ex-card > .ai-exam-result-head,
+.fc-ex-card > .ai-exam-review-list,
+.fc-ex-card > .ai-exam-hud,
+.fc-ex-card > .ai-exam-dots,
+.fc-ex-card > .ai-exam-stage,
+.fc-ex-card > .ai-exam-intro,
+.fc-ex-card > .ai-exam-loading {
+  margin-inline: clamp(14px, 2vw, 22px) !important;
+}
+/* === v80 END === */
+
+/* === v82 100% VIETNAMESE FONT LOCK (BE VIETNAM PRO EVERYWHERE) === */
+html, body, *, *::before, *::after,
+input, textarea, select, button, option, label,
+input.input-field, textarea.input-field, select.select-field, .blank-input,
+.en-text, .fc-word, .vocab-word, .idiom-title, .idiom-example-en, .exercise-option, .quiz-word, [lang="en"] {
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+}
+.fc-ipa, #nw-ipa, [id*="ipa"], [class*="ipa"] {
+  font-family: 'Be Vietnam Pro', 'Segoe UI', 'DejaVu Sans', system-ui, sans-serif !important;
+}
+/* === v82 END === */

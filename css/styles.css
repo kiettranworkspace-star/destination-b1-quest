@@ -1960,7 +1960,7 @@ button, input, select, textarea {
 .idiom-example-en,
 .ans-only-input,
 .ans-only-correct {
-  font-family: 'Atkinson Hyperlegible Next', 'Be Vietnam Pro', system-ui, sans-serif !important;
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
   font-feature-settings: "zero" 1;
 }
 
@@ -4754,12 +4754,12 @@ input.input-field,
 textarea.input-field,
 .blank-input,
 [lang="en"] {
-  font-family: 'Atkinson Hyperlegible Next', 'Be Vietnam Pro', system-ui, sans-serif !important;
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
   font-variant-ligatures: none;
   letter-spacing: 0.01em;
 }
 body {
-  font-family: 'Atkinson Hyperlegible Next', 'Be Vietnam Pro', system-ui, sans-serif;
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 /* Header Account Avatar Image */
@@ -4878,7 +4878,7 @@ body {
 
 :root {
   --hino-font-ui: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --hino-font-en: 'Atkinson Hyperlegible Next', 'Be Vietnam Pro', system-ui, sans-serif;
+  --hino-font-en: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 html, body, button, input, select, textarea, h1, h2, h3, h4, th, td, label, option {
