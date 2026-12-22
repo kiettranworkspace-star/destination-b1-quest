@@ -10835,3 +10835,48 @@ body[data-vn-theme="birthday"] #bright-hero-stage.home-hero.hero-flagship.hero-b
     flex-wrap: wrap !important;
   }
 }
+
+/* === V117: Collapsible Category Dropdown Pill + Inline Search Row === */
+.idiom-toolbar-bot-v117 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+}
+.idiom-cat-dropdown-v117 {
+  flex-shrink: 0;
+}
+.idiom-toolbar-bot-v117 .idiom-search-wrap-v114 {
+  flex: 1;
+  min-width: 180px;
+}
+.idiom-cat-chip-v113.is-trigger-v117 {
+  padding: 8px 12px 8px 13px !important;
+  font-size: 12.5px !important;
+  gap: 7px !important;
+}
+.idiom-cat-chev-v117 {
+  transition: transform 0.18s ease;
+  margin-left: 1px;
+  opacity: 0.9;
+}
+.idiom-cat-chip-v113.is-trigger-v117.is-open .idiom-cat-chev-v117 {
+  transform: rotate(180deg);
+}
+.idiom-cat-tray-v117 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+}
+@media (max-width: 640px) {
+  .idiom-toolbar-bot-v117 {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

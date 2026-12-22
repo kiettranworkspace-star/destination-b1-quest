@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-116';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-116';
+} from './ai-coach.js?v=fix-117';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-117';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-116';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-116';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-117';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-117';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -158,7 +158,7 @@ const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
   birthdayQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-116',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-117',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -891,7 +891,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-116';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-117';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -911,7 +911,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-116',
+        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-117',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -946,7 +946,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.png?v=fix-116`,
+        src: `assets/streaks/${t.id}.png?v=fix-117`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -971,7 +971,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-116'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-117'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -986,7 +986,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-116'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-117'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -2290,16 +2290,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=fix-116',
-  'assets/capy-idle/02-an-ga.png?v=fix-116',
-  'assets/capy-idle/03-nang-ly.png?v=fix-116',
-  'assets/capy-idle/04-lap-lanh.png?v=fix-116',
-  'assets/capy-idle/05-ve.png?v=fix-116',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-116',
-  'assets/capy-idle/07-lam-banh.png?v=fix-116',
-  'assets/capy-idle/08-hoc-bai.png?v=fix-116',
-  'assets/capy-idle/09-laptop-va-ly.png?v=fix-116',
-  'assets/capy-idle/10-chup-anh.png?v=fix-116'
+  'assets/capy-idle/01-uong-nuoc.png?v=fix-117',
+  'assets/capy-idle/02-an-ga.png?v=fix-117',
+  'assets/capy-idle/03-nang-ly.png?v=fix-117',
+  'assets/capy-idle/04-lap-lanh.png?v=fix-117',
+  'assets/capy-idle/05-ve.png?v=fix-117',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-117',
+  'assets/capy-idle/07-lam-banh.png?v=fix-117',
+  'assets/capy-idle/08-hoc-bai.png?v=fix-117',
+  'assets/capy-idle/09-laptop-va-ly.png?v=fix-117',
+  'assets/capy-idle/10-chup-anh.png?v=fix-117'
 ];
 
 let heroCapyTimerId = null;
@@ -2533,7 +2533,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-116'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-117'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2564,7 +2564,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-116'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-117'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2672,20 +2672,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.png?v=fix-116',
-  2: 'assets/ranks/rank-shield.png?v=fix-116',
-  3: 'assets/ranks/rank-target.png?v=fix-116',
-  4: 'assets/ranks/rank-flame.png?v=fix-116',
-  5: 'assets/ranks/rank-bolt.png?v=fix-116',
-  6: 'assets/ranks/rank-crown.png?v=fix-116',
-  7: 'assets/ranks/ach-laurel.png?v=fix-116',
-  8: 'assets/ranks/ach-grad.png?v=fix-116',
-  9: 'assets/ranks/ach-gem.png?v=fix-116',
-  10: 'assets/ranks/ach-rocket.png?v=fix-116',
-  11: 'assets/ranks/rank-trophy.png?v=fix-116',
-  12: 'assets/ranks/ach-star.png?v=fix-116',
-  13: 'assets/ranks/ach-dragon.png?v=fix-116',
-  14: 'assets/ranks/ach-capyking.png?v=fix-116'
+  1: 'assets/ranks/ach-capy.png?v=fix-117',
+  2: 'assets/ranks/rank-shield.png?v=fix-117',
+  3: 'assets/ranks/rank-target.png?v=fix-117',
+  4: 'assets/ranks/rank-flame.png?v=fix-117',
+  5: 'assets/ranks/rank-bolt.png?v=fix-117',
+  6: 'assets/ranks/rank-crown.png?v=fix-117',
+  7: 'assets/ranks/ach-laurel.png?v=fix-117',
+  8: 'assets/ranks/ach-grad.png?v=fix-117',
+  9: 'assets/ranks/ach-gem.png?v=fix-117',
+  10: 'assets/ranks/ach-rocket.png?v=fix-117',
+  11: 'assets/ranks/rank-trophy.png?v=fix-117',
+  12: 'assets/ranks/ach-star.png?v=fix-117',
+  13: 'assets/ranks/ach-dragon.png?v=fix-117',
+  14: 'assets/ranks/ach-capyking.png?v=fix-117'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3246,12 +3246,12 @@ function renderSituations() {
   const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
 
   const capyImg = scenarioRuntime.listening
-    ? 'assets/capy-idle/06-deo-tai-nghe.png?v=fix-116'
+    ? 'assets/capy-idle/06-deo-tai-nghe.png?v=fix-117'
     : (scenarioRuntime.loading || scenarioRuntime.evaluating)
-      ? 'assets/capy-idle/08-hoc-bai.png?v=fix-116'
+      ? 'assets/capy-idle/08-hoc-bai.png?v=fix-117'
       : sess.finished
-        ? 'assets/capy-idle/04-lap-lanh.png?v=fix-116'
-        : 'assets/capy-idle/09-laptop-va-ly.png?v=fix-116';
+        ? 'assets/capy-idle/04-lap-lanh.png?v=fix-117'
+        : 'assets/capy-idle/09-laptop-va-ly.png?v=fix-117';
 
   const capyStatusText = scenarioRuntime.listening
     ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'
@@ -3585,7 +3585,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-116" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-117" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -5246,21 +5246,40 @@ function renderIdioms() {
           </div>
         </div>
 
-        <div class="idiom-cat-bar-v113">
-          ${(() => {
-            const allMeta = getIdiomCatMeta({ label: 'Mọi chủ đề' });
-            return `<button type="button" class="idiom-cat-chip-v113 is-filter ${allMeta.cls} ${ui.idiomCategory === 'all' ? 'is-active' : ''}" data-idiom-cat="all">${allMeta.svg}<span>Mọi chủ đề</span></button>`;
-          })()}
-          ${IDIOM_CATEGORIES.map(cat => {
-            const cm = getIdiomCatMeta(cat);
-            return `<button type="button" class="idiom-cat-chip-v113 is-filter ${cm.cls} ${ui.idiomCategory === cat.id ? 'is-active' : ''}" data-idiom-cat="${cat.id}">${cm.svg}<span>${escapeHtml(cm.label)}</span></button>`;
-          }).join('')}
+        <div class="idiom-toolbar-bot-v117">
+          <div class="idiom-cat-dropdown-v117">
+            ${(() => {
+              const activeCatObj = ui.idiomCategory === 'all'
+                ? { label: 'Mọi chủ đề' }
+                : (IDIOM_CATEGORIES.find(c => c.id === ui.idiomCategory) || { label: 'Mọi chủ đề' });
+              const activeMeta = getIdiomCatMeta(activeCatObj);
+              return `
+                <button type="button" id="idiom-cat-dropdown-toggle" class="idiom-cat-chip-v113 is-filter is-active is-trigger-v117 ${activeMeta.cls} ${ui.idiomCatDropdownOpen ? 'is-open' : ''}" aria-expanded="${ui.idiomCatDropdownOpen ? 'true' : 'false'}">
+                  ${activeMeta.svg}
+                  <span>${escapeHtml(activeMeta.label)}</span>
+                  <svg class="idiom-cat-chev-v117" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+              `;
+            })()}
+          </div>
+          <div class="idiom-search-wrap-v114">
+            <svg class="idiom-search-ico-v114" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"/></svg>
+            <input id="idiom-search-input" class="idiom-search-input-v114" placeholder="Tìm thành ngữ tiếng Anh hoặc nghĩa tiếng Việt (VD: piece of cake, dễ, công sở, tiền, thời gian...)" value="${escapeHtml(ui.idiomSearch)}">
+          </div>
         </div>
 
-        <div class="idiom-search-wrap-v114">
-          <svg class="idiom-search-ico-v114" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"/></svg>
-          <input id="idiom-search-input" class="idiom-search-input-v114" placeholder="Tìm thành ngữ tiếng Anh hoặc nghĩa tiếng Việt (VD: piece of cake, dễ, công sở, tiền, thời gian...)" value="${escapeHtml(ui.idiomSearch)}">
-        </div>
+        ${ui.idiomCatDropdownOpen ? `
+          <div class="idiom-cat-tray-v117 animate-pop">
+            ${(() => {
+              const allMeta = getIdiomCatMeta({ label: 'Mọi chủ đề' });
+              return `<button type="button" class="idiom-cat-chip-v113 is-filter ${allMeta.cls} ${ui.idiomCategory === 'all' ? 'is-active' : ''}" data-idiom-cat="all">${allMeta.svg}<span>Mọi chủ đề</span></button>`;
+            })()}
+            ${IDIOM_CATEGORIES.map(cat => {
+              const cm = getIdiomCatMeta(cat);
+              return `<button type="button" class="idiom-cat-chip-v113 is-filter ${cm.cls} ${ui.idiomCategory === cat.id ? 'is-active' : ''}" data-idiom-cat="${cat.id}">${cm.svg}<span>${escapeHtml(cm.label)}</span></button>`;
+            }).join('')}
+          </div>
+        ` : ''}
       </section>
 
       ${reviewPanelHtml}
@@ -8100,8 +8119,20 @@ document.addEventListener('click', async e => {
     render();
     return;
   }
+  if (target.closest('#idiom-cat-dropdown-toggle')) {
+    ui.idiomCatDropdownOpen = !ui.idiomCatDropdownOpen;
+    playSound('click', state.soundEnabled);
+    render();
+    return;
+  }
   const idiomCatBtn = target.closest('[data-idiom-cat]');
-  if (idiomCatBtn) { ui.idiomCategory = idiomCatBtn.dataset.idiomCat; playSound('click', state.soundEnabled); render(); return; }
+  if (idiomCatBtn) {
+    ui.idiomCategory = idiomCatBtn.dataset.idiomCat;
+    ui.idiomCatDropdownOpen = false;
+    playSound('click', state.soundEnabled);
+    render();
+    return;
+  }
   const closeIdiomModalEl = target.closest('[data-close-idiom-modal]');
   if (closeIdiomModalEl && (target === closeIdiomModalEl || closeIdiomModalEl.classList.contains('idiom-v98-close'))) {
     ui.activeIdiomModalId = null;
@@ -9848,7 +9879,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-116" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-117" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
