@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-110';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-110';
+} from './ai-coach.js?v=fix-113';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-113';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-110';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-110';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-113';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-113';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -158,7 +158,7 @@ const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
   birthdayQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-110',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-113',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -891,7 +891,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-110';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-113';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -911,7 +911,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-110',
+        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-113',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -946,7 +946,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.png?v=fix-110`,
+        src: `assets/streaks/${t.id}.png?v=fix-113`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -971,7 +971,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-110'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-113'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -986,7 +986,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-110'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-113'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -2290,16 +2290,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=fix-110',
-  'assets/capy-idle/02-an-ga.png?v=fix-110',
-  'assets/capy-idle/03-nang-ly.png?v=fix-110',
-  'assets/capy-idle/04-lap-lanh.png?v=fix-110',
-  'assets/capy-idle/05-ve.png?v=fix-110',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-110',
-  'assets/capy-idle/07-lam-banh.png?v=fix-110',
-  'assets/capy-idle/08-hoc-bai.png?v=fix-110',
-  'assets/capy-idle/09-laptop-va-ly.png?v=fix-110',
-  'assets/capy-idle/10-chup-anh.png?v=fix-110'
+  'assets/capy-idle/01-uong-nuoc.png?v=fix-113',
+  'assets/capy-idle/02-an-ga.png?v=fix-113',
+  'assets/capy-idle/03-nang-ly.png?v=fix-113',
+  'assets/capy-idle/04-lap-lanh.png?v=fix-113',
+  'assets/capy-idle/05-ve.png?v=fix-113',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-113',
+  'assets/capy-idle/07-lam-banh.png?v=fix-113',
+  'assets/capy-idle/08-hoc-bai.png?v=fix-113',
+  'assets/capy-idle/09-laptop-va-ly.png?v=fix-113',
+  'assets/capy-idle/10-chup-anh.png?v=fix-113'
 ];
 
 let heroCapyTimerId = null;
@@ -2533,7 +2533,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-110'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-113'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2564,7 +2564,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-110'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-113'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2672,20 +2672,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.png?v=fix-110',
-  2: 'assets/ranks/rank-shield.png?v=fix-110',
-  3: 'assets/ranks/rank-target.png?v=fix-110',
-  4: 'assets/ranks/rank-flame.png?v=fix-110',
-  5: 'assets/ranks/rank-bolt.png?v=fix-110',
-  6: 'assets/ranks/rank-crown.png?v=fix-110',
-  7: 'assets/ranks/ach-laurel.png?v=fix-110',
-  8: 'assets/ranks/ach-grad.png?v=fix-110',
-  9: 'assets/ranks/ach-gem.png?v=fix-110',
-  10: 'assets/ranks/ach-rocket.png?v=fix-110',
-  11: 'assets/ranks/rank-trophy.png?v=fix-110',
-  12: 'assets/ranks/ach-star.png?v=fix-110',
-  13: 'assets/ranks/ach-dragon.png?v=fix-110',
-  14: 'assets/ranks/ach-capyking.png?v=fix-110'
+  1: 'assets/ranks/ach-capy.png?v=fix-113',
+  2: 'assets/ranks/rank-shield.png?v=fix-113',
+  3: 'assets/ranks/rank-target.png?v=fix-113',
+  4: 'assets/ranks/rank-flame.png?v=fix-113',
+  5: 'assets/ranks/rank-bolt.png?v=fix-113',
+  6: 'assets/ranks/rank-crown.png?v=fix-113',
+  7: 'assets/ranks/ach-laurel.png?v=fix-113',
+  8: 'assets/ranks/ach-grad.png?v=fix-113',
+  9: 'assets/ranks/ach-gem.png?v=fix-113',
+  10: 'assets/ranks/ach-rocket.png?v=fix-113',
+  11: 'assets/ranks/rank-trophy.png?v=fix-113',
+  12: 'assets/ranks/ach-star.png?v=fix-113',
+  13: 'assets/ranks/ach-dragon.png?v=fix-113',
+  14: 'assets/ranks/ach-capyking.png?v=fix-113'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3246,12 +3246,12 @@ function renderSituations() {
   const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
 
   const capyImg = scenarioRuntime.listening
-    ? 'assets/capy-idle/06-deo-tai-nghe.png?v=fix-110'
+    ? 'assets/capy-idle/06-deo-tai-nghe.png?v=fix-113'
     : (scenarioRuntime.loading || scenarioRuntime.evaluating)
-      ? 'assets/capy-idle/08-hoc-bai.png?v=fix-110'
+      ? 'assets/capy-idle/08-hoc-bai.png?v=fix-113'
       : sess.finished
-        ? 'assets/capy-idle/04-lap-lanh.png?v=fix-110'
-        : 'assets/capy-idle/09-laptop-va-ly.png?v=fix-110';
+        ? 'assets/capy-idle/04-lap-lanh.png?v=fix-113'
+        : 'assets/capy-idle/09-laptop-va-ly.png?v=fix-113';
 
   const capyStatusText = scenarioRuntime.listening
     ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'
@@ -3585,7 +3585,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-110" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-113" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -4855,6 +4855,60 @@ function getIdiomReviewItems() {
   return IDIOMS_100.filter(it => rememberedSet.has(it.id));
 }
 
+// V113: Unified Color-Coded Idiom Category Meta + Filled 2-Tone Luxury SVG Icons (Synced across Filter Bar, Cards, Modal & Review)
+function getIdiomCatMeta(catObj) {
+  const lbl = (catObj && catObj.label ? catObj.label : 'Thông dụng').trim();
+  const s = lbl.toLowerCase();
+  if (/đời sống|hằng ngày/.test(s)) {
+    return {
+      cls: 'icat-daily',
+      label: lbl,
+      svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5" fill="#f59e0b"/><path d="M12 2.5v2.5M12 19v2.5M4.5 12H2M22 12h-2.5M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round"/></svg>'
+    };
+  }
+  if (/công sở|sự nghiệp|công việc/.test(s)) {
+    return {
+      cls: 'icat-work',
+      label: lbl,
+      svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1" stroke="#4338ca" stroke-width="2.2" stroke-linecap="round"/><rect x="3" y="6.5" width="18" height="13.5" rx="3.5" fill="#4f46e5"/><path d="M3 12h18" stroke="#c7d2fe" stroke-width="1.4"/><rect x="10.2" y="10.6" width="3.6" height="2.8" rx="1" fill="#fde047"/></svg>'
+    };
+  }
+  if (/cảm xúc|tâm trạng/.test(s)) {
+    return {
+      cls: 'icat-emotion',
+      label: lbl,
+      svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 20.5S4 15.2 4 9.5a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9.5c0 5.7-8 11-8 11z" fill="#f43f5e"/><circle cx="9" cy="9.5" r="1.4" fill="#ffe4e6"/></svg>'
+    };
+  }
+  if (/giao tiếp|quan hệ/.test(s)) {
+    return {
+      cls: 'icat-social',
+      label: lbl,
+      svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 7a3.5 3.5 0 0 1 3.5-3.5h9A3.5 3.5 0 0 1 20 7v6a3.5 3.5 0 0 1-3.5 3.5H10l-4 3.5v-3.5A3.5 3.5 0 0 1 4 13V7z" fill="#0891b2"/><path d="M8.5 9.2h7M8.5 12.2h4.5" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"/></svg>'
+    };
+  }
+  if (/nỗ lực|thành công|quyết tâm|thử thách/.test(s)) {
+    return {
+      cls: 'icat-success',
+      label: lbl,
+      svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.6 5.4 6 .8-4.3 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.3-4.2 6-.8L12 3z" fill="#7c3aed"/><circle cx="12" cy="11.5" r="2" fill="#fde047"/></svg>'
+    };
+  }
+  if (/thời gian|tiền bạc|tiền/.test(s)) {
+    return {
+      cls: 'icat-time',
+      label: lbl,
+      svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#10b981"/><path d="M12 7.2V12l3.2 2" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.4" fill="#fde047"/></svg>'
+    };
+  }
+  return {
+    cls: 'icat-all',
+    label: lbl,
+    svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="#4f46e5"/><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="#0ea5e9"/><rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="#ec4899"/><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="#10b981"/></svg>'
+  };
+}
+
+
 function renderIdioms() {
   const savedSet = new Set(state.savedIdiomIds || []);
   const rememberedSet = new Set(state.rememberedIdiomIds || []);
@@ -4916,7 +4970,7 @@ function renderIdioms() {
 
         <div class="idiom-v98-body">
           <div class="idiom-v98-seam-row">
-            <span class="idiom-v98-cat-pill">${catObj ? escapeHtml(catObj.label) : 'Thông dụng'}</span>
+            ${(() => { const cm = getIdiomCatMeta(catObj); return `<span class="idiom-v98-cat-pill idiom-cat-chip-v113 ${cm.cls}">${cm.svg}<span>${escapeHtml(cm.label)}</span></span>`; })()}
             ${isRemembered ? '<span class="idiom-v98-done-tag">✓ Đã thuộc</span>' : ''}
           </div>
 
@@ -4960,7 +5014,7 @@ function renderIdioms() {
             <div class="idiom-v98-top">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <span class="idiom-v98-lvl-pill">#${numStr} · ${lvlText}</span>
-                <span class="idiom-v98-lvl-pill">${catObj ? escapeHtml(catObj.label) : 'Thông dụng'}</span>
+                ${(() => { const cm = getIdiomCatMeta(catObj); return `<span class="idiom-cat-chip-v113 is-on-dark ${cm.cls}">${cm.svg}<span>${escapeHtml(cm.label)}</span></span>`; })()}
               </div>
               <div style="display:flex;align-items:center;gap:8px;">
                 <button type="button" class="idiom-v98-star ${isSaved ? 'is-active' : ''}" data-toggle-idiom="${item.id}" title="${isSaved ? 'Bỏ lưu' : 'Lưu yêu thích'}">${isSaved ? '★' : '☆'}</button>
@@ -5022,72 +5076,81 @@ function renderIdioms() {
   if (ui.idiomReviewOpen) {
     const revItems = getIdiomReviewItems();
     if (!revItems.length) {
+      const curLvlCls = cur.level === 'hard' ? 'lvl-hard' : cur.level === 'medium' ? 'lvl-medium' : 'lvl-easy';
+      const curLvlTxt = cur.level === 'hard' ? 'Nâng cao · B1+' : cur.level === 'medium' ? 'Trung bình · B1' : 'Dễ · A2–B1';
+      const curNumStr = String(curNum).padStart(2, '0');
       reviewPanelHtml = `
-        <section class="card idiom-review-panel animate-pop" style="text-align:center;padding:28px 20px;">
-          <div style="font-size:32px;margin-bottom:6px;">🧠</div>
-          <h3 style="margin:0 0 6px;font-size:17px;font-weight:900;">Chưa có thành ngữ nào được đánh dấu "Đã nhớ"</h3>
-          <p style="margin:0 0 14px;font-size:13px;color:var(--text-secondary);">Hãy bấm nút <strong>✅ Đã nhớ</strong> trên thẻ thành ngữ bất kỳ để gom vào kho ôn tập nhanh nhé!</p>
-          <button type="button" class="btn-3d btn-white btn-sm" id="idiom-review-close-btn">Đóng khung Review</button>
-        </section>
-      `;
-    } else {
-      const safeIdx = Math.max(0, Math.min(ui.idiomReviewIdx, revItems.length - 1));
-      ui.idiomReviewIdx = safeIdx;
-      const cur = revItems[safeIdx];
-      const curLm = levelMeta[cur.level] || levelMeta.easy;
-      const curCat = IDIOM_CATEGORIES.find(c => c.id === cur.category);
-      const curNum = indexMap.get(cur.id) || 1;
-      reviewPanelHtml = `
-        <section class="card idiom-review-panel stack-md animate-pop">
-          <div class="toolbar-row">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span class="badge badge-green">🔁 Review đã nhớ</span>
-              <strong style="font-size:14.5px;color:var(--text-primary);">Câu ${safeIdx + 1} / ${revItems.length}</strong>
-              <span class="badge ${curLm.cls}">${curLm.label}</span>
-              ${curCat ? `<span class="badge badge-slate">${curCat.icon} ${escapeHtml(curCat.label)}</span>` : ''}
+        <section class="idiom-review-v112 ${curLvlCls} animate-pop">
+          <div class="idiom-rev-head">
+            <span class="idiom-rev-wm" aria-hidden="true">${curNumStr}</span>
+            <div class="idiom-rev-topbar">
+              <div class="idiom-rev-meta">
+                <span class="idiom-rev-pill is-mode">🔁 Review đã nhớ · ${safeIdx + 1}/${revItems.length}</span>
+                <span class="idiom-rev-pill">#${curNumStr} · ${curLvlTxt}</span>
+                ${curCat ? (() => { const cm = getIdiomCatMeta(curCat); return `<span class="idiom-cat-chip-v113 is-on-dark ${cm.cls}">${cm.svg}<span>${escapeHtml(cm.label)}</span></span>`; })() : ''}
+              </div>
+              <div class="idiom-rev-top-acts">
+                <button type="button" class="idiom-rev-ghost" id="idiom-review-shuffle-btn">🔀 Xáo trộn</button>
+                <button type="button" class="idiom-rev-ghost is-close" id="idiom-review-close-btn">✕ Đóng</button>
+              </div>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn-3d btn-white btn-sm" id="idiom-review-shuffle-btn">🔀 Xáo trộn</button>
-              <button type="button" class="btn-3d btn-white btn-sm" id="idiom-review-close-btn">✕ Đóng Review</button>
+
+            <div class="idiom-rev-stage">
+              <div class="idiom-rev-prompt">Thử nhớ lại nghĩa &amp; cách dùng thành ngữ này:</div>
+              <div class="idiom-rev-phrase-row">
+                <h2 class="idiom-rev-phrase" lang="en">${escapeHtml(cur.idiom)}</h2>
+                <button type="button" class="idiom-v98-play is-lg" data-speak="${escapeHtml(cur.idiom + '. ' + cur.example)}" title="Nghe thành ngữ & câu mẫu" aria-label="Nghe mẫu">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                </button>
+              </div>
+              <div class="idiom-rev-stage-acts">
+                <button type="button" class="idiom-rev-cta-white" id="idiom-review-reveal-btn">
+                  ${ui.idiomReviewRevealed ? '🙈 Ẩn đáp án' : '👁️ Xem nghĩa & ví dụ'}
+                </button>
+                <button type="button" class="idiom-rev-ghost" data-shadow="${escapeHtml(cur.example)}">🔁 Luyện Shadow</button>
+              </div>
             </div>
           </div>
 
-          <div class="idiom-review-stage">
-            <div style="font-size:12px;font-weight:800;color:var(--text-muted);">#${curNum} · Thử nhớ lại nghĩa & cách dùng câu này:</div>
-            <div class="idiom-review-headline en-text">${escapeHtml(cur.idiom)}</div>
-            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
-              <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(cur.idiom + '. ' + cur.example)}">🔊 Nghe mẫu</button>
-              <button type="button" class="btn-3d btn-amber btn-sm" data-shadow="${escapeHtml(cur.example)}">🔁 Shadow</button>
-              <button type="button" class="btn-3d btn-indigo btn-sm" id="idiom-review-reveal-btn">
-                ${ui.idiomReviewRevealed ? '🙈 Ẩn đáp án' : '👁️ Xem nghĩa & ví dụ'}
-              </button>
-            </div>
-
+          <div class="idiom-rev-body">
             ${ui.idiomReviewRevealed ? `
-              <div class="stack-sm animate-pop" style="margin-top:12px;text-align:left;">
-                <div class="idiom-literal">Nghĩa đen: "${escapeHtml(cur.literal)}"</div>
-                <div class="idiom-meaning">💡 Nghĩa bóng: ${escapeHtml(cur.meaning)}</div>
-                <div class="idiom-example-box">
-                  <div class="idiom-example-en">"${escapeHtml(cur.example)}"</div>
-                  <div class="idiom-example-vi">→ ${escapeHtml(cur.exampleVi)}</div>
+              <div class="idiom-rev-answer animate-pop">
+                <div class="idiom-rev-ans-top">
+                  <div class="idiom-v98-sec-kicker">Ý NGHĨA THỰC TẾ</div>
+                  <div class="idiom-rev-meaning">${escapeHtml(cur.meaning)}</div>
+                  <div class="idiom-rev-lit">Nghĩa đen: <em>"${escapeHtml(cur.literal)}"</em></div>
                 </div>
-                <div class="idiom-tip">✨ ${escapeHtml(cur.tip)}</div>
+                <div class="idiom-v98-modal-ex-card">
+                  <div class="idiom-v98-ex-top">
+                    <span class="idiom-v98-sec-kicker" style="margin:0;">VÍ DỤ GIAO TIẾP</span>
+                    <div style="display:flex;gap:6px;">
+                      <button type="button" class="idiom-v98-mini-btn" data-speak="${escapeHtml(cur.example)}">🔊 Nghe câu</button>
+                      <button type="button" class="idiom-v98-mini-btn is-accent" data-shadow="${escapeHtml(cur.example)}">🔁 Shadow</button>
+                    </div>
+                  </div>
+                  <div class="idiom-v98-modal-ex-en" lang="en">"${escapeHtml(cur.example)}"</div>
+                  <div class="idiom-v98-modal-ex-vi">${escapeHtml(cur.exampleVi)}</div>
+                </div>
+                <div class="idiom-v98-modal-tip">
+                  <span class="idiom-v98-tip-badge">💡 Mẹo dùng</span>
+                  <span>${escapeHtml(cur.tip)}</span>
+                </div>
               </div>
             ` : ''}
-          </div>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-3d btn-white btn-sm" id="idiom-review-prev-btn" ${revItems.length <= 1 ? 'disabled' : ''}>← Câu trước</button>
-            <button type="button" class="btn-3d btn-amber btn-sm" data-remember-idiom="${cur.id}">↩️ Quên rồi — Đưa lên học lại</button>
-            <button type="button" class="btn-3d btn-green btn-sm" id="idiom-review-next-btn" ${revItems.length <= 1 ? 'disabled' : ''}>Câu tiếp →</button>
-          </div>
+            <div class="idiom-rev-foot">
+              <button type="button" class="idiom-v98-nav-btn" id="idiom-review-prev-btn" ${revItems.length <= 1 ? 'disabled' : ''}>← Câu trước</button>
+              <button type="button" class="idiom-rev-forget-btn" data-remember-idiom="${cur.id}">↩️ Quên rồi — Đưa lên học lại</button>
+              <button type="button" class="idiom-v98-btn is-detail" id="idiom-review-next-btn" ${revItems.length <= 1 ? 'disabled' : ''}><span>Câu tiếp →</span></button>
+            </div>
 
-          <div class="idiom-review-chips">
-            ${revItems.map((it, i) => `
-              <button type="button" class="idiom-review-chip ${i === safeIdx ? 'active' : ''}" data-idiom-review-jump="${i}" title="${escapeHtml(it.meaning)}">
-                ${escapeHtml(it.idiom)}
-              </button>
-            `).join('')}
+            <div class="idiom-rev-chips">
+              ${revItems.map((it, i) => `
+                <button type="button" class="idiom-rev-chip ${i === safeIdx ? 'active' : ''}" data-idiom-review-jump="${i}" title="${escapeHtml(it.meaning)}">
+                  ${escapeHtml(it.idiom)}
+                </button>
+              `).join('')}
+            </div>
           </div>
         </section>
       `;
@@ -5121,11 +5184,15 @@ function renderIdioms() {
           </div>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          <button type="button" class="btn-3d ${ui.idiomCategory === 'all' ? 'btn-indigo' : 'btn-white'} btn-sm" style="padding:5px 11px;font-size:12px;" data-idiom-cat="all">📚 Mọi chủ đề</button>
-          ${IDIOM_CATEGORIES.map(cat => `
-            <button type="button" class="btn-3d ${ui.idiomCategory === cat.id ? 'btn-indigo' : 'btn-white'} btn-sm" style="padding:5px 11px;font-size:12px;" data-idiom-cat="${cat.id}">${cat.icon} ${escapeHtml(cat.label)}</button>
-          `).join('')}
+        <div class="idiom-cat-bar-v113">
+          ${(() => {
+            const allMeta = getIdiomCatMeta({ label: 'Mọi chủ đề' });
+            return `<button type="button" class="idiom-cat-chip-v113 is-filter ${allMeta.cls} ${ui.idiomCategory === 'all' ? 'is-active' : ''}" data-idiom-cat="all">${allMeta.svg}<span>Mọi chủ đề</span></button>`;
+          })()}
+          ${IDIOM_CATEGORIES.map(cat => {
+            const cm = getIdiomCatMeta(cat);
+            return `<button type="button" class="idiom-cat-chip-v113 is-filter ${cm.cls} ${ui.idiomCategory === cat.id ? 'is-active' : ''}" data-idiom-cat="${cat.id}">${cm.svg}<span>${escapeHtml(cm.label)}</span></button>`;
+          }).join('')}
         </div>
 
         <input id="idiom-search-input" class="input-field" style="width:100%;" placeholder="🔎 Tìm thành ngữ tiếng Anh hoặc nghĩa tiếng Việt (VD: piece of cake, dễ, công sở, tiền, thời gian...)" value="${escapeHtml(ui.idiomSearch)}">
@@ -9716,7 +9783,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-110" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-113" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {

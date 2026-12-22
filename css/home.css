@@ -9797,21 +9797,31 @@ body[data-vn-theme="birthday"] #bright-hero-stage.home-hero.hero-flagship.hero-b
   overflow: hidden !important;
 }
 /* Razor-sharp 3D crystal ribbons & glass spheres (exact Hero artwork, ZERO blur!) */
+.comm-card.comm-card-v2.comm-card-v95::before,
 .comm-card.comm-card-v95::before {
   content: '' !important;
   display: block !important;
   position: absolute !important;
   inset: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: inherit !important;
   z-index: 0 !important;
   pointer-events: none !important;
-  background: url('../assets/hero-bg-3d.webp?v=fix-53') 78% 58% / 145% auto no-repeat !important;
+  background: url('../assets/hero-bg-3d.webp?v=fix-53') 76% 56% / cover no-repeat !important;
   opacity: 0.72 !important;
   filter: blur(0.4px) hue-rotate(85deg) saturate(1.18) brightness(1.03) !important;
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
+.comm-card.comm-card-v2.comm-card-v95.is-office::before,
 .comm-card.comm-card-v95.is-office::before {
   filter: blur(0.4px) hue-rotate(-10deg) saturate(1.18) brightness(1.02) !important;
 }
+.comm-card.comm-card-v2.comm-card-v95.done::before,
 .comm-card.comm-card-v95.done::before {
   filter: blur(0.4px) hue-rotate(-65deg) saturate(1.20) brightness(1.03) !important;
 }
@@ -10020,4 +10030,383 @@ body[data-vn-theme="birthday"] #bright-hero-stage.home-hero.hero-flagship.hero-b
 }
 .idiom-v98-meaning {
   color: #0f172a !important;
+}
+
+/* === V112: Capybara Thought-Bubble On Top + Hide Corner Toggle + Sleek Idiom Review Panel === */
+
+/* 1. Put Capybara & Photo Thought-Bubble ABOVE speech bubble (zero clipping!) */
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open p#owl-bubble-text {
+  margin: 0 0 8px 0 !important;
+  z-index: 3 !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn {
+  position: relative !important;
+  z-index: 8 !important;
+  width: 252px !important;
+  height: 252px !important;
+  margin: 0 0 -6px 0 !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell {
+  position: relative !important;
+  z-index: 8 !important;
+  width: 252px !important;
+  height: 252px !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-thought-bubble,
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-acc,
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open [class*="thought"],
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open [class*="avatar"] {
+  z-index: 12 !important;
+}
+
+/* 2. Remove corner Capybara 🙈 hide/show toggle button */
+#peeking-bino-toggle,
+#margin-toggle-btn {
+  display: none !important;
+}
+
+/* 3. Redesigned Idiom "Review đã nhớ" Studio Panel (Synced 100% with Thành ngữ v98) */
+.idiom-review-v112 {
+  --id-accent: #2563eb;
+  --id-accent-soft: #eff6ff;
+  --id-accent-border: rgba(37, 99, 235, 0.24);
+  --id-accent-text: #1d4ed8;
+  --id-grad: linear-gradient(135deg, #0ea5e9 0%, #2563eb 56%, #4f46e5 100%);
+  border-radius: 26px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1.5px solid rgba(203, 213, 225, 0.85);
+  box-shadow:
+    0 22px 46px -16px rgba(15, 23, 42, 0.20),
+    0 4px 12px -2px rgba(15, 23, 42, 0.06);
+}
+.idiom-review-v112.lvl-medium {
+  --id-accent: #ea580c;
+  --id-accent-soft: #fff7ed;
+  --id-accent-border: rgba(234, 88, 12, 0.26);
+  --id-accent-text: #c2410c;
+  --id-grad: linear-gradient(135deg, #f59e0b 0%, #ea580c 58%, #e11d48 100%);
+}
+.idiom-review-v112.lvl-hard {
+  --id-accent: #7c3aed;
+  --id-accent-soft: #f5f3ff;
+  --id-accent-border: rgba(124, 58, 237, 0.26);
+  --id-accent-text: #6d28d9;
+  --id-grad: linear-gradient(135deg, #6366f1 0%, #7c3aed 54%, #db2777 100%);
+}
+.idiom-rev-head {
+  position: relative;
+  padding: 18px 22px 24px;
+  background: var(--id-grad);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.idiom-rev-head::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 86% 12%, rgba(255, 255, 255, 0.22) 0%, transparent 48%),
+    linear-gradient(180deg, rgba(15, 23, 42, 0.04) 0%, rgba(15, 23, 42, 0.14) 100%);
+  pointer-events: none;
+}
+.idiom-rev-wm {
+  position: absolute;
+  right: 18px;
+  bottom: -22px;
+  font-size: 112px;
+  font-weight: 900;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+  user-select: none;
+}
+.idiom-rev-topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.idiom-rev-meta,
+.idiom-rev-top-acts {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.idiom-rev-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4.5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #ffffff;
+  background: rgba(15, 23, 42, 0.20);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+}
+.idiom-rev-pill.is-mode {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+.idiom-rev-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6.5px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+.idiom-rev-ghost:hover {
+  background: rgba(255, 255, 255, 0.30);
+  transform: translateY(-1px);
+}
+.idiom-rev-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+.idiom-rev-prompt {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.86);
+}
+.idiom-rev-phrase-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.idiom-rev-phrase {
+  margin: 0 !important;
+  font-size: clamp(24px, 3vw, 32px) !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1.18 !important;
+  color: #ffffff !important;
+  text-shadow: 0 2px 12px rgba(15, 23, 42, 0.30);
+}
+.idiom-rev-stage-acts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.idiom-rev-cta-white {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: none;
+  background: #ffffff;
+  color: var(--id-accent-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -6px rgba(15, 23, 42, 0.28);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.idiom-rev-cta-white:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px -6px rgba(15, 23, 42, 0.36);
+}
+
+.idiom-rev-body {
+  padding: 20px 22px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #ffffff;
+}
+.idiom-rev-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.idiom-rev-meaning {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.45;
+  color: #0f172a;
+}
+.idiom-rev-lit {
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+.idiom-rev-foot {
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.idiom-rev-forget-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8.5px 15px;
+  border-radius: 999px;
+  border: 1px solid #fcd34d;
+  background: #fffbeb;
+  color: #b45309;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.idiom-rev-forget-btn:hover {
+  background: #fef3c7;
+  transform: translateY(-1px);
+}
+.idiom-rev-chips {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+.idiom-rev-chip {
+  padding: 5.5px 12px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.idiom-rev-chip:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+.idiom-rev-chip.active {
+  background: var(--id-grad);
+  border-color: transparent;
+  color: #ffffff;
+  font-weight: 800;
+  box-shadow: 0 6px 14px -4px rgba(37, 99, 235, 0.34);
+}
+
+/* === V113: Unified Color-Coded Idiom Category Chips (Filter Bar + Card Seam + Modal + Review) === */
+.idiom-cat-bar-v113 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.idiom-cat-chip-v113 {
+  --ic-bg: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  --ic-color: #334155;
+  --ic-border: #cbd5e1;
+  --ic-active-bg: linear-gradient(135deg, #334155 0%, #0f172a 100%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5.5px 12px;
+  border-radius: 999px;
+  background: var(--ic-bg);
+  color: var(--ic-color);
+  border: 1.5px solid var(--ic-border);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.12);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+.idiom-cat-chip-v113.is-filter {
+  padding: 7px 13px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.idiom-cat-chip-v113.is-filter:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.18);
+}
+.idiom-cat-chip-v113.is-filter.is-active {
+  background: var(--ic-active-bg);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.34);
+}
+.idiom-cat-chip-v113.is-filter.is-active svg {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+}
+.idiom-cat-chip-v113.is-on-dark {
+  padding: 4.5px 11px;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.22);
+}
+
+/* 6 Distinct Signature Category Palettes */
+.idiom-cat-chip-v113.icat-daily {
+  --ic-bg: linear-gradient(135deg, #fffbeb 0%, #ffedd5 100%);
+  --ic-color: #c2410c;
+  --ic-border: #fdba74;
+  --ic-active-bg: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+}
+.idiom-cat-chip-v113.icat-work {
+  --ic-bg: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+  --ic-color: #3730a3;
+  --ic-border: #a5b4fc;
+  --ic-active-bg: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+}
+.idiom-cat-chip-v113.icat-emotion {
+  --ic-bg: linear-gradient(135deg, #fff1f2 0%, #fce7f3 100%);
+  --ic-color: #be123c;
+  --ic-border: #fda4af;
+  --ic-active-bg: linear-gradient(135deg, #f43f5e 0%, #be123c 100%);
+}
+.idiom-cat-chip-v113.icat-social {
+  --ic-bg: linear-gradient(135deg, #ecfeff 0%, #cffafe 100%);
+  --ic-color: #0e7490;
+  --ic-border: #67e8f9;
+  --ic-active-bg: linear-gradient(135deg, #06b6d4 0%, #0e7490 100%);
+}
+.idiom-cat-chip-v113.icat-success {
+  --ic-bg: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+  --ic-color: #6d28d9;
+  --ic-border: #c4b5fd;
+  --ic-active-bg: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+}
+.idiom-cat-chip-v113.icat-time {
+  --ic-bg: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  --ic-color: #047857;
+  --ic-border: #6ee7b7;
+  --ic-active-bg: linear-gradient(135deg, #10b981 0%, #047857 100%);
+}
+.idiom-v98-cat-pill.idiom-cat-chip-v113 {
+  background: var(--ic-bg) !important;
+  color: var(--ic-color) !important;
+  border: 1.5px solid var(--ic-border) !important;
 }
