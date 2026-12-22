@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-93';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-93';
+} from './ai-coach.js?v=fix-99';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-99';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-93';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-93';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-99';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-99';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -136,7 +136,7 @@ let studyModalDraft = null;
 const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-93',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-99',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -869,7 +869,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-93';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-99';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -889,7 +889,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-93',
+        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-99',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -924,7 +924,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.png?v=fix-93`,
+        src: `assets/streaks/${t.id}.png?v=fix-99`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -949,7 +949,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-93'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-99'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -964,7 +964,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-93'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-99'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -2268,16 +2268,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=fix-93',
-  'assets/capy-idle/02-an-ga.png?v=fix-93',
-  'assets/capy-idle/03-nang-ly.png?v=fix-93',
-  'assets/capy-idle/04-lap-lanh.png?v=fix-93',
-  'assets/capy-idle/05-ve.png?v=fix-93',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-93',
-  'assets/capy-idle/07-lam-banh.png?v=fix-93',
-  'assets/capy-idle/08-hoc-bai.png?v=fix-93',
-  'assets/capy-idle/09-laptop-va-ly.png?v=fix-93',
-  'assets/capy-idle/10-chup-anh.png?v=fix-93'
+  'assets/capy-idle/01-uong-nuoc.png?v=fix-99',
+  'assets/capy-idle/02-an-ga.png?v=fix-99',
+  'assets/capy-idle/03-nang-ly.png?v=fix-99',
+  'assets/capy-idle/04-lap-lanh.png?v=fix-99',
+  'assets/capy-idle/05-ve.png?v=fix-99',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-99',
+  'assets/capy-idle/07-lam-banh.png?v=fix-99',
+  'assets/capy-idle/08-hoc-bai.png?v=fix-99',
+  'assets/capy-idle/09-laptop-va-ly.png?v=fix-99',
+  'assets/capy-idle/10-chup-anh.png?v=fix-99'
 ];
 
 let heroCapyTimerId = null;
@@ -2511,7 +2511,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-93'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-99'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2542,7 +2542,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-93'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-99'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2650,20 +2650,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.png?v=fix-93',
-  2: 'assets/ranks/rank-shield.png?v=fix-93',
-  3: 'assets/ranks/rank-target.png?v=fix-93',
-  4: 'assets/ranks/rank-flame.png?v=fix-93',
-  5: 'assets/ranks/rank-bolt.png?v=fix-93',
-  6: 'assets/ranks/rank-crown.png?v=fix-93',
-  7: 'assets/ranks/ach-laurel.png?v=fix-93',
-  8: 'assets/ranks/ach-grad.png?v=fix-93',
-  9: 'assets/ranks/ach-gem.png?v=fix-93',
-  10: 'assets/ranks/ach-rocket.png?v=fix-93',
-  11: 'assets/ranks/rank-trophy.png?v=fix-93',
-  12: 'assets/ranks/ach-star.png?v=fix-93',
-  13: 'assets/ranks/ach-dragon.png?v=fix-93',
-  14: 'assets/ranks/ach-capyking.png?v=fix-93'
+  1: 'assets/ranks/ach-capy.png?v=fix-99',
+  2: 'assets/ranks/rank-shield.png?v=fix-99',
+  3: 'assets/ranks/rank-target.png?v=fix-99',
+  4: 'assets/ranks/rank-flame.png?v=fix-99',
+  5: 'assets/ranks/rank-bolt.png?v=fix-99',
+  6: 'assets/ranks/rank-crown.png?v=fix-99',
+  7: 'assets/ranks/ach-laurel.png?v=fix-99',
+  8: 'assets/ranks/ach-grad.png?v=fix-99',
+  9: 'assets/ranks/ach-gem.png?v=fix-99',
+  10: 'assets/ranks/ach-rocket.png?v=fix-99',
+  11: 'assets/ranks/rank-trophy.png?v=fix-99',
+  12: 'assets/ranks/ach-star.png?v=fix-99',
+  13: 'assets/ranks/ach-dragon.png?v=fix-99',
+  14: 'assets/ranks/ach-capyking.png?v=fix-99'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3224,12 +3224,12 @@ function renderSituations() {
   const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
 
   const capyImg = scenarioRuntime.listening
-    ? 'assets/capy-idle/06-deo-tai-nghe.png?v=fix-93'
+    ? 'assets/capy-idle/06-deo-tai-nghe.png?v=fix-99'
     : (scenarioRuntime.loading || scenarioRuntime.evaluating)
-      ? 'assets/capy-idle/08-hoc-bai.png?v=fix-93'
+      ? 'assets/capy-idle/08-hoc-bai.png?v=fix-99'
       : sess.finished
-        ? 'assets/capy-idle/04-lap-lanh.png?v=fix-93'
-        : 'assets/capy-idle/09-laptop-va-ly.png?v=fix-93';
+        ? 'assets/capy-idle/04-lap-lanh.png?v=fix-99'
+        : 'assets/capy-idle/09-laptop-va-ly.png?v=fix-99';
 
   const capyStatusText = scenarioRuntime.listening
     ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'
@@ -3563,7 +3563,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-93" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-99" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -4517,25 +4517,31 @@ function renderComm() {
           const linkedDay = DAILY_PLAN.find(d => d.commId === c.id);
           const catCls = c.category === 'office' ? 'is-office' : 'is-daily';
           return `
-            <div class="comm-card comm-card-v2 ${catCls} ${isDone ? 'done' : ''}" data-open-comm="${c.id}">
-              <div class="comm-v2-accent" aria-hidden="true"></div>
-              <div class="comm-v2-top">
-                <div class="comm-v2-emblem" aria-hidden="true">${c.icon || (c.category === 'office' ? '💼' : '☀️')}</div>
-                <div class="comm-v2-badges">
-                  <span class="badge ${c.category === 'office' ? 'badge-indigo' : 'badge-amber'}">
-                    ${c.category === 'office' ? '💼 Văn phòng' : '🏠 Hằng ngày'}
-                  </span>
-                  ${linkedDay ? `<span class="badge badge-slate">Ngày ${linkedDay.day}</span>` : '<span class="badge badge-sky">Mở rộng</span>'}
-                  ${isDone ? '<span class="badge badge-green">✓ Xong</span>' : ''}
+            <div class="comm-card comm-card-v2 comm-card-v95 ${catCls} ${isDone ? 'done' : ''}" data-open-comm="${c.id}">
+              <div class="comm-v95-banner">
+                <span class="comm-v95-wm" aria-hidden="true">${c.icon || (c.category === 'office' ? '💼' : '☀️')}</span>
+                <div class="comm-v95-banner-top">
+                  <span class="comm-v95-cat-pill">${c.category === 'office' ? '💼 Văn phòng' : '🏠 Hằng ngày'}</span>
+                  <div class="comm-v95-banner-right">
+                    ${linkedDay ? `<span class="comm-v95-day-pill">Ngày ${linkedDay.day}</span>` : '<span class="comm-v95-day-pill">Mở rộng</span>'}
+                    ${isDone ? '<span class="comm-v95-done-pill">✓ Xong</span>' : ''}
+                  </div>
                 </div>
               </div>
-              <div class="comm-v2-body">
-                <div class="comm-v2-title">${escapeHtml(c.title)}</div>
-                <div class="comm-v2-sub">${escapeHtml(c.subtitle)}</div>
+              <div class="comm-v95-medallion-row">
+                <div class="comm-v95-medallion" aria-hidden="true">${c.icon || (c.category === 'office' ? '💼' : '☀️')}</div>
+                <span class="comm-v95-level-hint">${isDone ? 'Đã hoàn thành' : 'Sẵn sàng luyện nói'}</span>
               </div>
-              <div class="comm-v2-foot">
-                <span class="comm-v2-stats">📚 ${c.vocab.length} từ · 💬 ${c.patterns.length} mẫu câu</span>
-                <span class="comm-v2-cta">🎙️ Luyện nói →</span>
+              <div class="comm-v95-body">
+                <div class="comm-v95-title">${escapeHtml(c.title)}</div>
+                <div class="comm-v95-sub">${escapeHtml(c.subtitle)}</div>
+              </div>
+              <div class="comm-v95-foot">
+                <div class="comm-v95-stats">
+                  <span class="comm-v95-stat">📚 ${c.vocab.length} từ</span>
+                  <span class="comm-v95-stat">💬 ${c.patterns.length} câu</span>
+                </div>
+                <span class="comm-v95-cta">🎙️ Luyện nói →</span>
               </div>
             </div>
           `;
@@ -4597,49 +4603,129 @@ function renderIdioms() {
   const renderIdiomCard = item => {
     const isSaved = savedSet.has(item.id);
     const isRemembered = rememberedSet.has(item.id);
-    const lm = levelMeta[item.level] || levelMeta.easy;
     const catObj = IDIOM_CATEGORIES.find(c => c.id === item.category);
     const num = indexMap.get(item.id) || 1;
+    const numStr = String(num).padStart(2, '0');
     const lvlCls = item.level === 'hard' ? 'lvl-hard' : item.level === 'medium' ? 'lvl-medium' : 'lvl-easy';
+    const lvlText = item.level === 'hard' ? 'Nâng cao · B1+' : item.level === 'medium' ? 'Trung bình · B1' : 'Dễ · A2–B1';
     return `
-      <article class="idiom-card idiom-card-v2 ${lvlCls} ${isSaved ? 'is-saved' : ''} ${isRemembered ? 'is-remembered' : ''}">
-        <div class="idiom-v2-top">
-          <div class="idiom-v2-tags">
-            <span class="idiom-v2-num">#${num}</span>
-            <span class="badge ${lm.cls}">${lm.label}</span>
-            ${catObj ? `<span class="badge badge-slate">${catObj.icon} ${escapeHtml(catObj.label)}</span>` : ''}
-            ${isRemembered ? '<span class="badge badge-green">✓ Đã nhớ</span>' : ''}
+      <article class="idiom-card idiom-card-v98 ${lvlCls} ${isSaved ? 'is-saved' : ''} ${isRemembered ? 'is-remembered' : ''}" data-open-idiom="${item.id}" role="button" tabindex="0">
+        <div class="idiom-v98-head">
+          <span class="idiom-v98-wm" aria-hidden="true">${numStr}</span>
+          <div class="idiom-v98-top">
+            <span class="idiom-v98-lvl-pill">#${numStr} · ${lvlText}</span>
+            <button type="button" class="idiom-v98-star ${isSaved ? 'is-active' : ''}" data-toggle-idiom="${item.id}" title="${isSaved ? 'Bỏ lưu' : 'Lưu thành ngữ yêu thích'}" aria-label="Lưu thành ngữ">
+              ${isSaved ? '★' : '☆'}
+            </button>
           </div>
-          <button type="button" class="icon-btn idiom-v2-star" style="color:${isSaved ? '#d97706' : 'var(--text-muted)'};border-color:${isSaved ? 'var(--amber-dark)' : 'var(--border)'};" data-toggle-idiom="${item.id}" title="${isSaved ? 'Bỏ lưu' : 'Lưu thành ngữ yêu thích'}">
-            ${isSaved ? '⭐' : '☆'}
-          </button>
+          <div class="idiom-v98-stage">
+            <h3 class="idiom-v98-phrase" lang="en">${escapeHtml(item.idiom)}</h3>
+            <button type="button" class="idiom-v98-play" data-speak="${escapeHtml(item.idiom)}" title="Nghe phát âm thành ngữ" aria-label="Nghe phát âm">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </button>
+          </div>
         </div>
 
-        <div class="idiom-v2-hero">
-          <div class="idiom-v2-phrase" lang="en">${escapeHtml(item.idiom)}</div>
-          <div class="idiom-v2-meaning">💡 ${escapeHtml(item.meaning)}</div>
-        </div>
-
-        <details class="idiom-v2-details">
-          <summary>📖 Xem ví dụ &amp; mẹo dùng</summary>
-          <div class="idiom-v2-more-body">
-            <div class="idiom-v2-lit">Nghĩa đen: <em>"${escapeHtml(item.literal)}"</em></div>
-            <div class="idiom-example-box">
-              <div class="idiom-example-en" lang="en">"${escapeHtml(item.example)}"</div>
-              <div class="idiom-example-vi">→ ${escapeHtml(item.exampleVi)}</div>
-            </div>
-            <div class="idiom-tip">✨ ${escapeHtml(item.tip)}</div>
+        <div class="idiom-v98-body">
+          <div class="idiom-v98-seam-row">
+            <span class="idiom-v98-cat-pill">${catObj ? escapeHtml(catObj.label) : 'Thông dụng'}</span>
+            ${isRemembered ? '<span class="idiom-v98-done-tag">✓ Đã thuộc</span>' : ''}
           </div>
-        </details>
 
-        <div class="idiom-v2-actions">
-          <button type="button" class="btn-3d btn-sky btn-sm" style="flex:1;" data-speak="${escapeHtml(item.idiom)}">🔊 Nghe</button>
-          <button type="button" class="btn-3d btn-amber btn-sm" data-shadow="${escapeHtml(item.example)}">🔁 Shadow</button>
-          <button type="button" class="btn-3d ${isRemembered ? 'btn-white' : 'btn-green'} btn-sm" data-remember-idiom="${item.id}" title="${isRemembered ? 'Bỏ đánh dấu để đưa lại lên đầu danh sách' : 'Đánh dấu đã nhớ'}">
-            ${isRemembered ? '↩️ Học lại' : '✅ Đã nhớ'}
-          </button>
+          <p class="idiom-v98-meaning">${escapeHtml(item.meaning)}</p>
+
+          <div class="idiom-v98-foot">
+            <button type="button" class="idiom-v98-btn is-check ${isRemembered ? 'is-done' : ''}" data-remember-idiom="${item.id}" title="${isRemembered ? 'Bỏ đánh dấu đã nhớ' : 'Đánh dấu đã nhớ'}">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>${isRemembered ? 'Đã nhớ' : 'Ghi nhớ'}</span>
+            </button>
+            <button type="button" class="idiom-v98-btn is-detail" data-open-idiom="${item.id}">
+              <span>Ví dụ &amp; Mẹo</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
         </div>
       </article>
+    `;
+  };
+
+  const renderIdiomModal = () => {
+    if (!ui.activeIdiomModalId) return '';
+    const item = IDIOMS_100.find(it => it.id === ui.activeIdiomModalId);
+    if (!item) return '';
+    const isSaved = savedSet.has(item.id);
+    const isRemembered = rememberedSet.has(item.id);
+    const catObj = IDIOM_CATEGORIES.find(c => c.id === item.category);
+    const num = indexMap.get(item.id) || 1;
+    const numStr = String(num).padStart(2, '0');
+    const lvlCls = item.level === 'hard' ? 'lvl-hard' : item.level === 'medium' ? 'lvl-medium' : 'lvl-easy';
+    const lvlText = item.level === 'hard' ? 'Nâng cao · B1+–B2' : item.level === 'medium' ? 'Trung bình · B1' : 'Dễ · A2–B1';
+    const navPool = [...activeList, ...rememberedList];
+    const curIdx = navPool.findIndex(it => it.id === item.id);
+    const prevId = curIdx > 0 ? navPool[curIdx - 1].id : null;
+    const nextId = curIdx >= 0 && curIdx < navPool.length - 1 ? navPool[curIdx + 1].id : null;
+    return `
+      <div class="idiom-v98-modal-backdrop" data-close-idiom-modal="1" role="dialog" aria-modal="true" aria-label="${escapeHtml(item.idiom)}">
+        <div class="idiom-v98-modal ${lvlCls} ${isRemembered ? 'is-remembered' : ''}">
+          <div class="idiom-v98-modal-head">
+            <span class="idiom-v98-wm" aria-hidden="true">${numStr}</span>
+            <div class="idiom-v98-top">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="idiom-v98-lvl-pill">#${numStr} · ${lvlText}</span>
+                <span class="idiom-v98-lvl-pill">${catObj ? escapeHtml(catObj.label) : 'Thông dụng'}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" class="idiom-v98-star ${isSaved ? 'is-active' : ''}" data-toggle-idiom="${item.id}" title="${isSaved ? 'Bỏ lưu' : 'Lưu yêu thích'}">${isSaved ? '★' : '☆'}</button>
+                <button type="button" class="idiom-v98-close" data-close-idiom-modal="1" aria-label="Đóng cửa sổ">✕</button>
+              </div>
+            </div>
+            <div class="idiom-v98-modal-title-row">
+              <div>
+                <h2 class="idiom-v98-modal-phrase" lang="en">${escapeHtml(item.idiom)}</h2>
+                <div class="idiom-v98-modal-lit">Nghĩa đen: <em>"${escapeHtml(item.literal)}"</em></div>
+              </div>
+              <button type="button" class="idiom-v98-play is-lg" data-speak="${escapeHtml(item.idiom)}" title="Nghe phát âm thành ngữ">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="idiom-v98-modal-body">
+            <div class="idiom-v98-modal-sec">
+              <div class="idiom-v98-sec-kicker">Ý NGHĨA THỰC TẾ</div>
+              <div class="idiom-v98-modal-meaning">${escapeHtml(item.meaning)}</div>
+            </div>
+
+            <div class="idiom-v98-modal-ex-card">
+              <div class="idiom-v98-ex-top">
+                <span class="idiom-v98-sec-kicker" style="margin:0;">VÍ DỤ GIAO TIẾP</span>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="idiom-v98-mini-btn" data-speak="${escapeHtml(item.example)}">🔊 Nghe câu</button>
+                  <button type="button" class="idiom-v98-mini-btn is-accent" data-shadow="${escapeHtml(item.example)}">🔁 Shadow</button>
+                </div>
+              </div>
+              <div class="idiom-v98-modal-ex-en" lang="en">"${escapeHtml(item.example)}"</div>
+              <div class="idiom-v98-modal-ex-vi">${escapeHtml(item.exampleVi)}</div>
+            </div>
+
+            <div class="idiom-v98-modal-tip">
+              <span class="idiom-v98-tip-badge">💡 Mẹo dùng</span>
+              <span>${escapeHtml(item.tip)}</span>
+            </div>
+
+            <div class="idiom-v98-modal-foot">
+              <div class="idiom-v98-nav-group">
+                <button type="button" class="idiom-v98-nav-btn" ${prevId ? `data-open-idiom="${prevId}"` : 'disabled'}>← Trước</button>
+                <button type="button" class="idiom-v98-nav-btn" ${nextId ? `data-open-idiom="${nextId}"` : 'disabled'}>Sau →</button>
+              </div>
+              <button type="button" class="idiom-v98-btn is-check is-lg ${isRemembered ? 'is-done' : ''}" data-remember-idiom="${item.id}">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>${isRemembered ? 'Đã nhớ thành ngữ này' : 'Đánh dấu đã nhớ'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     `;
   };
 
@@ -4788,6 +4874,7 @@ function renderIdioms() {
           </div>
         ` : ''}
       `}
+      ${renderIdiomModal()}
     </div>
   `;
 }
@@ -6106,29 +6193,36 @@ function renderFlashcards() {
         title: `Kho Từ Vựng Trọng Tâm (${allVocab.length} từ · ${expandVocabToSenseItems(allVocab).length} nghĩa)`,
         desc: 'Từ có nhiều nghĩa/từ loại được giữ gọn 1 STT trong danh sách, nhưng tách thành các thẻ & câu hỏi độc lập kèm gợi ý loại từ khi lật thẻ!'
       })}
-      <section class="card card-compact">
-        <div class="toolbar-row">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-            <div class="segmented">
+      <section class="card card-compact fc-command-bar-v94">
+        <div class="fc-cmd-row fc-cmd-top">
+          <div class="fc-cmd-left">
+            <div class="segmented fc-seg-v94">
               <button type="button" class="seg-btn ${ui.fcView !== 'table' ? 'active' : ''}" data-fc-view="cards">🃏 Lật thẻ SRS (${deck.length})</button>
               <button type="button" class="seg-btn ${ui.fcView === 'table' ? 'active' : ''}" data-fc-view="table">📋 Danh sách (${allVocab.length})</button>
             </div>
-            <select id="fc-status-select" class="select-field">
+          </div>
+          <div class="fc-cmd-right">
+            <select id="fc-status-select" class="select-field fc-select-v94" aria-label="Lọc trạng thái thuộc">
               <option value="all" ${ui.fcStatus === 'all' ? 'selected' : ''}>Mọi trạng thái</option>
               <option value="new" ${ui.fcStatus === 'new' ? 'selected' : ''}>Chưa thuộc</option>
               <option value="learning" ${ui.fcStatus === 'learning' ? 'selected' : ''}>Đang nhớ</option>
               <option value="mastered" ${ui.fcStatus === 'mastered' ? 'selected' : ''}>Đã thuộc</option>
             </select>
-            <select id="fc-sort-select" class="select-field" title="Sắp xếp thứ tự từ vựng">
+            <select id="fc-sort-select" class="select-field fc-select-v94" title="Sắp xếp thứ tự từ vựng">
               <option value="newest" ${ui.fcSort === 'newest' ? 'selected' : ''}>🆕 Mới nhất → Cũ nhất</option>
               <option value="oldest" ${ui.fcSort === 'oldest' ? 'selected' : ''}>🔢 Cũ nhất → Mới nhất</option>
             </select>
           </div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-            <span class="badge badge-sky" style="padding:7px 11px;">🇺🇸 Giọng Anh–Mỹ · ${state.speechRate || ENGLISH_SPEECH_RATE}x</span>
-            <button type="button" id="fc-shuffle-btn" class="btn-3d btn-amber btn-sm"><i data-lucide="shuffle" width="15" height="15"></i> Trộn thẻ</button>
-            <button type="button" id="open-add-word-btn" class="btn-3d btn-green btn-sm"><i data-lucide="plus" width="15" height="15"></i> Thêm từ mới</button>
-            ${(state.deletedVocabIds || []).length > 0 ? `<button type="button" id="restore-deleted-vocab-btn" class="btn-3d btn-white btn-sm" title="Khôi phục các từ đã xóa khỏi ôn tập">♻️ Khôi phục (${state.deletedVocabIds.length})</button>` : ''}
+        </div>
+        <div class="fc-cmd-divider" aria-hidden="true"></div>
+        <div class="fc-cmd-row fc-cmd-bottom">
+          <div class="fc-cmd-left">
+            <span class="fc-voice-pill">🇺🇸 Giọng Anh–Mỹ · <strong>${state.speechRate || ENGLISH_SPEECH_RATE}x</strong></span>
+            <button type="button" id="fc-shuffle-btn" class="btn-3d btn-white btn-sm fc-act-subtle"><i data-lucide="shuffle" width="14" height="14"></i> Trộn thẻ</button>
+            ${(state.deletedVocabIds || []).length > 0 ? `<button type="button" id="restore-deleted-vocab-btn" class="btn-3d btn-white btn-sm fc-act-subtle" title="Khôi phục các từ đã xóa khỏi ôn tập">♻️ Khôi phục (${state.deletedVocabIds.length})</button>` : ''}
+          </div>
+          <div class="fc-cmd-right">
+            <button type="button" id="open-add-word-btn" class="btn-3d btn-green btn-sm fc-act-primary"><i data-lucide="plus" width="15" height="15"></i> Thêm từ mới</button>
           </div>
         </div>
       </section>
@@ -7583,6 +7677,13 @@ document.addEventListener('click', async e => {
   }
   const idiomCatBtn = target.closest('[data-idiom-cat]');
   if (idiomCatBtn) { ui.idiomCategory = idiomCatBtn.dataset.idiomCat; playSound('click', state.soundEnabled); render(); return; }
+  const closeIdiomModalEl = target.closest('[data-close-idiom-modal]');
+  if (closeIdiomModalEl && (target === closeIdiomModalEl || closeIdiomModalEl.classList.contains('idiom-v98-close'))) {
+    ui.activeIdiomModalId = null;
+    render();
+    return;
+  }
+
   const toggleIdiomBtn = target.closest('[data-toggle-idiom]');
   if (toggleIdiomBtn) {
     const iid = toggleIdiomBtn.dataset.toggleIdiom;
@@ -7618,6 +7719,17 @@ document.addEventListener('click', async e => {
     saveState();
     render();
     return;
+  }
+
+  const openIdiomBtn = target.closest('[data-open-idiom]');
+  if (openIdiomBtn && !target.closest('[data-speak], [data-shadow], [data-toggle-idiom], [data-remember-idiom]')) {
+    const iid = openIdiomBtn.dataset.openIdiom;
+    if (iid) {
+      ui.activeIdiomModalId = iid;
+      playSound('click', state.soundEnabled);
+      render();
+      return;
+    }
   }
 
   if (target.closest('#idiom-review-toggle-btn')) {
@@ -9311,7 +9423,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-93" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-99" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
@@ -9939,3 +10051,14 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', () => stopSpeaking());
 // === v76 AUTO-STOP READING END ===
+
+// V98: Close Idiom overlay modal on Escape key
+if (!window.__idiomModalEscBound) {
+  window.__idiomModalEscBound = true;
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && ui.activeIdiomModalId) {
+      ui.activeIdiomModalId = null;
+      render();
+    }
+  });
+}
