@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-89';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-89';
+} from './ai-coach.js?v=fix-90';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-90';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-89';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-89';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-90';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-90';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -136,7 +136,7 @@ let studyModalDraft = null;
 const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-89',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-90',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -869,7 +869,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-89';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-90';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -889,7 +889,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-89',
+        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-90',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -924,7 +924,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.png?v=fix-89`,
+        src: `assets/streaks/${t.id}.png?v=fix-90`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -949,7 +949,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-89'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-90'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -964,7 +964,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-89'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-90'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -2268,16 +2268,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=fix-89',
-  'assets/capy-idle/02-an-ga.png?v=fix-89',
-  'assets/capy-idle/03-nang-ly.png?v=fix-89',
-  'assets/capy-idle/04-lap-lanh.png?v=fix-89',
-  'assets/capy-idle/05-ve.png?v=fix-89',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-89',
-  'assets/capy-idle/07-lam-banh.png?v=fix-89',
-  'assets/capy-idle/08-hoc-bai.png?v=fix-89',
-  'assets/capy-idle/09-laptop-va-ly.png?v=fix-89',
-  'assets/capy-idle/10-chup-anh.png?v=fix-89'
+  'assets/capy-idle/01-uong-nuoc.png?v=fix-90',
+  'assets/capy-idle/02-an-ga.png?v=fix-90',
+  'assets/capy-idle/03-nang-ly.png?v=fix-90',
+  'assets/capy-idle/04-lap-lanh.png?v=fix-90',
+  'assets/capy-idle/05-ve.png?v=fix-90',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-90',
+  'assets/capy-idle/07-lam-banh.png?v=fix-90',
+  'assets/capy-idle/08-hoc-bai.png?v=fix-90',
+  'assets/capy-idle/09-laptop-va-ly.png?v=fix-90',
+  'assets/capy-idle/10-chup-anh.png?v=fix-90'
 ];
 
 let heroCapyTimerId = null;
@@ -2511,7 +2511,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-89'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-90'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2542,7 +2542,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-89'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-90'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2650,20 +2650,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.png?v=fix-89',
-  2: 'assets/ranks/rank-shield.png?v=fix-89',
-  3: 'assets/ranks/rank-target.png?v=fix-89',
-  4: 'assets/ranks/rank-flame.png?v=fix-89',
-  5: 'assets/ranks/rank-bolt.png?v=fix-89',
-  6: 'assets/ranks/rank-crown.png?v=fix-89',
-  7: 'assets/ranks/ach-laurel.png?v=fix-89',
-  8: 'assets/ranks/ach-grad.png?v=fix-89',
-  9: 'assets/ranks/ach-gem.png?v=fix-89',
-  10: 'assets/ranks/ach-rocket.png?v=fix-89',
-  11: 'assets/ranks/rank-trophy.png?v=fix-89',
-  12: 'assets/ranks/ach-star.png?v=fix-89',
-  13: 'assets/ranks/ach-dragon.png?v=fix-89',
-  14: 'assets/ranks/ach-capyking.png?v=fix-89'
+  1: 'assets/ranks/ach-capy.png?v=fix-90',
+  2: 'assets/ranks/rank-shield.png?v=fix-90',
+  3: 'assets/ranks/rank-target.png?v=fix-90',
+  4: 'assets/ranks/rank-flame.png?v=fix-90',
+  5: 'assets/ranks/rank-bolt.png?v=fix-90',
+  6: 'assets/ranks/rank-crown.png?v=fix-90',
+  7: 'assets/ranks/ach-laurel.png?v=fix-90',
+  8: 'assets/ranks/ach-grad.png?v=fix-90',
+  9: 'assets/ranks/ach-gem.png?v=fix-90',
+  10: 'assets/ranks/ach-rocket.png?v=fix-90',
+  11: 'assets/ranks/rank-trophy.png?v=fix-90',
+  12: 'assets/ranks/ach-star.png?v=fix-90',
+  13: 'assets/ranks/ach-dragon.png?v=fix-90',
+  14: 'assets/ranks/ach-capyking.png?v=fix-90'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3224,12 +3224,12 @@ function renderSituations() {
   const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
 
   const capyImg = scenarioRuntime.listening
-    ? 'assets/capy-idle/06-deo-tai-nghe.png?v=fix-89'
+    ? 'assets/capy-idle/06-deo-tai-nghe.png?v=fix-90'
     : (scenarioRuntime.loading || scenarioRuntime.evaluating)
-      ? 'assets/capy-idle/08-hoc-bai.png?v=fix-89'
+      ? 'assets/capy-idle/08-hoc-bai.png?v=fix-90'
       : sess.finished
-        ? 'assets/capy-idle/04-lap-lanh.png?v=fix-89'
-        : 'assets/capy-idle/09-laptop-va-ly.png?v=fix-89';
+        ? 'assets/capy-idle/04-lap-lanh.png?v=fix-90'
+        : 'assets/capy-idle/09-laptop-va-ly.png?v=fix-90';
 
   const capyStatusText = scenarioRuntime.listening
     ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'
@@ -3456,31 +3456,29 @@ function renderDailyPath() {
           <div class="hero-bg-art" id="hero-bg-parallax" aria-hidden="true"></div>
           <div class="hero-bg-scrim" aria-hidden="true"></div>
 
-          <div class="hero-masthead">
-            <div class="mast-left">
-              <h1 id="home-title">Học tiếng Anh <span class="hero-title-accent">mỗi ngày.</span></h1>
-              <span class="mast-v1-tag"><i></i> App V1 · IELTS 5.0</span>
-            </div>
-            <div class="streak-strip" title="${finished ? 'Đã hoàn thành lộ trình B1!' : greeting}">
-              <button type="button" class="streak-fire" data-open-streak-popover="1" data-streak-tier="${getStreakTier(state.streak || 0).id}" title="Bấm xem các dạng tiến hóa chuỗi Streak">${renderStreakFlameSvg(getStreakTier(state.streak || 0), 20)}<span>${state.streak || 0} ngày</span><span class="streak-caret" aria-hidden="true">▾</span></button>
-              <div class="streak-days" aria-label="Nhịp học 7 ngày trong tuần">
-                ${(() => {
-                  const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-                  const todayIdx = (new Date().getDay() + 6) % 7;
-                  const sCount = Math.min(7, Math.max(0, state.streak || 0));
-                  return labels.map((lb, i) => {
-                    const cls = i === todayIdx
-                      ? 'is-today'
-                      : (i < todayIdx && (todayIdx - i) <= sCount ? 'is-done' : '');
-                    return `<span class="sday ${cls}">${lb}</span>`;
-                  }).join('');
-                })()}
-              </div>
-            </div>
-          </div>
-
           <div class="hero-bento-stage">
             <div class="hero-left-col">
+              <div class="hero-masthead">
+                <div class="mast-left">
+                  <h1 id="home-title">Học tiếng Anh <span class="hero-title-accent">mỗi ngày.</span></h1>
+                </div>
+                <div class="streak-strip" title="${finished ? 'Đã hoàn thành lộ trình B1!' : greeting}">
+                  <button type="button" class="streak-fire" data-open-streak-popover="1" data-streak-tier="${getStreakTier(state.streak || 0).id}" title="Bấm xem các dạng tiến hóa chuỗi Streak">${renderStreakFlameSvg(getStreakTier(state.streak || 0), 20)}<span>${state.streak || 0} ngày</span><span class="streak-caret" aria-hidden="true">▾</span></button>
+                  <div class="streak-days" aria-label="Nhịp học 7 ngày trong tuần">
+                    ${(() => {
+                      const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+                      const todayIdx = (new Date().getDay() + 6) % 7;
+                      const sCount = Math.min(7, Math.max(0, state.streak || 0));
+                      return labels.map((lb, i) => {
+                        const cls = i === todayIdx
+                          ? 'is-today'
+                          : (i < todayIdx && (todayIdx - i) <= sCount ? 'is-done' : '');
+                        return `<span class="sday ${cls}">${lb}</span>`;
+                      }).join('');
+                    })()}
+                  </div>
+                </div>
+              </div>
               <div class="day-ticket">
                 <div class="ticket-top">
                   <div class="day-num-badge">
@@ -3553,7 +3551,7 @@ function renderDailyPath() {
             <div class="bstat-tile">
               <span class="bstat-ico is-rank" aria-hidden="true"><img src="${RANK_3D_ASSETS[rank.level] || RANK_3D_ASSETS[1]}" alt="" /></span>
               <div>
-                <span>DANH HIỆU V1</span>
+                <span>DANH HIỆU</span>
                 <strong>${escapeHtml(rank.current.title)}</strong>
               </div>
             </div>
@@ -3565,7 +3563,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-89" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-90" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -3604,10 +3602,10 @@ function renderDailyPath() {
               </div>
             </div>
             ${rank.upcoming ? `<div class="honor-upcoming"><span>Mốc kế tiếp: <strong>${rank.upcoming.icon} ${rank.upcoming.title}</strong> · ${rank.upcoming.min.toLocaleString('vi-VN')} XP</span></div>` : ''}
-            <div class="honor-roadmap-panel is-floating-popover ${ui.honorRoadmapOpen ? 'is-open' : ''}" id="honor-roadmap-panel" role="dialog" aria-label="Lộ trình 14 danh hiệu App V1" ${ui.honorRoadmapOpen ? '' : 'hidden'}>
+            <div class="honor-roadmap-panel is-floating-popover ${ui.honorRoadmapOpen ? 'is-open' : ''}" id="honor-roadmap-panel" role="dialog" aria-label="Lộ trình 14 danh hiệu" ${ui.honorRoadmapOpen ? '' : 'hidden'}>
               <div class="pop-head">
                 <div>
-                  <strong>Lộ trình 14 danh hiệu App V1</strong>
+                  <strong>Lộ trình 14 danh hiệu</strong>
                   <small>Destination B1 → Đỉnh cao IELTS 5.0 (24.000 XP)</small>
                 </div>
                 <button type="button" class="pop-close" id="close-honor-roadmap-btn" aria-label="Đóng bảng lộ trình">✕</button>
@@ -3721,7 +3719,7 @@ function renderDailyPath() {
                   <div class="hino-v58-ring-lbl"><strong>${pctNum}%</strong><span>${doneDaysCount}/${totalDays}</span></div>
                 </div>
                 <div>
-                  <div class="hino-v58-kicker">App V1 · A2 → B1</div>
+                  <div class="hino-v58-kicker">Destination B1 · A2 → B1</div>
                   <h2 id="home-path-title" class="hino-v58-rm-title">Lộ trình ${totalDays} ngày</h2>
                   <p class="hino-v58-rm-sub">2 ngày sách · 1 ngày giao tiếp</p>
                 </div>
@@ -9313,7 +9311,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-89" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-90" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {

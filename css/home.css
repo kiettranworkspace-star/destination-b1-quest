@@ -8424,3 +8424,110 @@ input.input-field, textarea.input-field, select.select-field, .blank-input,
   max-width: 90%;
   text-align: center;
 }
+
+
+/* === V90: Compact Balanced Hero + Tight Right Sidebar === */
+.home-overview {
+  align-items: stretch !important;
+}
+.home-hero.hero-flagship.hero-bright-v53 {
+  min-height: 0 !important;
+  gap: 12px !important;
+  padding: 18px 20px 16px !important;
+  justify-content: space-between !important;
+}
+.hero-bright-v53 .hero-bento-stage {
+  grid-template-columns: minmax(0, 1.36fr) minmax(215px, 0.72fr) !important;
+  gap: 14px !important;
+  align-items: stretch !important;
+}
+.hero-bright-v53 .hero-left-col {
+  gap: 10px !important;
+  justify-content: space-between !important;
+}
+.hero-bright-v53 .hero-masthead {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+}
+.hero-bright-v53 #home-title {
+  font-size: clamp(28px, 3vw, 34px) !important;
+  line-height: 1.08 !important;
+}
+.hero-bright-v53 .home-hero-art.hero-mascot-open {
+  min-height: 0 !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding-top: 2px !important;
+}
+.hero-bright-v53 .home-hero-art.hero-mascot-open p.sunlit-tag {
+  margin: 0 !important;
+  align-self: center !important;
+  max-width: 244px !important;
+  width: 100% !important;
+  padding: 8px 12px !important;
+  font-size: 11.5px !important;
+  line-height: 1.4 !important;
+}
+.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn {
+  width: 214px !important;
+  height: 214px !important;
+  margin: 0 0 -10px 0 !important;
+}
+.hero-bright-v53 .home-hero-art.hero-mascot-open .hero-mascot-img {
+  width: 214px !important;
+  height: 214px !important;
+}
+.hero-bright-v53 .capy-xp-pill {
+  bottom: 4px !important;
+}
+.hero-bright-v53 .bright-stats-row {
+  margin-top: 0 !important;
+}
+
+/* Compact vertical spacing on Right Progress Sidebar */
+.card.home-progress {
+  padding: 13px 14px 11px !important;
+  gap: 8px !important;
+  justify-content: flex-start !important;
+}
+.home-progress .home-honor-board.is-featured {
+  padding: 11px 13px 10px !important;
+  gap: 6px !important;
+}
+.home-progress .honor-crest-stage {
+  padding: 2px 0 !important;
+  gap: 6px !important;
+}
+.home-progress .honor-upcoming {
+  margin-top: 0 !important;
+  padding-top: 4px !important;
+}
+.home-progress .home-panel-head,
+.home-progress .home-panel-head-sub {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.home-progress .home-metrics {
+  gap: 7px !important;
+}
+.home-progress .home-goal {
+  padding: 8px 11px !important;
+  gap: 4px !important;
+  margin: 0 !important;
+}
+.home-progress .home-settings {
+  margin-top: 0 !important;
+  padding-top: 6px !important;
+}
+.home-progress .home-settings summary {
+  min-height: 28px !important;
+  padding-top: 2px !important;
+}
+@media (max-width: 960px) {
+  .hero-bright-v53 .hero-bento-stage {
+    grid-template-columns: 1fr !important;
+  }
+}
