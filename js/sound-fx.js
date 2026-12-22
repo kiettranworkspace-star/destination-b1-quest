@@ -585,12 +585,26 @@ async function playCachedEntry(entry, rate, mySeq, onEnded) {
   });
 }
 
+let activeBrowserUtterance = null;
+let browserSpeakPoll = null;
+let browserSpeakMaxTimer = null;
+
+function clearBrowserSpeakGuards() {
+  if (browserSpeakPoll) { clearInterval(browserSpeakPoll); browserSpeakPoll = null; }
+  if (browserSpeakMaxTimer) { clearTimeout(browserSpeakMaxTimer); browserSpeakMaxTimer = null; }
+  if (activeBrowserUtterance) {
+    try { activeBrowserUtterance.onend = null; activeBrowserUtterance.onerror = null; } catch (_) {}
+    activeBrowserUtterance = null;
+  }
+}
+
 export function stopSpeaking() {
   speechSeq++;
   if (shadowTimer) {
     clearTimeout(shadowTimer);
     shadowTimer = null;
   }
+  clearBrowserSpeakGuards();
   if (activeSourceNode) {
     try { activeSourceNode.onended = null; activeSourceNode.stop(0); } catch (_) {}
     activeSourceNode = null;
@@ -622,16 +636,50 @@ function speakBrowserFallback(cleanText, rate, onEnded = null) {
     if (onEnded) onEnded();
     return;
   }
+  clearBrowserSpeakGuards();
+  const mySeq = speechSeq;
   let settled = false;
   const done = () => {
     if (settled) return;
     settled = true;
+    clearBrowserSpeakGuards();
+    if (mySeq !== speechSeq) return;
     if (onEnded) onEnded();
   };
-  const utt = createEnglishUtterance(cleanText, rate, pickAmericanMaleVoice());
-  utt.onend = done;
-  utt.onerror = done;
-  window.speechSynthesis.speak(utt);
+  const startSpeak = () => {
+    if (settled || mySeq !== speechSeq) return;
+    const utt = createEnglishUtterance(cleanText, rate, pickAmericanMaleVoice());
+    activeBrowserUtterance = utt; // Prevent Chrome/Edge GC from killing onend
+    let startedAt = Date.now();
+    let sawSpeaking = false;
+    utt.onstart = () => { sawSpeaking = true; startedAt = Date.now(); };
+    utt.onend = done;
+    utt.onerror = (ev) => {
+      if (ev && ev.error === 'interrupted' && mySeq !== speechSeq) return;
+      done();
+    };
+    try {
+      window.speechSynthesis.resume();
+      window.speechSynthesis.speak(utt);
+    } catch (_) {
+      done();
+      return;
+    }
+    const safeRate = Math.max(0.84, Math.min(1.18, Number(rate) || ENGLISH_SPEECH_RATE));
+    const estMs = Math.max(2400, Math.round((cleanText.length / 10.5) * (1000 / safeRate)) + 2200);
+    browserSpeakPoll = setInterval(() => {
+      if (settled || mySeq !== speechSeq) { clearBrowserSpeakGuards(); return; }
+      const synth = window.speechSynthesis;
+      if (synth.speaking) {
+        sawSpeaking = true;
+      } else if ((sawSpeaking && Date.now() - startedAt > 450) || Date.now() - startedAt > 1800) {
+        if (!synth.pending) done();
+      }
+    }, 220);
+    browserSpeakMaxTimer = setTimeout(done, estMs);
+  };
+  // Brief yield after speechSynthesis.cancel() so Chrome/Edge doesn't drop onend on the next utterance
+  setTimeout(startSpeak, 55);
 }
 
 export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE) {

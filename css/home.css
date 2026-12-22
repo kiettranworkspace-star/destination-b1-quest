@@ -10060,8 +10060,7 @@ body[data-vn-theme="birthday"] #bright-hero-stage.home-hero.hero-flagship.hero-b
 }
 
 /* 2. Remove corner Capybara 🙈 hide/show toggle button */
-#peeking-bino-toggle,
-#margin-toggle-btn {
+#peeking-bino-toggle {
   display: none !important;
 }
 
@@ -10409,4 +10408,444 @@ body[data-vn-theme="birthday"] #bright-hero-stage.home-hero.hero-flagship.hero-b
   background: var(--ic-bg) !important;
   color: var(--ic-color) !important;
   border: 1.5px solid var(--ic-border) !important;
+}
+
+/* === V114: Hero XP Pill Above Capy + Idiom Studio Toolbar + Frameless Day Stamp + Comm Card Pop === */
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .capy-xp-pill {
+  z-index: 20 !important;
+}
+
+.idiom-toolbar-v114 {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(226, 232, 240, 0.95);
+  border-radius: 22px;
+  padding: 16px 18px;
+  box-shadow: 0 12px 30px -14px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.idiom-toolbar-top-v114 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.idiom-lvl-bar-v114 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.idiom-lvl-chip-v114 {
+  --il-bg: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  --il-color: #334155;
+  --il-border: #cbd5e1;
+  --il-active-bg: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+  --il-cnt-bg: rgba(15, 23, 42, 0.08);
+  --il-cnt-color: #334155;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6.5px 10px 6.5px 12px;
+  border-radius: 999px;
+  background: var(--il-bg);
+  color: var(--il-color);
+  border: 1.5px solid var(--il-border);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 12px -5px rgba(15, 23, 42, 0.12);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+.idiom-lvl-chip-v114:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.18);
+}
+.idiom-lvl-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--il-cnt-bg);
+  color: var(--il-cnt-color);
+  font-size: 11px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.idiom-lvl-chip-v114.is-active {
+  background: var(--il-active-bg);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.34);
+}
+.idiom-lvl-chip-v114.is-active .idiom-lvl-cnt {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+.idiom-lvl-chip-v114.is-active svg {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.24));
+}
+
+.idiom-lvl-chip-v114.ilvl-all {
+  --il-bg: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+  --il-color: #3730a3;
+  --il-border: #a5b4fc;
+  --il-active-bg: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+  --il-cnt-bg: rgba(79, 70, 229, 0.14);
+  --il-cnt-color: #3730a3;
+}
+.idiom-lvl-chip-v114.ilvl-easy {
+  --il-bg: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  --il-color: #047857;
+  --il-border: #6ee7b7;
+  --il-active-bg: linear-gradient(135deg, #10b981 0%, #047857 100%);
+  --il-cnt-bg: rgba(16, 185, 129, 0.16);
+  --il-cnt-color: #047857;
+}
+.idiom-lvl-chip-v114.ilvl-medium {
+  --il-bg: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  --il-color: #b45309;
+  --il-border: #fcd34d;
+  --il-active-bg: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  --il-cnt-bg: rgba(245, 158, 11, 0.18);
+  --il-cnt-color: #b45309;
+}
+.idiom-lvl-chip-v114.ilvl-hard {
+  --il-bg: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+  --il-color: #be123c;
+  --il-border: #fda4af;
+  --il-active-bg: linear-gradient(135deg, #f43f5e 0%, #be123c 100%);
+  --il-cnt-bg: rgba(244, 63, 94, 0.16);
+  --il-cnt-color: #be123c;
+}
+.idiom-lvl-chip-v114.ilvl-saved {
+  --il-bg: linear-gradient(135deg, #fefce8 0%, #fef08a 100%);
+  --il-color: #a16207;
+  --il-border: #facc15;
+  --il-active-bg: linear-gradient(135deg, #eab308 0%, #ca8a04 100%);
+  --il-cnt-bg: rgba(202, 138, 4, 0.18);
+  --il-cnt-color: #854d0e;
+}
+
+.idiom-toolbar-right-v114 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.idiom-rev-toggle-v114 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px 7px 14px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px -6px rgba(5, 150, 105, 0.45);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+.idiom-rev-toggle-v114:hover {
+  transform: translateY(-1.5px);
+  filter: brightness(1.04);
+}
+.idiom-rev-toggle-v114.is-open {
+  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+  box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.5);
+}
+.idiom-rev-toggle-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  font-size: 11px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.idiom-stat-pill-v114 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6.5px 13px;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  white-space: nowrap;
+}
+.idiom-stat-pill-v114 strong { color: #0f172a; font-weight: 900; }
+.idiom-stat-pill-v114 .is-done strong { color: #059669; }
+.idiom-stat-sep { width: 4px; height: 4px; border-radius: 50%; background: #cbd5e1; }
+
+.idiom-search-wrap-v114 { position: relative; display: flex; align-items: center; }
+.idiom-search-ico-v114 { position: absolute; left: 14px; color: #64748b; pointer-events: none; }
+.idiom-search-input-v114 {
+  width: 100%;
+  padding: 11px 14px 11px 40px;
+  border-radius: 14px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.idiom-search-input-v114:focus {
+  background: #ffffff;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3.5px rgba(99, 102, 241, 0.14);
+}
+.idiom-search-input-v114::placeholder { color: #94a3b8; font-weight: 500; }
+
+.idiom-rev-pill.is-mode,
+.idiom-rev-ghost,
+.idiom-rev-cta-white {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* === V114: Frameless Editorial Day Stamp on Giao tiếp Cards === */
+.comm-card.comm-card-v95 .comm-v95-banner-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.comm-v114-day-stamp {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 2px 5px 0 !important;
+  line-height: 1;
+  user-select: none;
+}
+.comm-v114-day-stamp::after {
+  content: '';
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  width: 24px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f43f5e 0%, #fb923c 100%);
+  opacity: 0.95;
+}
+.comm-card.comm-card-v95.is-office .comm-v114-day-stamp::after {
+  background: linear-gradient(90deg, #4f46e5 0%, #38bdf8 100%);
+}
+.comm-card.comm-card-v95.done .comm-v114-day-stamp::after {
+  background: linear-gradient(90deg, #059669 0%, #2dd4bf 100%);
+}
+.comm-v114-day-lbl {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #be123c;
+  margin-bottom: 1px;
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.98), 0 0 2px rgba(255, 255, 255, 0.98);
+}
+.comm-card.comm-card-v95.is-office .comm-v114-day-lbl { color: #3730a3; }
+.comm-card.comm-card-v95.done .comm-v114-day-lbl { color: #047857; }
+.comm-v114-day-num {
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 0.88;
+  font-variant-numeric: tabular-nums;
+  color: #0f172a;
+  text-shadow: 0 2px 10px rgba(255, 255, 255, 0.98), 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.comm-card.comm-card-v95.is-daily .comm-v114-day-num { color: #9f1239; }
+.comm-card.comm-card-v95.is-office .comm-v114-day-num { color: #1e1b4b; }
+.comm-card.comm-card-v95.done .comm-v114-day-num { color: #064e3b; }
+.comm-v114-day-num.is-txt { font-size: 13px; letter-spacing: 0.04em; line-height: 1.15; }
+
+/* === V114: High-Contrast Pop for Category Pill, 3D Medallion & Title on Giao tiếp Cards === */
+.comm-card.comm-card-v95.is-office .comm-v95-cat-pill,
+.comm-card.comm-card-v95.is-office.done .comm-v95-cat-pill {
+  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  box-shadow: 0 6px 16px -4px rgba(67, 56, 202, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  font-weight: 800 !important;
+  padding: 5.5px 12px !important;
+}
+.comm-card.comm-card-v95.is-daily .comm-v95-cat-pill,
+.comm-card.comm-card-v95.is-daily.done .comm-v95-cat-pill {
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  box-shadow: 0 6px 16px -4px rgba(225, 29, 72, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  font-weight: 800 !important;
+  padding: 5.5px 12px !important;
+}
+.comm-card.comm-card-v95 .comm-v95-medallion {
+  width: 60px !important;
+  height: 60px !important;
+  border-radius: 18px !important;
+  background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%) !important;
+  border: 2px solid #ffffff !important;
+  box-shadow:
+    0 12px 24px -8px rgba(15, 23, 42, 0.24),
+    0 4px 10px -2px rgba(79, 70, 229, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+}
+.comm-card.comm-card-v95.is-daily .comm-v95-medallion {
+  box-shadow:
+    0 12px 24px -8px rgba(15, 23, 42, 0.22),
+    0 4px 12px -2px rgba(244, 63, 94, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+}
+.comm-card.comm-card-v95.done .comm-v95-medallion {
+  box-shadow:
+    0 12px 24px -8px rgba(15, 23, 42, 0.22),
+    0 4px 12px -2px rgba(16, 185, 129, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+}
+.comm-card.comm-card-v95 .comm-v95-medallion svg {
+  width: 34px !important;
+  height: 34px !important;
+  filter: drop-shadow(0 3px 5px rgba(15, 23, 42, 0.18));
+}
+.comm-card.comm-card-v95 .comm-v95-title {
+  color: #090d16 !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.025em !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* === V115: Ultra-Clean Calm Minimalist Idiom Filter Bar (Zero Visual Clutter) === */
+.idiom-toolbar-v114 {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 20px !important;
+  padding: 13px 16px !important;
+  box-shadow: 0 8px 24px -14px rgba(15, 23, 42, 0.1) !important;
+  gap: 10px !important;
+}
+.idiom-toolbar-top-v114 {
+  gap: 10px !important;
+}
+/* Unified calm segmented track for Level filters */
+.idiom-lvl-bar-v114 {
+  background: #f1f5f9 !important;
+  padding: 3.5px !important;
+  border-radius: 14px !important;
+  gap: 3px !important;
+  border: 1px solid #e2e8f0;
+}
+.idiom-lvl-chip-v114 {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: #475569 !important;
+  box-shadow: none !important;
+  border-radius: 10.5px !important;
+  padding: 6px 10px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+.idiom-lvl-chip-v114:hover {
+  transform: none !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  color: #0f172a !important;
+  box-shadow: none !important;
+}
+.idiom-lvl-chip-v114 .idiom-lvl-cnt {
+  background: rgba(15, 23, 42, 0.06) !important;
+  color: #64748b !important;
+  height: 18px !important;
+  min-width: 20px !important;
+  font-size: 10.5px !important;
+}
+.idiom-lvl-chip-v114.is-active {
+  background: var(--il-active-bg) !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.3) !important;
+}
+.idiom-lvl-chip-v114.is-active .idiom-lvl-cnt {
+  background: rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+}
+
+/* Calm neutral category chips in filter bar — color lights up ONLY when active/hover */
+.idiom-toolbar-v114 .idiom-cat-bar-v113 {
+  gap: 6px !important;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+.idiom-toolbar-v114 .idiom-cat-chip-v113.is-filter {
+  background: #ffffff !important;
+  color: #475569 !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: none !important;
+  padding: 5px 11px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+}
+.idiom-toolbar-v114 .idiom-cat-chip-v113.is-filter:hover {
+  transform: none !important;
+  background: var(--ic-bg) !important;
+  color: var(--ic-color) !important;
+  border-color: var(--ic-border) !important;
+  box-shadow: none !important;
+}
+.idiom-toolbar-v114 .idiom-cat-chip-v113.is-filter.is-active {
+  background: var(--ic-active-bg) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.28) !important;
+}
+
+/* Slimmer right controls & search bar */
+.idiom-rev-toggle-v114 {
+  padding: 6.5px 10px 6.5px 13px !important;
+  font-size: 12px !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 12px -4px rgba(5, 150, 105, 0.35) !important;
+}
+.idiom-rev-toggle-v114.is-open {
+  box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.38) !important;
+}
+.idiom-stat-pill-v114 {
+  padding: 6px 11px !important;
+  border-radius: 12px !important;
+  border: 1px solid #e2e8f0 !important;
+  font-size: 11.5px !important;
+}
+.idiom-search-input-v114 {
+  padding: 9px 14px 9px 38px !important;
+  border-radius: 12px !important;
+  border: 1px solid #e2e8f0 !important;
+  font-size: 13px !important;
 }
