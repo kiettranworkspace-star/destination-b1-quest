@@ -10743,109 +10743,95 @@ body[data-vn-theme="birthday"] #bright-hero-stage.home-hero.hero-flagship.hero-b
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
-/* === V115: Ultra-Clean Calm Minimalist Idiom Filter Bar (Zero Visual Clutter) === */
+
+/* === V116: Keep 100% Vibrant v114 Colors, Fix Ragged Wrapping into Clean 3-Line Layout === */
 .idiom-toolbar-v114 {
-  background: rgba(255, 255, 255, 0.96) !important;
-  border: 1px solid #e2e8f0 !important;
-  border-radius: 20px !important;
-  padding: 13px 16px !important;
-  box-shadow: 0 8px 24px -14px rgba(15, 23, 42, 0.1) !important;
-  gap: 10px !important;
+  padding: 14px 16px !important;
+  gap: 11px !important;
 }
+/* Row 1: Level chips Left <-> Review & Stat Right on ONE clean line */
 .idiom-toolbar-top-v114 {
-  gap: 10px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
 }
-/* Unified calm segmented track for Level filters */
 .idiom-lvl-bar-v114 {
-  background: #f1f5f9 !important;
-  padding: 3.5px !important;
-  border-radius: 14px !important;
-  gap: 3px !important;
-  border: 1px solid #e2e8f0;
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  min-width: 0;
 }
 .idiom-lvl-chip-v114 {
-  background: transparent !important;
-  border: 1px solid transparent !important;
-  color: #475569 !important;
-  box-shadow: none !important;
-  border-radius: 10.5px !important;
-  padding: 6px 10px !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
+  padding: 5.5px 8px 5.5px 10px !important;
+  font-size: 11.5px !important;
+  gap: 5px !important;
 }
-.idiom-lvl-chip-v114:hover {
-  transform: none !important;
-  background: rgba(255, 255, 255, 0.78) !important;
-  color: #0f172a !important;
-  box-shadow: none !important;
-}
-.idiom-lvl-chip-v114 .idiom-lvl-cnt {
-  background: rgba(15, 23, 42, 0.06) !important;
-  color: #64748b !important;
-  height: 18px !important;
+.idiom-lvl-cnt {
   min-width: 20px !important;
+  height: 18px !important;
+  padding: 0 5px !important;
   font-size: 10.5px !important;
 }
-.idiom-lvl-chip-v114.is-active {
-  background: var(--il-active-bg) !important;
-  color: #ffffff !important;
-  font-weight: 800 !important;
-  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.3) !important;
-}
-.idiom-lvl-chip-v114.is-active .idiom-lvl-cnt {
-  background: rgba(255, 255, 255, 0.24) !important;
-  color: #ffffff !important;
-}
-
-/* Calm neutral category chips in filter bar — color lights up ONLY when active/hover */
-.idiom-toolbar-v114 .idiom-cat-bar-v113 {
+.idiom-toolbar-right-v114 {
+  display: flex !important;
+  align-items: center !important;
   gap: 6px !important;
-  padding-top: 8px;
-  border-top: 1px solid #f1f5f9;
+  flex-wrap: nowrap !important;
+  flex-shrink: 0;
 }
-.idiom-toolbar-v114 .idiom-cat-chip-v113.is-filter {
-  background: #ffffff !important;
-  color: #475569 !important;
-  border: 1px solid #e2e8f0 !important;
-  box-shadow: none !important;
-  padding: 5px 11px !important;
-  font-size: 11.5px !important;
-  font-weight: 700 !important;
-}
-.idiom-toolbar-v114 .idiom-cat-chip-v113.is-filter:hover {
-  transform: none !important;
-  background: var(--ic-bg) !important;
-  color: var(--ic-color) !important;
-  border-color: var(--ic-border) !important;
-  box-shadow: none !important;
-}
-.idiom-toolbar-v114 .idiom-cat-chip-v113.is-filter.is-active {
-  background: var(--ic-active-bg) !important;
-  color: #ffffff !important;
-  border-color: transparent !important;
-  font-weight: 800 !important;
-  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.28) !important;
-}
-
-/* Slimmer right controls & search bar */
 .idiom-rev-toggle-v114 {
-  padding: 6.5px 10px 6.5px 13px !important;
-  font-size: 12px !important;
-  border-radius: 12px !important;
-  box-shadow: 0 4px 12px -4px rgba(5, 150, 105, 0.35) !important;
+  padding: 6px 8px 6px 11px !important;
+  font-size: 11.5px !important;
+  gap: 5px !important;
 }
-.idiom-rev-toggle-v114.is-open {
-  box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.38) !important;
+.idiom-rev-toggle-cnt {
+  min-width: 19px !important;
+  height: 18px !important;
+  padding: 0 5px !important;
+  font-size: 10.5px !important;
 }
 .idiom-stat-pill-v114 {
-  padding: 6px 11px !important;
-  border-radius: 12px !important;
-  border: 1px solid #e2e8f0 !important;
+  padding: 5.5px 10px !important;
   font-size: 11.5px !important;
+  gap: 6px !important;
 }
+
+/* Row 2: All 7 vibrant category chips on ONE straight line (no lonely orphan chip!) */
+.idiom-toolbar-v114 .idiom-cat-bar-v113 {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding-top: 10px !important;
+  border-top: 1px solid #f1f5f9 !important;
+  overflow-x: auto !important;
+  scrollbar-width: none;
+}
+.idiom-toolbar-v114 .idiom-cat-bar-v113::-webkit-scrollbar {
+  display: none;
+}
+.idiom-toolbar-v114 .idiom-cat-chip-v113.is-filter {
+  padding: 5.5px 10px !important;
+  font-size: 11.5px !important;
+  gap: 5px !important;
+  flex-shrink: 0;
+}
+
+/* Row 3: Crisp full-width search bar */
 .idiom-search-input-v114 {
-  padding: 9px 14px 9px 38px !important;
-  border-radius: 12px !important;
-  border: 1px solid #e2e8f0 !important;
+  padding: 9.5px 14px 9.5px 38px !important;
   font-size: 13px !important;
+}
+
+/* Responsive wrap only on narrow tablet/mobile screens */
+@media (max-width: 900px) {
+  .idiom-toolbar-top-v114 {
+    flex-wrap: wrap !important;
+  }
+  .idiom-lvl-bar-v114 {
+    flex-wrap: wrap !important;
+  }
 }
