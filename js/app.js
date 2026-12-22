@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-99';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-99';
+} from './ai-coach.js?v=fix-110';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-110';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-99';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-99';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-110';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-110';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -63,6 +63,27 @@ const OWL_QUOTES = [
   '"Sai câu nào, đọc lại lời giải rồi thử một lần nữa nhé!"',
   '"Mở miệng đọc to 5 mẫu câu giao tiếp mỗi 3 ngày để phản xạ tự nhiên nơi công sở!"'
 ];
+
+const BIRTHDAY_OWL_QUOTES = [
+  '"🎂 Chúc mừng sinh nhật! Chúc tuổi mới thật rực rỡ, mọi dự định đều thành công vang dội!"',
+  '"🎉 Happy Birthday! Hôm nay là ngày đặc biệt nhất — cứ tận hưởng thật trọn vẹn niềm vui nhé!"',
+  '"✨ Sang tuổi mới luôn mạnh khỏe, bình an, năng lượng tràn đầy và tiếng Anh lên trình vèo vèo!"',
+  '"🥳 Chúc sinh nhật thật nhiều tiếng cười, quà xịn ngập tràn và điều ước nào cũng thành hiện thực!"',
+  '"🎈 Tuổi mới rực sáng! HiNo Capy gửi ngàn lời chúc may mắn, thăng hoa và hạnh phúc đến bạn!"',
+  '"🍰 Thổi nến thật to, ước điều thật lớn — chúc bạn một năm mới bứt phá mọi giới hạn!"',
+  '"🌟 Happy Birthday to you! Mong mỗi ngày trong tuổi mới đều mang tới thật nhiều tin vui!"',
+  '"🎁 Chúc mừng ngày đặc biệt của bạn! Luôn giữ nụ cười tươi, tự tin tỏa sáng ở mọi nơi nhé!"',
+  '"🥂 Nâng ly mừng tuổi mới thật rực rỡ — chúc sự nghiệp thăng tiến, cuộc sống đủ đầy và an nhiên!"',
+  '"💛 Cảm ơn vì đã luôn đồng hành cùng HiNo — chúc bạn một sinh nhật ấm áp và đáng nhớ nhất!"'
+];
+
+function getActiveHeroQuote() {
+  const isBday = typeof getActiveVietnamTheme === 'function' && getActiveVietnamTheme().id === 'birthday';
+  if (isBday) {
+    return BIRTHDAY_OWL_QUOTES[(ui.birthdayQuoteIdx || 0) % BIRTHDAY_OWL_QUOTES.length];
+  }
+  return OWL_QUOTES[(ui.owlQuoteIdx || 0) % OWL_QUOTES.length];
+}
 
 function todayKey() {
   const d = new Date();
@@ -136,7 +157,8 @@ let studyModalDraft = null;
 const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-99',
+  birthdayQuoteIdx: 0,
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-110',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -869,7 +891,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-99';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.png?v=fix-110';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -889,7 +911,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-99',
+        src: b.img || 'assets/ranks/rank-trophy.png?v=fix-110',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -924,7 +946,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.png?v=fix-99`,
+        src: `assets/streaks/${t.id}.png?v=fix-110`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -949,7 +971,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-99'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-110'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -964,7 +986,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-99'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.png?v=fix-110'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -2268,16 +2290,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=fix-99',
-  'assets/capy-idle/02-an-ga.png?v=fix-99',
-  'assets/capy-idle/03-nang-ly.png?v=fix-99',
-  'assets/capy-idle/04-lap-lanh.png?v=fix-99',
-  'assets/capy-idle/05-ve.png?v=fix-99',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-99',
-  'assets/capy-idle/07-lam-banh.png?v=fix-99',
-  'assets/capy-idle/08-hoc-bai.png?v=fix-99',
-  'assets/capy-idle/09-laptop-va-ly.png?v=fix-99',
-  'assets/capy-idle/10-chup-anh.png?v=fix-99'
+  'assets/capy-idle/01-uong-nuoc.png?v=fix-110',
+  'assets/capy-idle/02-an-ga.png?v=fix-110',
+  'assets/capy-idle/03-nang-ly.png?v=fix-110',
+  'assets/capy-idle/04-lap-lanh.png?v=fix-110',
+  'assets/capy-idle/05-ve.png?v=fix-110',
+  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-110',
+  'assets/capy-idle/07-lam-banh.png?v=fix-110',
+  'assets/capy-idle/08-hoc-bai.png?v=fix-110',
+  'assets/capy-idle/09-laptop-va-ly.png?v=fix-110',
+  'assets/capy-idle/10-chup-anh.png?v=fix-110'
 ];
 
 let heroCapyTimerId = null;
@@ -2511,7 +2533,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-99'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-110'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2542,7 +2564,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-99'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.png?v=fix-110'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2650,20 +2672,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.png?v=fix-99',
-  2: 'assets/ranks/rank-shield.png?v=fix-99',
-  3: 'assets/ranks/rank-target.png?v=fix-99',
-  4: 'assets/ranks/rank-flame.png?v=fix-99',
-  5: 'assets/ranks/rank-bolt.png?v=fix-99',
-  6: 'assets/ranks/rank-crown.png?v=fix-99',
-  7: 'assets/ranks/ach-laurel.png?v=fix-99',
-  8: 'assets/ranks/ach-grad.png?v=fix-99',
-  9: 'assets/ranks/ach-gem.png?v=fix-99',
-  10: 'assets/ranks/ach-rocket.png?v=fix-99',
-  11: 'assets/ranks/rank-trophy.png?v=fix-99',
-  12: 'assets/ranks/ach-star.png?v=fix-99',
-  13: 'assets/ranks/ach-dragon.png?v=fix-99',
-  14: 'assets/ranks/ach-capyking.png?v=fix-99'
+  1: 'assets/ranks/ach-capy.png?v=fix-110',
+  2: 'assets/ranks/rank-shield.png?v=fix-110',
+  3: 'assets/ranks/rank-target.png?v=fix-110',
+  4: 'assets/ranks/rank-flame.png?v=fix-110',
+  5: 'assets/ranks/rank-bolt.png?v=fix-110',
+  6: 'assets/ranks/rank-crown.png?v=fix-110',
+  7: 'assets/ranks/ach-laurel.png?v=fix-110',
+  8: 'assets/ranks/ach-grad.png?v=fix-110',
+  9: 'assets/ranks/ach-gem.png?v=fix-110',
+  10: 'assets/ranks/ach-rocket.png?v=fix-110',
+  11: 'assets/ranks/rank-trophy.png?v=fix-110',
+  12: 'assets/ranks/ach-star.png?v=fix-110',
+  13: 'assets/ranks/ach-dragon.png?v=fix-110',
+  14: 'assets/ranks/ach-capyking.png?v=fix-110'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3224,12 +3246,12 @@ function renderSituations() {
   const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
 
   const capyImg = scenarioRuntime.listening
-    ? 'assets/capy-idle/06-deo-tai-nghe.png?v=fix-99'
+    ? 'assets/capy-idle/06-deo-tai-nghe.png?v=fix-110'
     : (scenarioRuntime.loading || scenarioRuntime.evaluating)
-      ? 'assets/capy-idle/08-hoc-bai.png?v=fix-99'
+      ? 'assets/capy-idle/08-hoc-bai.png?v=fix-110'
       : sess.finished
-        ? 'assets/capy-idle/04-lap-lanh.png?v=fix-99'
-        : 'assets/capy-idle/09-laptop-va-ly.png?v=fix-99';
+        ? 'assets/capy-idle/04-lap-lanh.png?v=fix-110'
+        : 'assets/capy-idle/09-laptop-va-ly.png?v=fix-110';
 
   const capyStatusText = scenarioRuntime.listening
     ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'
@@ -3521,7 +3543,7 @@ function renderDailyPath() {
             </div>
 
             <div class="home-hero-art hero-mascot-open">
-              <p class="sunlit-tag mascot-bubble home-mascot-note" id="owl-bubble-text">${OWL_QUOTES[ui.owlQuoteIdx]}</p>
+              <p class="sunlit-tag mascot-bubble home-mascot-note" id="owl-bubble-text">${getActiveHeroQuote()}</p>
               <p class="sunlit-tag mascot-bubble home-birthday-speech">Chúc mừng sinh nhật!</p>
               <button type="button" id="owl-mascot-btn" aria-label="Đổi tạo dáng và lời nhắn của HiNo">
                 <span class="capy-stage-shell" data-capy-placement="hero">
@@ -3563,7 +3585,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-99" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.png?v=fix-110" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -4463,6 +4485,268 @@ function renderCommReviewDetail(dayObj) {
   `;
 }
 
+// V104: Luxury Duotone Vector Icons + Faceted Crystal Diamond Watermarks for Giao tiếp (48)
+function getCommCrystalWatermarkSvg(isOffice, isDone) {
+  if (isDone) {
+    return `<svg class="comm-v104-crystal-wm" width="96" height="86" viewBox="0 0 120 100" fill="none" aria-hidden="true">
+      <polygon points="62,6 106,34 86,92 38,92 18,34" fill="url(#crDoneA)" stroke="rgba(255,255,255,0.75)" stroke-width="1.2"/>
+      <polygon points="62,6 84,34 62,56 40,34" fill="rgba(255,255,255,0.45)"/>
+      <polygon points="62,56 106,34 86,92" fill="rgba(16,185,129,0.16)"/>
+      <polygon points="62,56 18,34 38,92" fill="rgba(255,255,255,0.22)"/>
+      <path d="M98 14L101 20L107 23L101 26L98 32L95 26L89 23L95 20Z" fill="rgba(255,255,255,0.88)"/>
+      <defs><linearGradient id="crDoneA" x1="18" y1="6" x2="106" y2="92" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff" stop-opacity="0.72"/><stop offset="0.5" stop-color="#a7f3d0" stop-opacity="0.38"/><stop offset="1" stop-color="#99f6e4" stop-opacity="0.18"/></linearGradient></defs>
+    </svg>`;
+  }
+  if (isOffice) {
+    return `<svg class="comm-v104-crystal-wm" width="96" height="86" viewBox="0 0 120 100" fill="none" aria-hidden="true">
+      <polygon points="60,8 108,38 60,94 12,38" fill="url(#crOffA)" stroke="rgba(255,255,255,0.78)" stroke-width="1.2"/>
+      <polygon points="60,8 84,38 60,52 36,38" fill="rgba(255,255,255,0.48)"/>
+      <polygon points="60,52 108,38 60,94" fill="rgba(99,102,241,0.15)"/>
+      <polygon points="60,52 12,38 60,94" fill="rgba(255,255,255,0.20)"/>
+      <path d="M100 12L102.5 17.5L108 20L102.5 22.5L100 28L97.5 22.5L92 20L97.5 17.5Z" fill="rgba(255,255,255,0.9)"/>
+      <defs><linearGradient id="crOffA" x1="12" y1="8" x2="108" y2="94" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff" stop-opacity="0.75"/><stop offset="0.5" stop-color="#c7d2fe" stop-opacity="0.40"/><stop offset="1" stop-color="#bae6fd" stop-opacity="0.18"/></linearGradient></defs>
+    </svg>`;
+  }
+  return `<svg class="comm-v104-crystal-wm" width="96" height="86" viewBox="0 0 120 100" fill="none" aria-hidden="true">
+    <polygon points="36,10 84,10 108,38 60,92 12,38" fill="url(#crDayA)" stroke="rgba(255,255,255,0.78)" stroke-width="1.2"/>
+    <polygon points="36,10 84,10 74,38 46,38" fill="rgba(255,255,255,0.46)"/>
+    <polygon points="46,38 74,38 60,92" fill="rgba(244,114,182,0.14)"/>
+    <polygon points="12,38 46,38 60,92" fill="rgba(255,255,255,0.24)"/>
+    <path d="M102 12L104.5 17.5L110 20L104.5 22.5L102 28L99.5 22.5L94 20L99.5 17.5Z" fill="rgba(255,255,255,0.9)"/>
+    <defs><linearGradient id="crDayA" x1="12" y1="10" x2="108" y2="92" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff" stop-opacity="0.76"/><stop offset="0.5" stop-color="#fbcfe8" stop-opacity="0.42"/><stop offset="1" stop-color="#fed7aa" stop-opacity="0.20"/></linearGradient></defs>
+  </svg>`;
+}
+
+function getCommLuxuryIconSvg(c) {
+  const txt = `${c.title || ''} ${c.subtitle || ''} ${c.icon || ''}`.toLowerCase();
+  const uid = String(c.id || Math.random()).replace(/[^a-z0-9]/gi, '').slice(0, 10);
+  const wrap = (inner) => `<svg class="comm-v109-3d-ico" width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+
+  // 1. Email / Thư tín — Sapphire 3D Envelope + Gold Seal
+  if (/email|thư|mail|✉️|📧/.test(txt)) {
+    return wrap(`
+      <defs>
+        <linearGradient id="emA${uid}" x1="4" y1="8" x2="36" y2="33" gradientUnits="userSpaceOnUse"><stop stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+        <linearGradient id="emB${uid}" x1="20" y1="8" x2="20" y2="24" gradientUnits="userSpaceOnUse"><stop stop-color="#dbeafe"/><stop offset="1" stop-color="#93c5fd"/></linearGradient>
+        <linearGradient id="emG${uid}" x1="16" y1="18" x2="24" y2="26" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+      </defs>
+      <rect x="4" y="8" width="32" height="24" rx="6" fill="url(#emA${uid})"/>
+      <path d="M5.5 10.5L20 21.5L34.5 10.5C33.5 8.9 31.8 8 30 8H10C8.2 8 6.5 8.9 5.5 10.5Z" fill="url(#emB${uid})"/>
+      <path d="M4 26L14.5 17.5M36 26L25.5 17.5" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="20" cy="21" r="4.2" fill="url(#emG${uid})" stroke="#ffffff" stroke-width="1.4"/>
+      <path d="M18.3 21l1.2 1.2 2.4-2.4" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    `);
+  }
+
+  // 2. Lịch họp / Hẹn lịch — Ruby-Coral & Pearl 3D Calendar + Emerald Check
+  if (/lịch|hẹn|📅|🗓️/.test(txt) && !/phát biểu|mở đầu cuộc họp/.test(txt)) {
+    return wrap(`
+      <defs>
+        <linearGradient id="caT${uid}" x1="5" y1="6" x2="35" y2="16" gradientUnits="userSpaceOnUse"><stop stop-color="#fb7185"/><stop offset="1" stop-color="#e11d48"/></linearGradient>
+        <linearGradient id="caB${uid}" x1="5" y1="14" x2="35" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#e2e8f0"/></linearGradient>
+        <linearGradient id="caC${uid}" x1="23" y1="22" x2="36" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient>
+      </defs>
+      <rect x="5" y="8" width="30" height="27" rx="6.5" fill="url(#caB${uid})" stroke="#cbd5e1" stroke-width="1"/>
+      <path d="M5 14.5C5 10.9 7.9 8 11.5 8H28.5C32.1 8 35 10.9 35 14.5V16.5H5V14.5Z" fill="url(#caT${uid})"/>
+      <rect x="11.5" y="4.5" width="3.5" height="7" rx="1.75" fill="#9f1239"/>
+      <rect x="25" y="4.5" width="3.5" height="7" rx="1.75" fill="#9f1239"/>
+      <rect x="10" y="20.5" width="5" height="4" rx="1.2" fill="#94a3b8"/>
+      <rect x="17.5" y="20.5" width="5" height="4" rx="1.2" fill="#94a3b8"/>
+      <rect x="10" y="26.5" width="5" height="4" rx="1.2" fill="#cbd5e1"/>
+      <circle cx="29.5" cy="28.5" r="6.5" fill="url(#caC${uid})" stroke="#ffffff" stroke-width="1.6"/>
+      <path d="M26.8 28.5l1.9 1.9 3.6-3.8" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    `);
+  }
+
+  // 3. Cà phê / Nhà hàng / Đặt món — Warm Caramel & Gold 3D Coffee Cup
+  if (/cà phê|nhà hàng|đồ uống|đặt món|ăn|☕|🍽️/.test(txt)) {
+    return wrap(`
+      <defs>
+        <linearGradient id="cfA${uid}" x1="7" y1="14" x2="29" y2="33" gradientUnits="userSpaceOnUse"><stop stop-color="#fbbf24"/><stop offset="0.55" stop-color="#d97706"/><stop offset="1" stop-color="#92400e"/></linearGradient>
+        <linearGradient id="cfS${uid}" x1="5" y1="31" x2="35" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+      </defs>
+      <path d="M13 10.5c0-1.6 1.6-2.4 1.6-4M19 10.5c0-1.6 1.6-2.4 1.6-4M25 10.5c0-1.6 1.6-2.4 1.6-4" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+      <path d="M28 16.5h3.2a4 4 0 0 1 0 8H28" stroke="#b45309" stroke-width="3" stroke-linecap="round"/>
+      <path d="M7 14.5h22v8.5c0 5-4 9-9 9h-4c-5 0-9-4-9-9v-8.5z" fill="url(#cfA${uid})"/>
+      <ellipse cx="18" cy="15" rx="10" ry="2.2" fill="#fef3c7" fill-opacity="0.7"/>
+      <rect x="6" y="32.5" width="24" height="3.2" rx="1.6" fill="url(#cfS${uid})"/>
+    `);
+  }
+
+  // 4. Hỏi đường / Chỉ đường / Địa điểm — Emerald & Gold 3D Luxury Compass
+  if (/đường|chỉ đường|địa điểm|bản đồ|🗺️|🧭/.test(txt)) {
+    return wrap(`
+      <defs>
+        <linearGradient id="mpA${uid}" x1="5" y1="5" x2="35" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset="0.55" stop-color="#0d9488"/><stop offset="1" stop-color="#0f766e"/></linearGradient>
+        <linearGradient id="mpN${uid}" x1="20" y1="10" x2="26" y2="20" gradientUnits="userSpaceOnUse"><stop stop-color="#fb7185"/><stop offset="1" stop-color="#e11d48"/></linearGradient>
+      </defs>
+      <circle cx="20" cy="20" r="15.5" fill="url(#mpA${uid})"/>
+      <circle cx="20" cy="20" r="12" fill="rgba(255,255,255,0.20)" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>
+      <polygon points="26.5,13.5 22.2,22.2 17.8,17.8" fill="url(#mpN${uid})"/>
+      <polygon points="13.5,26.5 17.8,17.8 22.2,22.2" fill="#ffffff"/>
+      <circle cx="20" cy="20" r="2.3" fill="#fde047" stroke="#0f766e" stroke-width="1"/>
+    `);
+  }
+
+  // 5. Mua sắm / Giá / Siêu thị — Rose-Gold & Coral 3D Luxury Shopping Tote
+  if (/mua sắm|giá|trả giá|siêu thị|🛍️|🛒/.test(txt)) {
+    return wrap(`
+      <defs>
+        <linearGradient id="shA${uid}" x1="7" y1="12" x2="33" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#f472b6"/><stop offset="0.55" stop-color="#ec4899"/><stop offset="1" stop-color="#be185d"/></linearGradient>
+        <linearGradient id="shH${uid}" x1="14" y1="5" x2="26" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+      </defs>
+      <path d="M14 14V10a6 6 0 0 1 12 0v4" stroke="url(#shH${uid})" stroke-width="3" stroke-linecap="round"/>
+      <path d="M8.5 13h23l2 18.5a4 4 0 0 1-4 4.5h-19a4 4 0 0 1-4-4.5l2-18.5z" fill="url(#shA${uid})"/>
+      <path d="M10 15.5h20" stroke="rgba(255,255,255,0.45)" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="15" cy="19.5" r="1.6" fill="#ffffff"/>
+      <circle cx="25" cy="19.5" r="1.6" fill="#ffffff"/>
+      <path d="M15 19.5a5 5 0 0 0 10 0" stroke="rgba(255,255,255,0.85)" stroke-width="1.7" stroke-linecap="round"/>
+    `);
+  }
+
+  // 6. Phát biểu / Cuộc họp / Thuyết trình / Phỏng vấn — Royal Violet & Silver 3D Studio Mic
+  if (/phát biểu|thuyết trình|phỏng vấn|mở đầu cuộc họp|cuộc họp|🎤|🎙️/.test(txt)) {
+    return wrap(`
+      <defs>
+        <linearGradient id="mcA${uid}" x1="13" y1="5" x2="27" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#a78bfa"/><stop offset="0.5" stop-color="#7c3aed"/><stop offset="1" stop-color="#4c1d95"/></linearGradient>
+        <linearGradient id="mcS${uid}" x1="10" y1="18" x2="30" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#60a5fa"/><stop offset="1" stop-color="#4f46e5"/></linearGradient>
+      </defs>
+      <rect x="13.5" y="4.5" width="13" height="19" rx="6.5" fill="url(#mcA${uid})"/>
+      <path d="M16 10h8M16 14h8M16 18h8" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M9.5 18.5a10.5 10.5 0 0 0 21 0" stroke="url(#mcS${uid})" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M20 29v5.5M14 34.5h12" stroke="url(#mcS${uid})" stroke-width="2.8" stroke-linecap="round"/>
+    `);
+  }
+
+  // 7. Thời tiết / Bắt chuyện — Golden Sun & Pearl-Sky 3D Cloud
+  if (/thời tiết|small talk|🌤️|☀️|⛅/.test(txt)) {
+    return wrap(`
+      <defs>
+        <linearGradient id="wtS${uid}" x1="18" y1="5" x2="34" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+        <linearGradient id="wtC${uid}" x1="6" y1="16" x2="32" y2="33" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#bae6fd"/></linearGradient>
+      </defs>
+      <circle cx="25.5" cy="14" r="7.5" fill="url(#wtS${uid})"/>
+      <path d="M12.5 32.5h15a6.5 6.5 0 0 0 .8-12.95A9 9 0 0 0 11 21.2a6 6 0 0 0 1.5 11.3z" fill="url(#wtC${uid})" stroke="#7dd3fc" stroke-width="1.2"/>
+    `);
+  }
+
+  // 8. Sân bay / Máy bay / Du lịch — Sky-Azure 3D Jet
+  if (/sân bay|máy bay|chuyến bay|du lịch|✈️/.test(txt)) {
+    return wrap(`
+      <defs>
+        <linearGradient id="plA${uid}" x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+      </defs>
+      <circle cx="20" cy="20" r="15.5" fill="#e0f2fe"/>
+      <path d="M31 11.5c1.1 1.1.4 3.2-1.4 5L25 21l2.8 10.2-2.6 2.6-4.4-8.4-4.5 4.5.8 3.6-2 2-2.5-4.3-4.3-2.5 2-2 3.6.8 4.5-4.5-8.4-4.4 2.6-2.6L22 18l4.5-4.6c1.8-1.8 3.4-2.5 4.5-1.9z" fill="url(#plA${uid})"/>
+    `);
+  }
+
+  // 9. Khách sạn / Thuê nhà / Căn hộ — Amber-Gold & Indigo 3D Building
+  if (/khách sạn|thuê nhà|căn hộ|phòng|🏨|🏠/.test(txt)) {
+    return wrap(`
+      <defs>
+        <linearGradient id="htA${uid}" x1="7" y1="6" x2="33" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#818cf8"/><stop offset="1" stop-color="#4338ca"/></linearGradient>
+        <linearGradient id="htR${uid}" x1="6" y1="5" x2="34" y2="16" gradientUnits="userSpaceOnUse"><stop stop-color="#fbbf24"/><stop offset="1" stop-color="#ea580c"/></linearGradient>
+      </defs>
+      <path d="M8 17v17h24V17L20 7 8 17z" fill="url(#htA${uid})"/>
+      <path d="M5.5 18L20 6l14.5 12" stroke="url(#htR${uid})" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="16" y="23" width="8" height="11" rx="2" fill="#fde68a"/>
+      <rect x="12.5" y="16.5" width="4" height="4" rx="1" fill="#e0e7ff"/>
+      <rect x="23.5" y="16.5" width="4" height="4" rx="1" fill="#e0e7ff"/>
+    `);
+  }
+
+  // 10. Hiệu thuốc / Bác sĩ / Sức khỏe — Emerald-Teal 3D Medical Shield
+  if (/thuốc|bác sĩ|bệnh viện|sức khỏe|khám|💊|🏥/.test(txt)) {
+    return wrap(`
+      <defs>
+        <linearGradient id="mdA${uid}" x1="8" y1="5" x2="32" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset="1" stop-color="#047857"/></linearGradient>
+      </defs>
+      <path d="M20 5l12 4.5v9.5c0 7.5-5 12.8-12 16-7-3.2-12-8.5-12-16V9.5L20 5z" fill="url(#mdA${uid})"/>
+      <rect x="17.5" y="12.5" width="5" height="14" rx="2" fill="#ffffff"/>
+      <rect x="13" y="17" width="14" height="5" rx="2" fill="#ffffff"/>
+    `);
+  }
+
+  // 11. Điện thoại / Hỗ trợ / Khách hàng — Violet-Blue 3D Phone Badge
+  if (/điện thoại|gọi|hotline|hỗ trợ|khách hàng|📞|☎️/.test(txt)) {
+    return wrap(`
+      <defs>
+        <linearGradient id="phA${uid}" x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#6366f1"/></linearGradient>
+      </defs>
+      <rect x="5" y="5" width="30" height="30" rx="9" fill="url(#phA${uid})"/>
+      <path d="M14.2 11.5h3.2l1.6 4.4-2.2 1.7a12 12 0 0 0 5.6 5.6l1.7-2.2 4.4 1.6v3.2a2.2 2.2 0 0 1-2.2 2.2C17.2 28 12 22.8 12 13.7a2.2 2.2 0 0 1 2.2-2.2z" fill="#ffffff"/>
+    `);
+  }
+
+  // 12. Ngân hàng / Thanh toán / Lương / Đàm phán — Gold & Navy 3D Card
+  if (/ngân hàng|thanh toán|lương|đàm phán|tài chính|ngân sách|💳|💰/.test(txt)) {
+    return wrap(`
+      <defs>
+        <linearGradient id="bkA${uid}" x1="4" y1="9" x2="36" y2="31" gradientUnits="userSpaceOnUse"><stop stop-color="#4f46e5"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient>
+        <linearGradient id="bkG${uid}" x1="9" y1="15" x2="17" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+      </defs>
+      <rect x="4" y="9" width="32" height="22" rx="5.5" fill="url(#bkA${uid})"/>
+      <rect x="4" y="13.5" width="32" height="4" fill="rgba(255,255,255,0.18)"/>
+      <rect x="8.5" y="20" width="7" height="5" rx="1.4" fill="url(#bkG${uid})"/>
+      <circle cx="27.5" cy="23.5" r="3" fill="#f43f5e" fill-opacity="0.9"/>
+      <circle cx="30.5" cy="23.5" r="3" fill="#fbbf24" fill-opacity="0.88"/>
+    `);
+  }
+
+  // 13. Báo cáo / Dự án / Kế hoạch / Deadline — Indigo-Cyan 3D Analytics Bars
+  if (/báo cáo|dự án|kế hoạch|deadline|tiến độ|📊|📈/.test(txt)) {
+    return wrap(`
+      <defs>
+        <linearGradient id="rpA${uid}" x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#eef2ff"/><stop offset="1" stop-color="#c7d2fe"/></linearGradient>
+        <linearGradient id="rp1${uid}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+        <linearGradient id="rp2${uid}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#6d28d9"/></linearGradient>
+        <linearGradient id="rp3${uid}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient>
+      </defs>
+      <rect x="5" y="5" width="30" height="30" rx="8" fill="url(#rpA${uid})" stroke="#a5b4fc" stroke-width="1.2"/>
+      <rect x="10.5" y="21" width="4.8" height="9.5" rx="2" fill="url(#rp1${uid})"/>
+      <rect x="17.6" y="15" width="4.8" height="15.5" rx="2" fill="url(#rp2${uid})"/>
+      <rect x="24.7" y="10.5" width="4.8" height="20" rx="2" fill="url(#rp3${uid})"/>
+    `);
+  }
+
+  // 14. Chào hỏi / Giới thiệu / Đồng nghiệp — Dual-Bubble 3D Emerald & Gold Sparkle Chat
+  if (/chào hỏi|giới thiệu|đồng nghiệp|kết bạn|giao tiếp|👋/.test(txt)) {
+    return wrap(`
+      <defs>
+        <linearGradient id="grA${uid}" x1="4" y1="6" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient>
+        <linearGradient id="grB${uid}" x1="16" y1="14" x2="36" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#fbbf24"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+      </defs>
+      <path d="M6 11a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5h-9l-5 4.5V24a5 5 0 0 1-3-4.6V11z" fill="url(#grA${uid})"/>
+      <path d="M11.5 13h11M11.5 17.5h7" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="29" cy="25" r="7.5" fill="url(#grB${uid})" stroke="#ffffff" stroke-width="1.8"/>
+      <path d="M29 21.2l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1 1-2.5z" fill="#ffffff"/>
+    `);
+  }
+
+  // 15. Fallback Office — Luxury Sapphire & Gold Executive Briefcase
+  if (c.category === 'office') {
+    return wrap(`
+      <defs>
+        <linearGradient id="ofA${uid}" x1="5" y1="12" x2="35" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#312e81"/></linearGradient>
+        <linearGradient id="ofG${uid}" x1="17" y1="19" x2="23" y2="25" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+      </defs>
+      <path d="M14.5 12V9.5a3 3 0 0 1 3-3h5a3 3 0 0 1 3 3V12" stroke="#4338ca" stroke-width="2.8" stroke-linecap="round"/>
+      <rect x="5" y="12" width="30" height="22" rx="6" fill="url(#ofA${uid})"/>
+      <path d="M5 19.5c5 2.5 10 3.5 15 3.5s10-1 15-3.5" stroke="rgba(255,255,255,0.35)" stroke-width="1.6"/>
+      <rect x="17" y="20" width="6" height="5" rx="1.6" fill="url(#ofG${uid})"/>
+    `);
+  }
+
+  // 16. Fallback Daily — Rose-Coral & Gold 3D Sparkle Emblem
+  return wrap(`
+    <defs>
+      <linearGradient id="dyA${uid}" x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#fb7185"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+    </defs>
+    <circle cx="20" cy="20" r="15.5" fill="url(#dyA${uid})"/>
+    <path d="M20 9.5l2.7 6.8 6.8 2.7-6.8 2.7-2.7 6.8-2.7-6.8-6.8-2.7 6.8-2.7L20 9.5z" fill="#ffffff"/>
+  `);
+}
 function renderComm() {
   if (ui.activeCommReviewDayId && !ui.activeCommId) {
     const dayObj = getDayById(ui.activeCommReviewDayId);
@@ -4519,9 +4803,13 @@ function renderComm() {
           return `
             <div class="comm-card comm-card-v2 comm-card-v95 ${catCls} ${isDone ? 'done' : ''}" data-open-comm="${c.id}">
               <div class="comm-v95-banner">
-                <span class="comm-v95-wm" aria-hidden="true">${c.icon || (c.category === 'office' ? '💼' : '☀️')}</span>
+                <span class="comm-v95-wm" aria-hidden="true">${getCommCrystalWatermarkSvg(c.category === 'office', isDone)}</span>
                 <div class="comm-v95-banner-top">
-                  <span class="comm-v95-cat-pill">${c.category === 'office' ? '💼 Văn phòng' : '🏠 Hằng ngày'}</span>
+                  <span class="comm-v95-cat-pill">
+                    ${c.category === 'office'
+                      ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M9 6V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1" stroke="#4338ca" stroke-width="2.2" stroke-linecap="round"/><rect x="3" y="6.5" width="18" height="13.5" rx="3.5" fill="#4f46e5"/><path d="M3 12h18" stroke="#c7d2fe" stroke-width="1.5"/><rect x="10.2" y="10.8" width="3.6" height="2.8" rx="1" fill="#fde047"/></svg><span>Văn phòng</span>'
+                      : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8.5z" fill="#f43f5e"/><path d="M9.5 21v-6.5h5V21" fill="#fef3c7"/></svg><span>Hằng ngày</span>'}
+                  </span>
                   <div class="comm-v95-banner-right">
                     ${linkedDay ? `<span class="comm-v95-day-pill">Ngày ${linkedDay.day}</span>` : '<span class="comm-v95-day-pill">Mở rộng</span>'}
                     ${isDone ? '<span class="comm-v95-done-pill">✓ Xong</span>' : ''}
@@ -4529,7 +4817,7 @@ function renderComm() {
                 </div>
               </div>
               <div class="comm-v95-medallion-row">
-                <div class="comm-v95-medallion" aria-hidden="true">${c.icon || (c.category === 'office' ? '💼' : '☀️')}</div>
+                <div class="comm-v95-medallion" aria-hidden="true">${getCommLuxuryIconSvg(c)}</div>
                 <span class="comm-v95-level-hint">${isDone ? 'Đã hoàn thành' : 'Sẵn sàng luyện nói'}</span>
               </div>
               <div class="comm-v95-body">
@@ -4541,7 +4829,7 @@ function renderComm() {
                   <span class="comm-v95-stat">📚 ${c.vocab.length} từ</span>
                   <span class="comm-v95-stat">💬 ${c.patterns.length} câu</span>
                 </div>
-                <span class="comm-v95-cta">🎙️ Luyện nói →</span>
+                <span class="comm-v95-cta"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0M12 17.5v3.5"/></svg><span>Luyện nói →</span></span>
               </div>
             </div>
           `;
@@ -6219,7 +6507,7 @@ function renderFlashcards() {
           <div class="fc-cmd-left">
             <span class="fc-voice-pill">🇺🇸 Giọng Anh–Mỹ · <strong>${state.speechRate || ENGLISH_SPEECH_RATE}x</strong></span>
             <button type="button" id="fc-shuffle-btn" class="btn-3d btn-white btn-sm fc-act-subtle"><i data-lucide="shuffle" width="14" height="14"></i> Trộn thẻ</button>
-            ${(state.deletedVocabIds || []).length > 0 ? `<button type="button" id="restore-deleted-vocab-btn" class="btn-3d btn-white btn-sm fc-act-subtle" title="Khôi phục các từ đã xóa khỏi ôn tập">♻️ Khôi phục (${state.deletedVocabIds.length})</button>` : ''}
+            
           </div>
           <div class="fc-cmd-right">
             <button type="button" id="open-add-word-btn" class="btn-3d btn-green btn-sm fc-act-primary"><i data-lucide="plus" width="15" height="15"></i> Thêm từ mới</button>
@@ -7490,14 +7778,19 @@ document.addEventListener('click', async e => {
   }
 
   if (target.closest('#owl-mascot-btn')) {
-    ui.owlQuoteIdx = (ui.owlQuoteIdx + 1) % OWL_QUOTES.length;
+    const isBday = typeof getActiveVietnamTheme === 'function' && getActiveVietnamTheme().id === 'birthday';
+    if (isBday) {
+      ui.birthdayQuoteIdx = ((ui.birthdayQuoteIdx || 0) + 1) % BIRTHDAY_OWL_QUOTES.length;
+    } else {
+      ui.owlQuoteIdx = (ui.owlQuoteIdx + 1) % OWL_QUOTES.length;
+    }
     playSound('correct', state.soundEnabled);
     const b = document.getElementById('owl-bubble-text');
     if (b) {
       b.classList.add('is-swapping');
       clearTimeout(b._swapTimer);
       b._swapTimer = setTimeout(() => {
-        b.textContent = OWL_QUOTES[ui.owlQuoteIdx];
+        b.textContent = getActiveHeroQuote();
         requestAnimationFrame(() => b.classList.remove('is-swapping'));
       }, 220);
     }
@@ -9423,7 +9716,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-99" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.png?v=fix-110" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {

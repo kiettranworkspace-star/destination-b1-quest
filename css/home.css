@@ -2876,7 +2876,7 @@ html { scrollbar-gutter: stable; }
 
 /* Frosted glass count badge */
 .skill-card.is-action-btn .skill-stat {
-  background: rgba(255, 255, 255, 0.84) !important;
+  background: rgba(255, 255, 255, 0.76) !important;
   border: 1.5px solid rgba(255, 255, 255, 0.95) !important;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
   font-weight: 900 !important;
@@ -8585,7 +8585,7 @@ input.input-field, textarea.input-field, select.select-field, .blank-input,
   gap: 0 !important;
 }
 #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open p#owl-bubble-text {
-  margin: 0 0 -18px 0 !important;
+  margin: 0 0 6px 0 !important;
   align-self: stretch !important;
   max-width: 100% !important;
   width: 100% !important;
@@ -8601,38 +8601,32 @@ input.input-field, textarea.input-field, select.select-field, .blank-input,
   position: relative !important;
   z-index: 5 !important;
 }
-#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open p.home-birthday-speech {
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open p.home-birthday-speech,
+[data-season-theme="birthday"] #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open p.home-birthday-speech {
   display: none !important;
 }
+[data-season-theme="birthday"] #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open p#owl-bubble-text,
 body[data-vn-theme="birthday"] #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open p#owl-bubble-text {
-  display: none !important;
-}
-body[data-vn-theme="birthday"] #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open p.home-birthday-speech {
-  display: block !important;
-  margin: 0 0 -18px 0 !important;
-  align-self: stretch !important;
-  padding: 8px 12px !important;
-  border-radius: 14px !important;
-  font-size: 11.5px !important;
-  line-height: 1.36 !important;
-  max-height: 64px !important;
-  position: relative !important;
-  z-index: 5 !important;
+  display: -webkit-box !important;
+  background: linear-gradient(135deg, #fff7fb 0%, #fef3c7 100%) !important;
+  border: 1.5px solid rgba(236, 72, 153, 0.32) !important;
+  color: #6b21a8 !important;
+  box-shadow: 0 8px 20px -8px rgba(192, 38, 211, 0.25) !important;
 }
 #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn {
-  width: 286px !important;
-  height: 286px !important;
+  width: 266px !important;
+  height: 266px !important;
   max-width: none !important;
   max-height: none !important;
-  margin: 0 0 -10px 0 !important;
+  margin: 0 0 -8px 0 !important;
   padding: 0 !important;
   display: flex !important;
   align-items: flex-end !important;
   justify-content: center !important;
 }
 #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell {
-  width: 286px !important;
-  height: 286px !important;
+  width: 266px !important;
+  height: 266px !important;
   max-width: none !important;
   max-height: none !important;
   display: flex !important;
@@ -9787,4 +9781,243 @@ body[data-vn-theme="birthday"] #bright-hero-stage.home-hero.hero-flagship.hero-b
 .idiom-v98-nav-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* === V105: Giao tiếp (Crisp 3D Liquid-Glass Ribbons & Spheres — Exact Hero Style) + Thành ngữ (Vibrant v98) === */
+
+/* --- A. GIAO TIẾP (48 CHỦ ĐỀ) --- */
+.comm-card.comm-card-v95 {
+  position: relative !important;
+  background: #eef4ff !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.94) !important;
+  box-shadow:
+    0 16px 34px -12px rgba(59, 130, 246, 0.16),
+    0 4px 12px -2px rgba(15, 23, 42, 0.06),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98) !important;
+  overflow: hidden !important;
+}
+/* Razor-sharp 3D crystal ribbons & glass spheres (exact Hero artwork, ZERO blur!) */
+.comm-card.comm-card-v95::before {
+  content: '' !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background: url('../assets/hero-bg-3d.webp?v=fix-53') 78% 58% / 145% auto no-repeat !important;
+  opacity: 0.72 !important;
+  filter: blur(0.4px) hue-rotate(85deg) saturate(1.18) brightness(1.03) !important;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.comm-card.comm-card-v95.is-office::before {
+  filter: blur(0.4px) hue-rotate(-10deg) saturate(1.18) brightness(1.02) !important;
+}
+.comm-card.comm-card-v95.done::before {
+  filter: blur(0.4px) hue-rotate(-65deg) saturate(1.20) brightness(1.03) !important;
+}
+.comm-card.comm-card-v95:nth-child(3n+2)::before {
+  background-position: 92% 42% !important;
+}
+.comm-card.comm-card-v95:nth-child(3n+3)::before {
+  background-position: 62% 78% !important;
+}
+.comm-card.comm-card-v95:hover::before {
+  transform: scale(1.04) !important;
+}
+.comm-card.comm-card-v95:hover {
+  border-color: rgba(147, 197, 253, 0.92) !important;
+  box-shadow:
+    0 24px 48px -14px rgba(59, 130, 246, 0.24),
+    0 8px 18px -6px rgba(15, 23, 42, 0.08),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1) !important;
+}
+
+/* Remove flat clip-art watermark so the real 3D glass ribbons & crystal spheres shine cleanly! */
+.comm-card.comm-card-v95 .comm-v95-wm {
+  display: none !important;
+}
+
+/* Sheer crystalline pastel glaze over Banner (ZERO blur, keeps 3D crystal ribbons razor-sharp!) */
+.comm-card.comm-card-v95 .comm-v95-banner {
+  position: relative !important;
+  z-index: 1 !important;
+  background:
+    linear-gradient(120deg, rgba(255, 237, 213, 0.42) 0%, rgba(252, 231, 243, 0.32) 52%, rgba(255, 255, 255, 0.08) 100%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72) !important;
+}
+.comm-card.comm-card-v95.is-office .comm-v95-banner {
+  background:
+    linear-gradient(120deg, rgba(219, 234, 254, 0.46) 0%, rgba(224, 231, 255, 0.34) 52%, rgba(255, 255, 255, 0.08) 100%) !important;
+}
+.comm-card.comm-card-v95.done .comm-v95-banner {
+  background:
+    linear-gradient(120deg, rgba(209, 250, 229, 0.46) 0%, rgba(204, 251, 241, 0.34) 52%, rgba(255, 255, 255, 0.08) 100%) !important;
+}
+.comm-card.comm-card-v95 .comm-v95-banner::after {
+  background: radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.42) 0%, transparent 52%) !important;
+}
+
+/* Crisp Frosted Pills inside Banner */
+.comm-card.comm-card-v95 .comm-v95-cat-pill {
+  background: linear-gradient(135deg, rgba(255, 241, 242, 0.96) 0%, rgba(255, 237, 213, 0.96) 100%) !important;
+  color: #be123c !important;
+  border: 1.5px solid rgba(251, 113, 133, 0.45) !important;
+  box-shadow: 0 4px 12px -4px rgba(225, 29, 72, 0.22);
+}
+.comm-card.comm-card-v95.is-office .comm-v95-cat-pill {
+  background: linear-gradient(135deg, rgba(238, 242, 255, 0.96) 0%, rgba(224, 231, 255, 0.96) 100%) !important;
+  color: #3730a3 !important;
+  border: 1.5px solid rgba(99, 102, 241, 0.45) !important;
+  box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.22);
+}
+.comm-card.comm-card-v95 .comm-v95-day-pill {
+  background: rgba(255, 255, 255, 0.84) !important;
+  color: #334155 !important;
+  border: 1px solid rgba(255, 255, 255, 0.96) !important;
+}
+.comm-card.comm-card-v95 .comm-v95-done-pill {
+  background: rgba(236, 253, 245, 0.96) !important;
+  color: #047857 !important;
+  border: 1px solid rgba(110, 231, 183, 0.82) !important;
+  box-shadow: 0 3px 10px -4px rgba(16, 185, 129, 0.24) !important;
+}
+
+/* Luxury Duotone Vector Medallion */
+.comm-card.comm-card-v95 .comm-v95-medallion-row {
+  position: relative !important;
+  z-index: 3 !important;
+}
+.comm-card.comm-card-v95 .comm-v95-medallion {
+  width: 56px !important;
+  height: 56px !important;
+  border-radius: 18px !important;
+  background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%) !important;
+  border: 2px solid rgba(255, 255, 255, 0.98) !important;
+  box-shadow:
+    0 14px 26px -8px rgba(15, 23, 42, 0.20),
+    0 3px 8px rgba(15, 23, 42, 0.07),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1) !important;
+}
+.comm-card.comm-card-v95.is-office .comm-v95-medallion {
+  color: #4f46e5 !important;
+  background: linear-gradient(145deg, #ffffff 0%, #eef2ff 100%) !important;
+  box-shadow:
+    0 12px 24px -8px rgba(79, 70, 229, 0.24),
+    0 2px 6px rgba(15, 23, 42, 0.06),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1) !important;
+}
+.comm-card.comm-card-v95.done .comm-v95-medallion {
+  color: #059669 !important;
+  background: linear-gradient(145deg, #ffffff 0%, #ecfdf5 100%) !important;
+  box-shadow:
+    0 12px 24px -8px rgba(5, 150, 105, 0.24),
+    0 2px 6px rgba(15, 23, 42, 0.06),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1) !important;
+}
+.comm-card.comm-card-v95:hover .comm-v95-medallion {
+  transform: translateY(-2px) scale(1.04);
+  transition: transform 0.22s ease;
+}
+
+/* Hero-style Sheer White Scrim over Body & Footer (ZERO blur — crisp 3D glass ribbons clearly visible!) */
+.comm-card.comm-card-v95 .comm-v95-body {
+  position: relative !important;
+  z-index: 2 !important;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.70) 62%, rgba(255, 255, 255, 0.54) 100%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  margin-top: -28px !important;
+  padding-top: 38px !important;
+}
+.comm-card.comm-card-v95 .comm-v95-title {
+  color: #0f172a !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.comm-card.comm-card-v95 .comm-v95-sub {
+  color: #334155 !important;
+}
+.comm-card.comm-card-v95 .comm-v95-foot {
+  position: relative !important;
+  z-index: 2 !important;
+  background: rgba(255, 255, 255, 0.84) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.82) !important;
+}
+.comm-card.comm-card-v95 .comm-v95-stat {
+  white-space: nowrap !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid rgba(226, 232, 240, 0.88) !important;
+}
+.comm-card.comm-card-v95 .comm-v95-cta {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  background: linear-gradient(135deg, #f472b6 0%, #fb923c 100%) !important;
+  box-shadow: 0 8px 18px -6px rgba(244, 114, 182, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+.comm-card.comm-card-v95.is-office .comm-v95-cta {
+  background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%) !important;
+  box-shadow: 0 8px 18px -6px rgba(99, 102, 241, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+.comm-card.comm-card-v95.done .comm-v95-cta {
+  background: linear-gradient(135deg, #10b981 0%, #14b8a6 100%) !important;
+  box-shadow: 0 8px 18px -6px rgba(16, 185, 129, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+/* --- B. THÀNH NGỮ (100) + CỬA SỔ ĐÈ — Fresh Vibrant v98 Colors + Crisp Pop Typography --- */
+.idiom-card.idiom-card-v98,
+.idiom-v98-modal {
+  --id-accent: #2563eb;
+  --id-accent-soft: #eff6ff;
+  --id-accent-border: rgba(37, 99, 235, 0.24);
+  --id-accent-text: #1d4ed8;
+  --id-grad: linear-gradient(135deg, #0ea5e9 0%, #2563eb 56%, #4f46e5 100%);
+}
+.idiom-card.idiom-card-v98.lvl-medium,
+.idiom-v98-modal.lvl-medium {
+  --id-accent: #ea580c;
+  --id-accent-soft: #fff7ed;
+  --id-accent-border: rgba(234, 88, 12, 0.26);
+  --id-accent-text: #c2410c;
+  --id-grad: linear-gradient(135deg, #f59e0b 0%, #ea580c 58%, #e11d48 100%);
+}
+.idiom-card.idiom-card-v98.lvl-hard,
+.idiom-v98-modal.lvl-hard {
+  --id-accent: #7c3aed;
+  --id-accent-soft: #f5f3ff;
+  --id-accent-border: rgba(124, 58, 237, 0.26);
+  --id-accent-text: #6d28d9;
+  --id-grad: linear-gradient(135deg, #6366f1 0%, #7c3aed 54%, #db2777 100%);
+}
+.idiom-card.idiom-card-v98.is-remembered,
+.idiom-v98-modal.is-remembered {
+  --id-accent: #059669;
+  --id-accent-soft: #ecfdf5;
+  --id-accent-border: rgba(5, 150, 105, 0.30);
+  --id-accent-text: #047857;
+  --id-grad: linear-gradient(135deg, #10b981 0%, #059669 56%, #0d9488 100%);
+}
+.idiom-v98-wm {
+  color: rgba(255, 255, 255, 0.055) !important;
+}
+.idiom-v98-head::after,
+.idiom-v98-modal-head::after {
+  background:
+    radial-gradient(circle at 86% 12%, rgba(255, 255, 255, 0.22) 0%, transparent 48%),
+    linear-gradient(180deg, rgba(15, 23, 42, 0.04) 0%, rgba(15, 23, 42, 0.14) 100%) !important;
+}
+.idiom-v98-lvl-pill {
+  background: rgba(15, 23, 42, 0.20) !important;
+  border: 1px solid rgba(255, 255, 255, 0.30) !important;
+  color: #ffffff !important;
+}
+.idiom-v98-phrase,
+.idiom-v98-modal-phrase {
+  color: #ffffff !important;
+  text-shadow: 0 2px 10px rgba(15, 23, 42, 0.32), 0 1px 2px rgba(15, 23, 42, 0.22) !important;
+}
+.idiom-v98-meaning {
+  color: #0f172a !important;
 }
