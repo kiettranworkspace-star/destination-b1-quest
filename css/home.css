@@ -8531,3 +8531,68 @@ input.input-field, textarea.input-field, select.select-field, .blank-input,
     grid-template-columns: 1fr !important;
   }
 }
+
+
+/* === V91: Capy Bottom Flush with XP Bar + Compact Bubble <= Title Height === */
+.hero-bright-v53 #home-title {
+  font-size: clamp(28px, 2.9vw, 34px) !important;
+  line-height: 1.08 !important;
+}
+.hero-bright-v53 #home-title .hero-title-accent {
+  display: inline-block !important;
+  white-space: nowrap !important;
+}
+.hero-bright-v53 .hero-bento-stage {
+  grid-template-columns: minmax(0, 1.32fr) minmax(240px, 0.76fr) !important;
+  align-items: stretch !important;
+}
+.hero-bright-v53 .home-hero-art.hero-mascot-open {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding: 0 !important;
+  gap: 8px !important;
+  min-height: 0 !important;
+}
+.hero-bright-v53 .home-hero-art.hero-mascot-open p.sunlit-tag {
+  margin: 0 !important;
+  align-self: stretch !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  padding: 6px 11px !important;
+  border-radius: 13px !important;
+  font-size: 11px !important;
+  line-height: 1.32 !important;
+  max-height: 66px !important;
+  overflow: hidden !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 3 !important;
+  -webkit-box-orient: vertical !important;
+}
+.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn {
+  width: 248px !important;
+  height: 248px !important;
+  margin: auto 0 0 0 !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+}
+.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+.hero-bright-v53 .home-hero-art.hero-mascot-open .hero-mascot-img {
+  width: 248px !important;
+  height: 248px !important;
+  object-fit: contain !important;
+  object-position: bottom center !important;
+  display: block !important;
+}
+.hero-bright-v53 .capy-xp-pill {
+  bottom: 2px !important;
+  right: 2px !important;
+}
