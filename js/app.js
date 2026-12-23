@@ -14,18 +14,18 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-127';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-127';
+} from './ai-coach.js?v=fix-128';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-128';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-127';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-127';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-128';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-128';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
   getCachedAccountProgressSync, saveCachedAccountProgressSync, popLegacyGmailProgressIfAny,
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts
-} from './cloud-auth.js?v=fix-127';
+} from './cloud-auth.js?v=fix-128';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -101,7 +101,7 @@ function createDefaultState() {
     streak: 1,
     lastActiveDate: todayKey(),
     soundEnabled: true,
-    voiceVolume: 0.5,
+    voiceVolume: 1.0,
     sfxVolume: 0.9,
     accent: 'en-US',
     speechRate: ENGLISH_SPEECH_RATE,
@@ -2272,9 +2272,17 @@ function applyTheme() {
 }
 
 function getEffectiveVoiceVolume() {
+  try {
+    if (!localStorage.getItem('hino_vol_boost_v128')) {
+      localStorage.setItem('hino_vol_boost_v128', '1');
+      if (Number(state.voiceVolume) > 0 && Number(state.voiceVolume) <= 0.85) {
+        state.voiceVolume = 1.0;
+      }
+    }
+  } catch (_) {}
   const n = Number(state.voiceVolume);
-  if (!Number.isFinite(n)) return 0.5;
-  if (n > 1) { state.voiceVolume = 0.5; return 0.5; }
+  if (!Number.isFinite(n)) return 1.0;
+  if (n > 1) { state.voiceVolume = 1.0; return 1.0; }
   return Math.max(0, Math.min(1, n));
 }
 
@@ -6603,7 +6611,7 @@ function renderVocabExercises(deck) {
         ` : q.type === 'listen' ? `
           <div class="fc-ex-prompt-kicker">Nghe kỹ giọng AI và chọn đúng từ + nghĩa tương ứng:</div>
           <div style="display:flex;justify-content:center;gap:10px;margin:8px 0;">
-            <button type="button" class="btn-3d btn-sky" data-speak="${escapeHtml(card.word)}"><i data-lucide="volume-2" width="18" height="18"></i> Nghe phát âm (phím S)</button>
+            <button type="button" class="btn-3d btn-sky" data-speak="${escapeHtml(card.word)}" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}"><i data-lucide="volume-2" width="18" height="18"></i> Nghe phát âm (phím S)</button>
           </div>
           ${q.answered && !q.correct ? `<div class="fc-ex-prompt-sub"><strong class="en-text">${escapeHtml(card.word)}</strong> ${card.ipa ? `<span>${escapeHtml(card.ipa)}</span>` : ''}</div>` : ''}
         ` : `

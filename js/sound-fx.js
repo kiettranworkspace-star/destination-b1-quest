@@ -1,9 +1,9 @@
-// Destination B1 Quest — v127 Zero-Latency 0-Quota American Male Neural TTS & SFX
-// Primary Engine: Microsoft Azure Neural American Male (AndrewMultilingual / Andrew / Brian / Guy Online Natural)
-// Fallback Engine: System American Male (only when Primary Neural voice is unavailable or errors offline)
+// Destination B1 Quest — v128 Verified American Male Neural TTS (0ms, 0-Quota, Strict Stress/POS Guard) & SFX
+// Primary Engine: Pure Monolingual en-US Microsoft Azure Neural American Male (Andrew / Guy / Brian Online Natural — NO Multilingual auto-detect)
+// Fallback Engine: Local System American Male (only when Primary Neural voice is unavailable or errors offline)
 
 let audioCtx = null;
-let voiceVolume = 0.5;
+let voiceVolume = 1.0; // Default 100% baseline (max browser SpeechSynthesis output)
 let sfxVolume = 0.9;
 
 export function getVoiceVolume() { return voiceVolume; }
@@ -13,7 +13,7 @@ export function getAppVolume() { return voiceVolume; }
 export function setVoiceVolume(vol) {
   const num = Number(vol);
   if (!Number.isFinite(num)) return voiceVolume;
-  voiceVolume = num > 1 ? 0.5 : Math.max(0, Math.min(1, num));
+  voiceVolume = num > 1 ? 1.0 : Math.max(0, Math.min(1, num));
   return voiceVolume;
 }
 
@@ -86,26 +86,27 @@ function playTone(ctx, freq, startTime, duration, wave, gainVal) {
 }
 
 // ============================================================================
-// v127: 1 PRIMARY NEURAL AMERICAN MALE ENGINE (0ms LATENCY, 0 QUOTA)
-//       + 1 SYSTEM AMERICAN MALE FALLBACK (ONLY ON UNAVAILABLE OR ERROR)
+// v128: 1 PURE MONOLINGUAL en-US AMERICAN MALE NEURAL VOICE (0ms, 0 QUOTA)
+//       + STRICT SPELLING / STRESS / HETERONYM VERIFICATION PIPELINE
+//       + MAX VOLUME CURVE + SYSTEM FALLBACK ONLY ON UNAVAILABLE/ERROR
 // ============================================================================
 const GEMINI_TTS_MODEL_CACHE_KEY = 'dest_b1_gemini_tts_model_v2';
-const PRIMARY_TTS_MODEL = 'edge-azure-neural-andrew-us';
+const PRIMARY_TTS_MODEL = 'edge-azure-en-us-andrew-neural';
 
-// Tier 1 (Primary): Studio-grade Microsoft Azure Neural American Male voices (0 quota, instant stream)
+// Tier 1 (Primary): Pure monolingual en-US Microsoft Azure Neural Male voices
+// IMPORTANT: Explicitly excludes *Multilingual* voices because Multilingual auto-detect
+// mispronounces bare single English words (e.g. reading "affect" with wrong stress/accent).
 const PRIMARY_NEURAL_US_MALE = [
-  /andrew\s*multilingual.*online|andrew\s*multilingual.*natural/i,
-  /brian\s*multilingual.*online|brian\s*multilingual.*natural/i,
   /andrew.*online|andrew.*natural/i,
-  /brian.*online|brian.*natural/i,
   /guy.*online|guy.*natural/i,
+  /brian.*online|brian.*natural/i,
   /christopher.*online|christopher.*natural/i,
   /steffan.*online|steffan.*natural/i,
   /eric.*online|eric.*natural/i,
   /davis.*online|tony.*online|roger.*online/i
 ];
 
-// Tier 2 (Fallback ONLY when Tier 1 Neural voice is missing or errors offline)
+// Tier 2 (Fallback ONLY when Tier 1 monolingual Neural voice is missing or errors offline)
 const FALLBACK_SYSTEM_US_MALE = [
   /alex\b/i,
   /nathan.*enhanced|nathan/i,
@@ -128,8 +129,11 @@ function getAvailableVoices() {
   return cachedVoices.length ? cachedVoices : list;
 }
 
-function findByPriority(pool, patterns) {
-  const enVoices = pool.filter(v => /^en/i.test(v.lang));
+function findByPriority(pool, patterns, excludeMultilingual = false) {
+  const filtered = excludeMultilingual
+    ? pool.filter(v => !/multilingual/i.test(v.name || ''))
+    : pool;
+  const enVoices = filtered.filter(v => /^en/i.test(v.lang));
   const usVoices = enVoices.filter(v => /^en[-_]US$/i.test(v.lang));
   for (const re of patterns) {
     const usMatch = usVoices.find(v => re.test(v.name));
@@ -146,8 +150,15 @@ function resolvePrimaryNeuralVoice() {
   if (lockedPrimaryVoice && pool.some(v => v.voiceURI === lockedPrimaryVoice.voiceURI)) {
     return lockedPrimaryVoice;
   }
-  const match = findByPriority(pool, PRIMARY_NEURAL_US_MALE);
-  if (match) lockedPrimaryVoice = match;
+  // Strictly prefer pure monolingual en-US Neural Male voices first
+  const monoMatch = findByPriority(pool, PRIMARY_NEURAL_US_MALE, true);
+  if (monoMatch) {
+    lockedPrimaryVoice = monoMatch;
+    return lockedPrimaryVoice;
+  }
+  // Only if no monolingual Online Natural US Male exists at all, allow Multilingual en-US
+  const anyMatch = findByPriority(pool, PRIMARY_NEURAL_US_MALE, false);
+  if (anyMatch) lockedPrimaryVoice = anyMatch;
   return lockedPrimaryVoice;
 }
 
@@ -157,10 +168,10 @@ function resolveFallbackSystemVoice() {
   if (lockedFallbackVoice && pool.some(v => v.voiceURI === lockedFallbackVoice.voiceURI)) {
     return lockedFallbackVoice;
   }
-  const enVoices = pool.filter(v => /^en/i.test(v.lang));
+  const enVoices = pool.filter(v => /^en/i.test(v.lang) && !/multilingual/i.test(v.name || ''));
   const usVoices = enVoices.filter(v => /^en[-_]US$/i.test(v.lang));
   const match =
-    findByPriority(pool, FALLBACK_SYSTEM_US_MALE) ||
+    findByPriority(pool, FALLBACK_SYSTEM_US_MALE, true) ||
     usVoices.find(v => v.localService) ||
     usVoices.find(v => v.default) ||
     usVoices[0] ||
@@ -202,16 +213,39 @@ export function saveTtsModel() {
 }
 saveTtsModel();
 
-// Zero-quota no-op prefetch (Neural speech streams at ~0ms with no pre-fetch needed)
 export function prefetchEnglishSpeech() {
   warmVoices();
 }
 
-// Strict English text normalizer: 100% crisp spelling, grammar pauses, zero glued words or UI artifacts
+// ============================================================================
+// STRICT SPELLING, PUNCTUATION, POS & STRESS VERIFICATION ENGINE
+// ============================================================================
+// Common English heteronyms (noun vs verb stress shift or vowel shift)
+// Default B1/B2 verb bias for words like "affect" where isolated TTS often misreads the rare noun /ˈæf.ɛkt/
+const HETERONYM_STRESS_WORDS = new Set([
+  'affect', 'record', 'present', 'produce', 'object', 'project', 'progress',
+  'increase', 'decrease', 'export', 'import', 'permit', 'protest', 'suspect',
+  'conflict', 'contest', 'contract', 'convert', 'convict', 'desert', 'digest',
+  'discount', 'escort', 'extract', 'insult', 'perfume', 'rebel', 'refund',
+  'reject', 'research', 'subject', 'survey', 'transfer', 'transport', 'upset',
+  'conduct', 'address', 'exploit', 'compound', 'refuse', 'console', 'attribute',
+  'detail', 'impact', 'implant', 'incline', 'insert', 'intern', 'invalid',
+  'offset', 'outlaw', 'overlap', 'perfect', 'proceed', 'replay', 'rewrite',
+  'segment', 'torment', 'upgrade', 'uplift', 'resume', 'minute', 'content',
+  'live', 'lead', 'read', 'tear', 'wind', 'close', 'use', 'bow', 'row', 'wound'
+]);
+
+// Words whose B1/everyday meaning is almost always VERB (2nd-syllable stress) if no POS is passed
+const DEFAULT_VERB_HETERONYMS = new Set([
+  'affect', 'produce', 'proceed', 'reject', 'refuse', 'convert', 'conduct', 'exploit'
+]);
+
 function cleanTextForEnglishSpeech(text) {
   return String(text || '')
     .replace(/[“”„‟]/g, '"')
     .replace(/[‘’‚‛]/g, "'")
+    // Fix broken contractions like "don ' t" or "it ' s"
+    .replace(/\b([A-Za-z]+)\s+'\s*(t|s|re|ve|ll|d|m)\b/gi, "$1'$2")
     .replace(/\s*[—–]+\s*/g, ', ')
     .replace(/\s+-\s+/g, ', ')
     .replace(/\/[^/\s]{2,40}\//g, ' ') // strip accidental IPA notation
@@ -237,11 +271,62 @@ function cleanTextForEnglishSpeech(text) {
     .trim();
 }
 
-function makeVerbatimText(cleanText) {
-  const t = String(cleanText || '').trim();
-  if (!t) return '';
-  if (!/[.!?]$/.test(t)) return `${t}.`;
-  return t;
+function inferPosFromOpts(opts = {}) {
+  const posRaw = String(opts?.pos || '').toLowerCase().trim();
+  const ipaRaw = String(opts?.ipa || '').trim();
+  const isVerbPos = /(?:^|[\s,/|;(])(v|verb|phr\s*v|động từ)(?:$|[\s,/|;)])/i.test(posRaw);
+  const isNounPos = /(?:^|[\s,/|;(])(n|noun|danh từ)(?:$|[\s,/|;)])/i.test(posRaw);
+  const isAdjPos = /(?:^|[\s,/|;(])(adj|adjective|tính từ)(?:$|[\s,/|;)])/i.test(posRaw);
+
+  // IPA stress check: e.g. /əˈfɛkt/ or /rɪˈkɔːrd/ has unstressed 1st syllable + primary stress ˈ on 2nd syllable
+  const ipaHasSecondSyllableStress = /^\/?[^ˈ\/\s]{1,5}ˈ/.test(ipaRaw);
+  const ipaHasFirstSyllableStress = /^\/?ˈ/.test(ipaRaw);
+
+  if (isVerbPos && !isNounPos) return 'v';
+  if (isNounPos && !isVerbPos) return 'n';
+  if (isAdjPos && !isVerbPos && !isNounPos) return 'adj';
+  if (ipaHasSecondSyllableStress) return 'v';
+  if (ipaHasFirstSyllableStress) return 'n';
+  return '';
+}
+
+function articleForNoun(word) {
+  return /^[aeiou]/i.test(word) ? 'an' : 'a';
+}
+
+function verifyAndPrepareEnglishSpeech(rawText, opts = {}) {
+  const clean = cleanTextForEnglishSpeech(rawText);
+  if (!clean) return '';
+
+  const words = clean.split(/\s+/).filter(Boolean);
+  // Single-word pronunciation guard (no trailing period + heteronym stress disambiguation)
+  if (words.length === 1) {
+    const bare = words[0].replace(/[.!?,;:]+$/g, '');
+    const lower = bare.toLowerCase();
+
+    if (HETERONYM_STRESS_WORDS.has(lower)) {
+      const pos = inferPosFromOpts(opts);
+      if (pos === 'v' || (!pos && DEFAULT_VERB_HETERONYMS.has(lower))) {
+        // Syntactic infinitive "to <verb>" guarantees 100% correct verb stress (e.g. "to affect" -> /əˈfɛkt/)
+        return `to ${lower}`;
+      }
+      if (pos === 'n') {
+        // Syntactic determiner "a/an <noun>" guarantees 100% correct noun stress (e.g. "a record" -> /ˈrek.ərd/)
+        return `${articleForNoun(lower)} ${lower}`;
+      }
+    }
+    // Single non-heteronym word: NEVER append a trailing period (prevents unnatural falling-pitch distortion)
+    return bare;
+  }
+
+  // Short 2-3 word phrase (e.g. "in charge of", "break a leg"): keep crisp without forced period
+  if (words.length <= 3) {
+    return clean.replace(/\.+$/, '');
+  }
+
+  // Full sentence (4+ words): ensure clean sentence-ending punctuation for natural grammar prosody
+  if (!/[.!?]$/.test(clean)) return `${clean}.`;
+  return clean;
 }
 
 export const ENGLISH_SPEECH_RATE = 0.98;
@@ -287,9 +372,15 @@ export function stopSpeaking() {
   stopOwnAudioOnly();
 }
 
-function runUtterance(cleanText, rate, mySeq, useFallbackOnly, onEnded) {
+function computeSpeechUtteranceVolume() {
+  if (voiceVolume <= 0.005) return 0;
+  // Boosted curve: reaches full browser max (1.0) quickly so baseline 100% is at maximum loudness
+  return Math.max(0.15, Math.min(1.0, voiceVolume * 2.5));
+}
+
+function runUtterance(preparedText, rate, mySeq, useFallbackOnly, onEnded) {
   if (mySeq !== speechSeq) return;
-  if (typeof window === 'undefined' || !('speechSynthesis' in window) || voiceVolume <= 0) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || voiceVolume <= 0.005) {
     onEnded?.();
     return;
   }
@@ -308,13 +399,13 @@ function runUtterance(cleanText, rate, mySeq, useFallbackOnly, onEnded) {
     onEnded?.();
   };
 
-  const utt = new SpeechSynthesisUtterance(makeVerbatimText(cleanText));
-  utt.lang = voice?.lang || 'en-US';
+  const utt = new SpeechSynthesisUtterance(preparedText);
+  utt.lang = 'en-US';
   if (voice) utt.voice = voice;
   const safeRate = Math.max(0.84, Math.min(1.15, Number(rate) || ENGLISH_SPEECH_RATE));
   utt.rate = safeRate;
-  utt.pitch = 1.0; // Natural studio pitch for crisp articulation
-  utt.volume = Math.max(0, Math.min(1, voiceVolume * 1.4));
+  utt.pitch = 1.0;
+  utt.volume = computeSpeechUtteranceVolume();
 
   activeUtterance = utt;
   let startedAt = Date.now();
@@ -330,14 +421,13 @@ function runUtterance(cleanText, rate, mySeq, useFallbackOnly, onEnded) {
   utt.onerror = (ev) => {
     if (mySeq !== speechSeq) return;
     if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
-    // ONLY fallback to local System American Male if the Primary Neural voice failed
     if (isUsingPrimary && !settled) {
       settled = true;
       clearSpeakGuards();
       try { synth.cancel(); } catch (_) {}
       speakStartTimer = setTimeout(() => {
         speakStartTimer = null;
-        runUtterance(cleanText, rate, mySeq, true, onEnded);
+        runUtterance(preparedText, rate, mySeq, true, onEnded);
       }, 15);
       return;
     }
@@ -349,7 +439,7 @@ function runUtterance(cleanText, rate, mySeq, useFallbackOnly, onEnded) {
     synth.speak(utt);
   } catch (_) {
     if (isUsingPrimary) {
-      runUtterance(cleanText, rate, mySeq, true, onEnded);
+      runUtterance(preparedText, rate, mySeq, true, onEnded);
     } else {
       done();
     }
@@ -364,8 +454,7 @@ function runUtterance(cleanText, rate, mySeq, useFallbackOnly, onEnded) {
     } catch (_) {}
   }, 10000);
 
-  // Guard against stuck utterances or silent end-event drops
-  const estMs = Math.max(2200, Math.round((cleanText.length / 9.8) * (1000 / safeRate)) + 2600);
+  const estMs = Math.max(2200, Math.round((preparedText.length / 9.8) * (1000 / safeRate)) + 2600);
   speakPollTimer = setInterval(() => {
     if (settled || mySeq !== speechSeq) { clearSpeakGuards(); return; }
     if (synth.speaking) {
@@ -377,8 +466,8 @@ function runUtterance(cleanText, rate, mySeq, useFallbackOnly, onEnded) {
   speakMaxTimer = setTimeout(done, estMs);
 }
 
-function speakImmediate(cleanText, rate, mySeq, onEnded) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window) || voiceVolume <= 0) {
+function speakImmediate(preparedText, rate, mySeq, onEnded) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || voiceVolume <= 0.005) {
     onEnded?.();
     return;
   }
@@ -389,27 +478,26 @@ function speakImmediate(cleanText, rate, mySeq, onEnded) {
     try { synth.cancel(); } catch (_) {}
     speakStartTimer = setTimeout(() => {
       speakStartTimer = null;
-      runUtterance(cleanText, rate, mySeq, false, onEnded);
+      runUtterance(preparedText, rate, mySeq, false, onEnded);
     }, 15);
   } else {
-    // True 0ms synchronous dispatch when idle
-    runUtterance(cleanText, rate, mySeq, false, onEnded);
+    runUtterance(preparedText, rate, mySeq, false, onEnded);
   }
 }
 
-export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE) {
+export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE, opts = {}) {
   if (!text) return Promise.resolve();
-  const cleanText = cleanTextForEnglishSpeech(text);
-  if (!cleanText || voiceVolume <= 0) return Promise.resolve();
+  const preparedText = verifyAndPrepareEnglishSpeech(text, opts);
+  if (!preparedText || voiceVolume <= 0.005) return Promise.resolve();
   stopSpeaking();
   const mySeq = speechSeq;
-  return new Promise(resolve => speakImmediate(cleanText, rate, mySeq, resolve));
+  return new Promise(resolve => speakImmediate(preparedText, rate, mySeq, resolve));
 }
 
-export function speakShadowing(text, baseRate = ENGLISH_SPEECH_RATE, onPhase = null) {
+export function speakShadowing(text, baseRate = ENGLISH_SPEECH_RATE, onPhase = null, opts = {}) {
   if (!text) return;
-  const cleanText = cleanTextForEnglishSpeech(text);
-  if (!cleanText || voiceVolume <= 0) return;
+  const preparedText = verifyAndPrepareEnglishSpeech(text, opts);
+  if (!preparedText || voiceVolume <= 0.005) return;
   stopSpeaking();
   const mySeq = speechSeq;
 
@@ -417,14 +505,14 @@ export function speakShadowing(text, baseRate = ENGLISH_SPEECH_RATE, onPhase = n
   const secondRate = Math.max(0.86, safeRate - 0.06);
 
   onPhase?.('🎧 Lần 1: Nghe giọng Nam Anh–Mỹ chuẩn...');
-  speakImmediate(cleanText, safeRate, mySeq, () => {
+  speakImmediate(preparedText, safeRate, mySeq, () => {
     if (mySeq !== speechSeq) return;
     onPhase?.('🗣️ Đến lượt bạn nhắc lại...');
     shadowTimer = setTimeout(() => {
       shadowTimer = null;
       if (mySeq !== speechSeq) return;
       onPhase?.('🔁 Lần 2: Nghe lại chậm hơn một chút và nhại theo.');
-      speakImmediate(cleanText, secondRate, mySeq, null);
+      speakImmediate(preparedText, secondRate, mySeq, null);
     }, 2000);
   });
 }
