@@ -96,42 +96,9 @@ function playTone(ctx, freq, startTime, duration, wave, gainVal) {
   osc.stop(startTime + duration + 0.02);
 }
 
-// ============================================================================
-// Natural Neural Voice Picker (Fallback ONLY when Gemini AI TTS is offline/no key)
-// ============================================================================
-let cachedVoices = [];
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  const loadV = () => { cachedVoices = window.speechSynthesis.getVoices() || []; };
-  loadV();
-  window.speechSynthesis.addEventListener('voiceschanged', loadV);
-}
-
-const NEURAL_US_VOICE_PRIORITY = [
-  /ava.*online|ava.*natural/i,
-  /aria.*online|aria.*natural/i,
-  /jenny.*online|jenny.*natural/i,
-  /emma.*online|emma.*natural|michelle.*online|michelle.*natural/i,
-  /google\s+us\s+english/i,
-  /samantha|allison|ava|zoe|nicky/i,
-  /microsoft\s+zira/i,
-  /google\s+uk\s+english/i
-];
-
+// v121: Browser fallback voice REMOVED completely — 100% Gemini AI Kore voice ONLY.
 export function pickAmericanMaleVoice() {
-  if (!('speechSynthesis' in window)) return { voice: null, isNatural: false };
-  const voices = cachedVoices.length ? cachedVoices : (window.speechSynthesis.getVoices() || []);
-  const enVoices = voices.filter(v => /^en/i.test(v.lang));
-  const usVoices = enVoices.filter(v => /^en[-_]US$/i.test(v.lang));
-
-  for (const re of NEURAL_US_VOICE_PRIORITY) {
-    const usMatch = usVoices.find(v => re.test(v.name));
-    if (usMatch) return { voice: usMatch, isNatural: /online|natural|neural|premium|enhanced|google/i.test(usMatch.name) };
-    const enMatch = enVoices.find(v => re.test(v.name));
-    if (enMatch) return { voice: enMatch, isNatural: /online|natural|neural|premium|enhanced|google/i.test(enMatch.name) };
-  }
-
-  const fallback = usVoices.find(v => v.default) || usVoices[0] || enVoices[0] || null;
-  return { voice: fallback, isNatural: false };
+  return { voice: null, isNatural: false };
 }
 
 function cleanTextForEnglishSpeech(text) {
@@ -214,7 +181,8 @@ async function idbPutClip(key, wavBytes, blobMime) {
 const GEMINI_KEY_STORAGE = 'destination_b1_gemini_api_key';
 const GEMINI_KEY_STORAGE_LEGACY = 'dest_b1_gemini_api_key_v1';
 const GEMINI_TTS_MODEL_CACHE_KEY = 'dest_b1_gemini_tts_model_v2';
-const LOCKED_GEMINI_TTS_MODEL = 'gemini-3.1-flash-tts-preview'; // v120: Single locked latest AI voice model
+const LOCKED_GEMINI_TTS_MODEL = 'gemini-3.1-flash-tts-preview'; // v121: Latest Gemini AI TTS model (Kore ONLY)
+const FALLBACK_SAME_KORE_MODEL = 'gemini-2.5-flash-preview-tts'; // Same Kore voice ONLY if 3.1 returns 404/400
 const GEMINI_TTS_VOICE = 'Kore'; // Crisp, studio-clear General American English voice
 
 let ttsDisabledUntil = 0;
@@ -405,53 +373,57 @@ async function fetchGeminiTtsEntry(cleanText, { isPriority = true } = {}) {
       return entry;
     }
 
-    // 2. Call ONLY the single locked latest Gemini Flash TTS model (gemini-3.1-flash-tts-preview)
+    // 2. Call Gemini AI TTS (Kore voice ONLY — zero browser TTS!)
     const verbatim = makeVerbatimText(cleanText);
-    const maxAttempts = isPriority ? 2 : 1;
+    const modelsToTry = [LOCKED_GEMINI_TTS_MODEL, FALLBACK_SAME_KORE_MODEL];
 
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), isPriority ? 6500 : 5500);
+    for (const model of modelsToTry) {
+      const maxAttempts = isPriority ? 2 : 1;
+      let moveToNextModel = false;
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), isPriority ? 7000 : 5500);
 
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(LOCKED_GEMINI_TTS_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: ctrl.signal,
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: verbatim }] }],
-              generationConfig: {
-                responseModalities: ['AUDIO'],
-                speechConfig: {
-                  voiceConfig: {
-                    prebuiltVoiceConfig: { voiceName: GEMINI_TTS_VOICE }
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: ctrl.signal,
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: verbatim }] }],
+                generationConfig: {
+                  responseModalities: ['AUDIO'],
+                  speechConfig: {
+                    voiceConfig: {
+                      prebuiltVoiceConfig: { voiceName: GEMINI_TTS_VOICE }
+                    }
                   }
                 }
-              }
-            })
-          }
-        );
-        clearTimeout(timer);
-
-        if (!res.ok) {
-          if (res.status === 401 || res.status === 403) {
-            ttsDisabledUntil = Date.now() + 20_000;
-            return null;
-          }
-          if (res.status === 429) {
-            // Brief retry on direct click instead of switching voices!
-            if (isPriority && attempt + 1 < maxAttempts) {
-              await new Promise(r => setTimeout(r, 650));
-              continue;
+              })
             }
-            if (!isPriority) return null;
-            ttsDisabledUntil = Date.now() + 8_000;
-            return null;
+          );
+          clearTimeout(timer);
+
+          if (!res.ok) {
+            if (res.status === 401 || res.status === 403) {
+              ttsDisabledUntil = Date.now() + 15_000;
+              return null;
+            }
+            if (res.status === 404 || res.status === 400) {
+              moveToNextModel = true;
+              break;
+            }
+            if (res.status === 429) {
+              if (isPriority && attempt + 1 < maxAttempts) {
+                await new Promise(r => setTimeout(r, 650));
+                continue;
+              }
+              return null;
+            }
+            continue;
           }
-          continue;
-        }
 
         const data = await res.json();
         const parts = data?.candidates?.[0]?.content?.parts || [];
@@ -479,14 +451,16 @@ async function fetchGeminiTtsEntry(cleanText, { isPriority = true } = {}) {
         };
         await preDecodeEntry(entry);
         cachePut(cacheKey, entry);
-        idbPutClip(cacheKey, wavBuffer, blobMime);
-        return entry;
-      } catch (_) {
-        if (isPriority && attempt + 1 < maxAttempts) {
-          await new Promise(r => setTimeout(r, 250));
-          continue;
+          idbPutClip(cacheKey, wavBuffer, blobMime);
+          return entry;
+        } catch (_) {
+          if (isPriority && attempt + 1 < maxAttempts) {
+            await new Promise(r => setTimeout(r, 250));
+            continue;
+          }
         }
       }
+      if (!moveToNextModel) break;
     }
     return null;
   })();
@@ -719,67 +693,7 @@ export function stopSpeaking() {
 
 export const ENGLISH_SPEECH_RATE = 1.02;
 
-function createEnglishUtterance(text, rate, { voice }) {
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'en-US';
-  utterance.rate = Math.max(0.84, Math.min(1.18, Number(rate) || ENGLISH_SPEECH_RATE));
-  if (voice) utterance.voice = voice;
-  utterance.pitch = 1.0;
-  utterance.volume = Math.max(0, Math.min(1, voiceVolume));
-  return utterance;
-}
-
-function speakBrowserFallback(cleanText, rate, onEnded = null) {
-  if (!('speechSynthesis' in window) || voiceVolume <= 0) {
-    if (onEnded) onEnded();
-    return;
-  }
-  clearBrowserSpeakGuards();
-  const mySeq = speechSeq;
-  let settled = false;
-  const done = () => {
-    if (settled) return;
-    settled = true;
-    clearBrowserSpeakGuards();
-    if (mySeq !== speechSeq) return;
-    if (onEnded) onEnded();
-  };
-  const startSpeak = () => {
-    if (settled || mySeq !== speechSeq) return;
-    const utt = createEnglishUtterance(cleanText, rate, pickAmericanMaleVoice());
-    activeBrowserUtterance = utt; // Prevent Chrome/Edge GC from killing onend
-    let startedAt = Date.now();
-    let sawSpeaking = false;
-    utt.onstart = () => { sawSpeaking = true; startedAt = Date.now(); };
-    utt.onend = done;
-    utt.onerror = (ev) => {
-      if (ev && ev.error === 'interrupted' && mySeq !== speechSeq) return;
-      done();
-    };
-    try {
-      window.speechSynthesis.resume();
-      window.speechSynthesis.speak(utt);
-    } catch (_) {
-      done();
-      return;
-    }
-    const safeRate = Math.max(0.84, Math.min(1.18, Number(rate) || ENGLISH_SPEECH_RATE));
-    const estMs = Math.max(2400, Math.round((cleanText.length / 10.5) * (1000 / safeRate)) + 2200);
-    browserSpeakPoll = setInterval(() => {
-      if (settled || mySeq !== speechSeq) { clearBrowserSpeakGuards(); return; }
-      const synth = window.speechSynthesis;
-      if (synth.speaking) {
-        sawSpeaking = true;
-      } else if ((sawSpeaking && Date.now() - startedAt > 450) || Date.now() - startedAt > 1800) {
-        if (!synth.pending) done();
-      }
-    }, 220);
-    browserSpeakMaxTimer = setTimeout(done, estMs);
-  };
-  // Brief yield after speechSynthesis.cancel() so Chrome/Edge doesn't drop onend on the next utterance
-  browserSpeakStartTimer = setTimeout(() => { browserSpeakStartTimer = null; startSpeak(); }, 55);
-}
-
+// v121: 100% Gemini AI Kore ONLY — browser fallback voice completely removed
 export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE) {
   if (!text) return Promise.resolve();
   const cleanText = cleanTextForEnglishSpeech(text);
@@ -787,46 +701,27 @@ export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE) {
   stopSpeaking();
   const mySeq = speechSeq;
 
-  // Unlock AudioContext synchronously on user gesture for 0ms playback
   getCtx();
 
   const hasKey = !!getGeminiKeyForTts() && Date.now() >= ttsDisabledUntil;
-  if (!hasKey) {
-    return new Promise(resolve => speakBrowserFallback(cleanText, rate, resolve));
-  }
+  if (!hasKey) return Promise.resolve();
 
-  // Fast-path: synchronous RAM hit -> literally 0ms delay!
   const cacheKey = makeCacheKey(cleanText);
   const ramHit = ttsCache.get(cacheKey);
   if (ramHit) {
-    return playCachedEntry(ramHit, rate, mySeq).catch(() => {
-      if (mySeq === speechSeq) {
-        return new Promise(resolve => speakBrowserFallback(cleanText, rate, resolve));
-      }
-    });
+    return playCachedEntry(ramHit, rate, mySeq).catch(() => {});
   }
 
-  return fetchGeminiTtsEntry(cleanText).then(entry => {
-    if (mySeq !== speechSeq) return;
-    if (entry) {
-      return playCachedEntry(entry, rate, mySeq).catch(() => {
-        if (mySeq === speechSeq) {
-          return new Promise(resolve => speakBrowserFallback(cleanText, rate, resolve));
-        }
-      });
-    }
-    return new Promise(resolve => speakBrowserFallback(cleanText, rate, resolve));
-  }).catch(() => {
-    if (mySeq === speechSeq) {
-      return new Promise(resolve => speakBrowserFallback(cleanText, rate, resolve));
-    }
-  });
+  return fetchGeminiTtsEntry(cleanText, { isPriority: true }).then(entry => {
+    if (mySeq !== speechSeq || !entry) return;
+    return playCachedEntry(entry, rate, mySeq).catch(() => {});
+  }).catch(() => {});
 }
 
 export function speakShadowing(text, baseRate = ENGLISH_SPEECH_RATE, onPhase = null) {
   if (!text) return;
   const cleanText = cleanTextForEnglishSpeech(text);
-  if (!cleanText) return;
+  if (!cleanText || voiceVolume <= 0) return;
   stopSpeaking();
   const mySeq = speechSeq;
   getCtx();
@@ -834,34 +729,14 @@ export function speakShadowing(text, baseRate = ENGLISH_SPEECH_RATE, onPhase = n
   const safeRate = Math.max(0.84, Math.min(1.18, Number(baseRate) || ENGLISH_SPEECH_RATE));
   const secondRate = Math.max(0.86, safeRate - 0.06);
 
-  const runBrowserShadow = () => {
-    if (mySeq !== speechSeq) return;
-    onPhase?.('🎧 Lần 1: Nghe cả câu theo nhịp tự nhiên...');
-    speakBrowserFallback(cleanText, safeRate, () => {
-      if (mySeq !== speechSeq) return;
-      onPhase?.('🗣️ Đến lượt bạn nhắc lại...');
-      shadowTimer = setTimeout(() => {
-        shadowTimer = null;
-        if (mySeq !== speechSeq) return;
-        onPhase?.('🔁 Lần 2: Nghe lại và nhại theo.');
-        speakBrowserFallback(cleanText, secondRate);
-      }, 2000);
-    });
-  };
-
   const hasKey = !!getGeminiKeyForTts() && Date.now() >= ttsDisabledUntil;
   if (!hasKey) {
-    runBrowserShadow();
+    onPhase?.('⚠️ Chưa có Gemini API Key — vui lòng nhập Key để phát giọng AI.');
     return;
   }
 
-  onPhase?.('✨ Đang phát giọng AI chuẩn bản xứ...');
-  fetchGeminiTtsEntry(cleanText).then(entry => {
-    if (mySeq !== speechSeq) return;
-    if (!entry) {
-      runBrowserShadow();
-      return;
-    }
+  const playShadowEntry = (entry) => {
+    if (mySeq !== speechSeq || !entry) return;
     onPhase?.('🎧 Lần 1: Nghe giọng AI bản xứ...');
     return playCachedEntry(entry, safeRate, mySeq, () => {
       if (mySeq !== speechSeq) return;
@@ -872,12 +747,25 @@ export function speakShadowing(text, baseRate = ENGLISH_SPEECH_RATE, onPhase = n
         onPhase?.('🔁 Lần 2: Nghe lại chậm hơn một chút và nhại theo.');
         playCachedEntry(entry, secondRate, mySeq).catch(() => {});
       }, 2000);
-    }).catch(() => {
-      if (mySeq === speechSeq) runBrowserShadow();
-    });
-  }).catch(() => {
-    if (mySeq === speechSeq) runBrowserShadow();
-  });
+    }).catch(() => {});
+  };
+
+  const cacheKey = makeCacheKey(cleanText);
+  const ramHit = ttsCache.get(cacheKey);
+  if (ramHit) {
+    playShadowEntry(ramHit);
+    return;
+  }
+
+  onPhase?.('✨ Đang phát giọng AI bản xứ...');
+  fetchGeminiTtsEntry(cleanText, { isPriority: true }).then(entry => {
+    if (mySeq !== speechSeq) return;
+    if (!entry) {
+      onPhase?.('⚠️ Giọng AI đang bận, sếp bấm lại sau vài giây nhé.');
+      return;
+    }
+    playShadowEntry(entry);
+  }).catch(() => {});
 }
 
 export function spawnXpBubble(amount, anchorEl = null) {
