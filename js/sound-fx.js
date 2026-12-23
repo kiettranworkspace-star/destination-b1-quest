@@ -107,17 +107,14 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
 }
 
 const NEURAL_US_VOICE_PRIORITY = [
-  /andrew.*online|andrew.*natural/i,
-  /brian.*online|brian.*natural/i,
-  /guy.*online|guy.*natural/i,
-  /christopher.*online|christopher.*natural/i,
-  /eric.*online|eric.*natural|roger.*online|steffan.*online|davis.*online|tony.*online/i,
-  /aria.*online|aria.*natural|ava.*online|ava.*natural|jenny.*online|jenny.*natural/i,
+  /ava.*online|ava.*natural/i,
+  /aria.*online|aria.*natural/i,
+  /jenny.*online|jenny.*natural/i,
+  /emma.*online|emma.*natural|michelle.*online|michelle.*natural/i,
   /google\s+us\s+english/i,
-  /samantha|alex|nathan.*enhanced|evan.*enhanced|tom.*enhanced|aaron/i,
-  /google\s+uk\s+english/i,
-  /microsoft\s+mark/i,
-  /microsoft\s+david/i
+  /samantha|allison|ava|zoe|nicky/i,
+  /microsoft\s+zira/i,
+  /google\s+uk\s+english/i
 ];
 
 export function pickAmericanMaleVoice() {
@@ -217,14 +214,9 @@ async function idbPutClip(key, wavBytes, blobMime) {
 const GEMINI_KEY_STORAGE = 'destination_b1_gemini_api_key';
 const GEMINI_KEY_STORAGE_LEGACY = 'dest_b1_gemini_api_key_v1';
 const GEMINI_TTS_MODEL_CACHE_KEY = 'dest_b1_gemini_tts_model_v2';
+const LOCKED_GEMINI_TTS_MODEL = 'gemini-3.1-flash-tts-preview'; // v120: Single locked latest AI voice model
 const GEMINI_TTS_VOICE = 'Kore'; // Crisp, studio-clear General American English voice
-const GEMINI_TTS_TOP_MODELS = [
-  'gemini-3.1-flash-tts-preview',
-  'gemini-2.5-flash-preview-tts'
-];
 
-let backgroundDiscoveryStarted = false;
-let discoveredTtsModels = null;
 let ttsDisabledUntil = 0;
 let activeAudio = null;
 let activeSourceNode = null;
@@ -233,8 +225,14 @@ let speechSeq = 0;
 let shadowTimer = null;
 
 const ttsCache = new Map(); // cacheKey -> { wavBytes, blobMime, audioBuffer, url }
-const MAX_TTS_CACHE = 180;
+const MAX_TTS_CACHE = 400;
 const inFlightTts = new Map();
+
+// v120: Background prefetch queue (non-blocking, low concurrency so user clicks ALWAYS have 100% priority & 0ms wait)
+const prefetchQueue = [];
+const prefetchQueuedKeys = new Set();
+let prefetchActiveCount = 0;
+let prefetchTimerId = null;
 
 function getGeminiKeyForTts() {
   try {
@@ -248,75 +246,18 @@ function getGeminiKeyForTts() {
   }
 }
 
-function getOrderedTopTtsModels() {
-  const list = [];
-  try {
-    const cached = (localStorage.getItem(GEMINI_TTS_MODEL_CACHE_KEY) || '').trim();
-    if (cached && /tts/i.test(cached)) list.push(cached);
-  } catch (_) {}
-  if (Array.isArray(discoveredTtsModels)) {
-    for (const m of discoveredTtsModels) {
-      if (m && !list.includes(m)) list.push(m);
-    }
-  }
-  for (const m of GEMINI_TTS_TOP_MODELS) {
-    if (!list.includes(m)) list.push(m);
-  }
-  return list;
-}
-
 export function getSavedTtsModel() {
-  try {
-    return (localStorage.getItem(GEMINI_TTS_MODEL_CACHE_KEY) || '').trim();
-  } catch (_) {
-    return '';
-  }
+  return LOCKED_GEMINI_TTS_MODEL;
 }
 
-export function saveTtsModel(model) {
+export function saveTtsModel() {
   try {
-    const clean = String(model || '').trim();
-    if (clean && /tts/i.test(clean)) {
-      localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, clean);
-    }
+    localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, LOCKED_GEMINI_TTS_MODEL);
   } catch (_) {}
 }
 
-function rememberWorkingTtsModel(model) {
-  try {
-    const clean = String(model || '').trim();
-    if (clean && /tts/i.test(clean)) {
-      const prev = (localStorage.getItem(GEMINI_TTS_MODEL_CACHE_KEY) || '').trim();
-      localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, clean);
-      if (prev !== clean && typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('hino:tts-model-updated', { detail: { model: clean } }));
-      }
-    }
-  } catch (_) {}
-}
-
-function triggerBackgroundTtsDiscovery(apiKey) {
-  if (backgroundDiscoveryStarted || !apiKey) return;
-  backgroundDiscoveryStarted = true;
-  fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`)
-    .then(res => (res.ok ? res.json() : null))
-    .then(data => {
-      if (!data?.models) return;
-      const ttsModels = data.models
-        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-        .map(m => String(m.name || '').replace(/^models\//, ''))
-        .filter(name => /tts/i.test(name))
-        .sort((a, b) => {
-          const score = n => (/flash/i.test(n) ? 10 : 0) + (/3\.\d/.test(n) ? 6 : /3\./.test(n) ? 5 : /2\.5/.test(n) ? 4 : 0);
-          return score(b) - score(a);
-        });
-      if (ttsModels.length) {
-        discoveredTtsModels = ttsModels;
-        rememberWorkingTtsModel(ttsModels[0]);
-      }
-    })
-    .catch(() => {});
-}
+// Keep localStorage pinned to the single latest model
+saveTtsModel();
 
 function cachePut(key, entry) {
   if (ttsCache.has(key)) {
@@ -324,31 +265,86 @@ function cachePut(key, entry) {
   } else if (ttsCache.size >= MAX_TTS_CACHE) {
     const oldestKey = ttsCache.keys().next().value;
     const oldEntry = ttsCache.get(oldestKey);
-    ttsCache.delete(oldestKey);
     if (oldEntry?.url) {
       try { URL.revokeObjectURL(oldEntry.url); } catch (_) {}
     }
+    ttsCache.delete(oldestKey);
   }
   ttsCache.set(key, entry);
 }
 
-function base64ToUint8Array(b64) {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes;
+// Pre-decode AudioBuffer eagerly whenever AudioContext is unlocked -> <2ms instant playback!
+async function preDecodeEntry(entry) {
+  if (!entry || entry.audioBuffer || !entry.wavBytes) return entry;
+  try {
+    if (audioCtx && audioCtx.state !== 'closed') {
+      entry.audioBuffer = await audioCtx.decodeAudioData(entry.wavBytes.slice(0));
+    }
+  } catch (_) {}
+  return entry;
 }
 
-function pcm16ToWavArrayBuffer(pcmBytes, sampleRate = 24000, numChannels = 1) {
-  const blockAlign = numChannels * 2;
-  const byteRate = sampleRate * blockAlign;
-  const dataSize = pcmBytes.byteLength;
-  const buf = new ArrayBuffer(44 + dataSize);
-  const view = new DataView(buf);
-  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+// Warm RAM cache from IndexedDB on startup so previously heard words play in 0ms on first click!
+let ramWarmStarted = false;
+async function warmRamCacheFromIdb() {
+  if (ramWarmStarted) return;
+  ramWarmStarted = true;
+  try {
+    const db = await openTtsDb();
+    if (!db) return;
+    const clips = await new Promise(resolve => {
+      try {
+        const tx = db.transaction(TTS_STORE, 'readonly');
+        const req = tx.objectStore(TTS_STORE).getAll();
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => resolve([]);
+      } catch (_) {
+        resolve([]);
+      }
+    });
+    clips
+      .filter(c => c && c.key && c.wavBytes && String(c.key).startsWith(`v2|${GEMINI_TTS_VOICE}|`))
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+      .slice(0, 150)
+      .forEach(c => {
+        if (!ttsCache.has(c.key)) {
+          cachePut(c.key, {
+            wavBytes: c.wavBytes,
+            blobMime: c.blobMime || 'audio/wav',
+            audioBuffer: null,
+            url: null
+          });
+        }
+      });
+  } catch (_) {}
+}
 
+// Unlock AudioContext on first user interaction + warm RAM cache immediately
+if (typeof window !== 'undefined') {
+  const unlockOnce = () => {
+    try {
+      const ctx = getCtx();
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    } catch (_) {}
+    window.removeEventListener('pointerdown', unlockOnce, true);
+    window.removeEventListener('keydown', unlockOnce, true);
+  };
+  window.addEventListener('pointerdown', unlockOnce, { capture: true, passive: true });
+  window.addEventListener('keydown', unlockOnce, { capture: true, passive: true });
+  setTimeout(() => { warmRamCacheFromIdb(); }, 120);
+}
+
+// Convert raw Gemini Linear16 PCM (24kHz mono) into a standard playable WAV ArrayBuffer
+function pcm16ToWavArrayBuffer(pcmBytes, sampleRate = 24000, numChannels = 1) {
+  const bitsPerSample = 16;
+  const blockAlign = (numChannels * bitsPerSample) / 8;
+  const byteRate = sampleRate * blockAlign;
+  const dataLen = pcmBytes.byteLength;
+  const buf = new ArrayBuffer(44 + dataLen);
+  const view = new DataView(buf);
+  const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
   writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + dataSize, true);
+  view.setUint32(4, 36 + dataLen, true);
   writeStr(8, 'WAVE');
   writeStr(12, 'fmt ');
   view.setUint32(16, 16, true);
@@ -357,63 +353,69 @@ function pcm16ToWavArrayBuffer(pcmBytes, sampleRate = 24000, numChannels = 1) {
   view.setUint32(24, sampleRate, true);
   view.setUint32(28, byteRate, true);
   view.setUint16(32, blockAlign, true);
-  view.setUint16(34, 16, true);
+  view.setUint16(34, bitsPerSample, true);
   writeStr(36, 'data');
-  view.setUint32(40, dataSize, true);
+  view.setUint32(40, dataLen, true);
   new Uint8Array(buf, 44).set(pcmBytes);
-
   return buf;
 }
 
-// Keep ONLY the exact word/phrase — NEVER inject prose instructions that TTS might read aloud!
+function base64ToUint8Array(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
 function makeVerbatimText(cleanText) {
-  return cleanText.trim();
+  const t = String(cleanText || '').trim();
+  if (!t) return '';
+  if (!/[.!?]$/.test(t) && t.split(/\s+/).length <= 3) return `${t}.`;
+  return t;
 }
 
 function makeCacheKey(cleanText) {
-  // v2 prefix invalidates any older cached audio that accidentally included instruction prose
   return `v2|${GEMINI_TTS_VOICE}|${cleanText.toLowerCase()}`;
 }
 
-async function fetchGeminiTtsEntry(cleanText) {
+async function fetchGeminiTtsEntry(cleanText, { isPriority = true } = {}) {
   const apiKey = getGeminiKeyForTts();
   if (!apiKey || Date.now() < ttsDisabledUntil) return null;
 
   const cacheKey = makeCacheKey(cleanText);
-  if (ttsCache.has(cacheKey)) return ttsCache.get(cacheKey);
+  if (ttsCache.has(cacheKey)) {
+    const hit = ttsCache.get(cacheKey);
+    if (!hit.audioBuffer && audioCtx && audioCtx.state === 'running') preDecodeEntry(hit);
+    return hit;
+  }
   if (inFlightTts.has(cacheKey)) return inFlightTts.get(cacheKey);
 
-  triggerBackgroundTtsDiscovery(apiKey);
-
   const task = (async () => {
-    // 1. Check persistent IndexedDB cache first (~3–5ms instant playback across page reloads!)
+    // 1. Check persistent IndexedDB cache first (~2–4ms)
     const stored = await idbGetClip(cacheKey);
     if (stored && stored.wavBytes) {
-      let decodedBuffer = null;
-      if (audioCtx && audioCtx.state !== 'closed') {
-        try { decodedBuffer = await audioCtx.decodeAudioData(stored.wavBytes.slice(0)); } catch (_) {}
-      }
       const entry = {
         wavBytes: stored.wavBytes,
         blobMime: stored.blobMime || 'audio/wav',
-        audioBuffer: decodedBuffer,
+        audioBuffer: null,
         url: null
       };
+      await preDecodeEntry(entry);
       cachePut(cacheKey, entry);
       return entry;
     }
 
-    // 2. Call top-tier Gemini Flash TTS with STRICTLY VERBATIM text
-    const models = getOrderedTopTtsModels();
+    // 2. Call ONLY the single locked latest Gemini Flash TTS model (gemini-3.1-flash-tts-preview)
     const verbatim = makeVerbatimText(cleanText);
+    const maxAttempts = isPriority ? 2 : 1;
 
-    for (const model of models.slice(0, 2)) {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       try {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 8000);
+        const timer = setTimeout(() => ctrl.abort(), isPriority ? 6500 : 5500);
 
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(LOCKED_GEMINI_TTS_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -434,8 +436,18 @@ async function fetchGeminiTtsEntry(cleanText) {
         clearTimeout(timer);
 
         if (!res.ok) {
-          if (res.status === 401 || res.status === 403 || res.status === 429) {
-            ttsDisabledUntil = Date.now() + 30_000;
+          if (res.status === 401 || res.status === 403) {
+            ttsDisabledUntil = Date.now() + 20_000;
+            return null;
+          }
+          if (res.status === 429) {
+            // Brief retry on direct click instead of switching voices!
+            if (isPriority && attempt + 1 < maxAttempts) {
+              await new Promise(r => setTimeout(r, 650));
+              continue;
+            }
+            if (!isPriority) return null;
+            ttsDisabledUntil = Date.now() + 8_000;
             return null;
           }
           continue;
@@ -445,8 +457,6 @@ async function fetchGeminiTtsEntry(cleanText) {
         const parts = data?.candidates?.[0]?.content?.parts || [];
         const audioPart = parts.find(p => p?.inlineData?.data);
         if (!audioPart) continue;
-
-        rememberWorkingTtsModel(model);
 
         const mime = String(audioPart.inlineData.mimeType || 'audio/L16;codec=pcm;rate=24000');
         const rawBytes = base64ToUint8Array(audioPart.inlineData.data);
@@ -461,26 +471,21 @@ async function fetchGeminiTtsEntry(cleanText) {
           blobMime = mime;
         }
 
-        // Persist in IndexedDB for instant 0ms playback forever!
-        idbPutClip(cacheKey, wavBuffer, blobMime);
-
-        let decodedBuffer = null;
-        if (audioCtx && audioCtx.state !== 'closed') {
-          try {
-            decodedBuffer = await audioCtx.decodeAudioData(wavBuffer.slice(0));
-          } catch (_) {}
-        }
-
         const entry = {
           wavBytes: wavBuffer,
           blobMime,
-          audioBuffer: decodedBuffer,
+          audioBuffer: null,
           url: null
         };
+        await preDecodeEntry(entry);
         cachePut(cacheKey, entry);
+        idbPutClip(cacheKey, wavBuffer, blobMime);
         return entry;
       } catch (_) {
-        // Try next top-tier model
+        if (isPriority && attempt + 1 < maxAttempts) {
+          await new Promise(r => setTimeout(r, 250));
+          continue;
+        }
       }
     }
     return null;
@@ -494,17 +499,62 @@ async function fetchGeminiTtsEntry(cleanText) {
   }
 }
 
+function drainPrefetchQueue() {
+  if (prefetchTimerId) return;
+  const step = () => {
+    prefetchTimerId = null;
+    if (prefetchActiveCount >= 2 || !prefetchQueue.length) return;
+    const apiKey = getGeminiKeyForTts();
+    if (!apiKey || Date.now() < ttsDisabledUntil) {
+      prefetchQueue.length = 0;
+      prefetchQueuedKeys.clear();
+      return;
+    }
+    const next = prefetchQueue.shift();
+    if (!next) return;
+    prefetchQueuedKeys.delete(next.cacheKey);
+    if (ttsCache.has(next.cacheKey) || inFlightTts.has(next.cacheKey)) {
+      if (prefetchQueue.length) prefetchTimerId = setTimeout(step, 10);
+      return;
+    }
+    prefetchActiveCount++;
+    fetchGeminiTtsEntry(next.cleanText, { isPriority: false })
+      .catch(() => {})
+      .finally(() => {
+        prefetchActiveCount = Math.max(0, prefetchActiveCount - 1);
+        if (prefetchQueue.length) {
+          prefetchTimerId = setTimeout(step, 150);
+        }
+      });
+    if (prefetchActiveCount < 2 && prefetchQueue.length) {
+      prefetchTimerId = setTimeout(step, 150);
+    }
+  };
+  prefetchTimerId = setTimeout(step, 20);
+}
+
 // Public silent prefetch API — call on card render, hover, or next-card preload for 0ms clicks!
-export function prefetchEnglishSpeech(text) {
+export function prefetchEnglishSpeech(text, { urgent = false } = {}) {
   if (!text) return;
   const cleanText = cleanTextForEnglishSpeech(text);
-  if (!cleanText || cleanText.length > 220) return;
+  if (!cleanText || cleanText.length > 240) return;
   const apiKey = getGeminiKeyForTts();
   if (!apiKey || Date.now() < ttsDisabledUntil) return;
   const cacheKey = makeCacheKey(cleanText);
   if (ttsCache.has(cacheKey) || inFlightTts.has(cacheKey)) return;
-  if (inFlightTts.size >= 4) return;
-  fetchGeminiTtsEntry(cleanText).catch(() => {});
+  if (urgent) {
+    // Hover / focus prefetch fires immediately without waiting in queue!
+    fetchGeminiTtsEntry(cleanText, { isPriority: false }).catch(() => {});
+    return;
+  }
+  if (prefetchQueuedKeys.has(cacheKey)) return;
+  if (prefetchQueue.length >= 24) {
+    const dropped = prefetchQueue.shift();
+    if (dropped) prefetchQueuedKeys.delete(dropped.cacheKey);
+  }
+  prefetchQueuedKeys.add(cacheKey);
+  prefetchQueue.push({ cleanText, cacheKey });
+  drainPrefetchQueue();
 }
 
 async function playCachedEntry(entry, rate, mySeq, onEnded) {
@@ -568,6 +618,14 @@ async function playCachedEntry(entry, rate, mySeq, onEnded) {
         gainNode.connect(limiter);
         limiter.connect(ctx.destination);
 
+        if (mySeq !== speechSeq) { resolve(false); return; }
+        if (activeSourceNode && activeSourceNode !== src) {
+          try { activeSourceNode.onended = null; activeSourceNode.stop(0); } catch (_) {}
+        }
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        clearBrowserSpeakGuards();
         activeSourceNode = src;
         activeGainNode = gainNode;
         src.onended = () => {
@@ -608,10 +666,12 @@ async function playCachedEntry(entry, rate, mySeq, onEnded) {
 }
 
 let activeBrowserUtterance = null;
+let browserSpeakStartTimer = null;
 let browserSpeakPoll = null;
 let browserSpeakMaxTimer = null;
 
 function clearBrowserSpeakGuards() {
+  if (browserSpeakStartTimer) { clearTimeout(browserSpeakStartTimer); browserSpeakStartTimer = null; }
   if (browserSpeakPoll) { clearInterval(browserSpeakPoll); browserSpeakPoll = null; }
   if (browserSpeakMaxTimer) { clearTimeout(browserSpeakMaxTimer); browserSpeakMaxTimer = null; }
   if (activeBrowserUtterance) {
@@ -620,7 +680,7 @@ function clearBrowserSpeakGuards() {
   }
 }
 
-export function stopSpeaking() {
+function stopOwnAudioOnly() {
   speechSeq++;
   if (shadowTimer) {
     clearTimeout(shadowTimer);
@@ -639,6 +699,22 @@ export function stopSpeaking() {
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try { window.speechSynthesis.cancel(); } catch (_) {}
   }
+}
+
+// v119: Global singleton speech registry — guarantees ONLY ONE voice can ever play at a time across the entire page
+if (typeof window !== 'undefined') {
+  window.__hinoSpeechStoppers = window.__hinoSpeechStoppers || new Set();
+  window.__hinoSpeechStoppers.add(stopOwnAudioOnly);
+}
+
+export function stopSpeaking() {
+  if (typeof window !== 'undefined' && window.__hinoSpeechStoppers) {
+    for (const fn of window.__hinoSpeechStoppers) {
+      try { fn(); } catch (_) {}
+    }
+    return;
+  }
+  stopOwnAudioOnly();
 }
 
 export const ENGLISH_SPEECH_RATE = 1.02;
@@ -701,7 +777,7 @@ function speakBrowserFallback(cleanText, rate, onEnded = null) {
     browserSpeakMaxTimer = setTimeout(done, estMs);
   };
   // Brief yield after speechSynthesis.cancel() so Chrome/Edge doesn't drop onend on the next utterance
-  setTimeout(startSpeak, 55);
+  browserSpeakStartTimer = setTimeout(() => { browserSpeakStartTimer = null; startSpeak(); }, 55);
 }
 
 export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE) {
@@ -842,4 +918,17 @@ export function launchConfetti() {
   }
 
   setTimeout(() => container.remove(), 2600);
+}
+
+// v120: Predictive hover/focus prefetch — starts fetching ~250ms before click so audio plays with 0ms delay!
+if (typeof document !== 'undefined' && !window.__hinoHoverPrefetchBound) {
+  window.__hinoHoverPrefetchBound = true;
+  const onHoverOrFocus = (ev) => {
+    const el = ev.target?.closest?.('[data-speak], [data-shadow], [data-margin-speak]');
+    if (!el) return;
+    const txt = el.dataset.speak || el.dataset.shadow || el.dataset.marginSpeak || '';
+    if (txt) prefetchEnglishSpeech(txt, { urgent: true });
+  };
+  document.addEventListener('pointerover', onHoverOrFocus, { passive: true });
+  document.addEventListener('focusin', onHoverOrFocus, { passive: true });
 }

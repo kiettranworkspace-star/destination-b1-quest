@@ -14,18 +14,18 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-118';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-118';
+} from './ai-coach.js?v=fix-120';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-120';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-118';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-118';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-120';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-120';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
   getCachedAccountProgressSync, saveCachedAccountProgressSync, popLegacyGmailProgressIfAny,
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts
-} from './cloud-auth.js?v=fix-118';
+} from './cloud-auth.js?v=fix-120';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -2494,6 +2494,7 @@ function renderNav() {
 }
 
 function refreshIcons() {
+  scheduleVisibleSpeechPrefetch();
   if (window.lucide && typeof window.lucide.createIcons === 'function') {
     window.lucide.createIcons();
   }
@@ -10656,3 +10657,23 @@ document.addEventListener('visibilitychange', async () => {
     }
   } catch (_) {}
 });
+
+// v120: Silently prefetch the first few playable English items on the active screen for 0ms instant response
+let screenPrefetchTimer = null;
+function scheduleVisibleSpeechPrefetch() {
+  if (screenPrefetchTimer) clearTimeout(screenPrefetchTimer);
+  screenPrefetchTimer = setTimeout(() => {
+    screenPrefetchTimer = null;
+    const root = document.getElementById('app-root');
+    if (!root) return;
+    const seen = new Set();
+    const nodes = root.querySelectorAll('[data-speak], [data-shadow]');
+    for (const el of nodes) {
+      const txt = (el.dataset.speak || el.dataset.shadow || '').trim();
+      if (!txt || seen.has(txt)) continue;
+      seen.add(txt);
+      prefetchEnglishSpeech(txt);
+      if (seen.size >= 5) break;
+    }
+  }, 180);
+}

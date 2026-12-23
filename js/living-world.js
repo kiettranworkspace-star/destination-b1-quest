@@ -1,7 +1,7 @@
 // Destination B1 Quest — Living World Companion, Vietnamese Seasonal/Festival Liquid Glass Engine,
 // Non-Destructive Capybara Festive Accessories, Silent 2-Min Backup & 5-Min Motivation
 
-import { playSound, speakEnglish, launchConfetti } from './sound-fx.js?v=home-preview-4';
+import { playSound, speakEnglish, prefetchEnglishSpeech, launchConfetti } from './sound-fx.js?v=fix-120';
 import { renderSeasonalIcons } from './capy-icons.js?v=vocab-capy-9';
 
 // Lunar calendar windows (2025–2030) for major Vietnamese Lunar festivals
@@ -1183,5 +1183,7 @@ export function refreshMarginVocabCards(pickNew = true) {
       ${words.map((v, i) => cardHtml(v, i)).join('')}
     `;
     leftRail.dataset.rendered = '1';
+    // v120: Pre-warm all 5 visible side vocab words into RAM cache for 0ms click response
+    words.forEach(v => { if (v?.word) prefetchEnglishSpeech(v.word); });
   }
 }
