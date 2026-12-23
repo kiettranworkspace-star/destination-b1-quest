@@ -727,12 +727,36 @@ async function commitActiveAccountNow({ silent = false, skipRemoteMerge = false,
     }
     const savedIso = typeof res === 'string' ? res : res?.savedAt;
     if (res?.mergedProgress) {
+      const stripTs = (obj) => {
+        if (!obj || typeof obj !== 'object') return '';
+        try {
+          const copy = { ...obj };
+          delete copy.savedAt;
+          delete copy.updatedAt;
+          delete copy.lastSyncedAt;
+          return JSON.stringify(copy);
+        } catch (_) { return ''; }
+      };
+      const prevSig = stripTs(state);
+      const nextState = normalizeLoadedState(res.mergedProgress);
+      const nextSig = stripTs(nextState);
       isHydratingAccount = true;
-      state = normalizeLoadedState(res.mergedProgress);
+      state = nextState;
       isHydratingAccount = false;
       applyStateAiConfigToLocal(state);
-      render();
-      refreshMarginVocabCards(true);
+      if (nextSig !== prevSig) {
+        const activeTag = (document.activeElement?.tagName || '').toUpperCase();
+        const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT' || !!document.activeElement?.isContentEditable;
+        if (ui.tab === 'pdfstudy' || isTyping) {
+          // v138: NEVER reload the PDF book canvas or interrupt typing during background Cloud Sync!
+          updateHeaderStats();
+          renderNav();
+          refreshMarginVocabCards(false);
+        } else {
+          render();
+          refreshMarginVocabCards(true);
+        }
+      }
     }
     const isCloudAccount = activeAccount.mode === 'cloud';
     const cloudOk = !isCloudAccount || res?.cloudSynced !== false;
@@ -10931,23 +10955,41 @@ setTimeout(() => { updateSettingsBackupUi(); }, 800);
 
 
 // ============================================================================
-// v131: PURE ACCOUNT-ONLY LIVE CLOUD SYNC (focus / online / periodic pull)
+// v138: NON-INTRUSIVE ACCOUNT-ONLY LIVE CLOUD SYNC (ZERO BOOK RELOAD)
 // ============================================================================
 var lastCloudFocusPullAt = 0;
 async function triggerAccountCloudPull(force = false) {
   if (!activeAccount || activeAccount.mode !== 'cloud') return;
   const now = Date.now();
-  if (!force && now - lastCloudFocusPullAt < 12000) return;
+  if (!force && now - lastCloudFocusPullAt < 30000) return;
   lastCloudFocusPullAt = now;
   try {
-    await commitActiveAccountNow({ silent: true, forcePull: true });
+    if (hasUnsavedChanges) {
+      await commitActiveAccountNow({ silent: true, forcePull: false });
+      return;
+    }
+    const pulled = await pullLatestCloudProgress(activeAccount, state);
+    if (pulled?.changed && pulled.mergedProgress) {
+      isHydratingAccount = true;
+      state = normalizeLoadedState(pulled.mergedProgress);
+      isHydratingAccount = false;
+      applyStateAiConfigToLocal(state);
+      updateHeaderStats();
+      renderNav();
+      refreshMarginVocabCards(false);
+      const activeTag = (document.activeElement?.tagName || '').toUpperCase();
+      const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT' || !!document.activeElement?.isContentEditable;
+      if (ui.tab !== 'pdfstudy' && !isTyping) {
+        render();
+      }
+    }
   } catch (_) {}
 }
 window.addEventListener('focus', () => { triggerAccountCloudPull(false); });
 window.addEventListener('online', () => { triggerAccountCloudPull(true); });
 setInterval(() => {
   if (document.visibilityState === 'visible') triggerAccountCloudPull(false);
-}, 45000);
+}, 90000);
 
 
 // ============================================================================
