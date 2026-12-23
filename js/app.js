@@ -14,7 +14,7 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-141';
+} from './ai-coach.js?v=fix-142';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-136';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-136';
@@ -10246,6 +10246,36 @@ async function triggerLiveAiExamGeneration(deck = []) {
   }
 }
 
+
+// v142: IELTS / TOEIC Live AI Exam — Dashed-underline non-basic words for 1-click Word Catch
+const AI_EXAM_BASIC_WORDS = new Set([
+  'the','and','for','are','but','not','you','all','can','had','her','was','one','our','out','day','get','has','him','his','how','man','new','now','old','see','two','way','who','boy','did','its','let','put','say','she','too','use',
+  'that','with','have','this','will','your','from','they','know','want','been','good','much','some','time','very','when','come','here','just','like','long','make','many','more','only','over','such','take','than','them','well','were',
+  'what','then','into','year','most','also','made','after','back','work','first','even','give','find','tell','most','very','down','call','last','need','feel','three','four','five','six','seven','eight','nine','ten',
+  'about','which','their','there','could','other','would','these','those','where','being','every','under','never','again','still','while','should','might','shall','before','between','through','during','without','within',
+  'today','tomorrow','yesterday','week','weeks','month','months','years','days','hours','hour','minute','minutes','morning','evening','night','next','soon','always','often','sometimes','usually',
+  'people','person','woman','women','child','children','friend','friends','family','home','house','room','school','class','student','teacher','water','food','book','books','table','chair','door','window','city','country','world','place','life','hand','head','name','word','words','line','part','side','thing','things','number','money','price','shop','store','office','company','team','group','story','idea','problem','question','answer','help','start','stop','open','close','read','write','speak','talk','listen','look','watch','play','walk','move','live','stay','wait','keep','hold','bring','send','show','turn','seem','become','leave','begin','going','doing','making','taking','coming','getting','having','saying','working','using','looking','trying','asking','telling','giving','finding','knowing','thinking','wanting','needing','feeling','leaving','calling',
+  'small','large','great','little','right','left','high','low','early','late','young','same','able','sure','true','false','easy','hard','free','full','best','better','worst','worse','less','least','both','each','either','neither','none','nothing','something','anything','everything','someone','anyone','everyone','nobody','myself','yourself','himself','herself','itself','ourselves','themselves','because','although','though','since','until','unless','whether','however'
+]);
+
+function renderAiExamCatchableText(rawText) {
+  const str = String(rawText || '');
+  if (!str) return '';
+  // Match English words (including hyphenated words like eco-friendly) while leaving spaces, blanks (_____), and punctuation intact
+  return str.replace(/[A-Za-z]+(?:-[A-Za-z]+)*/g, (token) => {
+    const lower = token.toLowerCase();
+    const isHyphenated = token.includes('-');
+    if (!isHyphenated && (lower.length < 4 || AI_EXAM_BASIC_WORDS.has(lower))) {
+      return escapeHtml(token);
+    }
+    if (isHyphenated && lower.split('-').every(part => part.length < 3 || AI_EXAM_BASIC_WORDS.has(part))) {
+      return escapeHtml(token);
+    }
+    const cleanWord = escapeHtml(lower);
+    return `<span class="ai-exam-catch-word" data-catch-exam-word="${cleanWord}" title="Bấm để bắt từ &quot;${cleanWord}&quot;">${escapeHtml(token)}</span>`;
+  });
+}
+
 function renderLiveAiExamPanel(modeBar, deck) {
   if (liveAiExamState.loading) {
     return `
@@ -10310,9 +10340,9 @@ function renderLiveAiExamPanel(modeBar, deck) {
                   <span class="ai-exam-fmt-pill">Câu ${idx + 1} · ${escapeHtml(q.format)}</span>
                   <strong>${isRight ? '✅ Đúng' : picked === undefined ? '⚪ Bỏ trống' : `❌ Chọn ${letters[picked]}`} · Đáp án: ${letters[q.answer]}</strong>
                 </div>
-                ${q.passage ? `<div class="ai-exam-rev-passage en-text">${escapeHtml(q.passage)}</div>` : ''}
+                ${q.passage ? `<div class="ai-exam-rev-passage en-text">${renderAiExamCatchableText(q.passage)}</div>` : ''}
                 ${q.audioText ? `<div class="ai-exam-rev-audio">🎧 <span class="en-text">"${escapeHtml(q.audioText)}"</span> <button type="button" class="icon-btn" data-speak="${escapeHtml(q.audioText)}" title="Nghe lại">🔊</button></div>` : ''}
-                <div class="ai-exam-rev-prompt en-text">${escapeHtml(q.prompt)}</div>
+                <div class="ai-exam-rev-prompt en-text">${renderAiExamCatchableText(q.prompt)}</div>
                 <div class="ai-exam-rev-ans">Đáp án đúng: <strong class="en-text">${letters[q.answer]}. ${escapeHtml(q.options[q.answer])}</strong></div>
                 ${q.explainVi ? `<div class="ai-exam-rev-exp">💡 <strong>Giải thích:</strong> ${escapeHtml(q.explainVi)}</div>` : ''}
                 ${q.examTrapVi ? `<div class="ai-exam-rev-trap">⚠️ <strong>Bẫy đề thi:</strong> ${escapeHtml(q.examTrapVi)}</div>` : ''}
@@ -10348,13 +10378,13 @@ function renderLiveAiExamPanel(modeBar, deck) {
       </div>
 
       <div class="ai-exam-stage">
-        ${q.passage ? `<div class="ai-exam-passage en-text">${escapeHtml(q.passage)}</div>` : ''}
+        ${q.passage ? `<div class="ai-exam-passage en-text">${renderAiExamCatchableText(q.passage)}</div>` : ''}
         ${q.audioText ? `
           <div class="ai-exam-audio-bar">
             <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(q.audioText)}">🔊 Nghe câu hỏi (TOEIC Audio)</button>
             <span class="ai-exam-audio-hint">Bấm nghe giọng AI bản xứ rồi chọn câu đáp lại tự nhiên nhất</span>
           </div>` : ''}
-        <div class="ai-exam-prompt en-text">${escapeHtml(q.prompt)}</div>
+        <div class="ai-exam-prompt en-text">${renderAiExamCatchableText(q.prompt)}</div>
         <div class="fc-ex-options">
           ${q.options.map((opt, optIdx) => `
             <button type="button" class="fc-ex-opt ${Number(picked) === optIdx ? 'is-selected' : ''}" data-ai-exam-pick="${optIdx}">
@@ -11112,3 +11142,22 @@ syncCompactHeaderState();
     }, 150);
   }, { passive: false });
 })();
+
+// v142: Click any dashed-underlined word in IELTS/TOEIC AI Exam -> open Word Catch modal without interrupting exam
+document.addEventListener('click', (e) => {
+  const catchEl = e.target.closest('.ai-exam-catch-word[data-catch-exam-word]');
+  if (!catchEl) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const word = String(catchEl.dataset.catchExamWord || '').trim();
+  if (!word) return;
+  playSound('click', state.soundEnabled);
+  openWordModal(null);
+  const wordEl = document.getElementById('nw-word');
+  const sourceEl = document.getElementById('nw-source-unit');
+  if (wordEl) wordEl.value = word;
+  if (sourceEl) sourceEl.value = 'IELTS / TOEIC AI';
+  if (typeof scheduleAiTipSuggestion === 'function') {
+    scheduleAiTipSuggestion('nw', true);
+  }
+});
