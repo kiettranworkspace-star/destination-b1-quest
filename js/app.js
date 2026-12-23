@@ -14,18 +14,18 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-130';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-130';
+} from './ai-coach.js?v=fix-131';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-131';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-130';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-130';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-131';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-131';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
   getCachedAccountProgressSync, saveCachedAccountProgressSync, popLegacyGmailProgressIfAny,
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts
-} from './cloud-auth.js?v=fix-130';
+} from './cloud-auth.js?v=fix-131';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -612,7 +612,7 @@ function saveState({ studyOnly = false } = {}) {
   if (isHydratingAccount) return;
   try {
     state.savedAt = new Date().toISOString();
-    if (currentDeviceIp) state.deviceIp = currentDeviceIp;
+    state.deviceIp = '';
     if (activeAccount) {
       accountChangeRevision++;
       // Immediately persist to THIS account's isolated progress vault (never touches guest progress)
@@ -1283,40 +1283,16 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
   `;
 }
 
+// v131: Loại bỏ hoàn toàn đồng bộ/nhận diện theo IP thiết bị — chỉ đồng bộ duy nhất qua tài khoản Cloud!
 async function detectDeviceIp() {
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 3000);
-    const res = await fetch('https://api.ipify.org?format=json', { signal: ctrl.signal });
-    clearTimeout(timer);
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.ip) {
-        currentDeviceIp = data.ip;
-        // v74: Không khôi phục tiến độ theo IP cho thiết bị chưa đăng nhập
-        state.deviceIp = currentDeviceIp;
-        updateDeviceIpUi();
-        return;
-      }
-    }
-  } catch (_) {
-    // Offline or blocked — keep local device fingerprint fallback
-  }
-  if (!currentDeviceIp) {
-    let localId = localStorage.getItem(`${STORAGE_KEY}::device_id`);
-    if (!localId) {
-      localId = 'local-' + Math.random().toString(36).slice(2, 10);
-      localStorage.setItem(`${STORAGE_KEY}::device_id`, localId);
-    }
-    currentDeviceIp = localId;
-    state.deviceIp = currentDeviceIp;
-  }
+  currentDeviceIp = '';
+  state.deviceIp = '';
   updateDeviceIpUi();
 }
 
 function updateDeviceIpUi() {
   const el = document.getElementById('device-ip-val');
-  if (el) el.textContent = currentDeviceIp || 'Thiết bị cục bộ';
+  if (el) el.textContent = activeAccount?.mode === 'cloud' ? 'Đồng bộ theo tài khoản Cloud' : 'Chưa đăng nhập Cloud';
 }
 
 function splitPosList(posStr) {
@@ -3948,13 +3924,8 @@ function renderPdfStudy() {
 
       <!-- Top 256-Page Navigator & PDF Controls (Beginner-Friendly) -->
       <section class="card card-compact pdf-nav-card">
-        <div class="pdf-howto-strip">
-          <span class="pdf-howto-badge">💡 Cách học nhanh</span>
-          <span class="pdf-howto-steps"><strong>1.</strong> Sách Destination B1 tích hợp sẵn tự nhảy đúng trang bên trái &nbsp;→&nbsp; <strong>2.</strong> Chọn Unit hoặc số trang &nbsp;→&nbsp; <strong>3.</strong> ${meta.kind === 'theory' ? 'Đọc tóm tắt tiếng Việt bên phải' : 'Điền đáp án bên phải & bấm Chấm tự động'}</span>
-        </div>
         <div class="pdf-nav-row">
           <div class="pdf-nav-group">
-            <span class="badge badge-green" style="padding:6px 11px;font-size:12px;">✓ Sách tích hợp sẵn · Khớp 100%</span>
             <label class="btn-3d btn-white btn-sm" style="cursor:pointer;" title="Tùy chọn: Nạp bản PDF riêng từ máy">
               <i data-lucide="upload" width="14" height="14"></i>
               ${isBuiltinPdf ? 'Nạp PDF riêng' : 'Đổi PDF riêng'}
@@ -4129,7 +4100,7 @@ function renderPdfStudy() {
 
             <div id="study-subtab-bar" class="segmented" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);">
               <button type="button" class="seg-btn ${ui.studySubTab === 'main' ? 'active' : ''}" data-study-subtab="main">
-                ${meta.kind === 'theory' ? '📘 Lý thuyết & Ví dụ' : '✍️ Nhập đáp án'}
+                ${meta.kind === 'theory' ? '📘 Lý thuyết' : '✍️ Nhập đáp án'}
               </button>
               <button type="button" class="seg-btn ${ui.studySubTab === 'notes' ? 'active' : ''}" data-study-subtab="notes">📝 Ghi chú</button>
               <button type="button" class="seg-btn ${ui.studySubTab === 'capture' ? 'active' : ''}" data-study-subtab="capture">⚡ Bắt từ</button>
@@ -5116,7 +5087,7 @@ function renderIdioms() {
               </div>
               <div style="display:flex;align-items:center;gap:8px;">
                 <button type="button" class="idiom-v98-star ${isSaved ? 'is-active' : ''}" data-toggle-idiom="${item.id}" title="${isSaved ? 'Bỏ lưu' : 'Lưu yêu thích'}">${isSaved ? '★' : '☆'}</button>
-                <button type="button" class="idiom-v98-close" data-close-idiom-modal="1" aria-label="Đóng cửa sổ">✕</button>
+                <button type="button" class="idiom-v98-close" data-close-idiom-modal="1" aria-label="Đóng cửa sổ"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none;display:block;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
               </div>
             </div>
             <div class="idiom-v98-modal-title-row">
@@ -6753,7 +6724,7 @@ function renderFlashcards() {
         <div class="fc-cmd-row fc-cmd-bottom">
           <div class="fc-cmd-left">
             <span class="fc-voice-pill">🇺🇸 Giọng Anh–Mỹ · <strong>${state.speechRate || ENGLISH_SPEECH_RATE}x</strong></span>
-            <button type="button" id="fc-shuffle-btn" class="btn-3d btn-white btn-sm fc-act-subtle"><i data-lucide="shuffle" width="14" height="14"></i> Trộn thẻ</button>
+            ${ui.fcView !== 'table' ? '<button type="button" id="fc-shuffle-btn" class="btn-3d btn-white btn-sm fc-act-subtle"><i data-lucide="shuffle" width="14" height="14"></i> Trộn thẻ</button>' : ''}
             
           </div>
           <div class="fc-cmd-right">
@@ -6838,6 +6809,8 @@ function updateFlashcardInPlace(direction = 'next') {
   if (editBtn) editBtn.dataset.editWord = realWordId;
   const delBtn = document.getElementById('fc-delete-current-btn');
   if (delBtn) delBtn.dataset.deleteWord = realWordId;
+  const prevBtn = document.getElementById('fc-prev-btn');
+  if (prevBtn) prevBtn.disabled = ui.fcIndex <= 0;
 
   updateHeaderStats();
   refreshIcons();
@@ -6864,7 +6837,7 @@ function renderFlashcardStage(card, total, pct) {
         <button type="button" class="btn-3d btn-green" data-srs-rate="mastered" data-card-id="${realWordId}">3 · Thuộc rồi! (+10 XP)</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <button type="button" id="fc-prev-btn" class="btn-3d btn-white btn-sm">← Thẻ trước</button>
+        <button type="button" id="fc-prev-btn" class="btn-3d btn-white btn-sm" ${ui.fcIndex <= 0 ? 'disabled' : ''}>← Thẻ trước</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" id="fc-edit-current-btn" class="btn-3d btn-white btn-sm" data-edit-word="${realWordId}">✏️ Sửa từ</button>
           <button type="button" id="fc-delete-current-btn" class="btn-3d btn-white btn-sm" style="color:var(--rose-text);" data-delete-word="${realWordId}" title="Đã thuộc và không muốn ôn lại từ này nữa">🗑️ Xóa khỏi ôn</button>
@@ -8703,7 +8676,7 @@ document.addEventListener('click', async e => {
     updateFlashcardInPlace('next');
     return;
   }
-  if (target.closest('#fc-prev-btn')) { const l = getFlashcardDeck(); if (l.length) { ui.fcIndex = (ui.fcIndex - 1 + l.length) % l.length; ui.fcFlipped = false; playSound('click', state.soundEnabled); updateFlashcardInPlace('prev'); } return; }
+  if (target.closest('#fc-prev-btn')) { const l = getFlashcardDeck(); if (l.length && ui.fcIndex > 0) { ui.fcIndex = ui.fcIndex - 1; ui.fcFlipped = false; playSound('click', state.soundEnabled); updateFlashcardInPlace('prev'); } return; }
   if (target.closest('#fc-next-btn')) { const l = getFlashcardDeck(); if (l.length) { ui.fcIndex = (ui.fcIndex + 1) % l.length; ui.fcFlipped = false; playSound('click', state.soundEnabled); updateFlashcardInPlace('next'); } return; }
   const cycBtn = target.closest('[data-cycle-status]');
   if (cycBtn) { const id = Number(cycBtn.dataset.cycleStatus), c = getVocabStatus(id); state.vocabStatus[id] = c === 'new' ? 'learning' : c === 'learning' ? 'mastered' : 'new'; saveState(); if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true }); render(); return; }
@@ -10906,3 +10879,23 @@ document.addEventListener('click', async (ev) => {
 
 // Check 7-day backup badge on startup
 setTimeout(() => { updateSettingsBackupUi(); }, 800);
+
+
+// ============================================================================
+// v131: PURE ACCOUNT-ONLY LIVE CLOUD SYNC (focus / online / periodic pull)
+// ============================================================================
+var lastCloudFocusPullAt = 0;
+async function triggerAccountCloudPull(force = false) {
+  if (!activeAccount || activeAccount.mode !== 'cloud') return;
+  const now = Date.now();
+  if (!force && now - lastCloudFocusPullAt < 12000) return;
+  lastCloudFocusPullAt = now;
+  try {
+    await commitActiveAccountNow({ silent: true, forcePull: true });
+  } catch (_) {}
+}
+window.addEventListener('focus', () => { triggerAccountCloudPull(false); });
+window.addEventListener('online', () => { triggerAccountCloudPull(true); });
+setInterval(() => {
+  if (document.visibilityState === 'visible') triggerAccountCloudPull(false);
+}, 45000);

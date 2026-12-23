@@ -1,7 +1,7 @@
 // Destination B1 Quest — Living World Companion, Vietnamese Seasonal/Festival Liquid Glass Engine,
 // Non-Destructive Capybara Festive Accessories, Silent 2-Min Backup & 5-Min Motivation
 
-import { playSound, speakEnglish, prefetchEnglishSpeech, launchConfetti } from './sound-fx.js?v=fix-130';
+import { playSound, speakEnglish, prefetchEnglishSpeech, launchConfetti } from './sound-fx.js?v=fix-131';
 import { renderSeasonalIcons } from './capy-icons.js?v=vocab-capy-9';
 
 // Lunar calendar windows (2025–2030) for major Vietnamese Lunar festivals
@@ -507,7 +507,7 @@ let isSignSaving = false;
 let currentCornerIdx = 0;
 let currentPoseIdx = 2;
 
-const CORNERS = ['pos-br', 'pos-bl'];
+const CORNERS = ['pos-br'];
 
 const CORNER_CAPY_ASSETS = [
   'assets/capy-idle/01-uong-nuoc.png?v=fix-53',

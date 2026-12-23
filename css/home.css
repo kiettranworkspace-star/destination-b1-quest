@@ -10985,7 +10985,7 @@ body:not(.has-left-vocab-rail) .app-main:has(.pdf-split) {
 /* 2. Unit Dropdown clean ellipsis (full name shown on hover via title attr) */
 .pdf-unit-select,
 #pdf-section-select {
-  max-width: min(430px, 100%) !important;
+  max-width: min(520px, 100%) !important;
   min-width: 0 !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -11151,3 +11151,222 @@ body:not(.has-left-vocab-rail) .app-main:has(.pdf-split) {
   flex-wrap: wrap;
 }
 /* === v124 END === */
+
+/* ============================================================================
+   v131: DARK MODE FULL FIX + IDIOM CLOSE SVG + UNIT 520px + CAPY RIGHT LOCK
+         + 1-LINE SUB-TABS + MULTI-DEVICE RESPONSIVE POLISH
+   ============================================================================ */
+
+/* 1. Lock Capybara permanently to bottom-right so it NEVER touches bottom-left "5 từ" */
+#peeking-bino-dock,
+#peeking-bino-dock.pos-bl,
+#peeking-bino-dock.pos-br {
+  left: auto !important;
+  right: 18px !important;
+}
+
+/* 2. Unit Dropdown widened to 520px on desktop for full readable Unit titles */
+@media (min-width: 1024px) {
+  .pdf-unit-select,
+  #pdf-section-select {
+    min-width: 300px !important;
+    max-width: min(520px, 100%) !important;
+  }
+}
+
+/* 3. Keep 3 sub-tabs in Học trang sách strictly on 1 single line with identical height */
+#study-subtab-bar .seg-btn {
+  white-space: nowrap !important;
+  padding: 8px 10px !important;
+  font-size: 13px !important;
+  line-height: 1.2 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-height: 38px !important;
+}
+
+/* 4. Disabled state clarity for Flashcard ← Thẻ trước button */
+#fc-prev-btn:disabled,
+#fc-next-btn:disabled {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+  filter: grayscale(0.25) !important;
+}
+
+/* 5. Crisp centered SVG close icon in Idiom Modal */
+.idiom-v98-close {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #ffffff !important;
+}
+
+/* 6. DARK MODE — Header subtitle brighter & clearer */
+[data-theme="dark"] .brand-sub,
+[data-theme="dark"] .hino-preview .brand-sub {
+  color: #cbd5e1 !important;
+  opacity: 0.96 !important;
+}
+
+/* 7. DARK MODE — Vocab Command Bar, Dropdowns, Search & Table (100% readable!) */
+[data-theme="dark"] .fc-command-bar-v94 {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .fc-seg-v94 {
+  background: #0f172a !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+[data-theme="dark"] .fc-seg-v94 .seg-btn {
+  color: #cbd5e1 !important;
+}
+[data-theme="dark"] .fc-seg-v94 .seg-btn.active {
+  color: #ffffff !important;
+}
+[data-theme="dark"] .fc-select-v94,
+[data-theme="dark"] #fc-status-select,
+[data-theme="dark"] #fc-sort-select,
+[data-theme="dark"] #fc-search-input {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.32) !important;
+}
+[data-theme="dark"] .fc-select-v94 option,
+[data-theme="dark"] #fc-status-select option,
+[data-theme="dark"] #fc-sort-select option {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+}
+[data-theme="dark"] .fc-voice-pill {
+  background: rgba(56, 189, 248, 0.16) !important;
+  color: #e0f2fe !important;
+  border-color: rgba(56, 189, 248, 0.32) !important;
+}
+[data-theme="dark"] .fc-cmd-divider {
+  background: rgba(148, 163, 184, 0.2) !important;
+}
+[data-theme="dark"] .table-wrap {
+  background: #0f172a !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+}
+[data-theme="dark"] .vocab-table {
+  background: #0f172a !important;
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .vocab-table thead th {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-bottom-color: rgba(148, 163, 184, 0.28) !important;
+}
+[data-theme="dark"] .vocab-table tbody tr {
+  background: #0f172a !important;
+  border-bottom-color: rgba(148, 163, 184, 0.16) !important;
+}
+[data-theme="dark"] .vocab-table tbody tr:hover {
+  background: #172338 !important;
+}
+[data-theme="dark"] .vocab-table td {
+  color: #f1f5f9 !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+[data-theme="dark"] .vocab-table td strong,
+[data-theme="dark"] .vocab-table .en-text {
+  color: #f8fafc !important;
+}
+[data-theme="dark"] .vocab-table .vocab-ex-box,
+[data-theme="dark"] .vocab-table [style*="background:#f8fafc"],
+[data-theme="dark"] .vocab-table [style*="background: #f8fafc"],
+[data-theme="dark"] .vocab-table [style*="background:var(--surface-subtle)"] {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+}
+[data-theme="dark"] .vocab-table .btn-white,
+[data-theme="dark"] .fc-command-bar-v94 .btn-white {
+  background: #1e293b !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(148, 163, 184, 0.34) !important;
+}
+
+/* 8. DARK MODE — Idiom 100 Cards & Floating Modal */
+[data-theme="dark"] .idiom-card-v98 {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.5) !important;
+}
+[data-theme="dark"] .idiom-v98-body {
+  background: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .idiom-v98-meaning {
+  color: #f8fafc !important;
+}
+[data-theme="dark"] .idiom-v98-foot {
+  border-top-color: rgba(148, 163, 184, 0.18) !important;
+}
+[data-theme="dark"] .idiom-v98-detail-btn {
+  background: #0f172a !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+[data-theme="dark"] .idiom-v98-modal {
+  background: #0f172a !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  color: #f8fafc !important;
+}
+[data-theme="dark"] .idiom-v98-modal-body {
+  background: #0f172a !important;
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .idiom-v98-modal-meaning {
+  color: #f8fafc !important;
+}
+[data-theme="dark"] .idiom-v98-modal-ex-card {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+}
+[data-theme="dark"] .idiom-v98-modal-ex-en {
+  color: #f8fafc !important;
+}
+[data-theme="dark"] .idiom-v98-modal-ex-vi {
+  color: #cbd5e1 !important;
+}
+[data-theme="dark"] .idiom-v98-modal-tip {
+  background: rgba(59, 130, 246, 0.16) !important;
+  border-color: rgba(96, 165, 250, 0.32) !important;
+  color: #dbeafe !important;
+}
+[data-theme="dark"] .idiom-v98-modal-foot {
+  border-top-color: rgba(148, 163, 184, 0.2) !important;
+}
+[data-theme="dark"] .idiom-v98-nav-btn,
+[data-theme="dark"] .idiom-v98-mini-btn {
+  background: #1e293b !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(148, 163, 184, 0.3) !important;
+}
+
+/* 9. Multi-Device Responsive Optimization (Laptop 13–14", 15.6", PC 1080p/2K/4K, Tablet/Mobile) */
+@media (min-width: 1200px) and (max-width: 1599px) {
+  .app-main {
+    max-width: min(1240px, calc(100vw - 40px)) !important;
+  }
+}
+@media (min-width: 1600px) {
+  .app-main {
+    max-width: 1260px !important;
+  }
+}
+@media (max-width: 1199px) {
+  .app-main {
+    max-width: calc(100vw - 24px) !important;
+  }
+  .table-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+}
