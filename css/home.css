@@ -11689,3 +11689,155 @@ html[data-theme="dark"] .fc-ex-opt-key {
   border-color: rgba(148, 163, 184, 0.4) !important;
   color: #e2e8f0 !important;
 }
+
+/* ============================================================================
+   v135: DARK MODE IDIOM TOOLBAR + HOME HERO/SKILLS/QUESTS
+         + 0px-OVERLAP FLOATING CONTROLS ON 1280px LAPTOPS (< 1400px)
+   ============================================================================ */
+
+/* 1. DARK MODE — Idiom Toolbar & Search Input */
+html[data-theme="dark"] .idiom-toolbar-v114 {
+  background: rgba(15, 23, 42, 0.94) !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #f1f5f9 !important;
+  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.5) !important;
+}
+html[data-theme="dark"] .idiom-toolbar-v114 .idiom-cat-bar-v113 {
+  border-top-color: rgba(148, 163, 184, 0.2) !important;
+}
+html[data-theme="dark"] #idiom-search-input,
+html[data-theme="dark"] .idiom-toolbar-v114 input[type="text"],
+html[data-theme="dark"] .idiom-toolbar-v114 input[type="search"] {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.32) !important;
+}
+html[data-theme="dark"] #idiom-search-input::placeholder {
+  color: #94a3b8 !important;
+}
+html[data-theme="dark"] #idiom-cat-dropdown-toggle,
+html[data-theme="dark"] .idiom-cat-dropdown-menu,
+html[data-theme="dark"] .idiom-toolbar-v114 .btn-white,
+html[data-theme="dark"] .idiom-toolbar-v114 .idiom-lvl-chip:not(.is-active):not(.active) {
+  background: #1e293b !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(148, 163, 184, 0.3) !important;
+}
+
+/* 2. DARK MODE — Home Hero ("Học tiếng Anh mỗi ngày.") */
+html[data-theme="dark"] #bright-hero-stage,
+html[data-theme="dark"] #bright-hero-stage.home-hero,
+html[data-theme="dark"] #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 {
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.93) 100%) !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] #home-title {
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] #home-title .hero-title-accent {
+  color: #60a5fa !important;
+}
+html[data-theme="dark"] #bright-hero-stage .hero-quote-bubble,
+html[data-theme="dark"] #bright-hero-stage .owl-quote-bubble,
+html[data-theme="dark"] #bright-hero-stage .capy-quote-bubble,
+html[data-theme="dark"] #bright-hero-stage .hero-goal-strip,
+html[data-theme="dark"] #bright-hero-stage .hero-goal-row,
+html[data-theme="dark"] #bright-hero-stage .hero-kpi-card,
+html[data-theme="dark"] #bright-hero-stage .hero-stat-card,
+html[data-theme="dark"] #bright-hero-stage .kpi-tile,
+html[data-theme="dark"] #bright-hero-stage .daily-goal-bar {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] #bright-hero-stage .hero-kpi-card strong,
+html[data-theme="dark"] #bright-hero-stage .hero-stat-card strong,
+html[data-theme="dark"] #bright-hero-stage .kpi-tile strong {
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] #bright-hero-stage .streak-day:not(.is-today):not(.is-done) {
+  background: #1e293b !important;
+  color: #cbd5e1 !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+/* 3. DARK MODE — Home "Học theo kỹ năng" (.skill-quad-card) */
+html[data-theme="dark"] .skill-quad-card {
+  background: #0f172a !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+}
+html[data-theme="dark"] .skill-quad-grid {
+  background: #0f172a !important;
+}
+html[data-theme="dark"] .skill-quad-cell {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] .skill-quad-cell:hover {
+  background: #273549 !important;
+  border-color: rgba(129, 140, 248, 0.45) !important;
+}
+html[data-theme="dark"] .skill-quad-cell .quad-title {
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] .skill-quad-cell .quad-sub,
+html[data-theme="dark"] .skill-quad-cell .quad-prog-head {
+  color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .skill-quad-cell .quad-prog-head strong {
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] .skill-quad-cell .quad-prog-track {
+  background: rgba(148, 163, 184, 0.22) !important;
+}
+html[data-theme="dark"] .skill-quad-cell .quad-stat-pill {
+  background: rgba(15, 23, 42, 0.72) !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+/* 4. DARK MODE — Home "Huy hiệu & Target ngày" (.home-quest-panel) */
+html[data-theme="dark"] .home-quest-panel,
+html[data-theme="dark"] .home-quests .card {
+  background: #0f172a !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] .home-badge-vault,
+html[data-theme="dark"] .home-quest-panel .quest-item,
+html[data-theme="dark"] .home-quest-panel .home-quest-item,
+html[data-theme="dark"] .home-quest-panel .vault-chip {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .home-quest-panel strong,
+html[data-theme="dark"] .home-badge-vault .vault-title {
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] .home-quest-panel .quest-sub,
+html[data-theme="dark"] .home-quest-panel .text-muted {
+  color: #cbd5e1 !important;
+}
+
+/* 5. ZERO-OVERLAP ON 1280px LAPTOPS (< 1400px):
+      - Hide bottom-right Capybara dock completely (< 1400px) so 0px overlaps Theory/Idiom cards
+      - Shrink collapsed "5 từ" FAB to 34px at left: 3px (37px total fits cleanly inside 40px gutter) */
+@media (max-width: 1399px) {
+  #peeking-bino-dock {
+    display: none !important;
+  }
+  .margin-vocab-rail.rail-left.rail-collapsed {
+    left: 3px !important;
+    bottom: 88px !important;
+  }
+  .margin-vocab-rail.rail-left.rail-collapsed .margin-fab-circle {
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 9.5px !important;
+    line-height: 1.05 !important;
+    border-width: 1.5px !important;
+  }
+}
