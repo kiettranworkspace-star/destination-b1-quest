@@ -381,10 +381,13 @@ export function classifyGeminiModel(name) {
   if (ver >= 3.5) {
     return { id: name, tier: 'new', badge: '🆕 Mới nhất', desc: 'Thế hệ mới · Hỗ trợ Key mới' };
   }
+  if (lower.endsWith('-latest')) {
+    return { id: name, tier: 'stable', badge: '✅ Ổn định', desc: 'Tự động trỏ bản ổn định mới nhất của Google' };
+  }
   if (ver >= 3.0) {
     return { id: name, tier: 'stable', badge: '✅ Ổn định', desc: 'Thế hệ 3.x ổn định' };
   }
-  return { id: name, tier: 'legacy', badge: '🕰️ Cũ', desc: 'Thế hệ cũ (có thể giới hạn Key mới)' };
+  return { id: name, tier: 'legacy', badge: '🕰️ Cũ', desc: 'Thế hệ cũ (có thể giới hạn với Key mới)' };
 }
 
 export async function fetchRealtimeGeminiModels(apiKey) {

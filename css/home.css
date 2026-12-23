@@ -11370,3 +11370,65 @@ body:not(.has-left-vocab-rail) .app-main:has(.pdf-split) {
     -webkit-overflow-scrolling: touch !important;
   }
 }
+
+/* ============================================================================
+   v132: 3-BOX CASCADING GEMINI MODEL PICKER (Loại -> Tên -> Ghi chú nhanh)
+   ============================================================================ */
+.settings-model-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.settings-model-3grid {
+  display: grid;
+  grid-template-columns: 145px minmax(0, 1fr);
+  gap: 8px;
+}
+.settings-model-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.settings-model-note-wrap {
+  grid-column: 1 / -1;
+}
+.settings-model-sub-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted, #64748b);
+}
+.settings-model-note-box {
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--surface-subtle, #f8fafc);
+  border: 1.5px solid var(--border, #e2e8f0);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary, #1e293b);
+  line-height: 1.4;
+}
+[data-theme="dark"] .settings-model-sub-lbl {
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .settings-model-note-box {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] #settings-gemini-tier-select,
+[data-theme="dark"] #settings-gemini-model-select,
+[data-theme="dark"] #settings-gemini-model {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.32) !important;
+}
+@media (max-width: 520px) {
+  .settings-model-3grid {
+    grid-template-columns: 1fr;
+  }
+}

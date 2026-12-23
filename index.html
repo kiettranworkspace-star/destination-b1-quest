@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/styles.css?v=fix-131">
-  <link rel="stylesheet" href="css/home.css?v=fix-131">
+  <link rel="stylesheet" href="css/styles.css?v=fix-132">
+  <link rel="stylesheet" href="css/home.css?v=fix-132">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#2563eb">
   <link rel="apple-touch-icon" href="assets/pwa-icon.svg">
@@ -229,7 +229,7 @@
       });
     })();
   </script>
-  <script type="module" src="js/app.js?v=fix-131"></script>
+  <script type="module" src="js/app.js?v=fix-132"></script>
 
   <div id="volume-popover" class="hino-volume-popover" hidden role="dialog" aria-label="Điều chỉnh âm lượng ứng dụng">
     <div class="hino-vol-group">
@@ -293,18 +293,33 @@
       </div>
 
       <div class="settings-hub-section">
-        <label class="settings-hub-label" for="settings-gemini-model-select">🤖 Model Gemini (Cập nhật danh sách mới nhất theo thời gian thực)</label>
-        <div class="settings-hub-row" style="margin-bottom:6px;">
-          <select id="settings-gemini-model-select" class="input-field" aria-label="Chọn Model Gemini theo phân loại">
-            <option value="gemini-3.5-flash-lite">⭐ Đề xuất · gemini-3.5-flash-lite (Nhanh, chạy ăn ngay cho Key mới)</option>
-            <option value="gemini-3.8-flash">🆕 Mới nhất · gemini-3.8-flash (Thông minh, tốc độ cao)</option>
-            <option value="gemini-3.0-flash">✅ Ổn định · gemini-3.0-flash</option>
-            <option value="gemini-2.5-flash">🕰️ Cũ · gemini-2.5-flash (Chỉ Key AI Studio cũ)</option>
-            <option value="gemini-2.5-pro">🕰️ Cũ · gemini-2.5-pro (Chỉ Key cũ)</option>
-          </select>
+        <div class="settings-model-head-row">
+          <label class="settings-hub-label" for="settings-gemini-tier-select" style="margin:0;">🤖 Model Gemini (Chọn theo 3 bước gọn gàng)</label>
           <button type="button" id="settings-refresh-models-btn" class="btn-3d btn-white btn-sm" title="Tải danh sách model mới nhất từ Google API">🔄 Tải mới</button>
         </div>
-        <div class="settings-hub-row">
+        <div class="settings-model-3grid">
+          <div class="settings-model-box">
+            <span class="settings-model-sub-lbl">1. Loại</span>
+            <select id="settings-gemini-tier-select" class="input-field" aria-label="Chọn nhóm Model Gemini">
+              <option value="recommended">⭐ Đề xuất</option>
+              <option value="new">🆕 Mới nhất</option>
+              <option value="stable">✅ Ổn định</option>
+              <option value="preview">🧪 Thử nghiệm</option>
+              <option value="legacy">🕰️ Cũ</option>
+            </select>
+          </div>
+          <div class="settings-model-box">
+            <span class="settings-model-sub-lbl">2. Tên model</span>
+            <select id="settings-gemini-model-select" class="input-field" aria-label="Chọn tên Model Gemini">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+            </select>
+          </div>
+          <div class="settings-model-box settings-model-note-wrap">
+            <span class="settings-model-sub-lbl">3. Ghi chú nhanh</span>
+            <div id="settings-gemini-model-note" class="settings-model-note-box">⭐ Đề xuất · Nhanh, ổn định · Chạy ăn ngay cho Key mới</div>
+          </div>
+        </div>
+        <div class="settings-hub-row" style="margin-top:8px;">
           <input id="settings-gemini-model" class="input-field" type="text" list="settings-gemini-model-list" placeholder="Hoặc tự nhập mã model (VD: gemini-3.5-flash-lite)">
           <datalist id="settings-gemini-model-list">
             <option value="gemini-3.5-flash-lite"></option>
