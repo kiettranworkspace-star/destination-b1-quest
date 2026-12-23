@@ -737,10 +737,25 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
     ? newer.studySession || older.studySession
     : older.studySession;
 
+  // Merge aiConfig (Gemini API Key, Chat Model & latest AI TTS Voice Model) across devices
+  const oAi = older.aiConfig && typeof older.aiConfig === 'object' ? older.aiConfig : {};
+  const nAi = newer.aiConfig && typeof newer.aiConfig === 'object' ? newer.aiConfig : {};
+  const oAiTs = Date.parse(oAi.updatedAt || 0) || 0;
+  const nAiTs = Date.parse(nAi.updatedAt || 0) || 0;
+  const primaryAi = nAiTs >= oAiTs ? nAi : oAi;
+  const fallbackAi = nAiTs >= oAiTs ? oAi : nAi;
+  const mergedAiConfig = {
+    geminiApiKey: String(primaryAi.geminiApiKey || fallbackAi.geminiApiKey || '').trim(),
+    geminiModel: String(primaryAi.geminiModel || fallbackAi.geminiModel || '').trim(),
+    geminiTtsModel: String(primaryAi.geminiTtsModel || fallbackAi.geminiTtsModel || '').trim(),
+    updatedAt: primaryAi.updatedAt || fallbackAi.updatedAt || ''
+  };
+
   return {
     ...older,
     ...newer,
     userName: newer.userName || older.userName || '',
+    aiConfig: mergedAiConfig,
     xp: Math.max(Number(older.xp) || 0, Number(newer.xp) || 0),
     dailyXp: sameDay ? Math.max(Number(older.dailyXp) || 0, Number(newer.dailyXp) || 0) : (Number(newer.dailyXp) || 0),
     streak: sameDay ? Math.max(Number(older.streak) || 1, Number(newer.streak) || 1) : (Number(newer.streak) || 1),
@@ -819,7 +834,13 @@ export async function loadAccountProgress(session) {
         }
         if (fb.auth.currentUser && fb.auth.currentUser.uid === session.uid) {
           const ref = fb.mods.fsMod.doc(fb.db, 'hino_users', session.uid);
-          const snap = await fb.mods.fsMod.getDoc(ref);
+          const readFreshDoc = async () => {
+            if (typeof fb.mods.fsMod.getDocFromServer === 'function') {
+              try { return await fb.mods.fsMod.getDocFromServer(ref); } catch (_) {}
+            }
+            return await fb.mods.fsMod.getDoc(ref);
+          };
+          const snap = await readFreshDoc();
           if (snap.exists()) {
             const rawCloudData = snap.data()?.progress || null;
             const cloudData = rawCloudData ? decodeFromFirestore(rawCloudData) : null;
@@ -845,7 +866,9 @@ export async function loadAccountProgress(session) {
                 (Number(merged.xp) || 0) > (Number(cloudData.xp) || 0) ||
                 (merged.completedDays?.length || 0) > (cloudData.completedDays?.length || 0) ||
                 (merged.completedComm?.length || 0) > (cloudData.completedComm?.length || 0) ||
-                Object.keys(merged.vocabStatus || {}).length > Object.keys(cloudData.vocabStatus || {}).length;
+                Object.keys(merged.vocabStatus || {}).length > Object.keys(cloudData.vocabStatus || {}).length ||
+                (merged.aiConfig?.geminiApiKey && merged.aiConfig.geminiApiKey !== (cloudData.aiConfig?.geminiApiKey || '')) ||
+                (merged.aiConfig?.geminiTtsModel && merged.aiConfig.geminiTtsModel !== (cloudData.aiConfig?.geminiTtsModel || ''));
               if (localTs > cloudTs || localAddedData) {
                 commitAccountProgress(session, merged, { skipRemoteMerge: true }).catch(() => {});
               }
@@ -864,7 +887,7 @@ export async function loadAccountProgress(session) {
 
 // Commit progress snapshot to account's local vault and (when in cloud mode) Firestore.
 // Checks if another device pushed newer data since our last sync; if so, auto-merges so nothing is overwritten!
-export async function commitAccountProgress(session, progressObj, { skipRemoteMerge = false } = {}) {
+export async function commitAccountProgress(session, progressObj, { skipRemoteMerge = false, forcePull = false } = {}) {
   const username = normalizeUsername(session?.username);
   if (!username || !progressObj) return null;
 
@@ -894,16 +917,32 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
         } else {
           const ref = fb.mods.fsMod.doc(fb.db, 'hino_users', session.uid);
 
-          // Conflict check: if another device saved to Cloud after our last known sync, merge cumulatively first!
+          // Conflict check: always fetch fresh server doc and cumulatively merge any vocab/XP/AI voice changes from other devices!
           if (!skipRemoteMerge) {
             try {
-              const remoteSnap = await fb.mods.fsMod.getDoc(ref);
+              let remoteSnap = null;
+              if (typeof fb.mods.fsMod.getDocFromServer === 'function') {
+                try { remoteSnap = await fb.mods.fsMod.getDocFromServer(ref); } catch (_) {}
+              }
+              if (!remoteSnap) remoteSnap = await fb.mods.fsMod.getDoc(ref);
               if (remoteSnap.exists()) {
                 const rawRemoteProg = remoteSnap.data()?.progress || null;
                 const remoteProg = rawRemoteProg ? decodeFromFirestore(rawRemoteProg) : null;
                 const remoteSavedAt = remoteProg?.savedAt || '';
                 const knownSavedAt = lastKnownCloudSavedAtByUser.get(username) || '';
-                if (remoteProg && remoteSavedAt && remoteSavedAt !== knownSavedAt) {
+                const localVocabLen = Array.isArray(finalProgress.customVocab) ? finalProgress.customVocab.length : 0;
+                const remoteVocabLen = Array.isArray(remoteProg?.customVocab) ? remoteProg.customVocab.length : 0;
+                const remoteAiChanged =
+                  (remoteProg?.aiConfig?.geminiApiKey && remoteProg.aiConfig.geminiApiKey !== (finalProgress.aiConfig?.geminiApiKey || '')) ||
+                  (remoteProg?.aiConfig?.geminiTtsModel && remoteProg.aiConfig.geminiTtsModel !== (finalProgress.aiConfig?.geminiTtsModel || '')) ||
+                  (remoteProg?.aiConfig?.geminiModel && remoteProg.aiConfig.geminiModel !== (finalProgress.aiConfig?.geminiModel || ''));
+                const needsMerge = remoteProg && (
+                  forcePull ||
+                  (remoteSavedAt && remoteSavedAt !== knownSavedAt) ||
+                  remoteVocabLen !== localVocabLen ||
+                  remoteAiChanged
+                );
+                if (needsMerge) {
                   finalProgress = mergeProgressSnapshots(finalProgress, remoteProg);
                   finalProgress.accountUsername = username;
                   finalProgress.savedAt = new Date().toISOString();
@@ -966,4 +1005,49 @@ export function listKnownDeviceAccounts() {
     });
   }
   return list.sort((a, b) => (Date.parse(b.savedAt || 0) || 0) - (Date.parse(a.savedAt || 0) || 0));
+}
+
+// v118: Lightweight server pull when returning to a tab on another device so new words & AI voice model sync automatically.
+export async function pullLatestCloudProgress(session, currentLocalProg) {
+  const username = normalizeUsername(session?.username);
+  if (!username || session?.mode !== 'cloud' || cloudPasswordAuthDisabled) {
+    return { changed: false, mergedProgress: null };
+  }
+  try {
+    const fb = await ensureFirebase();
+    if (!fb || !session.uid) return { changed: false, mergedProgress: null };
+    if (typeof fb.auth.authStateReady === 'function') {
+      await fb.auth.authStateReady();
+    }
+    if (!fb.auth.currentUser || fb.auth.currentUser.uid !== session.uid) {
+      return { changed: false, mergedProgress: null };
+    }
+    const ref = fb.mods.fsMod.doc(fb.db, 'hino_users', session.uid);
+    let snap = null;
+    if (typeof fb.mods.fsMod.getDocFromServer === 'function') {
+      try { snap = await fb.mods.fsMod.getDocFromServer(ref); } catch (_) {}
+    }
+    if (!snap) snap = await fb.mods.fsMod.getDoc(ref);
+    if (!snap.exists()) return { changed: false, mergedProgress: null };
+    const rawCloud = snap.data()?.progress || null;
+    const cloudProg = rawCloud ? decodeFromFirestore(rawCloud) : null;
+    if (!cloudProg) return { changed: false, mergedProgress: null };
+    const remoteSavedAt = cloudProg.savedAt || '';
+    const knownSavedAt = lastKnownCloudSavedAtByUser.get(username) || '';
+    const localVocabLen = Array.isArray(currentLocalProg?.customVocab) ? currentLocalProg.customVocab.length : 0;
+    const remoteVocabLen = Array.isArray(cloudProg.customVocab) ? cloudProg.customVocab.length : 0;
+    const remoteAiChanged =
+      (cloudProg.aiConfig?.geminiApiKey && cloudProg.aiConfig.geminiApiKey !== (currentLocalProg?.aiConfig?.geminiApiKey || '')) ||
+      (cloudProg.aiConfig?.geminiTtsModel && cloudProg.aiConfig.geminiTtsModel !== (currentLocalProg?.aiConfig?.geminiTtsModel || '')) ||
+      (cloudProg.aiConfig?.geminiModel && cloudProg.aiConfig.geminiModel !== (currentLocalProg?.aiConfig?.geminiModel || ''));
+    if (remoteSavedAt && remoteSavedAt === knownSavedAt && remoteVocabLen === localVocabLen && !remoteAiChanged) {
+      return { changed: false, mergedProgress: null };
+    }
+    const merged = mergeProgressSnapshots(currentLocalProg || getCachedAccountProgressSync(username), cloudProg);
+    lastKnownCloudSavedAtByUser.set(username, remoteSavedAt || merged.savedAt);
+    saveCachedAccountProgressSync(session, merged);
+    return { changed: true, mergedProgress: merged };
+  } catch (_) {
+    return { changed: false, mergedProgress: null };
+  }
 }

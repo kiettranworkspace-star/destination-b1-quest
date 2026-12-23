@@ -265,10 +265,32 @@ function getOrderedTopTtsModels() {
   return list;
 }
 
+export function getSavedTtsModel() {
+  try {
+    return (localStorage.getItem(GEMINI_TTS_MODEL_CACHE_KEY) || '').trim();
+  } catch (_) {
+    return '';
+  }
+}
+
+export function saveTtsModel(model) {
+  try {
+    const clean = String(model || '').trim();
+    if (clean && /tts/i.test(clean)) {
+      localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, clean);
+    }
+  } catch (_) {}
+}
+
 function rememberWorkingTtsModel(model) {
   try {
-    if (model && /tts/i.test(model)) {
-      localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, model);
+    const clean = String(model || '').trim();
+    if (clean && /tts/i.test(clean)) {
+      const prev = (localStorage.getItem(GEMINI_TTS_MODEL_CACHE_KEY) || '').trim();
+      localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, clean);
+      if (prev !== clean && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('hino:tts-model-updated', { detail: { model: clean } }));
+      }
     }
   } catch (_) {}
 }

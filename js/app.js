@@ -14,18 +14,18 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-117';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume } from './sound-fx.js?v=fix-117';
+} from './ai-coach.js?v=fix-118';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-118';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-117';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-117';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-118';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-118';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
   getCachedAccountProgressSync, saveCachedAccountProgressSync, popLegacyGmailProgressIfAny,
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
-  loadAccountProgress, commitAccountProgress, listKnownDeviceAccounts
-} from './cloud-auth.js?v=firestore-fix-38';
+  loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts
+} from './cloud-auth.js?v=fix-118';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -124,7 +124,13 @@ function createDefaultState() {
     todayVocabActions: 0,
     todayStudyActions: 0,
     chestClaimedDate: '',
-    unlockedStickers: []
+    unlockedStickers: [],
+    aiConfig: {
+      geminiApiKey: '',
+      geminiModel: '',
+      geminiTtsModel: '',
+      updatedAt: ''
+    }
   };
 }
 
@@ -253,6 +259,13 @@ function normalizeLoadedState(rawObj) {
   merged.unitNotes = merged.unitNotes && typeof merged.unitNotes === 'object' ? merged.unitNotes : {};
   merged.bookDrafts = merged.bookDrafts && typeof merged.bookDrafts === 'object' ? merged.bookDrafts : {};
   merged.pageScores = merged.pageScores && typeof merged.pageScores === 'object' ? merged.pageScores : {};
+  const rawAi = merged.aiConfig && typeof merged.aiConfig === 'object' ? merged.aiConfig : {};
+  merged.aiConfig = {
+    geminiApiKey: String(rawAi.geminiApiKey || '').trim(),
+    geminiModel: String(rawAi.geminiModel || '').trim(),
+    geminiTtsModel: String(rawAi.geminiTtsModel || '').trim(),
+    updatedAt: String(rawAi.updatedAt || '').trim()
+  };
   const today = todayKey();
   if (merged.lastActiveDate !== today) {
     const prev = new Date((merged.lastActiveDate || today) + 'T00:00:00');
@@ -540,6 +553,50 @@ function loadState() {
   return createDefaultState();
 }
 
+// v118: Sync Gemini API Key + Chat Model + Latest AI TTS Voice Model across all devices on the same account
+function captureLocalAiConfigToState({ forceTouch = false } = {}) {
+  const localKey = (getSavedGeminiKey() || '').trim();
+  const localModel = (getSavedGeminiModel() || '').trim();
+  const localTts = (getSavedTtsModel() || '').trim();
+  const cur = state.aiConfig && typeof state.aiConfig === 'object'
+    ? state.aiConfig
+    : { geminiApiKey: '', geminiModel: '', geminiTtsModel: '', updatedAt: '' };
+  const nextKey = localKey || (forceTouch ? '' : cur.geminiApiKey || '');
+  const nextModel = localModel || cur.geminiModel || '';
+  const nextTts = localTts || cur.geminiTtsModel || '';
+  const changed =
+    forceTouch ||
+    nextKey !== (cur.geminiApiKey || '') ||
+    nextModel !== (cur.geminiModel || '') ||
+    nextTts !== (cur.geminiTtsModel || '');
+  if (changed) {
+    state.aiConfig = {
+      geminiApiKey: nextKey,
+      geminiModel: nextModel,
+      geminiTtsModel: nextTts,
+      updatedAt: new Date().toISOString()
+    };
+  }
+  return changed;
+}
+
+function applyStateAiConfigToLocal(st = state) {
+  const cfg = st?.aiConfig && typeof st.aiConfig === 'object' ? st.aiConfig : null;
+  if (!cfg) return;
+  const localKey = (getSavedGeminiKey() || '').trim();
+  const localModel = (getSavedGeminiModel() || '').trim();
+  const localTts = (getSavedTtsModel() || '').trim();
+  if (cfg.geminiApiKey && cfg.geminiApiKey !== localKey) {
+    saveGeminiKey(cfg.geminiApiKey);
+  }
+  if (cfg.geminiModel && cfg.geminiModel !== localModel) {
+    saveGeminiModel(cfg.geminiModel);
+  }
+  if (cfg.geminiTtsModel && cfg.geminiTtsModel !== localTts) {
+    saveTtsModel(cfg.geminiTtsModel);
+  }
+}
+
 function scheduleCloudSync() {
   if (!activeAccount || activeAccount.mode !== 'cloud') return;
   if (cloudSyncDebounceId) clearTimeout(cloudSyncDebounceId);
@@ -643,14 +700,15 @@ function updateAccountHeaderUi() {
   }
 }
 
-async function commitActiveAccountNow({ silent = false, skipRemoteMerge = false } = {}) {
+async function commitActiveAccountNow({ silent = false, skipRemoteMerge = false, forcePull = false } = {}) {
   const session = activeAccount;
   if (!session) return false;
   flushStudySession();
+  captureLocalAiConfigToState();
   if (activeAccountCommit?.session === session) {
     const previousResult = await activeAccountCommit.promise;
-    if (activeAccount !== session || !hasUnsavedChanges || !previousResult) return previousResult;
-    return commitActiveAccountNow({ silent, skipRemoteMerge });
+    if (activeAccount !== session || (!hasUnsavedChanges && !forcePull) || !previousResult) return previousResult;
+    return commitActiveAccountNow({ silent, skipRemoteMerge, forcePull });
   }
   if (cloudSyncDebounceId) {
     clearTimeout(cloudSyncDebounceId);
@@ -658,7 +716,7 @@ async function commitActiveAccountNow({ silent = false, skipRemoteMerge = false 
   }
   const revision = accountChangeRevision;
   const operation = { session, promise: null };
-  operation.promise = commitAccountProgress(session, structuredClone(state), { skipRemoteMerge });
+  operation.promise = commitAccountProgress(session, structuredClone(state), { skipRemoteMerge, forcePull });
   activeAccountCommit = operation;
   try {
     const res = await operation.promise;
@@ -672,6 +730,7 @@ async function commitActiveAccountNow({ silent = false, skipRemoteMerge = false 
       isHydratingAccount = true;
       state = normalizeLoadedState(res.mergedProgress);
       isHydratingAccount = false;
+      applyStateAiConfigToLocal(state);
       render();
       refreshMarginVocabCards(true);
     }
@@ -761,6 +820,11 @@ async function activateAccountSession(session, { isNewRegistration = false, pres
     state = saved ? normalizeLoadedState(saved) : createDefaultState();
     if (!state.userName && session.displayName) state.userName = session.displayName;
     isHydratingAccount = false;
+    applyStateAiConfigToLocal(state);
+    if (captureLocalAiConfigToState()) {
+      saveState();
+      commitActiveAccountNow({ silent: true }).catch(() => {});
+    }
     lastCommittedAt = state.savedAt || null;
     hasUnsavedChanges = false;
     if (!saved) {
@@ -3149,6 +3213,29 @@ function startScenarioVoiceRecording() {
   scenarioRuntime.listening = true;
   scenarioRuntime.interimText = '';
   render();
+  const applyVoiceDraftForReview = (rawText) => {
+    const clean = String(rawText || '').trim();
+    const curSess = ensureSituationSession();
+    if (clean) {
+      const prevDraft = String(curSess.draft || '').trim();
+      curSess.draft = prevDraft ? `${prevDraft} ${clean}` : clean;
+      scenarioRuntime.draftViaMic = true;
+      playSound('click', state.soundEnabled);
+    }
+    scenarioRuntime.listening = false;
+    scenarioRuntime.interimText = '';
+    render();
+    if (clean) {
+      requestAnimationFrame(() => {
+        const inp = document.getElementById('scenario-reply-input');
+        if (inp) {
+          inp.focus();
+          try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {}
+        }
+      });
+      showToast('🎤 Đã ghi xong — xem lại, chỉnh sửa rồi bấm Gửi ➤ nhé!');
+    }
+  };
   startVoiceCapture({
     lang: state.accent || 'en-US',
     onInterim: txt => {
@@ -3158,15 +3245,18 @@ function startScenarioVoiceRecording() {
       if (liveEl) {
         liveEl.innerHTML = txt
           ? `“${escapeHtml(txt)}”`
-          : '<span class="scenario-mic-hint">Hãy nói bằng tiếng Anh — bấm Dừng &amp; gửi khi nói xong...</span>';
+          : '<span class="scenario-mic-hint">Hãy nói bằng tiếng Anh — bấm Dừng ghi âm để xem lại &amp; chỉnh sửa trước khi gửi...</span>';
       }
     },
     onResult: transcript => {
-      scenarioRuntime.listening = false;
-      scenarioRuntime.interimText = '';
-      submitScenarioAnswer(transcript, true);
+      applyVoiceDraftForReview(transcript || scenarioRuntime.interimText);
     },
     onError: msg => {
+      const fallbackTxt = scenarioRuntime.interimText;
+      if (fallbackTxt && fallbackTxt.trim()) {
+        applyVoiceDraftForReview(fallbackTxt);
+        return;
+      }
       scenarioRuntime.listening = false;
       scenarioRuntime.interimText = '';
       showToast('⚠️ ' + msg);
@@ -3174,9 +3264,7 @@ function startScenarioVoiceRecording() {
     },
     onEnd: () => {
       if (scenarioRuntime.listening) {
-        scenarioRuntime.listening = false;
-        scenarioRuntime.interimText = '';
-        render();
+        applyVoiceDraftForReview(scenarioRuntime.interimText);
       }
     }
   });
@@ -3408,13 +3496,13 @@ function renderSituations() {
               ${scenarioRuntime.listening ? `
                 <div class="scenario-mic-live-box" role="status" aria-live="polite">
                   <span class="scenario-mic-dot" aria-hidden="true"></span>
-                  <div id="scenario-mic-live">${scenarioRuntime.interimText ? `“${escapeHtml(scenarioRuntime.interimText)}”` : '<span class="scenario-mic-hint">Hãy nói bằng tiếng Anh — bấm Dừng &amp; gửi khi nói xong...</span>'}</div>
+                  <div id="scenario-mic-live">${scenarioRuntime.interimText ? `“${escapeHtml(scenarioRuntime.interimText)}”` : '<span class="scenario-mic-hint">Hãy nói bằng tiếng Anh — bấm Dừng ghi âm để xem lại &amp; chỉnh sửa trước khi gửi...</span>'}</div>
                 </div>` : ''}
               <form id="scenario-reply-form" class="scenario-input-row capy-v84-form">
                 ${micSupported ? `
                   <button type="button" class="btn-3d ${scenarioRuntime.listening ? 'mic-btn-recording' : 'btn-green'} capy-v84-mic" id="scenario-mic-btn" aria-pressed="${scenarioRuntime.listening ? 'true' : 'false'}">
                     <i data-lucide="${scenarioRuntime.listening ? 'square' : 'mic'}" width="18" height="18" aria-hidden="true"></i>
-                    ${scenarioRuntime.listening ? 'Dừng & gửi' : 'Nói ngay'}
+                    ${scenarioRuntime.listening ? 'Dừng ghi âm' : 'Nói ngay'}
                   </button>` : ''}
                 <input id="scenario-reply-input" class="input-field" type="text" placeholder="Nói hoặc gõ câu tiếng Anh trả lời Capy..." autocomplete="off" value="${escapeHtml(sess.draft || '')}" ${scenarioRuntime.listening ? 'disabled' : ''}>
                 <button type="submit" class="btn-3d btn-indigo capy-v84-send" id="scenario-submit-btn" ${scenarioRuntime.listening ? 'disabled' : ''}>Gửi ➤</button>
@@ -7284,6 +7372,7 @@ function render({ scrollToTop = false } = {}) {
   stopActiveArcadeGame();
   const root = document.getElementById('app-root');
   if (!root) return;
+  document.body.classList.toggle('has-open-idiom-modal', ui.tab === 'idioms' && !!ui.selectedIdiomId);
 
   const isSameTab = lastRenderedTab === ui.tab;
   const shouldPreserve = !scrollToTop && isSameTab;
@@ -7506,7 +7595,7 @@ document.addEventListener('click', async e => {
   }
 
   if (target.closest('#header-autosave-pill')) {
-    if (activeAccount) await commitActiveAccountNow({ silent: false });
+    if (activeAccount) await commitActiveAccountNow({ silent: false, forcePull: true });
     return;
   }
 
@@ -7547,7 +7636,7 @@ document.addEventListener('click', async e => {
   }
 
   if (target.closest('#account-save-now-btn')) {
-    await commitActiveAccountNow({ silent: false });
+    await commitActiveAccountNow({ silent: false, forcePull: true });
     renderAccountAuthModal();
     return;
   }
@@ -8409,6 +8498,9 @@ document.addEventListener('click', async e => {
       });
       saveGeminiKey(keyVal);
       saveGeminiModel(detectedModel);
+      captureLocalAiConfigToState({ forceTouch: true });
+      saveState();
+      if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
       sess.testingKey = false;
       sess.showKeyConfig = false;
       playSound('correct', state.soundEnabled);
@@ -8988,7 +9080,9 @@ document.addEventListener('submit', e => {
   if (form.id === 'scenario-reply-form' && ui.tab === 'situations') {
     e.preventDefault();
     const val = document.getElementById('scenario-reply-input')?.value || '';
-    submitScenarioAnswer(val, false);
+    const viaMic = !!scenarioRuntime.draftViaMic;
+    scenarioRuntime.draftViaMic = false;
+    submitScenarioAnswer(val, viaMic);
     return;
   }
 
@@ -9017,6 +9111,9 @@ document.addEventListener('submit', e => {
     }).then(detectedModel => {
       saveGeminiKey(keyVal);
       saveGeminiModel(detectedModel);
+      captureLocalAiConfigToState({ forceTouch: true });
+      saveState();
+      if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
       scenarioRuntime.testingKey = false;
       scenarioRuntime.showKeyConfig = false;
       scenarioRuntime.keyStatus = '';
@@ -9640,10 +9737,16 @@ async function init() {
     if (saved && revisionAtStartup === accountChangeRevision) {
       const incomingTs = Date.parse(saved.savedAt || 0) || 0;
       const currentTs = Date.parse(state.savedAt || 0) || 0;
-      if (incomingTs > currentTs || !state.savedAt) {
+      const vocabDiff = (saved.customVocab?.length || 0) !== (state.customVocab?.length || 0);
+      const aiDiff =
+        (saved.aiConfig?.geminiApiKey || '') !== (state.aiConfig?.geminiApiKey || '') ||
+        (saved.aiConfig?.geminiTtsModel || '') !== (state.aiConfig?.geminiTtsModel || '') ||
+        (saved.aiConfig?.geminiModel || '') !== (state.aiConfig?.geminiModel || '');
+      if (incomingTs > currentTs || !state.savedAt || vocabDiff || aiDiff) {
         isHydratingAccount = true;
         state = normalizeLoadedState(saved);
         isHydratingAccount = false;
+        applyStateAiConfigToLocal(state);
         lastCommittedAt = state.savedAt || null;
         hasUnsavedChanges = false;
         document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'light');
@@ -9651,6 +9754,8 @@ async function init() {
         if (isReloadNav && !checkpointAtStartup) renderAccountStudySession(restoreAccountStudySession());
         else render();
         refreshMarginVocabCards(true);
+      } else {
+        applyStateAiConfigToLocal(state);
       }
     } else if (!saved) {
       await commitActiveAccountNow({ silent: true });
@@ -10518,3 +10623,36 @@ if (!window.__idiomModalEscBound) {
     }
   });
 }
+
+// v118: Auto-sync newly discovered AI TTS voice model to Cloud + auto-pull Cloud updates when returning to tab
+window.addEventListener('hino:tts-model-updated', () => {
+  if (!activeAccount || isHydratingAccount) return;
+  if (captureLocalAiConfigToState()) {
+    saveState();
+    if (activeAccount.mode === 'cloud') {
+      commitActiveAccountNow({ silent: true }).catch(() => {});
+    }
+  }
+});
+
+let lastVisibilityPullAt = 0;
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible') return;
+  if (!activeAccount || activeAccount.mode !== 'cloud' || isHydratingAccount) return;
+  const now = Date.now();
+  if (now - lastVisibilityPullAt < 15000) return;
+  lastVisibilityPullAt = now;
+  try {
+    const res = await pullLatestCloudProgress(activeAccount, structuredClone(state));
+    if (res?.changed && res.mergedProgress && !isHydratingAccount) {
+      isHydratingAccount = true;
+      state = normalizeLoadedState(res.mergedProgress);
+      isHydratingAccount = false;
+      applyStateAiConfigToLocal(state);
+      lastCommittedAt = state.savedAt || lastCommittedAt;
+      updateAccountHeaderUi();
+      render();
+      refreshMarginVocabCards(true);
+    }
+  } catch (_) {}
+});

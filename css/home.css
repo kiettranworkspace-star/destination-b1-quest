@@ -10880,3 +10880,88 @@ body[data-vn-theme="birthday"] #bright-hero-stage.home-hero.hero-flagship.hero-b
     align-items: stretch;
   }
 }
+
+/* ============================================================================
+   v118: FIX H2 (Idiom Modal above Header Tabs) + H4/H5 (Always-visible Locked
+         Left 5-Vocab Rail at 100% Zoom, Zero Layout Shift on Hide/Show)
+   ============================================================================ */
+
+/* H2: Elevate <main> stacking context whenever the Idiom modal is open so the
+   sticky header/nav tabs NEVER overlap the modal top! */
+body.has-open-idiom-modal main.app-main,
+main.app-main:has(.idiom-v98-modal-backdrop) {
+  z-index: 9999 !important;
+}
+.idiom-v98-modal-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100000 !important;
+  padding: 24px 16px !important;
+  overflow-y: auto !important;
+}
+.idiom-v98-modal {
+  max-height: calc(100dvh - 48px) !important;
+  overflow-y: auto !important;
+  margin: auto !important;
+}
+
+/* H4 & H5: Show Left 5-Vocab Rail on ALL desktop/laptop screens (>= 1024px)
+   at 100% zoom — locked fixed position, smooth hide/show, ZERO layout shift! */
+@media (min-width: 1024px) {
+  .margin-vocab-rail.rail-left:not(.rail-inactive) {
+    display: flex !important;
+    position: fixed !important;
+    left: 10px !important;
+    z-index: 65 !important;
+    width: clamp(146px, 11.4vw, 172px) !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+    pointer-events: none !important;
+    transition: opacity 0.18s ease !important;
+  }
+  .margin-vocab-rail.rail-left.rail-collapsed {
+    width: auto !important;
+    overflow: visible !important;
+  }
+  .margin-vocab-rail.rail-left .margin-ctrl-pill {
+    background: rgba(255, 255, 255, 0.94) !important;
+    border: 1.5px solid rgba(99, 102, 241, 0.28) !important;
+    box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.22) !important;
+    color: #1e293b !important;
+  }
+  .margin-vocab-rail.rail-left .margin-vocab-card {
+    background: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: blur(14px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+    box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.24) !important;
+  }
+  [data-theme="dark"] .margin-vocab-rail.rail-left .margin-ctrl-pill,
+  [data-theme="dark"] .margin-vocab-rail.rail-left .margin-vocab-card {
+    background: rgba(15, 23, 42, 0.88) !important;
+    border-color: rgba(148, 163, 184, 0.28) !important;
+    color: #f1f5f9 !important;
+  }
+}
+@media (max-width: 1023px) {
+  .margin-vocab-rail {
+    display: none !important;
+  }
+}
+
+/* H4: ZERO LAYOUT SHIFT — never shift or resize .app-main when toggling 5-vocab rail! */
+body.has-left-vocab-rail .app-main,
+body:not(.has-left-vocab-rail) .app-main {
+  max-width: 1200px !important;
+  margin-inline: auto !important;
+  padding-left: clamp(12px, 2.2vw, 24px) !important;
+  padding-right: clamp(12px, 2.2vw, 24px) !important;
+}
+body.has-left-vocab-rail .app-main:has(.pdf-split),
+body:not(.has-left-vocab-rail) .app-main:has(.pdf-split) {
+  max-width: 1320px !important;
+  margin-inline: auto !important;
+  padding-left: clamp(12px, 2vw, 22px) !important;
+  padding-right: clamp(12px, 2vw, 22px) !important;
+}
+/* === v118 END === */

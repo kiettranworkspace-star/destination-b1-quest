@@ -1036,7 +1036,7 @@ export function celebrateChestUnlock(sticker, isSoundEnabled) {
    Shown ONLY on wide screens (>= 1380px) so it NEVER covers main study content!
    ============================================================================ */
 let marginFairState = { seenIds: [], cycleShuffles: 0 };
-let marginHidden = false;
+let marginHidden = (() => { try { return sessionStorage.getItem('hino_margin_vocab_hidden_v1') === '1'; } catch (_) { return false; } })();
 let marginGetters = null;
 
 function shuffleLocal(arr) {
@@ -1109,6 +1109,7 @@ export function initMarginVocabRail(getters) {
       }
       if (e.target.closest('#margin-toggle-btn')) {
         marginHidden = !marginHidden;
+        try { sessionStorage.setItem('hino_margin_vocab_hidden_v1', marginHidden ? '1' : '0'); } catch (_) {}
         refreshMarginVocabCards(false);
       }
     });
@@ -1120,8 +1121,9 @@ function syncMarginRailTop() {
   const leftRail = document.getElementById('margin-vocab-left');
   const header = document.getElementById('hino-unified-header');
   if (!leftRail || !header) return;
-  const headerBottom = header.getBoundingClientRect().bottom;
-  const safeTop = Math.max(Math.round(headerBottom) + 10, 14);
+  // v118: Lock fixed top cleanly below header height (zero scroll jumping!)
+  const headerH = Math.round(header.offsetHeight || 136);
+  const safeTop = Math.min(Math.max(headerH + 12, 128), 184);
   leftRail.style.top = `${safeTop}px`;
   leftRail.style.maxHeight = `calc(100vh - ${safeTop + 14}px)`;
 }
@@ -1134,7 +1136,6 @@ export function refreshMarginVocabCards(pickNew = true) {
 
   if (!marginPosBound) {
     marginPosBound = true;
-    window.addEventListener('scroll', syncMarginRailTop, { passive: true });
     window.addEventListener('resize', syncMarginRailTop, { passive: true });
   }
   syncMarginRailTop();
