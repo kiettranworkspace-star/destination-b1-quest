@@ -1,7 +1,7 @@
 // Destination B1 Quest — Living World Companion, Vietnamese Seasonal/Festival Liquid Glass Engine,
 // Non-Destructive Capybara Festive Accessories, Silent 2-Min Backup & 5-Min Motivation
 
-import { playSound, speakEnglish, prefetchEnglishSpeech, launchConfetti } from './sound-fx.js?v=fix-123';
+import { playSound, speakEnglish, prefetchEnglishSpeech, launchConfetti } from './sound-fx.js?v=fix-125';
 import { renderSeasonalIcons } from './capy-icons.js?v=vocab-capy-9';
 
 // Lunar calendar windows (2025–2030) for major Vietnamese Lunar festivals
@@ -1036,7 +1036,15 @@ export function celebrateChestUnlock(sticker, isSoundEnabled) {
    Shown ONLY on wide screens (>= 1380px) so it NEVER covers main study content!
    ============================================================================ */
 let marginFairState = { seenIds: [], cycleShuffles: 0 };
-let marginHidden = (() => { try { return sessionStorage.getItem('hino_margin_vocab_hidden_v1') === '1'; } catch (_) { return false; } })();
+let marginUserToggled = false;
+let marginHidden = (() => {
+  try {
+    const saved = sessionStorage.getItem('hino_margin_vocab_hidden_v2');
+    if (saved === '1') { marginUserToggled = true; return true; }
+    if (saved === '0') { marginUserToggled = true; return false; }
+  } catch (_) {}
+  return typeof window !== 'undefined' ? window.innerWidth < 1600 : false;
+})();
 let marginGetters = null;
 
 function shuffleLocal(arr) {
@@ -1108,8 +1116,9 @@ export function initMarginVocabRail(getters) {
         return;
       }
       if (e.target.closest('#margin-toggle-btn')) {
+        marginUserToggled = true;
         marginHidden = !marginHidden;
-        try { sessionStorage.setItem('hino_margin_vocab_hidden_v1', marginHidden ? '1' : '0'); } catch (_) {}
+        try { sessionStorage.setItem('hino_margin_vocab_hidden_v2', marginHidden ? '1' : '0'); } catch (_) {}
         refreshMarginVocabCards(false);
       }
     });
@@ -1120,9 +1129,23 @@ export function initMarginVocabRail(getters) {
 function syncMarginRailTop() {
   const leftRail = document.getElementById('margin-vocab-left');
   const header = document.getElementById('hino-unified-header');
-  if (!leftRail || !header) return;
-  // v118: Lock fixed top cleanly below header height (zero scroll jumping!)
-  const headerH = Math.round(header.offsetHeight || 136);
+  if (!leftRail) return;
+  const isCompact = window.innerWidth < 1600;
+  leftRail.classList.toggle('rail-compact-fab', isCompact);
+  if (!marginUserToggled) {
+    const shouldHide = isCompact;
+    if (marginHidden !== shouldHide) {
+      marginHidden = shouldHide;
+      refreshMarginVocabCards(false);
+      return;
+    }
+  }
+  if (isCompact) {
+    leftRail.style.top = '';
+    leftRail.style.maxHeight = '';
+    return;
+  }
+  const headerH = Math.round((header && header.offsetHeight) || 136);
   const safeTop = Math.min(Math.max(headerH + 12, 128), 184);
   leftRail.style.top = `${safeTop}px`;
   leftRail.style.maxHeight = `calc(100vh - ${safeTop + 14}px)`;
@@ -1149,11 +1172,10 @@ export function refreshMarginVocabCards(pickNew = true) {
   if (!shouldShow) return;
 
   if (marginHidden) {
-    leftRail.innerHTML = `
-      <div class="margin-ctrl-row">
-        <button type="button" id="margin-toggle-btn" class="margin-ctrl-pill" title="Hiện 5 từ lướt nhớ">👁️ Hiện 5 từ</button>
-      </div>
-    `;
+    const isCompact = typeof window !== 'undefined' && window.innerWidth < 1600;
+    leftRail.innerHTML = isCompact
+      ? `<button type="button" id="margin-toggle-btn" class="margin-fab-circle" title="Mở nhanh 5 từ vựng ngẫu nhiên" aria-label="Mở 5 từ vựng"><span>5 từ</span></button>`
+      : `<div class="margin-ctrl-row"><button type="button" id="margin-toggle-btn" class="margin-ctrl-pill" title="Hiện 5 từ lướt nhớ">👁️ Hiện 5 từ</button></div>`;
     leftRail.dataset.rendered = '';
     return;
   }

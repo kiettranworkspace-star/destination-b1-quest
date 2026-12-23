@@ -1,0 +1,19 @@
+{
+  "name": "HiNo English — Học Tiếng Anh B1 Mỗi Ngày",
+  "short_name": "HiNo English",
+  "description": "Lộ trình Destination B1 121 ngày, học 256 trang sách, giao tiếp thực chiến và ôn Flashcard ngoại tuyến.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "assets/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

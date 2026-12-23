@@ -14,18 +14,18 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-123';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-123';
+} from './ai-coach.js?v=fix-125';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-125';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-123';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-123';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-125';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-125';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
   getCachedAccountProgressSync, saveCachedAccountProgressSync, popLegacyGmailProgressIfAny,
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts
-} from './cloud-auth.js?v=fix-123';
+} from './cloud-auth.js?v=fix-125';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -2494,7 +2494,6 @@ function renderNav() {
 }
 
 function refreshIcons() {
-  scheduleVisibleSpeechPrefetch();
   if (window.lucide && typeof window.lucide.createIcons === 'function') {
     window.lucide.createIcons();
   }
@@ -3962,7 +3961,7 @@ function renderPdfStudy() {
               <button type="button" id="page-next-btn" class="icon-btn" style="width:30px;height:30px;" title="Trang sau">→</button>
             </div>
 
-            <select id="pdf-section-select" class="select-field pdf-unit-select" aria-label="Chọn bài học theo Unit">
+            <select id="pdf-section-select" class="select-field pdf-unit-select" aria-label="Chọn bài học theo Unit" title="${escapeHtml(meta.unit ? `${meta.unit.code} (Tr. ${meta.unit.page}–${meta.unit.page + meta.unit.pages - 1}) — ${meta.unit.title}` : `Trang ${pageNum}`)}">
               <optgroup label="Đầu sách (Tr. 1–5)">
                 <option value="1" ${pageNum <= 2 ? 'selected' : ''}>Tr. 1–2 — Bìa & Thông tin sách</option>
                 <option value="3" ${pageNum >= 3 && pageNum <= 5 ? 'selected' : ''}>Tr. 3–5 — Mục lục (Contents)</option>
@@ -7557,6 +7556,13 @@ document.addEventListener('click', async e => {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
+      try {
+        const nowIso = new Date().toISOString();
+        localStorage.setItem('hino_last_backup_at_v1', nowIso);
+        state.lastBackupAt = nowIso;
+        saveState();
+        updateSettingsBackupUi();
+      } catch (_) {}
       showToast('💾 Đã tải xuống file sao lưu tiến độ (.json)!');
     } catch (err) {
       showToast('❌ Không thể xuất file sao lưu: ' + (err?.message || 'Lỗi trình duyệt'));
@@ -10636,7 +10642,7 @@ window.addEventListener('hino:tts-model-updated', () => {
   }
 });
 
-let lastVisibilityPullAt = 0;
+var lastVisibilityPullAt = 0;
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible') return;
   if (!activeAccount || activeAccount.mode !== 'cloud' || isHydratingAccount) return;
@@ -10658,27 +10664,174 @@ document.addEventListener('visibilitychange', async () => {
   } catch (_) {}
 });
 
-// v120: Silently prefetch the first few playable English items on the active screen for 0ms instant response
-let screenPrefetchTimer = null;
-function scheduleVisibleSpeechPrefetch() {
-  if (screenPrefetchTimer) clearTimeout(screenPrefetchTimer);
-  screenPrefetchTimer = setTimeout(() => {
-    screenPrefetchTimer = null;
-    const root = document.getElementById('app-root');
-    if (!root) return;
-    const seen = new Set();
-    const nodes = root.querySelectorAll('[data-speak], [data-shadow]');
-    for (const el of nodes) {
-      const txt = (el.dataset.speak || el.dataset.shadow || '').trim();
-      if (!txt || seen.has(txt)) continue;
-      seen.add(txt);
-      prefetchEnglishSpeech(txt);
-      if (seen.size >= 5) break;
-    }
-  }, 180);
-}
+
 // v122: Surface clear toast if Gemini AI TTS fails (e.g. missing key or 429) instead of silent failure
 window.addEventListener('hino:tts-error', (ev) => {
   const msg = ev?.detail?.message;
   if (msg) showToast('⚠️ ' + msg);
 });
+
+// ============================================================================
+// v124: Header Settings & Backup Hub (API Key + Custom Gemini Model + 7-Day JSON Reminder + PWA)
+// ============================================================================
+var LAST_BACKUP_KEY = 'hino_last_backup_at_v1';
+var SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+var deferredPwaPrompt = null;
+
+function getLastBackupTimestamp() {
+  try {
+    const lsTs = Date.parse(localStorage.getItem(LAST_BACKUP_KEY) || '') || 0;
+    const stTs = Date.parse(state?.lastBackupAt || '') || 0;
+    return Math.max(lsTs, stTs);
+  } catch (_) {
+    return 0;
+  }
+}
+
+function updateSettingsBackupUi() {
+  const dot = document.getElementById('settings-backup-dot');
+  const statusEl = document.getElementById('settings-backup-status');
+  const lastTs = getLastBackupTimestamp();
+  const daysAgo = lastTs ? Math.floor((Date.now() - lastTs) / (24 * 60 * 60 * 1000)) : null;
+  const overdue = !lastTs || (Date.now() - lastTs >= SEVEN_DAYS_MS);
+  if (dot) dot.classList.toggle('hidden', !overdue);
+  if (statusEl) {
+    if (!lastTs) {
+      statusEl.className = 'settings-backup-banner is-warn';
+      statusEl.textContent = '⏰ Chưa có bản sao lưu JSON nào — nên xuất 1 bản dự phòng mỗi 7 ngày để an toàn tuyệt đối.';
+    } else if (overdue) {
+      statusEl.className = 'settings-backup-banner is-warn';
+      statusEl.textContent = `⏰ Đã ${daysAgo} ngày chưa sao lưu JSON (lần cuối: ${new Date(lastTs).toLocaleDateString('vi-VN')}). Sếp xuất thêm 1 bản mới nhé!`;
+    } else {
+      statusEl.className = 'settings-backup-banner is-ok';
+      statusEl.textContent = `✅ Đã sao lưu gần nhất: ${new Date(lastTs).toLocaleDateString('vi-VN')} (${daysAgo === 0 ? 'hôm nay' : daysAgo + ' ngày trước'}).`;
+    }
+  }
+}
+
+function openSettingsHubModal() {
+  const modal = document.getElementById('settings-hub-modal');
+  if (!modal) return;
+  const keyInp = document.getElementById('settings-gemini-key');
+  const modelInp = document.getElementById('settings-gemini-model');
+  const keySt = document.getElementById('settings-key-status');
+  const pwaBtn = document.getElementById('settings-pwa-install-btn');
+  if (keyInp) {
+    keyInp.type = 'password';
+    keyInp.value = getSavedGeminiKey() || '';
+  }
+  if (modelInp) modelInp.value = getSavedGeminiModel() || 'gemini-2.5-flash';
+  if (keySt) {
+    keySt.textContent = getSavedGeminiKey()
+      ? '✅ Đang có Gemini API Key (đồng bộ cùng tài khoản).'
+      : 'ℹ️ Chưa nhập Key — app tự đọc dự phòng bằng giọng trình duyệt.';
+  }
+  if (pwaBtn) pwaBtn.classList.toggle('hidden', !deferredPwaPrompt);
+  updateSettingsBackupUi();
+  modal.classList.remove('hidden');
+}
+
+function closeSettingsHubModal() {
+  document.getElementById('settings-hub-modal')?.classList.add('hidden');
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  document.getElementById('settings-pwa-install-btn')?.classList.remove('hidden');
+});
+
+document.addEventListener('change', (ev) => {
+  const sel = ev.target?.closest?.('#pdf-section-select');
+  if (sel && sel.options && sel.selectedIndex >= 0) {
+    sel.title = sel.options[sel.selectedIndex].textContent || '';
+  }
+});
+
+document.addEventListener('click', async (ev) => {
+  const t = ev.target;
+  if (!t || !t.closest) return;
+
+  if (t.closest('#header-settings-btn')) {
+    playSound('click', state.soundEnabled);
+    openSettingsHubModal();
+    return;
+  }
+  if (t.closest('#close-settings-hub-btn') || t.id === 'settings-hub-modal') {
+    closeSettingsHubModal();
+    return;
+  }
+  if (t.closest('#settings-toggle-key-vis')) {
+    const inp = document.getElementById('settings-gemini-key');
+    if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+    return;
+  }
+  if (t.closest('#settings-clear-key-btn')) {
+    saveGeminiKey('');
+    const inp = document.getElementById('settings-gemini-key');
+    if (inp) inp.value = '';
+    captureLocalAiConfigToState({ forceTouch: true });
+    saveState();
+    if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
+    const st = document.getElementById('settings-key-status');
+    if (st) st.textContent = '🗑️ Đã xóa Gemini API Key (đang dùng giọng dự phòng trình duyệt).';
+    showToast('🗑️ Đã xóa Gemini API Key.');
+    return;
+  }
+  if (t.closest('#settings-save-key-btn')) {
+    const keyVal = (document.getElementById('settings-gemini-key')?.value || '').trim();
+    const st = document.getElementById('settings-key-status');
+    if (!keyVal) {
+      showToast('⚠️ Vui lòng dán Gemini API Key trước khi lưu.');
+      return;
+    }
+    if (st) st.textContent = '⏳ Đang kiểm tra kết nối Gemini API...';
+    try {
+      const detectedModel = await resolveAndTestGeminiKey(keyVal, msg => {
+        if (st) st.textContent = '⏳ ' + msg;
+      });
+      saveGeminiKey(keyVal);
+      const customModel = (document.getElementById('settings-gemini-model')?.value || '').trim();
+      const finalModel = customModel || detectedModel || 'gemini-2.5-flash';
+      saveGeminiModel(finalModel);
+      const modelInp = document.getElementById('settings-gemini-model');
+      if (modelInp) modelInp.value = finalModel;
+      captureLocalAiConfigToState({ forceTouch: true });
+      saveState();
+      if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
+      if (st) st.textContent = `✅ Kết nối thành công! Model đang dùng: ${finalModel}`;
+      playSound('correct', state.soundEnabled);
+      showToast(`✅ Đã lưu API Key & đồng bộ Cloud (${finalModel})!`);
+    } catch (err) {
+      if (st) st.textContent = '❌ ' + (err?.message || 'API Key chưa hợp lệ.');
+      playSound('wrong', state.soundEnabled);
+    }
+    return;
+  }
+  if (t.closest('#settings-save-model-btn')) {
+    const modelVal = (document.getElementById('settings-gemini-model')?.value || '').trim();
+    if (!modelVal) {
+      showToast('⚠️ Vui lòng nhập tên Model Gemini (VD: gemini-2.5-flash).');
+      return;
+    }
+    saveGeminiModel(modelVal);
+    captureLocalAiConfigToState({ forceTouch: true });
+    saveState();
+    if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
+    playSound('correct', state.soundEnabled);
+    showToast(`🤖 Đã đổi Model Gemini sang: ${modelVal}`);
+    return;
+  }
+  if (t.closest('#settings-pwa-install-btn') && deferredPwaPrompt) {
+    try {
+      deferredPwaPrompt.prompt();
+      await deferredPwaPrompt.userChoice;
+      deferredPwaPrompt = null;
+      document.getElementById('settings-pwa-install-btn')?.classList.add('hidden');
+    } catch (_) {}
+    return;
+  }
+});
+
+// Check 7-day backup badge on startup
+setTimeout(() => { updateSettingsBackupUi(); }, 800);

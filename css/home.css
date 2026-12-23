@@ -10965,3 +10965,189 @@ body:not(.has-left-vocab-rail) .app-main:has(.pdf-split) {
   padding-right: clamp(12px, 2vw, 22px) !important;
 }
 /* === v118 END === */
+
+/* ============================================================================
+   v124: WIDGET 5 TỪ (FAB < 1600px, FIXED LEFT >= 1600px) + ELLIPSIS UNIT
+         + TOP-RIGHT TOAST + HEADER SETTINGS HUB
+   ============================================================================ */
+
+/* 1. Toast moved to TOP-RIGHT so it NEVER covers "Câu tiếp theo" / bottom buttons! */
+.toast {
+  top: 78px !important;
+  right: 18px !important;
+  bottom: auto !important;
+  left: auto !important;
+  z-index: 95000 !important;
+  max-width: min(420px, calc(100vw - 36px)) !important;
+  box-shadow: 0 14px 32px -8px rgba(15, 23, 42, 0.34) !important;
+}
+
+/* 2. Unit Dropdown clean ellipsis (full name shown on hover via title attr) */
+.pdf-unit-select,
+#pdf-section-select {
+  max-width: min(360px, 100%) !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* 3. Widget "5 từ":
+      - >= 1600px: fixed cleanly on left gutter (0 overlap, 0 layout shift)
+      - < 1600px (laptop 13–14 inch & smaller): defaults to compact circular FAB at bottom-left! */
+@media (max-width: 1599px) {
+  .margin-vocab-rail.rail-left:not(.rail-inactive) {
+    display: flex !important;
+    position: fixed !important;
+    top: auto !important;
+    bottom: 18px !important;
+    left: 16px !important;
+    z-index: 75 !important;
+    width: 210px !important;
+    max-height: min(68vh, 420px) !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+    overflow-y: auto !important;
+    padding: 8px !important;
+    border-radius: 18px !important;
+    background: rgba(255, 255, 255, 0.96) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border: 1.5px solid rgba(99, 102, 241, 0.25) !important;
+    box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.32) !important;
+    pointer-events: auto !important;
+  }
+  [data-theme="dark"] .margin-vocab-rail.rail-left:not(.rail-inactive) {
+    background: rgba(15, 23, 42, 0.95) !important;
+    border-color: rgba(148, 163, 184, 0.3) !important;
+  }
+  .margin-vocab-rail.rail-left.rail-collapsed {
+    width: auto !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+  .margin-fab-circle {
+    pointer-events: auto !important;
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 999px !important;
+    border: 2px solid rgba(255, 255, 255, 0.9) !important;
+    background: linear-gradient(135deg, #4f46e5, #2563eb) !important;
+    color: #ffffff !important;
+    font-size: 11.5px !important;
+    font-weight: 900 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    box-shadow: 0 10px 24px -6px rgba(37, 99, 235, 0.55) !important;
+    transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+  }
+  .margin-fab-circle:hover {
+    transform: translateY(-2px) scale(1.05) !important;
+    box-shadow: 0 14px 28px -6px rgba(37, 99, 235, 0.65) !important;
+  }
+}
+@media (max-width: 767px) {
+  .margin-vocab-rail.rail-left:not(.rail-inactive) {
+    bottom: 78px !important;
+    left: 12px !important;
+  }
+}
+
+/* 4. Header Settings Gear Button + 7-day Backup Reminder Dot + Modal */
+.hino-settings-btn {
+  position: relative !important;
+}
+.settings-due-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f97316;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.28);
+}
+.settings-due-dot.hidden { display: none !important; }
+.settings-hub-box {
+  max-width: 500px !important;
+  width: 100% !important;
+  padding: 20px 22px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.settings-hub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.settings-hub-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid rgba(203, 213, 225, 0.7);
+}
+[data-theme="dark"] .settings-hub-section {
+  background: rgba(30, 41, 59, 0.72);
+  border-color: rgba(148, 163, 184, 0.25);
+}
+.settings-hub-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+}
+.settings-hub-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.settings-hub-row .input-field {
+  flex: 1;
+  min-width: 0;
+}
+.settings-hub-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.settings-hub-hint {
+  font-size: 12px;
+  color: var(--text-secondary, #475569);
+  line-height: 1.45;
+}
+.settings-backup-banner {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 11px;
+  border-radius: 12px;
+  line-height: 1.4;
+}
+.settings-backup-banner.is-warn {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fdba74;
+}
+.settings-backup-banner.is-ok {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #6ee7b7;
+}
+.settings-pwa-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+/* === v124 END === */
