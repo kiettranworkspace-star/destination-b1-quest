@@ -10985,7 +10985,7 @@ body:not(.has-left-vocab-rail) .app-main:has(.pdf-split) {
 /* 2. Unit Dropdown clean ellipsis (full name shown on hover via title attr) */
 .pdf-unit-select,
 #pdf-section-select {
-  max-width: min(360px, 100%) !important;
+  max-width: min(430px, 100%) !important;
   min-width: 0 !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -11000,7 +11000,7 @@ body:not(.has-left-vocab-rail) .app-main:has(.pdf-split) {
     display: flex !important;
     position: fixed !important;
     top: auto !important;
-    bottom: 18px !important;
+    bottom: 92px !important;
     left: 16px !important;
     z-index: 75 !important;
     width: 210px !important;
@@ -11055,7 +11055,7 @@ body:not(.has-left-vocab-rail) .app-main:has(.pdf-split) {
 }
 @media (max-width: 767px) {
   .margin-vocab-rail.rail-left:not(.rail-inactive) {
-    bottom: 78px !important;
+    bottom: 92px !important;
     left: 12px !important;
   }
 }

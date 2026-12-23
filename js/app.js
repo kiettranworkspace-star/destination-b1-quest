@@ -10,22 +10,22 @@ import { SITUATIONS } from './data-situations.js?v=2';
 import { getHeroCharacterSvg, getSceneBadgeSvg } from './illustrations.js?v=20261215y';
 import {
   isSpeechRecSupported, startVoiceCapture, stopVoiceCapture,
-  getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel,
+  getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel, DEFAULT_GEMINI_MODEL, PRESET_GEMINI_MODELS, fetchRealtimeGeminiModels,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-128';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-128';
+} from './ai-coach.js?v=fix-130';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-130';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-128';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-128';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-130';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-130';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
   getCachedAccountProgressSync, saveCachedAccountProgressSync, popLegacyGmailProgressIfAny,
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts
-} from './cloud-auth.js?v=fix-128';
+} from './cloud-auth.js?v=fix-130';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -10717,6 +10717,45 @@ function updateSettingsBackupUi() {
   }
 }
 
+function renderGeminiModelOptions(models, selectedModel) {
+  const sel = document.getElementById('settings-gemini-model-select');
+  const dl = document.getElementById('settings-gemini-model-list');
+  const list = Array.isArray(models) && models.length ? models : PRESET_GEMINI_MODELS;
+  const current = String(selectedModel || getSavedGeminiModel() || DEFAULT_GEMINI_MODEL).trim();
+  if (sel) {
+    const hasCurrent = list.some(m => m.id === current);
+    const items = hasCurrent
+      ? list
+      : [{ id: current, badge: '⚙️ Đang dùng', desc: 'Model tùy chỉnh' }, ...list];
+    sel.innerHTML = items.map(m => {
+      const label = `${m.badge} · ${m.id}${m.desc ? ' — ' + m.desc : ''}`;
+      return `<option value="${escapeHtml(m.id)}" title="${escapeHtml(label)}">${escapeHtml(label)}</option>`;
+    }).join('');
+    sel.value = current;
+  }
+  if (dl) {
+    dl.innerHTML = list.map(m => `<option value="${escapeHtml(m.id)}"></option>`).join('');
+  }
+}
+
+async function refreshRealtimeGeminiModels({ silent = false } = {}) {
+  const st = document.getElementById('settings-model-status');
+  const btn = document.getElementById('settings-refresh-models-btn');
+  const keyInp = document.getElementById('settings-gemini-key');
+  const apiKey = (keyInp?.value || getSavedGeminiKey() || '').trim();
+  if (btn) btn.disabled = true;
+  if (st && !silent) st.textContent = '⏳ Đang tải danh sách model mới nhất từ Google Gemini API...';
+  try {
+    const res = await fetchRealtimeGeminiModels(apiKey);
+    const current = (document.getElementById('settings-gemini-model')?.value || getSavedGeminiModel() || DEFAULT_GEMINI_MODEL).trim();
+    renderGeminiModelOptions(res.models, current);
+    if (st) st.textContent = res.note;
+    if (!silent && res.live) showToast(`🔄 Đã cập nhật ${res.liveCount} model Gemini thời gian thực!`);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 function openSettingsHubModal() {
   const modal = document.getElementById('settings-hub-modal');
   if (!modal) return;
@@ -10728,15 +10767,18 @@ function openSettingsHubModal() {
     keyInp.type = 'password';
     keyInp.value = getSavedGeminiKey() || '';
   }
-  if (modelInp) modelInp.value = getSavedGeminiModel() || 'gemini-2.5-flash';
+  const curModel = getSavedGeminiModel() || DEFAULT_GEMINI_MODEL;
+  if (modelInp) modelInp.value = curModel;
+  renderGeminiModelOptions(PRESET_GEMINI_MODELS, curModel);
   if (keySt) {
     keySt.textContent = getSavedGeminiKey()
       ? '✅ Đang có Gemini API Key (đồng bộ cùng tài khoản).'
-      : 'ℹ️ Chưa nhập Key — app tự đọc dự phòng bằng giọng trình duyệt.';
+      : 'ℹ️ Chưa nhập Key — nhập Key để mở Capy Coach & tải danh sách model live.';
   }
   if (pwaBtn) pwaBtn.classList.toggle('hidden', !deferredPwaPrompt);
   updateSettingsBackupUi();
   modal.classList.remove('hidden');
+  if (getSavedGeminiKey()) refreshRealtimeGeminiModels({ silent: true });
 }
 
 function closeSettingsHubModal() {
@@ -10749,11 +10791,26 @@ window.addEventListener('beforeinstallprompt', (e) => {
   document.getElementById('settings-pwa-install-btn')?.classList.remove('hidden');
 });
 
-document.addEventListener('change', (ev) => {
-  const sel = ev.target?.closest?.('#pdf-section-select');
+function syncUnitDropdownTitle() {
+  const sel = document.getElementById('pdf-section-select');
   if (sel && sel.options && sel.selectedIndex >= 0) {
     sel.title = sel.options[sel.selectedIndex].textContent || '';
+    for (const opt of sel.options) {
+      if (!opt.title) opt.title = opt.textContent || '';
+    }
   }
+}
+document.addEventListener('change', (ev) => {
+  const sel = ev.target?.closest?.('#pdf-section-select');
+  if (sel) { syncUnitDropdownTitle(); return; }
+  const modelSel = ev.target?.closest?.('#settings-gemini-model-select');
+  if (modelSel) {
+    const inp = document.getElementById('settings-gemini-model');
+    if (inp) inp.value = modelSel.value;
+  }
+});
+document.addEventListener('mouseover', (ev) => {
+  if (ev.target?.closest?.('#pdf-section-select')) syncUnitDropdownTitle();
 });
 
 document.addEventListener('click', async (ev) => {
@@ -10800,10 +10857,11 @@ document.addEventListener('click', async (ev) => {
       });
       saveGeminiKey(keyVal);
       const customModel = (document.getElementById('settings-gemini-model')?.value || '').trim();
-      const finalModel = customModel || detectedModel || 'gemini-2.5-flash';
+      const finalModel = customModel || detectedModel || DEFAULT_GEMINI_MODEL;
       saveGeminiModel(finalModel);
       const modelInp = document.getElementById('settings-gemini-model');
       if (modelInp) modelInp.value = finalModel;
+      refreshRealtimeGeminiModels({ silent: true });
       captureLocalAiConfigToState({ forceTouch: true });
       saveState();
       if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
@@ -10816,10 +10874,15 @@ document.addEventListener('click', async (ev) => {
     }
     return;
   }
+  if (t.closest('#settings-refresh-models-btn')) {
+    playSound('click', state.soundEnabled);
+    refreshRealtimeGeminiModels({ silent: false });
+    return;
+  }
   if (t.closest('#settings-save-model-btn')) {
-    const modelVal = (document.getElementById('settings-gemini-model')?.value || '').trim();
+    const modelVal = (document.getElementById('settings-gemini-model')?.value || document.getElementById('settings-gemini-model-select')?.value || '').trim();
     if (!modelVal) {
-      showToast('⚠️ Vui lòng nhập tên Model Gemini (VD: gemini-2.5-flash).');
+      showToast('⚠️ Vui lòng nhập tên Model Gemini (VD: gemini-3.5-flash-lite).');
       return;
     }
     saveGeminiModel(modelVal);

@@ -294,32 +294,12 @@ function articleForNoun(word) {
   return /^[aeiou]/i.test(word) ? 'an' : 'a';
 }
 
-function verifyAndPrepareEnglishSpeech(rawText, opts = {}) {
+function verifyAndPrepareEnglishSpeech(rawText) {
   const clean = cleanTextForEnglishSpeech(rawText);
   if (!clean) return '';
 
   const words = clean.split(/\s+/).filter(Boolean);
-  // Single-word pronunciation guard (no trailing period + heteronym stress disambiguation)
-  if (words.length === 1) {
-    const bare = words[0].replace(/[.!?,;:]+$/g, '');
-    const lower = bare.toLowerCase();
-
-    if (HETERONYM_STRESS_WORDS.has(lower)) {
-      const pos = inferPosFromOpts(opts);
-      if (pos === 'v' || (!pos && DEFAULT_VERB_HETERONYMS.has(lower))) {
-        // Syntactic infinitive "to <verb>" guarantees 100% correct verb stress (e.g. "to affect" -> /əˈfɛkt/)
-        return `to ${lower}`;
-      }
-      if (pos === 'n') {
-        // Syntactic determiner "a/an <noun>" guarantees 100% correct noun stress (e.g. "a record" -> /ˈrek.ərd/)
-        return `${articleForNoun(lower)} ${lower}`;
-      }
-    }
-    // Single non-heteronym word: NEVER append a trailing period (prevents unnatural falling-pitch distortion)
-    return bare;
-  }
-
-  // Short 2-3 word phrase (e.g. "in charge of", "break a leg"): keep crisp without forced period
+  // Single word or short 2-3 word phrase: read 100% verbatim (never prepend "to "/"a " and never append trailing period)
   if (words.length <= 3) {
     return clean.replace(/\.+$/, '');
   }

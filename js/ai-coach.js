@@ -3,7 +3,16 @@
 
 const GEMINI_KEY_STORAGE = 'destination_b1_gemini_api_key';
 const GEMINI_MODEL_STORAGE = 'destination_b1_gemini_model';
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_MODEL = DEFAULT_GEMINI_MODEL;
+
+export const PRESET_GEMINI_MODELS = [
+  { id: 'gemini-3.5-flash-lite', tier: 'recommended', badge: '⭐ Đề xuất', desc: 'Nhanh, ổn định · Chạy ăn ngay cho Key mới' },
+  { id: 'gemini-3.8-flash', tier: 'new', badge: '🆕 Mới nhất', desc: 'Thông minh, tốc độ cao · Thế hệ mới' },
+  { id: 'gemini-3.0-flash', tier: 'stable', badge: '✅ Ổn định', desc: 'Cân bằng tốc độ & chất lượng' },
+  { id: 'gemini-2.5-flash', tier: 'legacy', badge: '🕰️ Cũ', desc: 'Chỉ hỗ trợ project AI Studio cũ' },
+  { id: 'gemini-2.5-pro', tier: 'legacy', badge: '🕰️ Cũ', desc: 'Chuyên sâu · Chỉ hỗ trợ Key cũ' }
+];
 
 export function getSavedGeminiKey() {
   try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (_) { return ''; }
@@ -18,7 +27,16 @@ export function saveGeminiKey(key) {
 }
 
 export function getSavedGeminiModel() {
-  try { return localStorage.getItem(GEMINI_MODEL_STORAGE) || DEFAULT_MODEL; } catch (_) { return DEFAULT_MODEL; }
+  try {
+    if (!localStorage.getItem('hino_gemini_model_v129_migrated')) {
+      localStorage.setItem('hino_gemini_model_v129_migrated', '1');
+      const cur = (localStorage.getItem(GEMINI_MODEL_STORAGE) || '').trim();
+      if (!cur || cur === 'gemini-2.5-flash' || cur === 'gemini-2.0-flash') {
+        localStorage.setItem(GEMINI_MODEL_STORAGE, DEFAULT_MODEL);
+      }
+    }
+    return localStorage.getItem(GEMINI_MODEL_STORAGE) || DEFAULT_MODEL;
+  } catch (_) { return DEFAULT_MODEL; }
 }
 
 export function saveGeminiModel(model) {
@@ -330,23 +348,86 @@ function rankGeminiModels(modelNames) {
   const score = name => {
     const lower = name.toLowerCase();
     let s = 0;
-    if (lower.includes('flash') && !lower.includes('flash-lite')) s += 2500;
+    if (lower === 'gemini-3.5-flash-lite') s += 4200;
+    else if (lower === 'gemini-3.8-flash') s += 4100;
+    else if (lower.includes('flash') && !lower.includes('flash-lite')) s += 2600;
+    else if (lower.includes('flash-lite')) s += 2200;
     else if (lower.includes('pro')) s += 1600;
-    else if (lower.includes('flash-lite')) s += 900;
 
     const verMatch = lower.match(/^gemini-(\d+(?:\.\d+)?)/);
     if (verMatch) {
-      s += parseFloat(verMatch[1]) * 100;
+      s += parseFloat(verMatch[1]) * 350;
     } else if (lower.includes('-latest')) {
-      s += 360;
+      s += 1100;
     }
 
-    if (lower.includes('preview')) s -= 250;
-    if (lower.includes('exp')) s -= 300;
+    if (lower.includes('preview')) s -= 220;
+    if (lower.includes('exp')) s -= 280;
     if (/-\d{2,4}(?:-\d{2,4})?$/.test(lower)) s -= 120;
     return s;
   };
   return unique.sort((a, b) => score(b) - score(a));
+}
+
+export function classifyGeminiModel(name) {
+  const lower = String(name || '').toLowerCase();
+  const preset = PRESET_GEMINI_MODELS.find(p => p.id === lower);
+  if (preset) return preset;
+  const verMatch = lower.match(/^gemini-(\d+(?:\.\d+)?)/);
+  const ver = verMatch ? parseFloat(verMatch[1]) : 0;
+  if (lower.includes('preview') || lower.includes('exp')) {
+    return { id: name, tier: 'preview', badge: '🧪 Thử nghiệm', desc: 'Bản preview từ Google' };
+  }
+  if (ver >= 3.5) {
+    return { id: name, tier: 'new', badge: '🆕 Mới nhất', desc: 'Thế hệ mới · Hỗ trợ Key mới' };
+  }
+  if (ver >= 3.0) {
+    return { id: name, tier: 'stable', badge: '✅ Ổn định', desc: 'Thế hệ 3.x ổn định' };
+  }
+  return { id: name, tier: 'legacy', badge: '🕰️ Cũ', desc: 'Thế hệ cũ (có thể giới hạn Key mới)' };
+}
+
+export async function fetchRealtimeGeminiModels(apiKey) {
+  const cleanKey = String(apiKey || getSavedGeminiKey() || '').trim();
+  if (!cleanKey) {
+    return { live: false, models: [...PRESET_GEMINI_MODELS], note: 'Chưa có API Key — đang hiển thị danh sách đề xuất 12/2026.' };
+  }
+  try {
+    const res = await fetchWithTimeout(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cleanKey)}`,
+      {},
+      6500
+    );
+    if (!res.ok) {
+      return { live: false, models: [...PRESET_GEMINI_MODELS], note: `Không tải được danh sách live (HTTP ${res.status}) — dùng danh sách đề xuất.` };
+    }
+    const data = await res.json();
+    const usable = (data?.models || [])
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => String(m.name || '').replace(/^models\//, ''));
+    const ranked = rankGeminiModels(usable);
+    const seen = new Set();
+    const merged = [];
+    for (const id of ranked) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      merged.push(classifyGeminiModel(id));
+    }
+    for (const p of PRESET_GEMINI_MODELS) {
+      if (!seen.has(p.id)) {
+        seen.add(p.id);
+        merged.push(p);
+      }
+    }
+    return {
+      live: true,
+      liveCount: ranked.length,
+      models: merged,
+      note: `✅ Cập nhật thời gian thực từ Google API: tìm thấy ${ranked.length} model khả dụng cho Key này.`
+    };
+  } catch (_) {
+    return { live: false, models: [...PRESET_GEMINI_MODELS], note: '⚠️ Mạng chậm/offline — đang hiển thị danh sách đề xuất 12/2026.' };
+  }
 }
 
 function extractSuggestedModel(errMsg) {
@@ -913,7 +994,7 @@ Return ONLY a valid JSON object (no markdown fences, no extra text):
   });
 }
 
-export async function generateLiveIeltsToeicExam({ vocabWords = [], count = 6 } = {}) {
+export async function generateLiveIeltsToeicExam({ vocabWords = [], count = 5 } = {}) {
   const apiKey = getSavedGeminiKey();
   if (!apiKey) {
     throw new Error('Chưa có Gemini API Key. Sếp hãy nhập Gemini API Key để AI tạo đề thi IELTS/TOEIC trực tiếp nhé!');
@@ -928,21 +1009,21 @@ export async function generateLiveIeltsToeicExam({ vocabWords = [], count = 6 } 
     .join(', ');
   const seed = Math.floor(100000 + Math.random() * 900000);
 
-  const prompt = `You are a senior IELTS & TOEIC exam writer creating a LIVE, brand-new ${count}-question 2-minute speed mock test for a Vietnamese B1 learner aiming for IELTS 5.0 / TOEIC 550–650 as of ${monthYear}.
+  const prompt = `You are a senior IELTS & TOEIC exam writer creating a LIVE, brand-new ${count}-question mock test for a Vietnamese B1 learner aiming for IELTS 5.0 / TOEIC 550–650 as of ${monthYear}.
 Randomization seed: #${seed} (every call MUST produce completely fresh scenarios, sentences, and questions — never repeat clichés).
 Learner's active B1 vocabulary pool (weave 2–3 of these naturally if helpful): ${sampleVocab || 'affect, ensure, consistently, schedule, deadline, policy, budget, trend'}.
 
-PRIORITIZE the most frequently tested, high-yield & up-to-date question types seen in current ${now.getFullYear()} IELTS & TOEIC exams:
+Generate EXACTLY ${count} questions covering these 5 high-yield ${now.getFullYear()} IELTS & TOEIC formats:
 1. Question 1: "TOEIC Part 5 · Ngữ pháp & Từ loại" (realistic workplace/business incomplete sentence with 4 close distractors).
 2. Question 2: "TOEIC Part 5 · Collocation & Giới từ" (high-frequency B1 collocation/phrasal verb in modern office/remote-work context).
-3. Question 3: "TOEIC Part 2 · Phản xạ Nghe (Best Response)" — provide a short realistic spoken question/statement in "audioText" (1 sentence) and 4 short natural spoken responses in "options" (only 1 fits naturally, no obvious word-repeat traps).
+3. Question 3: "TOEIC Part 2 · Phản xạ Nghe (Best Response)" — provide a short realistic spoken question/statement in "audioText" (1 sentence), put a brief listening instruction in "prompt", and provide 4 short natural spoken responses in "options" (only 1 fits naturally, no obvious word-repeat traps).
 4. Question 4: "TOEIC Part 6 · Email / Thông báo ngắn" — provide a crisp 2–3 sentence modern workplace email/notice with a blank "_____" in "passage", and ask which word/phrase best completes it.
 5. Question 5: "IELTS Reading · Mini Passage (MCQ)" — provide a concise 3-sentence academic/everyday trend passage (technology, environment, urban life, or study habits in ${now.getFullYear()}) in "passage", and 1 comprehension/paraphrase question in "prompt".
-6. Question 6: "IELTS Reading · True / False / Not Given" — provide a crisp 2–3 sentence factual mini-passage in "passage", 1 statement in "prompt", and options strictly ["TRUE", "FALSE", "NOT GIVEN", "CANNOT BE DETERMINED (Bẫy)"].
 
 RULES:
-- Every question MUST have exactly 4 concise options and 1 unambiguously correct answer index (0, 1, 2, or 3).
-- Keep passages concise (2–3 sentences max) so a learner can finish all ${count} questions within the strict 2-minute timer.
+- Return EXACTLY ${count} items inside "questions" — never fewer than ${count}!
+- Every question MUST have a non-empty "prompt", exactly 4 concise "options", and 1 unambiguously correct "answer" index (0, 1, 2, or 3).
+- Keep passages concise (2–3 sentences max) and natural.
 - "explainVi" and "examTrapVi" MUST be sharp, concise Vietnamese (1–2 sentences) explaining why the answer is right and what common exam trap to avoid.
 
 Return ONLY valid JSON (no markdown fences, no commentary):
@@ -964,7 +1045,7 @@ Return ONLY valid JSON (no markdown fences, no commentary):
 
   const raw = await callGeminiWithAutoFallback(prompt, apiKey, {
     timeoutMs: 26000,
-    maxOutputTokens: 2200,
+    maxOutputTokens: 2800,
     thinkingBudget: 128
   });
 
