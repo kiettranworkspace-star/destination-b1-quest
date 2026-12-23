@@ -12046,3 +12046,5 @@ html[data-theme="dark"] .ai-exam-catch-word:hover {
   color: #c7d2fe;
   border-bottom-color: #a5b4fc;
 }
+
+#header-autosave-pill { cursor: pointer; }

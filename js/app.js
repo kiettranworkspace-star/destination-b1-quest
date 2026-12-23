@@ -14,7 +14,7 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-142';
+} from './ai-coach.js?v=fix-144';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-136';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-136';
@@ -24,8 +24,9 @@ import {
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
   getCachedAccountProgressSync, saveCachedAccountProgressSync, popLegacyGmailProgressIfAny,
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
-  loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts
-} from './cloud-auth.js?v=fix-136';
+  loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
+  mergeProgressSnapshots, getLastCloudLoadStatus
+} from './cloud-auth.js?v=fix-144';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -597,7 +598,7 @@ function applyStateAiConfigToLocal(st = state) {
   }
 }
 
-function scheduleCloudSync() {
+function scheduleCloudSync(delayMs = 600) {
   if (!activeAccount || activeAccount.mode !== 'cloud') return;
   if (cloudSyncDebounceId) clearTimeout(cloudSyncDebounceId);
   cloudSyncDebounceId = setTimeout(async () => {
@@ -605,7 +606,7 @@ function scheduleCloudSync() {
     if (activeAccount && hasUnsavedChanges) {
       await commitActiveAccountNow({ silent: true });
     }
-  }, 2500);
+  }, delayMs);
 }
 
 function saveState({ studyOnly = false } = {}) {
@@ -759,6 +760,7 @@ async function commitActiveAccountNow({ silent = false, skipRemoteMerge = false,
       }
     }
     const isCloudAccount = activeAccount.mode === 'cloud';
+    const prevCloudOk = lastCloudSyncOk;
     const cloudOk = !isCloudAccount || res?.cloudSynced !== false;
     lastCloudSyncOk = cloudOk;
     lastCloudSyncError = cloudOk ? '' : (res?.cloudError || 'Chưa đồng bộ được lên Cloud.');
@@ -768,6 +770,11 @@ async function commitActiveAccountNow({ silent = false, skipRemoteMerge = false,
       hasUncommittedProgressEdits = false;
     } else {
       hasUnsavedChanges = true;
+      // v143: Auto-retry failed cloud push in 6s & notify on first failure so data loss never goes unnoticed
+      scheduleCloudSync(6000);
+      if (silent && prevCloudOk) {
+        showToast(`⚠️ Chưa đồng bộ lên Cloud: ${lastCloudSyncError}`);
+      }
     }
     updateAccountHeaderUi();
     if (!silent) {
@@ -840,6 +847,7 @@ async function activateAccountSession(session, { isNewRegistration = false, pres
   } else {
     // Sign in to an existing account -> load THAT EXACT account's progress!
     const saved = await loadAccountProgress(session);
+    const loadSt = getLastCloudLoadStatus();
     isHydratingAccount = true;
     state = saved ? normalizeLoadedState(saved) : createDefaultState();
     if (!state.userName && session.displayName) state.userName = session.displayName;
@@ -851,10 +859,17 @@ async function activateAccountSession(session, { isNewRegistration = false, pres
     }
     lastCommittedAt = state.savedAt || null;
     hasUnsavedChanges = false;
-    if (!saved) {
-      await commitActiveAccountNow({ silent: true });
+    if (session.mode === 'cloud' && !loadSt.ok) {
+      lastCloudSyncOk = false;
+      lastCloudSyncError = loadSt.error || 'Chưa đọc được dữ liệu từ Cloud.';
+      showToast(`⚠️ Không tải được Cloud: ${lastCloudSyncError}`);
+    } else {
+      if (!saved && loadSt.source === 'empty') {
+        await commitActiveAccountNow({ silent: true });
+      }
+      const vocabLen = Array.isArray(state.customVocab) ? state.customVocab.length : 0;
+      showToast(`✅ Xin chào @${session.username}! Đã tải tiến độ (${vocabLen} từ tự thêm · ${state.completedDays.length} ngày · ${state.xp} XP).`);
     }
-    showToast(`✅ Xin chào @${session.username}! Đã tải đúng tiến độ của bạn (${state.completedDays.length} ngày · ${state.xp} XP).`);
   }
 
   document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'light');
@@ -9215,19 +9230,20 @@ document.addEventListener('submit', e => {
     ui.quizRound = null;
     ui.writeRound = null;
     ui.matchRound = null;
-    saveState();
-    if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
     form.reset();
     document.getElementById('add-word-modal')?.classList.add('hidden');
     if (result?.edited) {
+      saveState();
       playSound('correct', state.soundEnabled);
       showToast(`✏️ Đã cập nhật "${word}" (${result.senseCount} nghĩa)!`);
     } else {
       awardXp(10);
+      saveState();
       showToast(result?.merged
         ? `➕ Đã bổ sung nghĩa vào từ "${result.item.word}" (tổng ${result.senseCount} nghĩa · 1 STT)!`
         : `✨ Đã thêm "${word}" (${result?.senseCount || 1} nghĩa) vào Lật thẻ!`);
     }
+    if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
     render();
     refreshMarginVocabCards(true);
     return;
@@ -9248,6 +9264,7 @@ document.addEventListener('submit', e => {
     ui.quizRound = null;
     ui.writeRound = null;
     ui.matchRound = null;
+    awardXp(10, form);
     saveState();
     if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
     form.reset();
@@ -9257,7 +9274,6 @@ document.addEventListener('submit', e => {
     renderPosChips('cap', [], '');
     setTipSubmitBusy('cap', false);
     renderNav();
-    awardXp(10, form);
     showToast(`⚡ Đã lưu "${word}" vào Lật thẻ!`);
     return;
   }
@@ -9649,10 +9665,16 @@ document.addEventListener('focusin', event => {
   lastStudyFocus = focus;
   queueStudySessionSave();
 });
+function flushPendingCloudBeforeLeave() {
+  flushStudySession();
+  if (activeAccount?.mode === 'cloud' && hasUnsavedChanges) {
+    commitActiveAccountNow({ silent: true }).catch(() => {});
+  }
+}
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') flushStudySession();
+  if (document.visibilityState === 'hidden') flushPendingCloudBeforeLeave();
 });
-window.addEventListener('pagehide', flushStudySession);
+window.addEventListener('pagehide', flushPendingCloudBeforeLeave);
 
 // Warn before closing/reloading tab only if Cloud Sync has pending unsynced changes
 window.addEventListener('beforeunload', e => {
@@ -9755,31 +9777,46 @@ async function init() {
     const sessionAtStartup = activeAccount;
     const revisionAtStartup = accountChangeRevision;
     const saved = await loadAccountProgress(sessionAtStartup);
+    const loadSt = getLastCloudLoadStatus();
     if (activeAccount !== sessionAtStartup) return;
-    if (saved && revisionAtStartup === accountChangeRevision) {
-      const incomingTs = Date.parse(saved.savedAt || 0) || 0;
+    if (sessionAtStartup.mode === 'cloud' && !loadSt.ok) {
+      lastCloudSyncOk = false;
+      lastCloudSyncError = loadSt.error || 'Chưa kết nối được Cloud.';
+      updateAccountHeaderUi();
+      showToast(`⚠️ Chưa đồng bộ Cloud: ${lastCloudSyncError}`);
+    } else if (saved) {
+      // v144 Fix BUG C: Even if user interacted during startup (revision changed), MERGE cloud data instead of dropping it!
+      const mergedStartup = revisionAtStartup === accountChangeRevision
+        ? saved
+        : mergeProgressSnapshots(state, saved);
+      const incomingTs = Date.parse(mergedStartup.savedAt || 0) || 0;
       const currentTs = Date.parse(state.savedAt || 0) || 0;
-      const vocabDiff = (saved.customVocab?.length || 0) !== (state.customVocab?.length || 0);
-      const aiDiff =
-        (saved.aiConfig?.geminiApiKey || '') !== (state.aiConfig?.geminiApiKey || '') ||
-        (saved.aiConfig?.geminiTtsModel || '') !== (state.aiConfig?.geminiTtsModel || '') ||
-        (saved.aiConfig?.geminiModel || '') !== (state.aiConfig?.geminiModel || '');
-      if (incomingTs > currentTs || !state.savedAt || vocabDiff || aiDiff) {
+      const stripStartupTs = (o) => {
+        try {
+          const c = { ...o };
+          delete c.savedAt; delete c.updatedAt; delete c.lastSyncedAt;
+          return JSON.stringify(c);
+        } catch (_) { return ''; }
+      };
+      const normalizedMerged = normalizeLoadedState(mergedStartup);
+      const contentDiff = stripStartupTs(normalizedMerged) !== stripStartupTs(state);
+      if (incomingTs > currentTs || !state.savedAt || contentDiff) {
         isHydratingAccount = true;
-        state = normalizeLoadedState(saved);
+        state = normalizedMerged;
         isHydratingAccount = false;
         applyStateAiConfigToLocal(state);
         lastCommittedAt = state.savedAt || null;
-        hasUnsavedChanges = false;
+        hasUnsavedChanges = revisionAtStartup !== accountChangeRevision;
         document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'light');
         updateAccountHeaderUi();
         if (isReloadNav && !checkpointAtStartup) renderAccountStudySession(restoreAccountStudySession());
         else render();
         refreshMarginVocabCards(true);
+        if (hasUnsavedChanges) scheduleCloudSync(800);
       } else {
         applyStateAiConfigToLocal(state);
       }
-    } else if (!saved) {
+    } else if (!saved && loadSt.source === 'empty') {
       await commitActiveAccountNow({ silent: true });
     }
   }
@@ -11159,5 +11196,25 @@ document.addEventListener('click', (e) => {
   if (sourceEl) sourceEl.value = 'IELTS / TOEIC AI';
   if (typeof scheduleAiTipSuggestion === 'function') {
     scheduleAiTipSuggestion('nw', true);
+  }
+});
+
+// v143: Click header autosave/cloud pill -> force immediate 2-way Cloud Sync with exact feedback
+document.addEventListener('click', async (e) => {
+  const pill = e.target.closest('#header-autosave-pill');
+  if (!pill || !activeAccount) return;
+  e.preventDefault();
+  playSound('click', state.soundEnabled);
+  if (activeAccount.mode !== 'cloud') {
+    showToast('⚠️ Tài khoản này đang ở chế độ lưu máy (Local). Hãy đăng xuất rồi đăng nhập lại khi có mạng để bật đồng bộ Cloud.');
+    return;
+  }
+  showToast('☁️ Đang đồng bộ 2 chiều với Cloud...');
+  const ok = await commitActiveAccountNow({ silent: true, forcePull: true });
+  if (ok) {
+    const vocabCount = Array.isArray(state.customVocab) ? state.customVocab.length : 0;
+    showToast(`☁️ Đồng bộ Cloud thành công @${activeAccount.username} (${vocabCount} từ tự thêm · ${state.completedDays.length} ngày · ${state.xp} XP)!`);
+  } else {
+    showToast(`⚠️ Đồng bộ Cloud thất bại: ${lastCloudSyncError || 'Hãy đăng xuất rồi đăng nhập lại.'}`);
   }
 });

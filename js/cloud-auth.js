@@ -33,6 +33,8 @@ let fbDb = null;
 let fbModules = null;
 let cloudPasswordAuthDisabled = false;
 const lastKnownCloudSavedAtByUser = new Map();
+let lastCloudLoadStatus = { ok: true, source: 'init', error: '' };
+export function getLastCloudLoadStatus() { return { ...lastCloudLoadStatus }; }
 
 export function hasBuiltInFirebaseConfig() {
   return !!(DEFAULT_FIREBASE_CONFIG && DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId);
@@ -73,6 +75,9 @@ async function ensureFirebase() {
     const existing = appMod.getApps();
     fbApp = existing.length ? existing[0] : appMod.initializeApp(cfg);
     fbAuth = authMod.getAuth(fbApp);
+    if (typeof authMod.setPersistence === 'function' && authMod.browserLocalPersistence) {
+      try { await authMod.setPersistence(fbAuth, authMod.browserLocalPersistence); } catch (_) {}
+    }
     fbDb = fsMod.getFirestore(fbApp);
     fbModules = { appMod, authMod, fsMod };
     return { auth: fbAuth, db: fbDb, mods: fbModules };
@@ -664,12 +669,13 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
   };
   for (const v of (Array.isArray(older.customVocab) ? older.customVocab : [])) recordWord(v, false);
   for (const v of (Array.isArray(newer.customVocab) ? newer.customVocab : [])) recordWord(v, true);
-  // Guarantee unique numeric IDs across all merged custom words
+  // v144 Fix BUG A: Guarantee unique numeric IDs & NEVER collide with deletedVocabIds (so new words from another device never get hidden!)
+  const mergedDeletedSet = new Set(unionArr(older.deletedVocabIds, newer.deletedVocabIds));
   const mergedCustomVocab = [];
   for (const item of customByWord.values()) {
     let cid = Number(item.id);
-    if (!Number.isFinite(cid) || cid <= 65 || usedIds.has(cid)) {
-      maxCustomId += 1;
+    if (!Number.isFinite(cid) || cid <= 65 || usedIds.has(cid) || mergedDeletedSet.has(cid)) {
+      do { maxCustomId += 1; } while (usedIds.has(maxCustomId) || mergedDeletedSet.has(maxCustomId));
       cid = maxCustomId;
     }
     usedIds.add(cid);
@@ -845,20 +851,20 @@ export async function loadAccountProgress(session) {
             const rawCloudData = snap.data()?.progress || null;
             const cloudData = rawCloudData ? decodeFromFirestore(rawCloudData) : null;
             if (cloudData) {
+              lastCloudLoadStatus = { ok: true, source: 'cloud', error: '' };
               const localData = getCachedAccountProgressSync(username);
               const cloudSavedAt = cloudData.savedAt || '';
               lastKnownCloudSavedAtByUser.set(username, cloudSavedAt);
 
-              // If local cache already matches exact cloud timestamp, use cloud cleanly
+              // If no local cache yet or exact same timestamp, use cloud directly
               if (!localData || localData.savedAt === cloudSavedAt) {
                 saveCachedAccountProgressSync(session, cloudData);
                 return cloudData;
               }
 
-              // Both local and cloud have different timestamps -> smart cumulative merge so zero work is lost!
+              // Both local and cloud exist -> smart cumulative merge so zero work is lost!
               const merged = mergeProgressSnapshots(localData, cloudData);
               saveCachedAccountProgressSync(session, merged);
-              // Push merged result back to cloud if local contributed newer OR extra words/XP/progress (even if local timestamp is older!)
               const localTs = Date.parse(localData.savedAt || 0) || 0;
               const cloudTs = Date.parse(cloudSavedAt || 0) || 0;
               const localAddedData =
@@ -875,11 +881,20 @@ export async function loadAccountProgress(session) {
               return merged;
             }
           }
+          lastCloudLoadStatus = { ok: true, source: 'empty', error: '' };
+        } else {
+          lastCloudLoadStatus = { ok: false, source: 'local', error: 'Phiên đăng nhập Firebase Cloud chưa xác thực hoặc đã hết hạn — hãy đăng xuất rồi đăng nhập lại.' };
         }
+      } else {
+        lastCloudLoadStatus = { ok: false, source: 'local', error: 'Không kết nối được Firebase SDK.' };
       }
     } catch (err) {
+      const errMsg = (err?.code ? `[${err.code}] ` : '') + (err?.message || 'Lỗi đọc dữ liệu từ Firestore.');
+      lastCloudLoadStatus = { ok: false, source: 'local', error: errMsg };
       console.warn('Firestore load fallback to local:', err);
     }
+  } else {
+    lastCloudLoadStatus = { ok: true, source: 'local', error: '' };
   }
 
   return getCachedAccountProgressSync(username);
@@ -928,21 +943,8 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
               if (remoteSnap.exists()) {
                 const rawRemoteProg = remoteSnap.data()?.progress || null;
                 const remoteProg = rawRemoteProg ? decodeFromFirestore(rawRemoteProg) : null;
-                const remoteSavedAt = remoteProg?.savedAt || '';
-                const knownSavedAt = lastKnownCloudSavedAtByUser.get(username) || '';
-                const localVocabLen = Array.isArray(finalProgress.customVocab) ? finalProgress.customVocab.length : 0;
-                const remoteVocabLen = Array.isArray(remoteProg?.customVocab) ? remoteProg.customVocab.length : 0;
-                const remoteAiChanged =
-                  (remoteProg?.aiConfig?.geminiApiKey && remoteProg.aiConfig.geminiApiKey !== (finalProgress.aiConfig?.geminiApiKey || '')) ||
-                  (remoteProg?.aiConfig?.geminiTtsModel && remoteProg.aiConfig.geminiTtsModel !== (finalProgress.aiConfig?.geminiTtsModel || '')) ||
-                  (remoteProg?.aiConfig?.geminiModel && remoteProg.aiConfig.geminiModel !== (finalProgress.aiConfig?.geminiModel || ''));
-                const needsMerge = remoteProg && (
-                  forcePull ||
-                  (remoteSavedAt && remoteSavedAt !== knownSavedAt) ||
-                  remoteVocabLen !== localVocabLen ||
-                  remoteAiChanged
-                );
-                if (needsMerge) {
+                if (remoteProg) {
+                  // v143: Always cumulatively merge with fresh server snapshot so cross-device words/XP/progress are NEVER missed or overwritten
                   finalProgress = mergeProgressSnapshots(finalProgress, remoteProg);
                   finalProgress.accountUsername = username;
                   finalProgress.savedAt = new Date().toISOString();
@@ -952,19 +954,26 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
             } catch (_) {}
           }
 
-          const cleanSnapshot = encodeForFirestore(JSON.parse(JSON.stringify(finalProgress)));
+          const rawClone = JSON.parse(JSON.stringify(finalProgress));
+          // v143: Guard against Firestore 1MB doc limit caused by oversized base64 userAvatar
+          if (typeof rawClone.userAvatar === 'string' && rawClone.userAvatar.length > 180000) {
+            const approxBytes = JSON.stringify(rawClone).length;
+            if (approxBytes > 750000) rawClone.userAvatar = '';
+          }
+          const cleanSnapshot = encodeForFirestore(rawClone);
+          // v144 Fix BUG B: Atomic write of already-merged snapshot (no deep-merge ghost keys)
           await fb.mods.fsMod.setDoc(ref, {
             username,
             displayName: session.displayName || finalProgress.userName || username,
             updatedAt: finalProgress.savedAt,
             progress: cleanSnapshot
-          }, { merge: true });
+          });
           lastKnownCloudSavedAtByUser.set(username, finalProgress.savedAt);
           cloudSynced = true;
         }
       }
     } catch (err) {
-      cloudError = err?.message || 'Lỗi ghi dữ liệu lên Cloud (mới lưu trên thiết bị này).';
+      cloudError = (err?.code ? `[${err.code}] ` : '') + (err?.message || 'Lỗi ghi dữ liệu lên Cloud (mới lưu trên thiết bị này).');
       console.warn('Firestore save warning (saved locally):', err);
     }
   }
@@ -1040,7 +1049,26 @@ export async function pullLatestCloudProgress(session, currentLocalProg) {
       (cloudProg.aiConfig?.geminiApiKey && cloudProg.aiConfig.geminiApiKey !== (currentLocalProg?.aiConfig?.geminiApiKey || '')) ||
       (cloudProg.aiConfig?.geminiTtsModel && cloudProg.aiConfig.geminiTtsModel !== (currentLocalProg?.aiConfig?.geminiTtsModel || '')) ||
       (cloudProg.aiConfig?.geminiModel && cloudProg.aiConfig.geminiModel !== (currentLocalProg?.aiConfig?.geminiModel || ''));
-    if (remoteSavedAt && remoteSavedAt === knownSavedAt && remoteVocabLen === localVocabLen && !remoteAiChanged) {
+    const localXp = Number(currentLocalProg?.xp) || 0;
+    const remoteXp = Number(cloudProg.xp) || 0;
+    const localDays = Array.isArray(currentLocalProg?.completedDays) ? currentLocalProg.completedDays.length : 0;
+    const remoteDays = Array.isArray(cloudProg.completedDays) ? cloudProg.completedDays.length : 0;
+    const localComm = Array.isArray(currentLocalProg?.completedComm) ? currentLocalProg.completedComm.length : 0;
+    const remoteComm = Array.isArray(cloudProg.completedComm) ? cloudProg.completedComm.length : 0;
+    const localStatusLen = Object.keys(currentLocalProg?.vocabStatus || {}).length;
+    const remoteStatusLen = Object.keys(cloudProg.vocabStatus || {}).length;
+    const localWordKeys = (Array.isArray(currentLocalProg?.customVocab) ? currentLocalProg.customVocab : []).map(v => String(v?.word || '').toLowerCase()).sort().join('|');
+    const remoteWordKeys = (Array.isArray(cloudProg.customVocab) ? cloudProg.customVocab : []).map(v => String(v?.word || '').toLowerCase()).sort().join('|');
+    const sameContent =
+      remoteSavedAt && remoteSavedAt === knownSavedAt &&
+      remoteVocabLen === localVocabLen &&
+      remoteWordKeys === localWordKeys &&
+      remoteXp === localXp &&
+      remoteDays === localDays &&
+      remoteComm === localComm &&
+      remoteStatusLen === localStatusLen &&
+      !remoteAiChanged;
+    if (sameContent) {
       return { changed: false, mergedProgress: null };
     }
     const merged = mergeProgressSnapshots(currentLocalProg || getCachedAccountProgressSync(username), cloudProg);
