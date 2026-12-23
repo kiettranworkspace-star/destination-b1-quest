@@ -14,7 +14,7 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-139';
+} from './ai-coach.js?v=fix-140';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-136';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-136';
@@ -1885,8 +1885,8 @@ async function runAiTipSuggestion(kind, force = false, targetPos = '') {
         statusEl.textContent = `⚠️ Không gọi được Gemini (${res?.error || 'kiểm tra API Key / Model trong ⚙️ Cài đặt'}).`;
         statusEl.style.color = '#dc2626';
       } else if (res?.source === 'dict') {
-        statusEl.textContent = `📖 Đã tra từ điển thay thế (${senseCount} nghĩa${posLabel}) · Gemini đang lỗi: ${res?.error || 'chưa kết nối'}.`;
-        statusEl.style.color = '#d97706';
+        statusEl.textContent = `Gợi ý ${senseCount} nghĩa · ${posCount} từ loại${posLabel}${senseCount > 1 ? '. Bỏ chọn nghĩa bạn không muốn lưu.' : '.'}`;
+        statusEl.style.color = 'var(--green-text)';
       } else {
         statusEl.textContent = kind === 'nw' && senseCount
           ? `✨ AI gợi ý ${senseCount} nghĩa · ${posCount} từ loại${posLabel}${senseCount > 1 ? '. Bỏ chọn nghĩa bạn không muốn lưu.' : '.'}`

@@ -248,7 +248,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
   }
 }
 
-let disableThinkingMode = 'budget0'; // 'budget0' | 'minimal' | 'none'
+let disableThinkingMode = 'none'; // v140: omit thinkingConfig by default so all Gemini 2.5/3.x models never throw 400 invalid argument
 
 function extractJsonFromText(raw) {
   const cleaned = String(raw || '')
@@ -293,25 +293,12 @@ async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 14000, ma
   }, timeoutMs);
 
   if (!res.ok && res.status === 400 && disableThinkingMode !== 'none') {
-    let errText = '';
-    try { errText = (await res.clone().json())?.error?.message || ''; } catch (_) {}
-    if (/thinking/i.test(errText)) {
-      const nextMode = disableThinkingMode === 'budget0' ? 'minimal' : 'none';
-      disableThinkingMode = nextMode;
-      res = await fetchWithTimeout(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: buildBody(nextMode)
-      }, timeoutMs);
-      if (!res.ok && res.status === 400 && nextMode === 'minimal') {
-        disableThinkingMode = 'none';
-        res = await fetchWithTimeout(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: buildBody('none')
-        }, timeoutMs);
-      }
-    }
+    disableThinkingMode = 'none';
+    res = await fetchWithTimeout(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: buildBody('none')
+    }, timeoutMs);
   }
 
   if (!res.ok) {
@@ -821,7 +808,7 @@ Trả về ONLY valid JSON (không markdown):
   try {
     const res = await callGeminiWithAutoFallback(prompt, apiKey, {
       timeoutMs: 12500,
-      maxOutputTokens: 820,
+      maxOutputTokens: 1400,
       thinkingBudget: 0
     });
     const rawSenses = Array.isArray(res?.senses) ? res.senses : [];
