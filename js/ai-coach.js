@@ -443,7 +443,7 @@ function isInvalidKeyError(errMsg) {
 }
 
 function isRetryableModelError(errMsg) {
-  return /no longer available|not found|not supported|deprecated|is not enabled|404|Hết thời gian chờ|timeout|overloaded|503|429/i.test(String(errMsg || ''));
+  return /no longer available|not found|not supported|deprecated|is not enabled|404|Hết thời gian chờ|timeout|overloaded|503|429|500|502|504|quota|RESOURCE_EXHAUSTED|exceeded|rate.?limit|unavailable|JSON/i.test(String(errMsg || ''));
 }
 
 export async function resolveAndTestGeminiKey(apiKey, onStatus, excludeModels = []) {
@@ -785,7 +785,13 @@ export async function suggestVocabMemoryTip(word, meaning = '', targetPos = '') 
 
   const apiKey = getSavedGeminiKey();
   if (!apiKey) {
-    return buildVocabSuggestion(cleanWord, buildOfflineSensesFallback(cleanWord, buildOfflinePosFallback(cleanWord)), 'offline', cleanTargetPos);
+    const dictSenses = await fetchFreeDictionarySenses(cleanWord);
+    if (dictSenses.length) {
+      const out = buildVocabSuggestion(cleanWord, dictSenses, 'dict', cleanTargetPos);
+      out.error = 'Chưa nhập Gemini API Key';
+      return out;
+    }
+    return { meaning: '', tip: '', ipa: '', example: '', exampleVi: '', posList: [], senses: [], source: 'error', error: 'Chưa nhập Gemini API Key trong ⚙️ Cài đặt.' };
   }
 
   const targetPosInstruction = cleanTargetPos
@@ -811,10 +817,11 @@ Quy tắc QUAN TRỌNG:
 Trả về ONLY valid JSON (không markdown):
 {"senses":[{"pos":"v","ipa":"/.../","meaning":"bông hoa","example":"...","exampleVi":"...","tip":"...","unrelated":false}]}`;
 
+  let aiError = '';
   try {
     const res = await callGeminiWithAutoFallback(prompt, apiKey, {
-      timeoutMs: 9500,
-      maxOutputTokens: 780,
+      timeoutMs: 12500,
+      maxOutputTokens: 820,
       thinkingBudget: 0
     });
     const rawSenses = Array.isArray(res?.senses) ? res.senses : [];
@@ -841,10 +848,107 @@ Trả về ONLY valid JSON (không markdown):
       .slice(0, 3);
 
     if (senses.length) return buildVocabSuggestion(cleanWord, senses, 'gemini', cleanTargetPos);
-  } catch (_) {
-    // Fallback cleanly if API times out or quota limit hit
+    aiError = 'AI trả về rỗng';
+  } catch (err) {
+    aiError = String(err?.message || 'Lỗi kết nối Gemini').slice(0, 120);
   }
-  return buildVocabSuggestion(cleanWord, buildOfflineSensesFallback(cleanWord, buildOfflinePosFallback(cleanWord)), 'offline', cleanTargetPos);
+
+  // v139: Real free dictionary + translation fallback (NEVER fill fake "động từ / danh từ" placeholder!)
+  const dictSenses = await fetchFreeDictionarySenses(cleanWord);
+  if (dictSenses.length) {
+    const out = buildVocabSuggestion(cleanWord, dictSenses, 'dict', cleanTargetPos);
+    out.error = aiError;
+    return out;
+  }
+
+  return {
+    meaning: '',
+    tip: '',
+    ipa: '',
+    example: '',
+    exampleVi: '',
+    posList: [],
+    senses: [],
+    source: 'error',
+    error: aiError || 'Không thể kết nối AI hoặc từ điển.'
+  };
+}
+
+async function translateEnToViFree(text) {
+  const clean = String(text || '').trim();
+  if (!clean) return '';
+  try {
+    const res = await fetchWithTimeout(
+      `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(clean)}`,
+      {},
+      4500
+    );
+    if (!res.ok) return '';
+    const data = await res.json();
+    const parts = Array.isArray(data?.[0]) ? data[0].map(p => p?.[0] || '').join('') : '';
+    return String(parts || '').trim().replace(/[.。]+$/, '');
+  } catch (_) {
+    return '';
+  }
+}
+
+async function fetchFreeDictionarySenses(word) {
+  const clean = String(word || '').trim();
+  if (!clean) return [];
+  try {
+    const [dictRes, directVi] = await Promise.all([
+      fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(clean.toLowerCase())}`, {}, 4500).catch(() => null),
+      translateEnToViFree(clean)
+    ]);
+    let ipa = '';
+    const senses = [];
+    if (dictRes && dictRes.ok) {
+      const entries = await dictRes.json();
+      const first = Array.isArray(entries) ? entries[0] : null;
+      if (first) {
+        const ph = (first.phonetics || []).find(p => p?.text)?.text || first.phonetic || '';
+        ipa = String(ph || '').trim();
+        const meanings = Array.isArray(first.meanings) ? first.meanings : [];
+        const seenPos = new Set();
+        for (const m of meanings) {
+          const pos = normalizePosCode(m?.partOfSpeech);
+          if (seenPos.has(pos)) continue;
+          const defs = Array.isArray(m?.definitions) ? m.definitions : [];
+          const bestDef = defs.find(d => d?.example) || defs[0];
+          if (!bestDef) continue;
+          seenPos.add(pos);
+          const exEn = String(bestDef.example || '').trim();
+          const meaningVi = senses.length === 0 && directVi
+            ? directVi
+            : (await translateEnToViFree(bestDef.definition || clean)) || directVi;
+          if (!meaningVi) continue;
+          const exVi = exEn ? await translateEnToViFree(exEn) : '';
+          senses.push({
+            pos,
+            ipa,
+            meaning: meaningVi,
+            example: exEn,
+            exampleVi: exVi,
+            tip: buildOfflineTipFallback(clean)
+          });
+          if (senses.length >= 2) break;
+        }
+      }
+    }
+    if (!senses.length && directVi && directVi.toLowerCase() !== clean.toLowerCase()) {
+      senses.push({
+        pos: clean.includes(' ') ? 'phr' : 'n',
+        ipa,
+        meaning: directVi,
+        example: '',
+        exampleVi: '',
+        tip: buildOfflineTipFallback(clean)
+      });
+    }
+    return senses;
+  } catch (_) {
+    return [];
+  }
 }
 
 export async function suggestAnotherVocabTip(word, meaning = '', previousTips = []) {

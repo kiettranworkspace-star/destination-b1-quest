@@ -14,7 +14,7 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-136';
+} from './ai-coach.js?v=fix-139';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-136';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-136';
@@ -1881,10 +1881,18 @@ async function runAiTipSuggestion(kind, force = false, targetPos = '') {
       const senseCount = res?.senses?.length || 0;
       const posCount = res?.posList?.length || 0;
       const posLabel = posCount === 1 ? ` (${POS_LABEL_VI[res.posList[0].pos] || res.posList[0].pos})` : '';
-      statusEl.textContent = kind === 'nw' && senseCount
-        ? `Gợi ý ${senseCount} nghĩa · ${posCount} từ loại${posLabel}${senseCount > 1 ? '. Bỏ chọn nghĩa bạn không muốn lưu.' : '.'}`
-        : (res?.source === 'gemini' ? '✨ AI đã điền thông tin.' : '💡 Đã gợi ý nhanh.');
-      statusEl.style.color = 'var(--green-text)';
+      if (res?.source === 'error' || !senseCount) {
+        statusEl.textContent = `⚠️ Không gọi được Gemini (${res?.error || 'kiểm tra API Key / Model trong ⚙️ Cài đặt'}).`;
+        statusEl.style.color = '#dc2626';
+      } else if (res?.source === 'dict') {
+        statusEl.textContent = `📖 Đã tra từ điển thay thế (${senseCount} nghĩa${posLabel}) · Gemini đang lỗi: ${res?.error || 'chưa kết nối'}.`;
+        statusEl.style.color = '#d97706';
+      } else {
+        statusEl.textContent = kind === 'nw' && senseCount
+          ? `✨ AI gợi ý ${senseCount} nghĩa · ${posCount} từ loại${posLabel}${senseCount > 1 ? '. Bỏ chọn nghĩa bạn không muốn lưu.' : '.'}`
+          : '✨ AI đã điền thông tin.';
+        statusEl.style.color = 'var(--green-text)';
+      }
     }
   } finally {
     if (reqSeq === st.seq) setTipSubmitBusy(kind, false);
