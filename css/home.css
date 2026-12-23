@@ -12003,3 +12003,21 @@ html[data-theme="dark"] .comm-card.comm-card-v95.done:hover .comm-v95-cta {
   color: #ffffff !important;
   border-color: #10b981 !important;
 }
+
+/* ============================================================================
+   v141: PDF BOOK VIEWER — HAND GRAB PAN CURSOR & SMOOTH WHEEL ZOOM
+   ============================================================================ */
+.pdf-canvas-box.has-pdf {
+  cursor: grab !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pdf-canvas-box.has-pdf.is-panning,
+.pdf-canvas-box.has-pdf.is-panning * {
+  cursor: grabbing !important;
+}
+.pdf-canvas-box.has-pdf canvas {
+  cursor: inherit !important;
+  transform-origin: top center;
+  will-change: transform;
+}

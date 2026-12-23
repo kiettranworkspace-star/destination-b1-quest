@@ -14,7 +14,7 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-140';
+} from './ai-coach.js?v=fix-141';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-136';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-136';
@@ -11022,3 +11022,93 @@ window.addEventListener('scroll', () => {
   if (!compactHeaderRaf) compactHeaderRaf = requestAnimationFrame(syncCompactHeaderState);
 }, { passive: true });
 syncCompactHeaderState();
+
+
+// ============================================================================
+// v141: PDF BOOK VIEWER — HAND DRAG-TO-PAN & GENTLE MOUSE-WHEEL ZOOM
+// ============================================================================
+(function initPdfHandPanAndWheelZoom() {
+  let panBox = null;
+  let startX = 0;
+  let startY = 0;
+  let startScrollLeft = 0;
+  let startScrollTop = 0;
+
+  document.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    const box = e.target.closest('.pdf-canvas-box.has-pdf');
+    if (!box) return;
+    // Ignore clicks on scrollbars
+    if (e.offsetX > box.clientWidth || e.offsetY > box.clientHeight) return;
+    panBox = box;
+    startX = e.clientX;
+    startY = e.clientY;
+    startScrollLeft = box.scrollLeft;
+    startScrollTop = box.scrollTop;
+    box.classList.add('is-panning');
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!panBox) return;
+    panBox.scrollLeft = startScrollLeft - (e.clientX - startX);
+    panBox.scrollTop = startScrollTop - (e.clientY - startY);
+  });
+
+  function stopPan() {
+    if (!panBox) return;
+    panBox.classList.remove('is-panning');
+    panBox = null;
+  }
+  window.addEventListener('mouseup', stopPan);
+  window.addEventListener('blur', stopPan);
+
+  // Gentle wheel zoom (8% per tick) with instant visual preview + crisp debounced PDF re-render
+  let wheelZoomTimer = null;
+  let baseRenderedZoom = null;
+
+  document.addEventListener('wheel', (e) => {
+    const box = e.target.closest('.pdf-canvas-box.has-pdf');
+    if (!box) return;
+    e.preventDefault();
+
+    const curZoom = Number(state.pdfZoom || 1.0);
+    if (baseRenderedZoom === null) baseRenderedZoom = curZoom;
+    const dir = e.deltaY < 0 ? 1 : -1;
+    const step = 0.08;
+    const nextZoom = Math.max(0.6, Math.min(2.5, Number((curZoom + dir * step).toFixed(2))));
+    if (nextZoom === curZoom) return;
+
+    const prevScrollLeft = box.scrollLeft;
+    const prevScrollTop = box.scrollTop;
+    const rect = box.getBoundingClientRect();
+    const relX = e.clientX - rect.left;
+    const relY = e.clientY - rect.top;
+
+    state.pdfZoom = nextZoom;
+    const lbl = document.getElementById('pdf-zoom-label');
+    if (lbl) lbl.textContent = `${Math.round(nextZoom * 100)}%`;
+
+    // Smooth lightweight preview scale while wheeling
+    const canvas = document.getElementById('pdf-render-canvas');
+    if (canvas && baseRenderedZoom > 0) {
+      const previewScale = nextZoom / baseRenderedZoom;
+      canvas.style.transform = `scale(${previewScale.toFixed(4)})`;
+    }
+
+    if (wheelZoomTimer) clearTimeout(wheelZoomTimer);
+    wheelZoomTimer = setTimeout(async () => {
+      const ratio = baseRenderedZoom > 0 ? (state.pdfZoom / baseRenderedZoom) : 1;
+      baseRenderedZoom = null;
+      saveState();
+      const c = document.getElementById('pdf-render-canvas');
+      if (c) c.style.transform = '';
+      await renderCurrentPdfCanvas();
+      const freshBox = document.querySelector('.pdf-canvas-box.has-pdf');
+      if (freshBox && ratio !== 1) {
+        freshBox.scrollLeft = Math.max(0, (prevScrollLeft + relX) * ratio - relX);
+        freshBox.scrollTop = Math.max(0, (prevScrollTop + relY) * ratio - relY);
+      }
+    }, 150);
+  }, { passive: false });
+})();
