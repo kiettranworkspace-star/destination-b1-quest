@@ -12303,3 +12303,61 @@ html[data-theme="dark"] .ai-exam-err {
   color: #e2e8f0 !important;
   border-color: rgba(148, 163, 184, 0.28) !important;
 }
+
+/* ============================================================================
+   v150: REMAINING HARDCODED LIGHT SURFACES AUDIT FIX (Idiom, PDF Bar, Scenario, Modals)
+   ============================================================================ */
+[data-theme="dark"] .idiom-card.idiom-card-v95,
+[data-theme="dark"] .idiom-card.idiom-card-v2 {
+  background: #131c2e !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #e2e8f0 !important;
+}
+[data-theme="dark"] .idiom-v95-details,
+[data-theme="dark"] .idiom-tip {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #cbd5e1 !important;
+}
+[data-theme="dark"] .pdf-zoom-bar {
+  background: #131c2e !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #e2e8f0 !important;
+}
+[data-theme="dark"] .scenario-step {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #e2e8f0 !important;
+}
+[data-theme="dark"] .home-honor-board .honor-next {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #e2e8f0 !important;
+}
+[data-theme="dark"] #account-auth-modal .auth-tabs {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+[data-theme="dark"] #account-auth-modal .auth-tab-btn {
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] #account-auth-modal .auth-tab-btn.active,
+[data-theme="dark"] #account-auth-modal .auth-tab-btn.is-active {
+  background: #334155 !important;
+  color: #ffffff !important;
+}
+[data-theme="dark"] #account-auth-modal .auth-badge-item.is-rank-current {
+  background: linear-gradient(135deg, #1e293b, #312e81) !important;
+  border-color: rgba(129, 140, 248, 0.45) !important;
+}
+[data-theme="dark"] #add-word-modal #nw-speak-btn {
+  background: #334155 !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.35) !important;
+}
+[data-theme="dark"] #add-word-modal .nw-extra-sense-card,
+[data-theme="dark"] #add-word-modal .nw-ghost-bar {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.26) !important;
+  color: #e2e8f0 !important;
+}

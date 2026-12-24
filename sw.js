@@ -1,19 +1,19 @@
 // HiNo English — Offline-Capable PWA Service Worker (v124)
-const CACHE_NAME = 'hino-english-pwa-v149';
+const CACHE_NAME = 'hino-english-pwa-v150';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/pwa-icon.svg',
   './vendor/lucide.min.js',
-  './css/styles.css?v=fix-149',
-  './css/home.css?v=fix-149',
-  './js/app.js?v=fix-149',
-  './js/sound-fx.js?v=fix-149',
-  './js/living-world.js?v=fix-149',
-  './js/ai-coach.js?v=fix-149',
-  './js/cloud-auth.js?v=fix-149',
-  './js/pdf-store.js?v=fix-149',
+  './css/styles.css?v=fix-150',
+  './css/home.css?v=fix-150',
+  './js/app.js?v=fix-150',
+  './js/sound-fx.js?v=fix-150',
+  './js/living-world.js?v=fix-150',
+  './js/ai-coach.js?v=fix-150',
+  './js/cloud-auth.js?v=fix-150',
+  './js/pdf-store.js?v=fix-150',
   './js/data-vocab.js?v=20261217c',
   './js/data-idioms.js?v=20261215h',
   './js/data-comm-all.js?v=20261217a',
