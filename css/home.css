@@ -12153,3 +12153,81 @@ html[data-theme="dark"] .ai-exam-err {
   border-color: rgba(248, 113, 113, 0.45) !important;
   color: #fecaca !important;
 }
+
+/* ============================================================================
+   v148: FULL DARK MODE COVERAGE FOR ALL POPUP MODALS (Account, Add Word, Settings, Exit)
+   ============================================================================ */
+[data-theme="dark"] .modal-backdrop {
+  background: rgba(2, 6, 23, 0.72) !important;
+}
+[data-theme="dark"] .modal-box,
+[data-theme="dark"] #account-auth-modal .modal-box,
+[data-theme="dark"] #add-word-modal .modal-box,
+[data-theme="dark"] #exit-save-modal .modal-box,
+[data-theme="dark"] #settings-hub-modal .modal-box {
+  background: #0f172a !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65) !important;
+}
+[data-theme="dark"] .modal-box h3,
+[data-theme="dark"] .modal-box h4,
+[data-theme="dark"] .modal-box label,
+[data-theme="dark"] .modal-box strong,
+[data-theme="dark"] .settings-hub-head h3,
+[data-theme="dark"] .settings-hub-label {
+  color: #f8fafc !important;
+}
+[data-theme="dark"] .modal-box p,
+[data-theme="dark"] .modal-box .muted,
+[data-theme="dark"] .settings-hub-hint {
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .modal-box input,
+[data-theme="dark"] .modal-box select,
+[data-theme="dark"] .modal-box textarea,
+[data-theme="dark"] .modal-box .input-field {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.3) !important;
+}
+[data-theme="dark"] .modal-box input::placeholder,
+[data-theme="dark"] .modal-box textarea::placeholder {
+  color: #64748b !important;
+}
+[data-theme="dark"] #account-auth-modal .auth-profile-card,
+[data-theme="dark"] #account-auth-modal .auth-stat-pill,
+[data-theme="dark"] #account-auth-modal .auth-info-box,
+[data-theme="dark"] #account-auth-modal .auth-guide-reopen-btn,
+[data-theme="dark"] #account-auth-modal .auth-password-details,
+[data-theme="dark"] #account-auth-modal .auth-tabs-bar,
+[data-theme="dark"] #account-auth-modal .auth-coll-pills {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #e2e8f0 !important;
+}
+[data-theme="dark"] #account-auth-modal .auth-tab-btn,
+[data-theme="dark"] #account-auth-modal .auth-coll-pill {
+  color: #cbd5e1 !important;
+}
+[data-theme="dark"] #account-auth-modal .auth-tab-btn.active,
+[data-theme="dark"] #account-auth-modal .auth-coll-pill.active {
+  background: #334155 !important;
+  color: #ffffff !important;
+}
+[data-theme="dark"] #account-auth-modal .auth-guide-reopen-btn span,
+[data-theme="dark"] #account-auth-modal .auth-password-details summary {
+  color: #e2e8f0 !important;
+}
+[data-theme="dark"] #add-word-modal .nw-ai-tip-box,
+[data-theme="dark"] #add-word-modal .vocab-ai-suggest-box {
+  background: rgba(30, 41, 59, 0.9) !important;
+  border-color: rgba(99, 102, 241, 0.35) !important;
+  color: #e2e8f0 !important;
+}
+[data-theme="dark"] .modal-box .btn-white,
+[data-theme="dark"] .modal-box .icon-btn {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}

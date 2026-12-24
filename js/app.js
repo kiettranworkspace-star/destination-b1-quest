@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-147';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-136';
+} from './ai-coach.js?v=fix-148';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-148';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-136';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-147';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-148';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-148';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,7 +26,7 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-147';
+} from './cloud-auth.js?v=fix-148';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -7635,7 +7635,20 @@ document.addEventListener('click', async e => {
   }
 
   if (target.closest('#header-autosave-pill')) {
-    if (activeAccount) await commitActiveAccountNow({ silent: false, forcePull: true });
+    if (!activeAccount) return;
+    playSound('click', state.soundEnabled);
+    if (activeAccount.mode !== 'cloud') {
+      showToast('⚠️ Tài khoản này đang ở chế độ lưu máy (Local). Hãy đăng xuất rồi đăng nhập lại khi có mạng để bật đồng bộ Cloud.');
+      return;
+    }
+    showToast('☁️ Đang đồng bộ 2 chiều với Cloud...');
+    const ok = await commitActiveAccountNow({ silent: true, forcePull: true });
+    if (ok) {
+      const vocabCount = Array.isArray(state.customVocab) ? state.customVocab.length : 0;
+      showToast(`☁️ Đồng bộ Cloud thành công @${activeAccount.username} (${vocabCount} từ tự thêm · ${state.completedDays.length} ngày · ${state.xp} XP)!`);
+    } else {
+      showToast(`⚠️ Đồng bộ Cloud thất bại: ${lastCloudSyncError || 'Hãy đăng xuất rồi đăng nhập lại.'}`);
+    }
     return;
   }
 
@@ -9675,9 +9688,17 @@ function flushPendingCloudBeforeLeave() {
   }
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') flushPendingCloudBeforeLeave();
+  if (document.visibilityState === 'hidden') {
+    stopSpeaking();
+    flushPendingCloudBeforeLeave();
+  } else if (document.visibilityState === 'visible') {
+    triggerAccountCloudPull(false);
+  }
 });
-window.addEventListener('pagehide', flushPendingCloudBeforeLeave);
+window.addEventListener('pagehide', () => {
+  stopSpeaking();
+  flushPendingCloudBeforeLeave();
+});
 
 // Warn before closing/reloading tab only if Cloud Sync has pending unsynced changes
 window.addEventListener('beforeunload', e => {
@@ -10698,12 +10719,7 @@ document.addEventListener('click', (e) => {
 }, true);
 // === v68 ONBOARDING GUIDE END ===
 
-// === v76 AUTO-STOP READING ON TAB/PAGE SWITCH ===
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) stopSpeaking();
-});
-window.addEventListener('pagehide', () => stopSpeaking());
-// === v76 AUTO-STOP READING END ===
+
 
 // V98: Close Idiom overlay modal on Escape key
 if (!window.__idiomModalEscBound) {
@@ -10727,27 +10743,7 @@ window.addEventListener('hino:tts-model-updated', () => {
   }
 });
 
-var lastVisibilityPullAt = 0;
-document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState !== 'visible') return;
-  if (!activeAccount || activeAccount.mode !== 'cloud' || isHydratingAccount) return;
-  const now = Date.now();
-  if (now - lastVisibilityPullAt < 15000) return;
-  lastVisibilityPullAt = now;
-  try {
-    const res = await pullLatestCloudProgress(activeAccount, structuredClone(state));
-    if (res?.changed && res.mergedProgress && !isHydratingAccount) {
-      isHydratingAccount = true;
-      state = normalizeLoadedState(res.mergedProgress);
-      isHydratingAccount = false;
-      applyStateAiConfigToLocal(state);
-      lastCommittedAt = state.savedAt || lastCommittedAt;
-      updateAccountHeaderUi();
-      render();
-      refreshMarginVocabCards(true);
-    }
-  } catch (_) {}
-});
+// v148: Legacy visibilitychange pull removed (unified into triggerAccountCloudPull with pdfstudy/typing guards).
 
 
 // v122: Surface clear toast if Gemini AI TTS fails (e.g. missing key or 429) instead of silent failure
@@ -11217,22 +11213,4 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// v143: Click header autosave/cloud pill -> force immediate 2-way Cloud Sync with exact feedback
-document.addEventListener('click', async (e) => {
-  const pill = e.target.closest('#header-autosave-pill');
-  if (!pill || !activeAccount) return;
-  e.preventDefault();
-  playSound('click', state.soundEnabled);
-  if (activeAccount.mode !== 'cloud') {
-    showToast('⚠️ Tài khoản này đang ở chế độ lưu máy (Local). Hãy đăng xuất rồi đăng nhập lại khi có mạng để bật đồng bộ Cloud.');
-    return;
-  }
-  showToast('☁️ Đang đồng bộ 2 chiều với Cloud...');
-  const ok = await commitActiveAccountNow({ silent: true, forcePull: true });
-  if (ok) {
-    const vocabCount = Array.isArray(state.customVocab) ? state.customVocab.length : 0;
-    showToast(`☁️ Đồng bộ Cloud thành công @${activeAccount.username} (${vocabCount} từ tự thêm · ${state.completedDays.length} ngày · ${state.xp} XP)!`);
-  } else {
-    showToast(`⚠️ Đồng bộ Cloud thất bại: ${lastCloudSyncError || 'Hãy đăng xuất rồi đăng nhập lại.'}`);
-  }
-});
+
