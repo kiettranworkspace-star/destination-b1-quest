@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-144';
+} from './ai-coach.js?v=fix-147';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-136';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-136';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-136';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-147';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,7 +26,7 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-144';
+} from './cloud-auth.js?v=fix-147';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -853,7 +853,7 @@ async function activateAccountSession(session, { isNewRegistration = false, pres
     if (!state.userName && session.displayName) state.userName = session.displayName;
     isHydratingAccount = false;
     applyStateAiConfigToLocal(state);
-    if (captureLocalAiConfigToState()) {
+    if (loadSt.ok && captureLocalAiConfigToState()) {
       saveState();
       commitActiveAccountNow({ silent: true }).catch(() => {});
     }
@@ -7525,23 +7525,25 @@ function bindPdfBoxAutoFit(canvas) {
   lastPdfBoxWidth = Math.round(box.clientWidth);
   pdfBoxResizeObserver = new ResizeObserver(() => {
     const curW = Math.round(box.clientWidth);
-    if (!curW || Math.abs(curW - lastPdfBoxWidth) < 8) return;
+    // v147: Ignore 15-17px scrollbar appearance/disappearance during zoom so zoom NEVER triggers a reload loop
+    if (!curW || Math.abs(curW - lastPdfBoxWidth) < 28) return;
     lastPdfBoxWidth = curW;
     if (pdfResizeTimer) clearTimeout(pdfResizeTimer);
     pdfResizeTimer = setTimeout(() => {
       if (ui.tab === 'pdfstudy' && document.getElementById('pdf-render-canvas')) {
-        renderCurrentPdfCanvas();
+        renderCurrentPdfCanvas({ silent: true });
       }
-    }, 140);
+    }, 180);
   });
   pdfBoxResizeObserver.observe(box);
 }
 
-async function renderCurrentPdfCanvas() {
+async function renderCurrentPdfCanvas({ silent = false } = {}) {
   const canvas = document.getElementById('pdf-render-canvas');
   if (!canvas) return;
   const loader = document.getElementById('pdf-loading-badge');
-  if (loader) loader.style.display = 'inline-flex';
+  // v147: Never flash loading badge during silent zoom/resize — offscreen double-buffer swaps seamlessly
+  if (loader && !silent) loader.style.display = 'inline-flex';
   bindPdfBoxAutoFit(canvas);
   const isBuiltin = !ui.pdfMeta || !!ui.pdfMeta.builtin;
   const target = isBuiltin ? Math.max(1, Math.min(256, ui.currentPage)) : Math.max(1, ui.currentPage + (state.pdfOffset || 0));
@@ -7551,6 +7553,7 @@ async function renderCurrentPdfCanvas() {
     if (loader && !res.cancelled) loader.style.display = 'none';
   } catch (err) {
     if (loader) {
+      loader.style.display = 'inline-flex';
       loader.textContent = '⚠️ Chưa tải được trang sách. Hãy đảm bảo đã upload 2 file trong assets/books/ hoặc bấm Nạp PDF riêng.';
     }
     showToast('⚠️ Không thể hiển thị trang PDF này.');
@@ -8162,26 +8165,26 @@ document.addEventListener('click', async e => {
   if (target.closest('#pdf-offset-plus')) { state.pdfOffset = (state.pdfOffset || 0) + 1; saveState(); render(); return; }
   if (target.closest('#pdf-zoom-in')) {
     state.pdfZoom = Math.min(2.5, Number(((state.pdfZoom || 1.0) + 0.15).toFixed(2)));
-    saveState();
+    saveState({ studyOnly: true });
     const lbl = document.getElementById('pdf-zoom-label');
     if (lbl) lbl.textContent = `${Math.round(state.pdfZoom * 100)}%`;
-    renderCurrentPdfCanvas();
+    renderCurrentPdfCanvas({ silent: true });
     return;
   }
   if (target.closest('#pdf-zoom-out')) {
     state.pdfZoom = Math.max(0.6, Number(((state.pdfZoom || 1.0) - 0.15).toFixed(2)));
-    saveState();
+    saveState({ studyOnly: true });
     const lbl = document.getElementById('pdf-zoom-label');
     if (lbl) lbl.textContent = `${Math.round(state.pdfZoom * 100)}%`;
-    renderCurrentPdfCanvas();
+    renderCurrentPdfCanvas({ silent: true });
     return;
   }
   if (target.closest('#pdf-zoom-reset')) {
     state.pdfZoom = 1.0;
-    saveState();
+    saveState({ studyOnly: true });
     const lbl = document.getElementById('pdf-zoom-label');
     if (lbl) lbl.textContent = '100%';
-    renderCurrentPdfCanvas();
+    renderCurrentPdfCanvas({ silent: true });
     return;
   }
   if (target.closest('#pdf-clear-btn')) {
@@ -11105,8 +11108,12 @@ syncCompactHeaderState();
     if (e.button !== 0) return;
     const box = e.target.closest('.pdf-canvas-box.has-pdf');
     if (!box) return;
-    // Ignore clicks on scrollbars
-    if (e.offsetX > box.clientWidth || e.offsetY > box.clientHeight) return;
+    // v147: Compute click coordinates relative to the visible scrollbox viewport (NOT the zoomed canvas!)
+    // so dragging works 100% reliably anywhere on the book page, while still letting users grab the scrollbars.
+    const rect = box.getBoundingClientRect();
+    const relX = e.clientX - rect.left;
+    const relY = e.clientY - rect.top;
+    if (relX < 0 || relY < 0 || relX > box.clientWidth || relY > box.clientHeight) return;
     panBox = box;
     startX = e.clientX;
     startY = e.clientY;
@@ -11118,6 +11125,10 @@ syncCompactHeaderState();
 
   window.addEventListener('mousemove', (e) => {
     if (!panBox) return;
+    if ((e.buttons & 1) === 0) {
+      stopPan();
+      return;
+    }
     panBox.scrollLeft = startScrollLeft - (e.clientX - startX);
     panBox.scrollTop = startScrollTop - (e.clientY - startY);
   });
@@ -11130,9 +11141,13 @@ syncCompactHeaderState();
   window.addEventListener('mouseup', stopPan);
   window.addEventListener('blur', stopPan);
 
-  // Gentle wheel zoom (8% per tick) with instant visual preview + crisp debounced PDF re-render
+  // Gentle wheel zoom (8% per tick) with instant visual preview + seamless offscreen double-buffered re-render
   let wheelZoomTimer = null;
   let baseRenderedZoom = null;
+  let anchorScrollLeft = 0;
+  let anchorScrollTop = 0;
+  let anchorRelX = 0;
+  let anchorRelY = 0;
 
   document.addEventListener('wheel', (e) => {
     const box = e.target.closest('.pdf-canvas-box.has-pdf');
@@ -11140,23 +11155,24 @@ syncCompactHeaderState();
     e.preventDefault();
 
     const curZoom = Number(state.pdfZoom || 1.0);
-    if (baseRenderedZoom === null) baseRenderedZoom = curZoom;
+    if (baseRenderedZoom === null) {
+      baseRenderedZoom = curZoom;
+      anchorScrollLeft = box.scrollLeft;
+      anchorScrollTop = box.scrollTop;
+      const rect = box.getBoundingClientRect();
+      anchorRelX = Math.max(0, Math.min(box.clientWidth, e.clientX - rect.left));
+      anchorRelY = Math.max(0, Math.min(box.clientHeight, e.clientY - rect.top));
+    }
     const dir = e.deltaY < 0 ? 1 : -1;
     const step = 0.08;
     const nextZoom = Math.max(0.6, Math.min(2.5, Number((curZoom + dir * step).toFixed(2))));
     if (nextZoom === curZoom) return;
 
-    const prevScrollLeft = box.scrollLeft;
-    const prevScrollTop = box.scrollTop;
-    const rect = box.getBoundingClientRect();
-    const relX = e.clientX - rect.left;
-    const relY = e.clientY - rect.top;
-
     state.pdfZoom = nextZoom;
     const lbl = document.getElementById('pdf-zoom-label');
     if (lbl) lbl.textContent = `${Math.round(nextZoom * 100)}%`;
 
-    // Smooth lightweight preview scale while wheeling
+    // Smooth lightweight preview scale while wheeling (kept until offscreen canvas blits atomically)
     const canvas = document.getElementById('pdf-render-canvas');
     if (canvas && baseRenderedZoom > 0) {
       const previewScale = nextZoom / baseRenderedZoom;
@@ -11166,17 +11182,19 @@ syncCompactHeaderState();
     if (wheelZoomTimer) clearTimeout(wheelZoomTimer);
     wheelZoomTimer = setTimeout(async () => {
       const ratio = baseRenderedZoom > 0 ? (state.pdfZoom / baseRenderedZoom) : 1;
+      const sLeft = anchorScrollLeft;
+      const sTop = anchorScrollTop;
+      const rX = anchorRelX;
+      const rY = anchorRelY;
       baseRenderedZoom = null;
-      saveState();
-      const c = document.getElementById('pdf-render-canvas');
-      if (c) c.style.transform = '';
-      await renderCurrentPdfCanvas();
+      saveState({ studyOnly: true });
+      await renderCurrentPdfCanvas({ silent: true });
       const freshBox = document.querySelector('.pdf-canvas-box.has-pdf');
       if (freshBox && ratio !== 1) {
-        freshBox.scrollLeft = Math.max(0, (prevScrollLeft + relX) * ratio - relX);
-        freshBox.scrollTop = Math.max(0, (prevScrollTop + relY) * ratio - relY);
+        freshBox.scrollLeft = Math.max(0, (sLeft + rX) * ratio - rX);
+        freshBox.scrollTop = Math.max(0, (sTop + rY) * ratio - rY);
       }
-    }, 150);
+    }, 220);
   }, { passive: false });
 })();
 

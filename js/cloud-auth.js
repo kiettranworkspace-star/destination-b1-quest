@@ -453,6 +453,8 @@ export async function loginWebAccount({ username, password }) {
           pCheck.password
         );
         const u = cred.user;
+        // v147: Warm up Firebase Auth ID token immediately so first Firestore read on a new device never races
+        try { await u.getIdToken(false); } catch (_) {}
         const displayName = u.displayName || localRecord?.displayName || cleanUser;
 
         // Refresh local credential cache so offline login stays in sync
@@ -933,25 +935,26 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
           const ref = fb.mods.fsMod.doc(fb.db, 'hino_users', session.uid);
 
           // Conflict check: always fetch fresh server doc and cumulatively merge any vocab/XP/AI voice changes from other devices!
+          // v147: Never swallow pre-write read errors — if we cannot verify Cloud state, abort write & auto-retry so Cloud is never overwritten unmerged.
           if (!skipRemoteMerge) {
-            try {
-              let remoteSnap = null;
-              if (typeof fb.mods.fsMod.getDocFromServer === 'function') {
-                try { remoteSnap = await fb.mods.fsMod.getDocFromServer(ref); } catch (_) {}
+            let remoteSnap = null;
+            if (typeof fb.mods.fsMod.getDocFromServer === 'function') {
+              try { remoteSnap = await fb.mods.fsMod.getDocFromServer(ref); } catch (_) {}
+            }
+            if (!remoteSnap) {
+              remoteSnap = await fb.mods.fsMod.getDoc(ref);
+            }
+            if (remoteSnap.exists()) {
+              const rawRemoteProg = remoteSnap.data()?.progress || null;
+              const remoteProg = rawRemoteProg ? decodeFromFirestore(rawRemoteProg) : null;
+              if (remoteProg) {
+                // v143: Always cumulatively merge with fresh server snapshot so cross-device words/XP/progress are NEVER missed or overwritten
+                finalProgress = mergeProgressSnapshots(finalProgress, remoteProg);
+                finalProgress.accountUsername = username;
+                finalProgress.savedAt = new Date().toISOString();
+                mergedWithRemote = true;
               }
-              if (!remoteSnap) remoteSnap = await fb.mods.fsMod.getDoc(ref);
-              if (remoteSnap.exists()) {
-                const rawRemoteProg = remoteSnap.data()?.progress || null;
-                const remoteProg = rawRemoteProg ? decodeFromFirestore(rawRemoteProg) : null;
-                if (remoteProg) {
-                  // v143: Always cumulatively merge with fresh server snapshot so cross-device words/XP/progress are NEVER missed or overwritten
-                  finalProgress = mergeProgressSnapshots(finalProgress, remoteProg);
-                  finalProgress.accountUsername = username;
-                  finalProgress.savedAt = new Date().toISOString();
-                  mergedWithRemote = true;
-                }
-              }
-            } catch (_) {}
+            }
           }
 
           const rawClone = JSON.parse(JSON.stringify(finalProgress));

@@ -12139,3 +12139,17 @@ html[data-theme="dark"] .comm-card.comm-card-v95.done .comm-v114-day-lbl,
 html[data-theme="dark"] .comm-card.comm-card-v95.done .comm-v114-day-num {
   color: #6ee7b7 !important;
 }
+
+/* v146: AI EXAM INTRO DARK MODE */
+html[data-theme="dark"] .ai-exam-intro {
+  background: rgba(15, 23, 42, 0.85) !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] .ai-exam-intro-title { color: #f8fafc !important; }
+html[data-theme="dark"] .ai-exam-intro-desc { color: #cbd5e1 !important; }
+html[data-theme="dark"] .ai-exam-err {
+  background: rgba(127, 29, 29, 0.35) !important;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+  color: #fecaca !important;
+}

@@ -430,7 +430,7 @@ function isInvalidKeyError(errMsg) {
 }
 
 function isRetryableModelError(errMsg) {
-  return /no longer available|not found|not supported|deprecated|is not enabled|404|Hết thời gian chờ|timeout|overloaded|503|429|500|502|504|quota|RESOURCE_EXHAUSTED|exceeded|rate.?limit|unavailable|JSON/i.test(String(errMsg || ''));
+  return /no longer available|not found|not supported|deprecated|is not enabled|404|Hết thời gian chờ|timeout|overloaded|high demand|try again later|temporarily|capacity|busy|503|429|500|502|504|quota|RESOURCE_EXHAUSTED|exceeded|rate.?limit|unavailable|JSON/i.test(String(errMsg || ''));
 }
 
 export async function resolveAndTestGeminiKey(apiKey, onStatus, excludeModels = []) {
@@ -503,16 +503,27 @@ export async function resolveAndTestGeminiKey(apiKey, onStatus, excludeModels = 
 }
 
 async function callGeminiWithAutoFallback(promptText, apiKey, opts = {}) {
-  const model = getSavedGeminiModel();
+  const tried = [getSavedGeminiModel()];
   try {
-    return await callGeminiJson(promptText, apiKey, model, opts);
+    return await callGeminiJson(promptText, apiKey, tried[0], opts);
   } catch (err) {
-    if (isRetryableModelError(err?.message)) {
-      const newModel = await resolveAndTestGeminiKey(apiKey, null, [model]);
-      saveGeminiModel(newModel);
-      return await callGeminiJson(promptText, apiKey, newModel, { ...opts, timeoutMs: Math.max(opts.timeoutMs || 12000, 14000) });
+    let lastErr = err;
+    for (let attempt = 0; attempt < 2 && isRetryableModelError(lastErr?.message); attempt++) {
+      try {
+        const nextModel = await resolveAndTestGeminiKey(apiKey, null, tried);
+        if (!nextModel || tried.includes(nextModel)) break;
+        tried.push(nextModel);
+        const result = await callGeminiJson(promptText, apiKey, nextModel, {
+          ...opts,
+          timeoutMs: Math.max(opts.timeoutMs || 12000, 15000)
+        });
+        saveGeminiModel(nextModel);
+        return result;
+      } catch (retryErr) {
+        lastErr = retryErr;
+      }
     }
-    throw err;
+    throw lastErr;
   }
 }
 

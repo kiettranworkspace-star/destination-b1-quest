@@ -233,14 +233,17 @@ export async function renderPdfPageToCanvas(canvas, pageNum, zoomFactor = 1.0) {
 
   const cssW = Math.max(1, Math.floor(viewport.width));
   const cssH = Math.max(1, Math.floor(viewport.height));
-  canvas.width = Math.max(1, Math.floor(cssW * dpr));
-  canvas.height = Math.max(1, Math.floor(cssH * dpr));
-  canvas.style.width = `${cssW}px`;
-  canvas.style.height = `${cssH}px`;
+  const pixelW = Math.max(1, Math.floor(cssW * dpr));
+  const pixelH = Math.max(1, Math.floor(cssH * dpr));
 
-  const ctx = canvas.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const task = page.render({ canvasContext: ctx, viewport });
+  // v147: Render onto an offscreen buffer first so visible canvas NEVER flashes blank white while zooming
+  const offscreen = document.createElement('canvas');
+  offscreen.width = pixelW;
+  offscreen.height = pixelH;
+  const offCtx = offscreen.getContext('2d');
+  offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const task = page.render({ canvasContext: offCtx, viewport });
   activeRenderTask = task;
   try {
     await task.promise;
@@ -252,6 +255,16 @@ export async function renderPdfPageToCanvas(canvas, pageNum, zoomFactor = 1.0) {
   } finally {
     if (activeRenderTask === task) activeRenderTask = null;
   }
+
+  // Atomic swap onto visible canvas in one paint frame (zero flicker, zero preview snap-back)
+  canvas.style.transform = '';
+  canvas.width = pixelW;
+  canvas.height = pixelH;
+  canvas.style.width = `${cssW}px`;
+  canvas.style.height = `${cssH}px`;
+  const visCtx = canvas.getContext('2d');
+  visCtx.setTransform(1, 0, 0, 1, 0, 0);
+  visCtx.drawImage(offscreen, 0, 0);
 
   return { rendered: true, pageNum, totalPages, builtin: isBuiltin };
 }
