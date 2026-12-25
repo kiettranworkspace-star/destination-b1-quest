@@ -1,9 +1,11 @@
-// Destination B1 Quest — v128 Verified American Male Neural TTS (0ms, 0-Quota, Strict Stress/POS Guard) & SFX
-// Primary Engine: Pure Monolingual en-US Microsoft Azure Neural American Male (Andrew / Guy / Brian Online Natural — NO Multilingual auto-detect)
-// Fallback Engine: Local System American Male (only when Primary Neural voice is unavailable or errors offline)
+// Destination B1 Quest — v152 Latest Gemini AI Male TTS (0ms RAM+IDB Cache + Hover Prefetch) -> Online Neural Male -> Local System Male & SFX
+// Priority 1: Latest Gemini AI TTS Male (gemini-3.1-flash-tts-preview -> gemini-2.5-flash-preview-tts -> gemini-2.5-pro-preview-tts, voice: Charon en-US)
+//             with L1 RAM AudioBuffer cache (0ms), L2 IndexedDB persistent cache, and hover/lesson prefetch.
+// Priority 2: Online Neural Male (Edge Microsoft Andrew/Guy/Brian Online -> Chrome Google UK English Male)
+// Priority 3 (Lowest): Local System Male (Microsoft Mark -> Microsoft David -> macOS Alex/Daniel), strictly blocking female voices.
 
 let audioCtx = null;
-let voiceVolume = 1.0; // Default 100% baseline (max browser SpeechSynthesis output)
+let voiceVolume = 1.0; // Default 100% baseline
 let sfxVolume = 0.9;
 
 export function getVoiceVolume() { return voiceVolume; }
@@ -29,6 +31,7 @@ export function setAppVolume(vol) {
 }
 
 function getCtx() {
+  if (typeof window === 'undefined') return null;
   if (!audioCtx) {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (AudioContextClass) audioCtx = new AudioContextClass();
@@ -86,41 +89,298 @@ function playTone(ctx, freq, startTime, duration, wave, gainVal) {
 }
 
 // ============================================================================
-// v128: 1 PURE MONOLINGUAL en-US AMERICAN MALE NEURAL VOICE (0ms, 0 QUOTA)
-//       + STRICT SPELLING / STRESS / HETERONYM VERIFICATION PIPELINE
-//       + MAX VOLUME CURVE + SYSTEM FALLBACK ONLY ON UNAVAILABLE/ERROR
+// PRIORITY 1: LATEST GEMINI AI MALE TTS (0ms RAM + IndexedDB CACHE + PREFETCH)
 // ============================================================================
+const GEMINI_KEY_STORAGE = 'destination_b1_gemini_api_key';
 const GEMINI_TTS_MODEL_CACHE_KEY = 'dest_b1_gemini_tts_model_v2';
-const PRIMARY_TTS_MODEL = 'edge-azure-en-us-andrew-neural';
+export const GEMINI_TTS_MODELS = [
+  'gemini-3.1-flash-tts-preview',
+  'gemini-2.5-flash-preview-tts',
+  'gemini-2.5-pro-preview-tts'
+];
+const PRIMARY_TTS_MODEL = GEMINI_TTS_MODELS[0];
+const AI_MALE_VOICE_NAME = 'Charon'; // Crisp, natural American Male academic/narrator voice
 
-// Tier 1 (Primary): Pure monolingual en-US Microsoft Azure Neural Male voices
-// IMPORTANT: Explicitly excludes *Multilingual* voices because Multilingual auto-detect
-// mispronounces bare single English words (e.g. reading "affect" with wrong stress/accent).
-const PRIMARY_NEURAL_US_MALE = [
+const AI_TTS_DB_NAME = 'HiNoAiTtsCacheV1';
+const AI_TTS_STORE = 'clips';
+const MAX_RAM_CLIPS = 120;
+
+const ramAudioBufferCache = new Map(); // cacheKey -> AudioBuffer (true 0ms playback)
+const inflightAiFetches = new Map();   // cacheKey -> Promise<AudioBuffer|null>
+const modelCooldownUntil = new Map();  // modelId -> timestamp ms
+let activePrefetchCount = 0;
+let aiTtsDbPromise = null;
+
+function getSavedGeminiApiKey() {
+  try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (_) { return ''; }
+}
+
+function makeAiClipKey(text) {
+  return `${AI_MALE_VOICE_NAME.toLowerCase()}:${String(text || '').trim().toLowerCase()}`;
+}
+
+function openAiTtsDb() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  if (!aiTtsDbPromise) {
+    aiTtsDbPromise = new Promise(resolve => {
+      try {
+        const req = indexedDB.open(AI_TTS_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(AI_TTS_STORE)) {
+            db.createObjectStore(AI_TTS_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+  return aiTtsDbPromise;
+}
+
+async function idbGetClip(key) {
+  try {
+    const db = await openAiTtsDb();
+    if (!db) return null;
+    return await new Promise(resolve => {
+      const tx = db.transaction(AI_TTS_STORE, 'readonly');
+      const req = tx.objectStore(AI_TTS_STORE).get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
+async function idbPutClip(key, arrayBuffer) {
+  try {
+    const db = await openAiTtsDb();
+    if (!db || !arrayBuffer) return;
+    await new Promise(resolve => {
+      const tx = db.transaction(AI_TTS_STORE, 'readwrite');
+      tx.objectStore(AI_TTS_STORE).put(arrayBuffer, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch (_) {}
+}
+
+function putRamCache(key, audioBuffer) {
+  if (!audioBuffer) return;
+  if (ramAudioBufferCache.size >= MAX_RAM_CLIPS) {
+    const oldestKey = ramAudioBufferCache.keys().next().value;
+    if (oldestKey) ramAudioBufferCache.delete(oldestKey);
+  }
+  ramAudioBufferCache.set(key, audioBuffer);
+}
+
+export function pcm16ToWavArrayBuffer(pcmBytes, sampleRate = 24000, numChannels = 1) {
+  const dataSize = pcmBytes.byteLength;
+  const buf = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buf);
+  const writeStr = (offset, s) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true);  // AudioFormat = PCM
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * numChannels * 2, true); // ByteRate
+  view.setUint16(32, numChannels * 2, true); // BlockAlign
+  view.setUint16(34, 16, true); // BitsPerSample
+  writeStr(36, 'data');
+  view.setUint32(40, dataSize, true);
+  new Uint8Array(buf, 44).set(pcmBytes);
+  return buf;
+}
+
+function base64ToUint8Array(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function parseSampleRateFromMime(mimeType) {
+  const m = String(mimeType || '').match(/rate=(\d+)/i);
+  const n = m ? Number(m[1]) : 24000;
+  return Number.isFinite(n) && n >= 8000 && n <= 96000 ? n : 24000;
+}
+
+async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 2800 } = {}) {
+  const apiKey = getSavedGeminiApiKey();
+  if (!apiKey) return null;
+
+  const now = Date.now();
+  const candidates = GEMINI_TTS_MODELS.filter(m => (modelCooldownUntil.get(m) || 0) <= now);
+  if (!candidates.length) return null;
+
+  const body = {
+    contents: [{
+      parts: [{ text: preparedText }]
+    }],
+    generationConfig: {
+      responseModalities: ['AUDIO'],
+      temperature: 1.0,
+      speechConfig: {
+        languageCode: 'en-US',
+        voiceConfig: {
+          prebuiltVoiceConfig: {
+            voiceName: AI_MALE_VOICE_NAME
+          }
+        }
+      }
+    }
+  };
+
+  for (const modelId of candidates) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: ctrl?.signal
+      });
+      if (timer) clearTimeout(timer);
+
+      if (!res.ok) {
+        if (res.status === 404 || res.status === 400) {
+          // Model unavailable on this key -> cool down for 10 min and try next Gemini TTS model immediately
+          modelCooldownUntil.set(modelId, Date.now() + 600000);
+        } else if (res.status === 429) {
+          modelCooldownUntil.set(modelId, Date.now() + 45000);
+        } else {
+          modelCooldownUntil.set(modelId, Date.now() + 12000);
+        }
+        continue;
+      }
+
+      const data = await res.json();
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const audioPart = parts.find(p => p?.inlineData?.data);
+      if (!audioPart?.inlineData?.data) {
+        modelCooldownUntil.set(modelId, Date.now() + 8000);
+        continue;
+      }
+
+      const mime = String(audioPart.inlineData.mimeType || 'audio/L16;codec=pcm;rate=24000');
+      const rawBytes = base64ToUint8Array(audioPart.inlineData.data);
+      if (!rawBytes || rawBytes.byteLength < 64) continue;
+
+      let wavBuf;
+      if (/wav/i.test(mime) && rawBytes[0] === 0x52 && rawBytes[1] === 0x49) {
+        wavBuf = rawBytes.buffer.slice(rawBytes.byteOffset, rawBytes.byteOffset + rawBytes.byteLength);
+      } else {
+        const sr = parseSampleRateFromMime(mime);
+        wavBuf = pcm16ToWavArrayBuffer(rawBytes, sr, 1);
+      }
+
+      try { localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, modelId); } catch (_) {}
+      return wavBuf;
+    } catch (_) {
+      if (timer) clearTimeout(timer);
+      modelCooldownUntil.set(modelId, Date.now() + 10000);
+    }
+  }
+  return null;
+}
+
+async function resolveAiAudioBuffer(preparedText, { isPrefetch = false } = {}) {
+  const key = makeAiClipKey(preparedText);
+  if (ramAudioBufferCache.has(key)) return ramAudioBufferCache.get(key);
+  if (inflightAiFetches.has(key)) return inflightAiFetches.get(key);
+
+  const p = (async () => {
+    const ctx = getCtx();
+    if (!ctx) return null;
+
+    // 1. Check persistent IndexedDB L2 cache (~2-5ms)
+    const cachedWav = await idbGetClip(key);
+    if (cachedWav && cachedWav.byteLength > 44) {
+      try {
+        const decoded = await ctx.decodeAudioData(cachedWav.slice(0));
+        putRamCache(key, decoded);
+        return decoded;
+      } catch (_) {}
+    }
+
+    // 2. Fetch from latest Gemini AI Male TTS model
+    if (!getSavedGeminiApiKey()) return null;
+    if (isPrefetch && activePrefetchCount >= 2) return null;
+    if (isPrefetch) activePrefetchCount++;
+    try {
+      const wavBuf = await fetchGeminiAiTtsWav(preparedText, { timeoutMs: isPrefetch ? 4500 : 2800 });
+      if (!wavBuf) return null;
+      idbPutClip(key, wavBuf.slice(0)); // fire-and-forget persistent cache
+      const decoded = await ctx.decodeAudioData(wavBuf.slice(0));
+      putRamCache(key, decoded);
+      return decoded;
+    } catch (_) {
+      return null;
+    } finally {
+      if (isPrefetch) activePrefetchCount = Math.max(0, activePrefetchCount - 1);
+    }
+  })();
+
+  inflightAiFetches.set(key, p);
+  try {
+    return await p;
+  } finally {
+    inflightAiFetches.delete(key);
+  }
+}
+
+// ============================================================================
+// PRIORITY 2 (ONLINE NEURAL MALE) & PRIORITY 3 LOWEST (LOCAL SYSTEM MALE)
+// ============================================================================
+// Explicit Female voice blacklist — NEVER pick female voices (incl. Chrome's female "Google US English" & Windows "Microsoft Zira")
+const FEMALE_VOICE_RE = /(?:\b(?:zira|samantha|victoria|karen|moira|tessa|fiona|veena|jenny|aria|ava|emma|michelle|ana|ashley|amber|cora|elizabeth|jane|monica|nancy|sara|sonia|libby|maisie|hazel|susan|eva|heera|kalpana|catherine|linda|kathy|vicki|princess|allison|female|woman|girl)\b|^google\s+us\s+english$)/i;
+
+// Tier 2: Online Neural Male voices (Edge Azure Neural Male -> Chrome Google UK English Male)
+const ONLINE_NEURAL_MALE_PATTERNS = [
   /andrew.*online|andrew.*natural/i,
   /guy.*online|guy.*natural/i,
   /brian.*online|brian.*natural/i,
   /christopher.*online|christopher.*natural/i,
   /steffan.*online|steffan.*natural/i,
   /eric.*online|eric.*natural/i,
-  /davis.*online|tony.*online|roger.*online/i
+  /davis.*online|tony.*online|roger.*online/i,
+  /ryan.*online|ryan.*natural/i,
+  /google\s+uk\s+english\s+male/i
 ];
 
-// Tier 2 (Fallback ONLY when Tier 1 monolingual Neural voice is missing or errors offline)
-const FALLBACK_SYSTEM_US_MALE = [
+// Tier 3 (LOWEST priority): Local OS System Male voices
+const LOCAL_SYSTEM_MALE_PATTERNS = [
+  /microsoft\s+mark/i,
+  /microsoft\s+david/i,
   /alex\b/i,
   /nathan.*enhanced|nathan/i,
   /evan.*enhanced|evan/i,
   /tom.*enhanced|tom\b/i,
   /aaron/i,
-  /microsoft\s+david/i,
-  /microsoft\s+mark/i,
-  /google\s+us\s+english/i
+  /daniel.*enhanced|daniel\b/i,
+  /arthur\b|oliver\b|george\b|james\b|ryan\b|rishi\b/i,
+  /\bmale\b/i
 ];
 
 let cachedVoices = [];
-let lockedPrimaryVoice = null;
-let lockedFallbackVoice = null;
+let lockedOnlineNeuralVoice = null;
+let lockedLocalSystemVoice = null;
+
+function isFemaleVoice(v) {
+  return FEMALE_VOICE_RE.test(String(v?.name || '').trim());
+}
 
 function getAvailableVoices() {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
@@ -130,125 +390,131 @@ function getAvailableVoices() {
 }
 
 function findByPriority(pool, patterns, excludeMultilingual = false) {
-  const filtered = excludeMultilingual
-    ? pool.filter(v => !/multilingual/i.test(v.name || ''))
-    : pool;
-  const enVoices = filtered.filter(v => /^en/i.test(v.lang));
-  const usVoices = enVoices.filter(v => /^en[-_]US$/i.test(v.lang));
+  const filtered = pool.filter(v => {
+    const name = String(v?.name || '');
+    if (excludeMultilingual && /multilingual/i.test(name)) return false;
+    if (isFemaleVoice(v)) return false;
+    return /^en/i.test(String(v?.lang || ''));
+  });
+  const usVoices = filtered.filter(v => /^en[-_]US$/i.test(v.lang));
   for (const re of patterns) {
     const usMatch = usVoices.find(v => re.test(v.name));
     if (usMatch) return usMatch;
-    const enMatch = enVoices.find(v => re.test(v.name));
+    const enMatch = filtered.find(v => re.test(v.name));
     if (enMatch) return enMatch;
   }
   return null;
 }
 
-function resolvePrimaryNeuralVoice() {
-  const pool = getAvailableVoices();
-  if (!pool.length) return null;
-  if (lockedPrimaryVoice && pool.some(v => v.voiceURI === lockedPrimaryVoice.voiceURI)) {
-    return lockedPrimaryVoice;
-  }
-  // Strictly prefer pure monolingual en-US Neural Male voices first
-  const monoMatch = findByPriority(pool, PRIMARY_NEURAL_US_MALE, true);
-  if (monoMatch) {
-    lockedPrimaryVoice = monoMatch;
-    return lockedPrimaryVoice;
-  }
-  // Only if no monolingual Online Natural US Male exists at all, allow Multilingual en-US
-  const anyMatch = findByPriority(pool, PRIMARY_NEURAL_US_MALE, false);
-  if (anyMatch) lockedPrimaryVoice = anyMatch;
-  return lockedPrimaryVoice;
-}
-
-function resolveFallbackSystemVoice() {
-  const pool = getAvailableVoices();
-  if (!pool.length) return null;
-  if (lockedFallbackVoice && pool.some(v => v.voiceURI === lockedFallbackVoice.voiceURI)) {
-    return lockedFallbackVoice;
-  }
-  const enVoices = pool.filter(v => /^en/i.test(v.lang) && !/multilingual/i.test(v.name || ''));
-  const usVoices = enVoices.filter(v => /^en[-_]US$/i.test(v.lang));
-  const match =
-    findByPriority(pool, FALLBACK_SYSTEM_US_MALE, true) ||
-    usVoices.find(v => v.localService) ||
-    usVoices.find(v => v.default) ||
-    usVoices[0] ||
-    enVoices[0] ||
+export function selectBestMaleVoiceFromPool(pool) {
+  if (!Array.isArray(pool) || !pool.length) return { onlineNeural: null, localSystem: null };
+  // Tier 2: Online Neural Male (Edge Andrew/Guy/Brian Online -> Chrome Google UK English Male)
+  const onlineNeural =
+    findByPriority(pool, ONLINE_NEURAL_MALE_PATTERNS, true) ||
+    findByPriority(pool, ONLINE_NEURAL_MALE_PATTERNS, false) ||
     null;
-  if (match) lockedFallbackVoice = match;
-  return lockedFallbackVoice;
+
+  // Tier 3 (Lowest): Local OS System Male (Microsoft Mark -> Microsoft David -> macOS Alex/Daniel)
+  const nonFemaleEn = pool.filter(v => /^en/i.test(String(v?.lang || '')) && !/multilingual/i.test(v.name || '') && !isFemaleVoice(v));
+  const nonFemaleUs = nonFemaleEn.filter(v => /^en[-_]US$/i.test(v.lang));
+  const localSystem =
+    findByPriority(pool, LOCAL_SYSTEM_MALE_PATTERNS, true) ||
+    findByPriority(pool, LOCAL_SYSTEM_MALE_PATTERNS, false) ||
+    nonFemaleUs.find(v => v.localService) ||
+    nonFemaleUs[0] ||
+    nonFemaleEn[0] ||
+    pool.find(v => /^en[-_]US$/i.test(v.lang)) ||
+    pool.find(v => /^en/i.test(v.lang)) ||
+    null;
+
+  return { onlineNeural, localSystem };
 }
 
 function warmVoices() {
-  resolvePrimaryNeuralVoice();
-  resolveFallbackSystemVoice();
+  const pool = getAvailableVoices();
+  if (!pool.length) return;
+  const { onlineNeural, localSystem } = selectBestMaleVoiceFromPool(pool);
+  lockedOnlineNeuralVoice = onlineNeural;
+  lockedLocalSystemVoice = localSystem;
+}
+
+function waitForVoicesReady(maxMs = 350) {
+  if (getAvailableVoices().length > 0) {
+    warmVoices();
+    return Promise.resolve();
+  }
+  return new Promise(resolve => {
+    const start = Date.now();
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      warmVoices();
+      resolve();
+    };
+    const timer = setInterval(() => {
+      if (getAvailableVoices().length > 0 || Date.now() - start >= maxMs) {
+        clearInterval(timer);
+        finish();
+      }
+    }, 35);
+  });
 }
 
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   warmVoices();
   window.speechSynthesis.addEventListener('voiceschanged', () => {
-    const prevPrimary = lockedPrimaryVoice;
-    lockedPrimaryVoice = null;
-    const upgraded = resolvePrimaryNeuralVoice();
-    if (!upgraded && prevPrimary) lockedPrimaryVoice = prevPrimary;
-    if (!lockedFallbackVoice) resolveFallbackSystemVoice();
+    lockedOnlineNeuralVoice = null;
+    lockedLocalSystemVoice = null;
+    warmVoices();
   });
 }
 
 export function pickAmericanMaleVoice() {
-  const primary = resolvePrimaryNeuralVoice();
-  if (primary) return { voice: primary, isNatural: true, tier: 'primary-neural' };
-  const fb = resolveFallbackSystemVoice();
-  return { voice: fb, isNatural: !!(fb && /online|natural|neural|google|enhanced/i.test(fb.name)), tier: 'system-fallback' };
+  if (getSavedGeminiApiKey()) {
+    return { voice: { name: `${getSavedTtsModel()} (${AI_MALE_VOICE_NAME})` }, isNatural: true, tier: 'gemini-ai-tts' };
+  }
+  warmVoices();
+  if (lockedOnlineNeuralVoice) return { voice: lockedOnlineNeuralVoice, isNatural: true, tier: 'online-neural' };
+  return { voice: lockedLocalSystemVoice, isNatural: false, tier: 'local-system' };
 }
 
 export function getSavedTtsModel() {
+  try {
+    const saved = (localStorage.getItem(GEMINI_TTS_MODEL_CACHE_KEY) || '').trim();
+    if (saved && GEMINI_TTS_MODELS.includes(saved)) return saved;
+  } catch (_) {}
   return PRIMARY_TTS_MODEL;
 }
 
-export function saveTtsModel() {
-  try { localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, PRIMARY_TTS_MODEL); } catch (_) {}
+export function saveTtsModel(modelId = PRIMARY_TTS_MODEL) {
+  const clean = GEMINI_TTS_MODELS.includes(modelId) ? modelId : PRIMARY_TTS_MODEL;
+  try { localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, clean); } catch (_) {}
 }
 saveTtsModel();
 
-export function prefetchEnglishSpeech() {
+// Proactive background prefetch so clicking a word/sentence plays AI Male voice at 0ms!
+export function prefetchEnglishSpeech(rawText = '') {
   warmVoices();
+  const prepared = verifyAndPrepareEnglishSpeech(rawText);
+  if (!prepared || prepared.length > 260) return;
+  if (!getSavedGeminiApiKey()) return;
+  const key = makeAiClipKey(prepared);
+  if (ramAudioBufferCache.has(key) || inflightAiFetches.has(key)) return;
+  resolveAiAudioBuffer(prepared, { isPrefetch: true }).catch(() => {});
 }
 
 // ============================================================================
-// STRICT SPELLING, PUNCTUATION, POS & STRESS VERIFICATION ENGINE
+// TEXT CLEANING & VERBATIM SPEECH PREP
 // ============================================================================
-// Common English heteronyms (noun vs verb stress shift or vowel shift)
-// Default B1/B2 verb bias for words like "affect" where isolated TTS often misreads the rare noun /ˈæf.ɛkt/
-const HETERONYM_STRESS_WORDS = new Set([
-  'affect', 'record', 'present', 'produce', 'object', 'project', 'progress',
-  'increase', 'decrease', 'export', 'import', 'permit', 'protest', 'suspect',
-  'conflict', 'contest', 'contract', 'convert', 'convict', 'desert', 'digest',
-  'discount', 'escort', 'extract', 'insult', 'perfume', 'rebel', 'refund',
-  'reject', 'research', 'subject', 'survey', 'transfer', 'transport', 'upset',
-  'conduct', 'address', 'exploit', 'compound', 'refuse', 'console', 'attribute',
-  'detail', 'impact', 'implant', 'incline', 'insert', 'intern', 'invalid',
-  'offset', 'outlaw', 'overlap', 'perfect', 'proceed', 'replay', 'rewrite',
-  'segment', 'torment', 'upgrade', 'uplift', 'resume', 'minute', 'content',
-  'live', 'lead', 'read', 'tear', 'wind', 'close', 'use', 'bow', 'row', 'wound'
-]);
-
-// Words whose B1/everyday meaning is almost always VERB (2nd-syllable stress) if no POS is passed
-const DEFAULT_VERB_HETERONYMS = new Set([
-  'affect', 'produce', 'proceed', 'reject', 'refuse', 'convert', 'conduct', 'exploit'
-]);
-
 function cleanTextForEnglishSpeech(text) {
   return String(text || '')
     .replace(/[“”„‟]/g, '"')
     .replace(/[‘’‚‛]/g, "'")
-    // Fix broken contractions like "don ' t" or "it ' s"
     .replace(/\b([A-Za-z]+)\s+'\s*(t|s|re|ve|ll|d|m)\b/gi, "$1'$2")
     .replace(/\s*[—–]+\s*/g, ', ')
     .replace(/\s+-\s+/g, ', ')
-    .replace(/\/[^/\s]{2,40}\//g, ' ') // strip accidental IPA notation
+    .replace(/\/[^/\s]{2,40}\//g, ' ')
     .replace(/\b(sb)\b/gi, 'somebody')
     .replace(/\b(sth)\b/gi, 'something')
     .replace(/\be\.g\./gi, 'for example')
@@ -265,46 +531,17 @@ function cleanTextForEnglishSpeech(text) {
     .replace(/[()]/g, '')
     .replace(/\[.*?\]/g, 'something')
     .replace(/[•▸✓✗✨🔥⚡🍊🎙️🔊🔁💡🎯📊✅⚠️🤖📝]/g, ' ')
-    .replace(/([.!?,;:])([A-Za-z])/g, '$1 $2') // prevent glued words after punctuation
+    .replace(/([.!?,;:])([A-Za-z])/g, '$1 $2')
     .replace(/\s+([.!?,;:])/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-function inferPosFromOpts(opts = {}) {
-  const posRaw = String(opts?.pos || '').toLowerCase().trim();
-  const ipaRaw = String(opts?.ipa || '').trim();
-  const isVerbPos = /(?:^|[\s,/|;(])(v|verb|phr\s*v|động từ)(?:$|[\s,/|;)])/i.test(posRaw);
-  const isNounPos = /(?:^|[\s,/|;(])(n|noun|danh từ)(?:$|[\s,/|;)])/i.test(posRaw);
-  const isAdjPos = /(?:^|[\s,/|;(])(adj|adjective|tính từ)(?:$|[\s,/|;)])/i.test(posRaw);
-
-  // IPA stress check: e.g. /əˈfɛkt/ or /rɪˈkɔːrd/ has unstressed 1st syllable + primary stress ˈ on 2nd syllable
-  const ipaHasSecondSyllableStress = /^\/?[^ˈ\/\s]{1,5}ˈ/.test(ipaRaw);
-  const ipaHasFirstSyllableStress = /^\/?ˈ/.test(ipaRaw);
-
-  if (isVerbPos && !isNounPos) return 'v';
-  if (isNounPos && !isVerbPos) return 'n';
-  if (isAdjPos && !isVerbPos && !isNounPos) return 'adj';
-  if (ipaHasSecondSyllableStress) return 'v';
-  if (ipaHasFirstSyllableStress) return 'n';
-  return '';
-}
-
-function articleForNoun(word) {
-  return /^[aeiou]/i.test(word) ? 'an' : 'a';
-}
-
 function verifyAndPrepareEnglishSpeech(rawText) {
   const clean = cleanTextForEnglishSpeech(rawText);
   if (!clean) return '';
-
   const words = clean.split(/\s+/).filter(Boolean);
-  // Single word or short 2-3 word phrase: read 100% verbatim (never prepend "to "/"a " and never append trailing period)
-  if (words.length <= 3) {
-    return clean.replace(/\.+$/, '');
-  }
-
-  // Full sentence (4+ words): ensure clean sentence-ending punctuation for natural grammar prosody
+  if (words.length <= 3) return clean.replace(/\.+$/, '');
   if (!/[.!?]$/.test(clean)) return `${clean}.`;
   return clean;
 }
@@ -313,6 +550,7 @@ export const ENGLISH_SPEECH_RATE = 0.98;
 
 let speechSeq = 0;
 let shadowTimer = null;
+let activeAudioSource = null;
 let activeUtterance = null;
 let speakStartTimer = null;
 let speakPollTimer = null;
@@ -327,6 +565,10 @@ function clearSpeakGuards() {
   if (activeUtterance) {
     try { activeUtterance.onstart = null; activeUtterance.onend = null; activeUtterance.onerror = null; } catch (_) {}
     activeUtterance = null;
+  }
+  if (activeAudioSource) {
+    try { activeAudioSource.onended = null; activeAudioSource.stop(); } catch (_) {}
+    activeAudioSource = null;
   }
 }
 
@@ -354,11 +596,47 @@ export function stopSpeaking() {
 
 function computeSpeechUtteranceVolume() {
   if (voiceVolume <= 0.005) return 0;
-  // Boosted curve: reaches full browser max (1.0) quickly so baseline 100% is at maximum loudness
   return Math.max(0.15, Math.min(1.0, voiceVolume * 2.5));
 }
 
-function runUtterance(preparedText, rate, mySeq, useFallbackOnly, onEnded) {
+function playDecodedAiBuffer(audioBuffer, rate, mySeq, onEnded) {
+  if (mySeq !== speechSeq || !audioBuffer) {
+    onEnded?.();
+    return false;
+  }
+  const ctx = getCtx();
+  if (!ctx) return false;
+  try {
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const src = ctx.createBufferSource();
+    src.buffer = audioBuffer;
+    const safeRate = Math.max(0.84, Math.min(1.2, Number(rate) || ENGLISH_SPEECH_RATE));
+    src.playbackRate.value = safeRate;
+
+    const gainNode = ctx.createGain();
+    // Slight clean boost for Gemini 24kHz TTS loudness
+    gainNode.gain.value = Math.max(0, Math.min(1.35, voiceVolume * 1.25));
+    src.connect(gainNode);
+    gainNode.connect(ctx.destination);
+
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (activeAudioSource === src) activeAudioSource = null;
+      if (mySeq !== speechSeq) return;
+      onEnded?.();
+    };
+    src.onended = finish;
+    activeAudioSource = src;
+    src.start(0); // 0ms instant trigger!
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function runBrowserFallbackUtterance(preparedText, rate, mySeq, useLocalSystemOnly, onEnded) {
   if (mySeq !== speechSeq) return;
   if (typeof window === 'undefined' || !('speechSynthesis' in window) || voiceVolume <= 0.005) {
     onEnded?.();
@@ -366,9 +644,10 @@ function runUtterance(preparedText, rate, mySeq, useFallbackOnly, onEnded) {
   }
 
   const synth = window.speechSynthesis;
-  const primaryVoice = useFallbackOnly ? null : resolvePrimaryNeuralVoice();
-  const voice = primaryVoice || resolveFallbackSystemVoice();
-  const isUsingPrimary = !!primaryVoice;
+  warmVoices();
+  const onlineVoice = useLocalSystemOnly ? null : lockedOnlineNeuralVoice;
+  const voice = onlineVoice || lockedLocalSystemVoice;
+  const isUsingOnline = !!onlineVoice;
 
   let settled = false;
   const done = () => {
@@ -380,11 +659,15 @@ function runUtterance(preparedText, rate, mySeq, useFallbackOnly, onEnded) {
   };
 
   const utt = new SpeechSynthesisUtterance(preparedText);
-  utt.lang = 'en-US';
-  if (voice) utt.voice = voice;
+  if (voice) {
+    utt.voice = voice;
+    utt.lang = voice.lang || 'en-US';
+  } else {
+    utt.lang = 'en-US';
+  }
   const safeRate = Math.max(0.84, Math.min(1.15, Number(rate) || ENGLISH_SPEECH_RATE));
   utt.rate = safeRate;
-  utt.pitch = 1.0;
+  utt.pitch = (voice && isFemaleVoice(voice)) ? 0.86 : 1.0;
   utt.volume = computeSpeechUtteranceVolume();
 
   activeUtterance = utt;
@@ -395,20 +678,18 @@ function runUtterance(preparedText, rate, mySeq, useFallbackOnly, onEnded) {
     sawSpeaking = true;
     startedAt = Date.now();
   };
-
   utt.onend = done;
-
   utt.onerror = (ev) => {
     if (mySeq !== speechSeq) return;
     if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
-    if (isUsingPrimary && !settled) {
+    if (isUsingOnline && !settled) {
       settled = true;
       clearSpeakGuards();
       try { synth.cancel(); } catch (_) {}
       speakStartTimer = setTimeout(() => {
         speakStartTimer = null;
-        runUtterance(preparedText, rate, mySeq, true, onEnded);
-      }, 15);
+        runBrowserFallbackUtterance(preparedText, rate, mySeq, true, onEnded);
+      }, 20);
       return;
     }
     done();
@@ -418,15 +699,14 @@ function runUtterance(preparedText, rate, mySeq, useFallbackOnly, onEnded) {
     if (synth.paused) synth.resume();
     synth.speak(utt);
   } catch (_) {
-    if (isUsingPrimary) {
-      runUtterance(preparedText, rate, mySeq, true, onEnded);
+    if (isUsingOnline) {
+      runBrowserFallbackUtterance(preparedText, rate, mySeq, true, onEnded);
     } else {
       done();
     }
     return;
   }
 
-  // Prevent Chromium/Edge 15-second silent pause bug on longer passages
   speakKeepAliveTimer = setInterval(() => {
     if (settled || mySeq !== speechSeq) { clearSpeakGuards(); return; }
     try {
@@ -446,23 +726,56 @@ function runUtterance(preparedText, rate, mySeq, useFallbackOnly, onEnded) {
   speakMaxTimer = setTimeout(done, estMs);
 }
 
-function speakImmediate(preparedText, rate, mySeq, onEnded) {
+function speakBrowserFallback(preparedText, rate, mySeq, onEnded) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window) || voiceVolume <= 0.005) {
     onEnded?.();
     return;
   }
-  const synth = window.speechSynthesis;
-  const wasBusy = !!(synth.speaking || synth.pending);
-  clearSpeakGuards();
-  if (wasBusy) {
-    try { synth.cancel(); } catch (_) {}
-    speakStartTimer = setTimeout(() => {
-      speakStartTimer = null;
-      runUtterance(preparedText, rate, mySeq, false, onEnded);
-    }, 15);
+  const launch = () => {
+    if (mySeq !== speechSeq) return;
+    const synth = window.speechSynthesis;
+    const wasBusy = !!(synth.speaking || synth.pending);
+    clearSpeakGuards();
+    if (wasBusy) {
+      try { synth.cancel(); } catch (_) {}
+      speakStartTimer = setTimeout(() => {
+        speakStartTimer = null;
+        runBrowserFallbackUtterance(preparedText, rate, mySeq, false, onEnded);
+      }, 20);
+    } else {
+      runBrowserFallbackUtterance(preparedText, rate, mySeq, false, onEnded);
+    }
+  };
+  if (getAvailableVoices().length === 0) {
+    waitForVoicesReady(350).then(launch);
   } else {
-    runUtterance(preparedText, rate, mySeq, false, onEnded);
+    launch();
   }
+}
+
+async function speakImmediate(preparedText, rate, mySeq, onEnded) {
+  if (mySeq !== speechSeq || voiceVolume <= 0.005) {
+    onEnded?.();
+    return;
+  }
+
+  // FAST PATH (TRUE 0ms): Check L1 RAM AI AudioBuffer cache synchronously first!
+  const key = makeAiClipKey(preparedText);
+  const ramBuf = ramAudioBufferCache.get(key);
+  if (ramBuf) {
+    if (playDecodedAiBuffer(ramBuf, rate, mySeq, onEnded)) return;
+  }
+
+  // PRIORITY 1: Try IndexedDB L2 cache (~3ms) or latest Gemini AI Male TTS (gemini-3.1-flash-tts-preview -> 2.5-flash-tts -> 2.5-pro-tts)
+  if (getSavedGeminiApiKey()) {
+    const aiBuf = await resolveAiAudioBuffer(preparedText, { isPrefetch: false });
+    if (mySeq !== speechSeq) return;
+    if (aiBuf && playDecodedAiBuffer(aiBuf, rate, mySeq, onEnded)) return;
+  }
+
+  // PRIORITY 2 (Online Neural Male) -> PRIORITY 3 LOWEST (Local System Male)
+  if (mySeq !== speechSeq) return;
+  speakBrowserFallback(preparedText, rate, mySeq, onEnded);
 }
 
 export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE, opts = {}) {
@@ -471,7 +784,9 @@ export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE, opts = {}) {
   if (!preparedText || voiceVolume <= 0.005) return Promise.resolve();
   stopSpeaking();
   const mySeq = speechSeq;
-  return new Promise(resolve => speakImmediate(preparedText, rate, mySeq, resolve));
+  return new Promise(resolve => {
+    speakImmediate(preparedText, rate, mySeq, resolve);
+  });
 }
 
 export function speakShadowing(text, baseRate = ENGLISH_SPEECH_RATE, onPhase = null, opts = {}) {
@@ -484,7 +799,7 @@ export function speakShadowing(text, baseRate = ENGLISH_SPEECH_RATE, onPhase = n
   const safeRate = Math.max(0.84, Math.min(1.15, Number(baseRate) || ENGLISH_SPEECH_RATE));
   const secondRate = Math.max(0.86, safeRate - 0.06);
 
-  onPhase?.('🎧 Lần 1: Nghe giọng Nam Anh–Mỹ chuẩn...');
+  onPhase?.('🎧 Lần 1: Nghe giọng Nam AI chuẩn Anh–Mỹ...');
   speakImmediate(preparedText, safeRate, mySeq, () => {
     if (mySeq !== speechSeq) return;
     onPhase?.('🗣️ Đến lượt bạn nhắc lại...');
