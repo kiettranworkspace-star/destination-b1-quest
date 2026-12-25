@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-152';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-152';
+} from './ai-coach.js?v=fix-153';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-153';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-152';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-152';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-153';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-153';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,7 +26,7 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-152';
+} from './cloud-auth.js?v=fix-153';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -9079,8 +9079,17 @@ document.addEventListener('input', e => {
   }
   if (t.id === 'nw-meaning') { aiTipState.nw.manualMeaning = true; return; }
   if (t.id === 'nw-ipa') { aiTipState.nw.manualIpa = true; return; }
-  if (t.id === 'nw-example') { aiTipState.nw.manualExample = true; return; }
-  if (t.id === 'nw-example-vi') { aiTipState.nw.manualExampleVi = true; return; }
+  if (t.id === 'nw-example') {
+    aiTipState.nw.manualExample = true;
+    aiTipState.nw.manualExampleVi = false;
+    scheduleExampleAutoTranslate(t, document.getElementById('nw-example-vi'), 'nw');
+    return;
+  }
+  if (t.id === 'nw-example-vi') {
+    aiTipState.nw.manualExampleVi = true;
+    cancelExampleAutoTranslate(document.getElementById('nw-example'));
+    return;
+  }
   if (t.id === 'nw-tip') {
     aiTipState.nw.manualTip = true;
     if (aiTipState.nw.timer) { clearTimeout(aiTipState.nw.timer); aiTipState.nw.timer = null; }
@@ -9100,8 +9109,17 @@ document.addEventListener('input', e => {
   }
   if (t.id === 'cap-meaning') { aiTipState.cap.manualMeaning = true; return; }
   if (t.id === 'cap-ipa') { aiTipState.cap.manualIpa = true; return; }
-  if (t.id === 'cap-example') { aiTipState.cap.manualExample = true; return; }
-  if (t.id === 'cap-example-vi') { aiTipState.cap.manualExampleVi = true; return; }
+  if (t.id === 'cap-example') {
+    aiTipState.cap.manualExample = true;
+    aiTipState.cap.manualExampleVi = false;
+    scheduleExampleAutoTranslate(t, document.getElementById('cap-example-vi'), 'cap');
+    return;
+  }
+  if (t.id === 'cap-example-vi') {
+    aiTipState.cap.manualExampleVi = true;
+    cancelExampleAutoTranslate(document.getElementById('cap-example'));
+    return;
+  }
   if (t.id === 'cap-tip') {
     aiTipState.cap.manualTip = true;
     if (aiTipState.cap.timer) { clearTimeout(aiTipState.cap.timer); aiTipState.cap.timer = null; }
@@ -11220,3 +11238,105 @@ document.addEventListener('pointerenter', (e) => {
   const txt = (btn.dataset.speak || btn.dataset.shadow || '').trim();
   if (txt && txt.length <= 240) prefetchEnglishSpeech(txt);
 }, true);
+
+// ============================================================================
+// v153: AUTO-TRANSLATE EXAMPLE SENTENCE TO VIETNAMESE WHEN EDITING VOCAB MODAL
+// ============================================================================
+const exampleAutoTranslateState = new WeakMap();
+
+function cancelExampleAutoTranslate(srcEl) {
+  if (!srcEl) return;
+  const st = exampleAutoTranslateState.get(srcEl);
+  if (!st) return;
+  if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+  st.seq = (st.seq || 0) + 1;
+}
+
+async function translateEnglishSentenceToVi(enText) {
+  const clean = String(enText || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(clean)}`;
+    const res = await fetch(url, { signal: ctrl?.signal });
+    if (timer) clearTimeout(timer);
+    if (!res.ok) return '';
+    const data = await res.json();
+    if (!Array.isArray(data?.[0])) return '';
+    const translated = data[0].map(seg => (Array.isArray(seg) ? String(seg[0] || '') : '')).join('').trim();
+    return translated;
+  } catch (_) {
+    if (timer) clearTimeout(timer);
+    return '';
+  }
+}
+
+function scheduleExampleAutoTranslate(srcEl, targetViEl, kind = '') {
+  if (!srcEl || !targetViEl) return;
+  let st = exampleAutoTranslateState.get(srcEl);
+  if (!st) {
+    st = { timer: null, seq: 0, lastTranslatedSrc: '' };
+    exampleAutoTranslateState.set(srcEl, st);
+  }
+  if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+  st.seq += 1;
+  const mySeq = st.seq;
+
+  const rawText = String(srcEl.value || '').trim();
+  if (!rawText) {
+    targetViEl.value = '';
+    st.lastTranslatedSrc = '';
+    if (targetViEl.dataset.nwExtraField === 'exampleVi') {
+      targetViEl.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    return;
+  }
+
+  // Wait 420ms after user stops typing before translating
+  st.timer = setTimeout(async () => {
+    st.timer = null;
+    const latestText = String(srcEl.value || '').trim();
+    if (!latestText || latestText.length < 2) return;
+    if (latestText === st.lastTranslatedSrc && String(targetViEl.value || '').trim()) return;
+
+    const prevPlaceholder = targetViEl.placeholder;
+    if (!String(targetViEl.value || '').trim()) {
+      targetViEl.placeholder = 'Đang tự dịch nghĩa câu ví dụ...';
+    }
+    const vi = await translateEnglishSentenceToVi(latestText);
+    if (!String(targetViEl.value || '').trim()) {
+      targetViEl.placeholder = prevPlaceholder;
+    }
+
+    // Abort if user kept typing or manually edited the Vietnamese field in the meantime
+    if (st.seq !== mySeq) return;
+    if (kind === 'nw' && aiTipState?.nw?.manualExampleVi) return;
+    if (kind === 'cap' && aiTipState?.cap?.manualExampleVi) return;
+    if (!vi) return;
+
+    st.lastTranslatedSrc = latestText;
+    targetViEl.value = vi;
+    if (targetViEl.dataset.nwExtraField === 'exampleVi') {
+      // Sync extra sense state silently without triggering cancel
+      targetViEl.dataset.autoUpdating = '1';
+      targetViEl.dispatchEvent(new Event('input', { bubbles: true }));
+      delete targetViEl.dataset.autoUpdating;
+    }
+  }, 420);
+}
+
+// Also support auto-translating extra sense example textareas inside #add-word-modal
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (!el || !el.dataset) return;
+  if (el.dataset.nwExtraField === 'example') {
+    const card = el.closest('.nw-extra-sense-card');
+    const viEl = card?.querySelector('[data-nw-extra-field="exampleVi"]');
+    if (viEl) scheduleExampleAutoTranslate(el, viEl, 'extra');
+  } else if (el.dataset.nwExtraField === 'exampleVi' && !el.dataset.autoUpdating) {
+    const card = el.closest('.nw-extra-sense-card');
+    const exEl = card?.querySelector('[data-nw-extra-field="example"]');
+    if (exEl) cancelExampleAutoTranslate(exEl);
+  }
+});
