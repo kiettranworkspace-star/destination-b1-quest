@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-153';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-153';
+} from './ai-coach.js?v=fix-154';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-154';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-153';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-153';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-154';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-154';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,7 +26,7 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-153';
+} from './cloud-auth.js?v=fix-154';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -11089,16 +11089,23 @@ setInterval(() => {
 // ============================================================================
 var compactHeaderActive = false;
 var compactHeaderRaf = 0;
+var compactHeaderLockUntil = 0;
 function syncCompactHeaderState() {
   compactHeaderRaf = 0;
   const hdr = document.getElementById('hino-unified-header');
   if (!hdr) return;
+  const now = performance.now();
+  if (now < compactHeaderLockUntil) return;
   const y = window.scrollY || document.documentElement.scrollTop || 0;
-  if (!compactHeaderActive && y > 48) {
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  // v154: Only compact header when page actually has >= 160px scrollable room (prevents sticky-header height reflow from clamping scrollY back to 0 and causing infinite 60fps jitter!)
+  if (!compactHeaderActive && y > 72 && maxScroll >= 160) {
     compactHeaderActive = true;
+    compactHeaderLockUntil = now + 260;
     hdr.classList.add('is-compact-header');
-  } else if (compactHeaderActive && y < 16) {
+  } else if (compactHeaderActive && y <= 4) {
     compactHeaderActive = false;
+    compactHeaderLockUntil = now + 260;
     hdr.classList.remove('is-compact-header');
   }
 }
