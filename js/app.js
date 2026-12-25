@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-155';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-155';
+} from './ai-coach.js?v=fix-156';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-156';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-155';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-155';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-156';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-156';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,7 +26,7 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-155';
+} from './cloud-auth.js?v=fix-156';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -5984,27 +5984,104 @@ const SCRAMBLE_FALLBACK_SENTENCES = [
   {"en": "They decided to postpone the outdoor event until next week.", "vi": "Họ quyết định hoãn sự kiện ngoài trời sang tuần sau."}
 ];
 
+function persistAutoExampleViToCustomVocab(card, viText) {
+  const cleanVi = String(viText || '').trim();
+  if (!card || !cleanVi || card.isIdiomCard) return;
+  const pid = card.parentId ?? card.id;
+  if (pid === undefined || pid === null) return;
+  const list = Array.isArray(state.customVocab) ? state.customVocab : [];
+  const item = list.find(v => v && String(v.id) === String(pid));
+  if (!item) return;
+  let changed = false;
+  const senseIdx = Number.isInteger(card.senseIdx) ? card.senseIdx : 0;
+  if (Array.isArray(item.senses) && item.senses[senseIdx]) {
+    if (!String(item.senses[senseIdx].exampleVi || '').trim()) {
+      item.senses[senseIdx].exampleVi = cleanVi;
+      changed = true;
+    }
+    if (senseIdx === 0 && !String(item.exampleVi || '').trim()) {
+      item.exampleVi = cleanVi;
+      changed = true;
+    }
+  } else if (!String(item.exampleVi || '').trim()) {
+    item.exampleVi = cleanVi;
+    changed = true;
+  }
+  if (changed) {
+    try { saveState(); } catch (_) {}
+  }
+}
+
+function hydrateScrambleQuestionVi(q, idx = 0) {
+  if (!q || q.type !== 'scramble' || !q.viPending || !q.targetSentence) return;
+  translateEnglishSentenceToVi(q.targetSentence).then((vi) => {
+    const cleanVi = String(vi || '').trim();
+    if (cleanVi) {
+      q.targetVi = cleanVi;
+      q.viPending = false;
+      q.viFailed = false;
+      if (q.card && !String(q.card.exampleVi || '').trim()) {
+        q.card.exampleVi = cleanVi;
+      }
+      persistAutoExampleViToCustomVocab(q.card, cleanVi);
+    } else {
+      q.viPending = false;
+      q.viFailed = true;
+      // Only swap to a guaranteed EN+VI fallback sentence if user hasn't started picking chips yet
+      if (!q.answered && (!q.pickedTokenIds || !q.pickedTokenIds.length)) {
+        const fb = SCRAMBLE_FALLBACK_SENTENCES[idx % SCRAMBLE_FALLBACK_SENTENCES.length];
+        const fbWords = fb.en.split(/\s+/).filter(Boolean);
+        q.targetSentence = fb.en;
+        q.targetVi = fb.vi;
+        q.poolTokens = shuffleArr(fbWords.map((w, i) => ({ id: i, text: w })));
+        q.isFallbackSentence = true;
+      }
+    }
+    const round = ui.fcExerciseRound;
+    if (round && !round.finished && round.questions[round.index] === q) {
+      updateExerciseInPlace();
+    }
+  }).catch(() => {
+    q.viPending = false;
+    q.viFailed = true;
+  });
+}
+
 function buildScrambleQuestion(card, idx) {
   let rawEn = String(card?.example || '').trim().replace(/^["']|["']$/g, '');
-  let rawVi = String(card?.exampleVi || card?.meaning || '').trim();
+  let rawExVi = String(card?.exampleVi || '').trim();
   let words = rawEn.split(/\s+/).filter(Boolean);
+  let isFallbackSentence = false;
+  let viPending = false;
+
   if (words.length < 4 || words.length > 13) {
     const fb = SCRAMBLE_FALLBACK_SENTENCES[idx % SCRAMBLE_FALLBACK_SENTENCES.length];
     rawEn = fb.en;
-    rawVi = fb.vi;
+    rawExVi = fb.vi;
     words = rawEn.split(/\s+/).filter(Boolean);
+    isFallbackSentence = true;
+  } else if (!rawExVi) {
+    // Never substitute single-word card.meaning as the full sentence prompt!
+    // Auto-translate the actual English example sentence in the background immediately.
+    viPending = true;
   }
+
   const poolTokens = shuffleArr(words.map((w, i) => ({ id: i, text: w })));
-  return {
+  const q = {
     type: 'scramble',
-    card: card || { id: `sc-${idx}`, displayNo: idx + 1, word: rawEn, meaning: rawVi, example: rawEn, exampleVi: rawVi, tip: 'Chú ý trật tự Chủ ngữ → Động từ → Tân ngữ → Trạng ngữ.' },
+    card: card || { id: `sc-${idx}`, displayNo: idx + 1, word: rawEn, meaning: rawExVi, example: rawEn, exampleVi: rawExVi, tip: 'Chú ý trật tự Chủ ngữ → Động từ → Tân ngữ → Trạng ngữ.' },
     targetSentence: rawEn,
-    targetVi: rawVi,
+    targetVi: rawExVi,
+    viPending,
+    viFailed: false,
+    isFallbackSentence,
     poolTokens,
     pickedTokenIds: [],
     answered: false,
     correct: false
   };
+  if (viPending) hydrateScrambleQuestionVi(q, idx);
+  return q;
 }
 
 function makeExamQuestion(ex, i) {
@@ -6241,7 +6318,7 @@ function pickWeightedUniqueVocab(items, count, weightFn) {
 }
 
 function recordVocabExerciseOutcome(q, isCorrect, roundMode = 'mix') {
-  if (!q || !q.card || q.type === 'exam' || q.type === 'error' || q.card.isIdiomCard) return;
+  if (!q || !q.card || q.type === 'exam' || q.type === 'error' || q.card.isIdiomCard || q.isFallbackSentence) return;
   const pid = q.card.parentId ?? q.card.id;
   if (pid === undefined || pid === null) return;
   const now = new Date().toISOString();
@@ -6423,8 +6500,13 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
   const questions = picked.map((card, i) => {
     const qType = (mode === 'mix' || isMasteredReview) ? mixCycle[i % mixCycle.length] : mode;
     if (qType === 'scramble') {
-      return buildScrambleQuestion(card, i);
+      const exWords = String(card?.example || '').trim().replace(/^["']|["']$/g, '').split(/\s+/).filter(Boolean);
+      if (exWords.length >= 4 && exWords.length <= 13) {
+        return buildScrambleQuestion(card, i);
+      }
+      // Card has no suitable 4-13 word example sentence -> test the word directly via vi2en instead of an unrelated fallback sentence
     }
+    const effectiveType = (qType === 'scramble') ? 'vi2en' : qType;
     const distractorPool = card.isIdiomCard ? allIdiomCards : allSenses;
     const distractors = shuffleArr(
       distractorPool.filter(other =>
@@ -6433,7 +6515,7 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
       )
     ).slice(0, 3);
 
-    if (qType === 'fill') {
+    if (effectiveType === 'fill') {
       const cloze = buildClozeSentence(card);
       return {
         type: 'fill',
@@ -6454,15 +6536,15 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
       word: opt.word,
       meaning: opt.meaning,
       pos: opt.pos,
-      label: qType === 'en2vi'
+      label: effectiveType === 'en2vi'
         ? opt.meaning
-        : qType === 'vi2en'
+        : effectiveType === 'vi2en'
           ? opt.word
           : `${opt.word} — ${opt.meaning}`
     }));
 
     return {
-      type: qType,
+      type: effectiveType,
       card,
       options: rawOptions,
       selectedIdx: -1,
@@ -6641,6 +6723,11 @@ function submitVocabExerciseScramble() {
   if (!q || q.answered || q.type !== 'scramble') return;
   if (!q.pickedTokenIds.length) {
     showToast('⚠️ Hãy bấm chọn các từ để ghép thành câu trước nhé!');
+    return;
+  }
+  if (q.pickedTokenIds.length < q.poolTokens.length) {
+    const remaining = q.poolTokens.length - q.pickedTokenIds.length;
+    showToast(`⚠️ Còn ${remaining} từ chưa ghép — hãy chọn đủ tất cả các từ bên dưới rồi kiểm tra nhé!`);
     return;
   }
   clearFcExAutoTimer();
@@ -6841,8 +6928,9 @@ function renderVocabExercises(deck) {
           <div class="fc-ex-prompt-kicker">Tìm chỗ sai & cách sửa đúng trong câu sau:</div>
           <div class="fc-ex-cloze en-text">${escapeHtml(q.errorItem.prompt)}</div>
         ` : q.type === 'scramble' ? `
-          <div class="fc-ex-prompt-kicker">Bấm ghép các từ bên dưới thành câu tiếng Anh hoàn chỉnh:</div>
-          <div class="fc-ex-prompt-main">${escapeHtml(q.targetVi)}</div>
+          <div class="fc-ex-prompt-kicker">Bấm ghép tất cả ${q.poolTokens.length} từ bên dưới thành câu tiếng Anh hoàn chỉnh:</div>
+          <div class="fc-ex-prompt-main">${q.targetVi ? escapeHtml(q.targetVi) : (q.viPending ? '⏳ Đang tự dịch nghĩa câu ví dụ...' : `Ghép câu có chứa từ "${escapeHtml(card.word || '')}"`)}</div>
+          ${(!q.targetVi && card.meaning) ? `<div class="fc-ex-prompt-sub"><span>Từ trọng tâm: <strong class="en-text">${escapeHtml(card.word || '')}</strong> — ${escapeHtml(card.meaning)}</span></div>` : ''}
         ` : q.type === 'en2vi' ? `
           <div class="fc-ex-prompt-kicker">Từ tiếng Anh này có nghĩa là gì?</div>
           <div class="fc-ex-prompt-main en-text">${escapeHtml(card.word)}</div>
@@ -6904,7 +6992,7 @@ function renderVocabExercises(deck) {
           ${!q.answered ? `
             <div class="fc-sc-actions">
               <button type="button" class="btn-3d btn-white btn-sm" id="fc-sc-clear-btn">↺ Xóa chọn</button>
-              <button type="button" class="btn-3d btn-green" id="fc-sc-check-btn">Kiểm tra câu</button>
+              <button type="button" class="btn-3d btn-green" id="fc-sc-check-btn">Kiểm tra câu (${q.pickedTokenIds.length}/${q.poolTokens.length})</button>
             </div>
           ` : ''}
         </div>
