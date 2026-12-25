@@ -695,6 +695,28 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
   // Merge vocabOverrides (newer wins per word id)
   const mergedVocabOverrides = { ...(older.vocabOverrides || {}), ...(newer.vocabOverrides || {}) };
 
+  // v155: Merge vocabMasteryStats (SRS correctStreak, auto-mastery & masteredReviewWrongs) across devices
+  const mergedMasteryStats = {};
+  const statIds = new Set([
+    ...Object.keys(older.vocabMasteryStats || {}),
+    ...Object.keys(newer.vocabMasteryStats || {})
+  ]);
+  for (const sid of statIds) {
+    const oS = older.vocabMasteryStats?.[sid] || null;
+    const nS = newer.vocabMasteryStats?.[sid] || null;
+    if (!oS) { mergedMasteryStats[sid] = { ...nS }; continue; }
+    if (!nS) { mergedMasteryStats[sid] = { ...oS }; continue; }
+    const oTs = Date.parse(oS.updatedAt || oS.lastCorrectAt || 0) || 0;
+    const nTs = Date.parse(nS.updatedAt || nS.lastCorrectAt || 0) || 0;
+    const primary = nTs >= oTs ? nS : oS;
+    const secondary = nTs >= oTs ? oS : nS;
+    mergedMasteryStats[sid] = {
+      ...secondary,
+      ...primary,
+      totalCorrect: Math.max(Number(oS.totalCorrect) || 0, Number(nS.totalCorrect) || 0)
+    };
+  }
+
   // Merge unitNotes (keep non-empty notes from both; newer wins if both non-empty)
   const mergedUnitNotes = { ...(older.unitNotes || {}) };
   for (const [k, note] of Object.entries(newer.unitNotes || {})) {
@@ -778,6 +800,7 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
     customVocab: mergedCustomVocab,
     vocabStatus: mergedVocabStatus,
     vocabOverrides: mergedVocabOverrides,
+    vocabMasteryStats: mergedMasteryStats,
     unitNotes: mergedUnitNotes,
     bookDrafts: mergedBookDrafts,
     studySession: latestSession || null,

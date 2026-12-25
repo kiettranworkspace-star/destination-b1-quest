@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-154';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-154';
+} from './ai-coach.js?v=fix-155';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-155';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-154';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-154';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-155';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-155';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,7 +26,7 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-154';
+} from './cloud-auth.js?v=fix-155';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -112,6 +112,7 @@ function createDefaultState() {
     savedIdiomIds: [], // ['id-001', ...]
     rememberedIdiomIds: [], // ['id-001', ...] marked as remembered (sinks to bottom & available in Quick Review)
     vocabStatus: {},
+    vocabMasteryStats: {},
     customVocab: [],
     vocabOverrides: {}, // { [id]: { word, pos, ipa, meaning, example, tip } }
     deletedVocabIds: [], // [id, ...]
@@ -2398,20 +2399,46 @@ const CAPY_GALLERY = [
 ];
 
 let heroCapyTimerId = null;
+let lastHeroCapyGalleryIdx = 0;
+
+function isUserAvatarSrc(src) {
+  return !!(state?.userAvatar && src && src === state.userAvatar);
+}
+
+function applyAvatarVisualClass(imgEl, src) {
+  if (!imgEl) return;
+  const isAvt = isUserAvatarSrc(src);
+  imgEl.classList.toggle('is-user-avatar-mode', isAvt);
+  imgEl.parentElement?.classList.toggle('is-showing-user-avatar', isAvt);
+}
 
 function pickNextDistinctHeroCapy(currentSrc = ui.heroCapySrc) {
-  const cornerSrc = getCornerCapySrc();
-  const curIdx = Math.max(0, CAPY_GALLERY.indexOf(currentSrc));
-  for (let step = 1; step <= CAPY_GALLERY.length; step++) {
-    const candidate = CAPY_GALLERY[(curIdx + step) % CAPY_GALLERY.length];
-    if (candidate !== cornerSrc) return candidate;
+  // v155: Alternate user's uploaded avatar with Capybara on BOTH Hero Banner and Header Logo
+  const userAvt = String(state?.userAvatar || '').trim();
+  if (userAvt && currentSrc !== userAvt) {
+    return userAvt;
   }
-  return CAPY_GALLERY[(curIdx + 1) % CAPY_GALLERY.length];
+  const cornerSrc = getCornerCapySrc();
+  const baseIdx = CAPY_GALLERY.indexOf(currentSrc);
+  const startIdx = baseIdx >= 0 ? baseIdx : lastHeroCapyGalleryIdx;
+  for (let step = 1; step <= CAPY_GALLERY.length; step++) {
+    const nextIdx = (startIdx + step) % CAPY_GALLERY.length;
+    const candidate = CAPY_GALLERY[nextIdx];
+    if (candidate !== cornerSrc) {
+      lastHeroCapyGalleryIdx = nextIdx;
+      return candidate;
+    }
+  }
+  lastHeroCapyGalleryIdx = (startIdx + 1) % CAPY_GALLERY.length;
+  return CAPY_GALLERY[lastHeroCapyGalleryIdx];
 }
 
 function smoothSwapCapyImg(imgEl, nextSrc) {
   if (!imgEl || !nextSrc) return;
-  if ((imgEl.dataset.targetSrc || imgEl.getAttribute('src')) === nextSrc) return;
+  if ((imgEl.dataset.targetSrc || imgEl.getAttribute('src')) === nextSrc) {
+    applyAvatarVisualClass(imgEl, nextSrc);
+    return;
+  }
   imgEl.dataset.targetSrc = nextSrc;
 
   // Preload next image so the dissolve never flashes blank
@@ -2427,7 +2454,8 @@ function smoothSwapCapyImg(imgEl, nextSrc) {
     imgEl._swapTimer = setTimeout(() => {
       if (imgEl.dataset.targetSrc !== nextSrc) return;
       imgEl.setAttribute('src', nextSrc);
-      refreshCapyAccessories(imgEl.parentElement);
+      applyAvatarVisualClass(imgEl, nextSrc);
+      if (!isUserAvatarSrc(nextSrc)) refreshCapyAccessories(imgEl.parentElement);
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           imgEl.classList.remove('is-swapping');
@@ -2446,13 +2474,17 @@ function smoothSwapCapyImg(imgEl, nextSrc) {
 function syncHeaderLogoCapy(nextSrc) {
   const logoImg = document.getElementById('hino-header-capy-img');
   if (!logoImg || !nextSrc) return;
-  if (logoImg.getAttribute('src') === nextSrc) return;
+  if (logoImg.getAttribute('src') === nextSrc) {
+    applyAvatarVisualClass(logoImg, nextSrc);
+    return;
+  }
   const pre = new Image();
   pre.src = nextSrc;
   const applyNow = () => {
     if (ui.heroCapySrc !== nextSrc) return;
     logoImg.setAttribute('src', nextSrc);
-    refreshCapyAccessories(logoImg.parentElement);
+    applyAvatarVisualClass(logoImg, nextSrc);
+    if (!isUserAvatarSrc(nextSrc)) refreshCapyAccessories(logoImg.parentElement);
   };
   if (pre.complete) applyNow();
   else {
@@ -2463,8 +2495,8 @@ function syncHeaderLogoCapy(nextSrc) {
 
 function applyHeroCapySrc(nextSrc) {
   ui.heroCapySrc = nextSrc;
-  const img = document.querySelector('#owl-mascot-btn img');
-  if (img) smoothSwapCapyImg(img, nextSrc);
+  const heroImg = document.getElementById('hero-capy-parallax') || document.querySelector('#owl-mascot-btn img');
+  if (heroImg) smoothSwapCapyImg(heroImg, nextSrc);
   syncHeaderLogoCapy(nextSrc);
 }
 
@@ -3661,12 +3693,12 @@ function renderDailyPath() {
 
             </div>
 
-            <div class="home-hero-art hero-mascot-open">
+            <div class="home-hero-art hero-mascot-open ${isUserAvatarSrc(ui.heroCapySrc) ? 'is-showing-user-avatar' : ''}">
               <p class="sunlit-tag mascot-bubble home-mascot-note" id="owl-bubble-text">${getActiveHeroQuote()}</p>
               <p class="sunlit-tag mascot-bubble home-birthday-speech">Chúc mừng sinh nhật!</p>
               <button type="button" id="owl-mascot-btn" aria-label="Đổi tạo dáng và lời nhắn của HiNo">
                 <span class="capy-stage-shell" data-capy-placement="hero">
-                  <img class="mascot-capy-photo hero-mascot-img" id="hero-capy-parallax" src="${ui.heroCapySrc}" alt="HiNo Capybara">
+                  <img class="mascot-capy-photo hero-mascot-img ${isUserAvatarSrc(ui.heroCapySrc) ? 'is-user-avatar-mode' : ''}" id="hero-capy-parallax" src="${ui.heroCapySrc}" alt="HiNo Capybara">
                   ${renderCapyAccessories(getActiveVietnamTheme().id, ui.heroCapySrc, 'hero')}
                 </span>
               </button>
@@ -6133,6 +6165,141 @@ function renderExamPromptHtml(q) {
   return prompt.split(/_{3,}/).map(part => escapeHtml(part)).join(blankHtml);
 }
 
+
+// ============================================================================
+// v155: ADAPTIVE SRS FREQUENCY DECAY + AUTO-MASTERY (5 STREAK) + MASTERED REVIEW (>3 WRONGS DEMOTION)
+// ============================================================================
+const AUTO_MASTER_STREAK_TARGET = 5;
+const MASTERED_MAX_ALLOWED_WRONGS = 3; // > 3 (4th wrong) demotes back to unmastered
+
+function getVocabMasteryStat(wordId) {
+  if (!state.vocabMasteryStats || typeof state.vocabMasteryStats !== 'object') {
+    state.vocabMasteryStats = {};
+  }
+  const key = String(wordId);
+  const raw = state.vocabMasteryStats[key];
+  return {
+    correctStreak: Math.max(0, Number(raw?.correctStreak) || 0),
+    totalCorrect: Math.max(0, Number(raw?.totalCorrect) || 0),
+    lastCorrectAt: String(raw?.lastCorrectAt || ''),
+    masteredAt: String(raw?.masteredAt || ''),
+    masteredReviewWrongs: Math.max(0, Number(raw?.masteredReviewWrongs) || 0),
+    updatedAt: String(raw?.updatedAt || '')
+  };
+}
+
+function setVocabMasteryStat(wordId, patch) {
+  if (!state.vocabMasteryStats || typeof state.vocabMasteryStats !== 'object') {
+    state.vocabMasteryStats = {};
+  }
+  const key = String(wordId);
+  const cur = getVocabMasteryStat(key);
+  state.vocabMasteryStats[key] = { ...cur, ...patch, updatedAt: new Date().toISOString() };
+  return state.vocabMasteryStats[key];
+}
+
+function markWordManuallyMastered(wordId) {
+  const now = new Date().toISOString();
+  setVocabMasteryStat(wordId, {
+    masteredAt: now,
+    masteredReviewWrongs: 0
+  });
+}
+
+function getAdaptiveVocabWeight(wordId) {
+  const st = getVocabMasteryStat(wordId);
+  // Frequency decays steadily as consecutive correct answers increase (0 -> 4)
+  const decayTable = [1.0, 0.72, 0.48, 0.28, 0.14];
+  let w = st.correctStreak < decayTable.length ? decayTable[st.correctStreak] : 0.06;
+  // Gentle spaced-repetition time boost if last correct was > 24h ago
+  const lastTs = Date.parse(st.lastCorrectAt || 0) || 0;
+  if (lastTs > 0 && Date.now() - lastTs > 86400000) {
+    w = Math.min(1.0, w * 1.35);
+  }
+  return w;
+}
+
+function pickWeightedUniqueVocab(items, count, weightFn) {
+  const pool = [...items];
+  const picked = [];
+  while (pool.length && picked.length < count) {
+    let totalW = 0;
+    const weights = pool.map(it => {
+      const w = Math.max(0.02, Number(weightFn(it)) || 0.5);
+      totalW += w;
+      return w;
+    });
+    let r = Math.random() * totalW;
+    let chosenIdx = pool.length - 1;
+    for (let i = 0; i < pool.length; i++) {
+      r -= weights[i];
+      if (r <= 0) { chosenIdx = i; break; }
+    }
+    picked.push(pool.splice(chosenIdx, 1)[0]);
+  }
+  return picked;
+}
+
+function recordVocabExerciseOutcome(q, isCorrect, roundMode = 'mix') {
+  if (!q || !q.card || q.type === 'exam' || q.type === 'error' || q.card.isIdiomCard) return;
+  const pid = q.card.parentId ?? q.card.id;
+  if (pid === undefined || pid === null) return;
+  const now = new Date().toISOString();
+  const stat = getVocabMasteryStat(pid);
+
+  if (roundMode === 'mastered_review') {
+    if (isCorrect) {
+      setVocabMasteryStat(pid, {
+        totalCorrect: stat.totalCorrect + 1,
+        lastCorrectAt: now
+      });
+    } else {
+      const nextWrongs = stat.masteredReviewWrongs + 1;
+      if (nextWrongs > MASTERED_MAX_ALLOWED_WRONGS) {
+        // Demote back to unmastered (Chưa thuộc) & reset streak so it returns to regular Bài tập at full frequency!
+        state.vocabStatus[pid] = 'learning';
+        setVocabMasteryStat(pid, {
+          correctStreak: 0,
+          masteredReviewWrongs: 0,
+          masteredAt: ''
+        });
+        showToast(`🔁 "${q.card.word}" đã sai quá ${MASTERED_MAX_ALLOWED_WRONGS} lần khi kiểm tra từ đã thuộc → Tự động đưa về Chưa thuộc để ôn lại từ đầu!`);
+      } else {
+        setVocabMasteryStat(pid, { masteredReviewWrongs: nextWrongs });
+        showToast(`⚠️ "${q.card.word}" sai lần ${nextWrongs}/${MASTERED_MAX_ALLOWED_WRONGS} (sai quá ${MASTERED_MAX_ALLOWED_WRONGS} lần sẽ quay về Chưa thuộc)`);
+      }
+    }
+    saveState();
+    return;
+  }
+
+  // Regular practice mode ('mix' etc.): adaptive frequency decay + auto-mastery after 5 consecutive correct answers
+  if (isCorrect) {
+    const nextStreak = stat.correctStreak + 1;
+    const patch = {
+      correctStreak: nextStreak,
+      totalCorrect: stat.totalCorrect + 1,
+      lastCorrectAt: now
+    };
+    const curStatus = getVocabStatus(pid);
+    if (curStatus !== 'mastered') {
+      if (nextStreak >= AUTO_MASTER_STREAK_TARGET) {
+        state.vocabStatus[pid] = 'mastered';
+        patch.masteredAt = now;
+        patch.masteredReviewWrongs = 0;
+        showToast(`🎓 "${q.card.word}" đúng ${AUTO_MASTER_STREAK_TARGET} lần liên tiếp → Tự động chuyển vào mục Đã thuộc!`);
+      } else if (curStatus === 'new') {
+        state.vocabStatus[pid] = 'learning';
+      }
+    }
+    setVocabMasteryStat(pid, patch);
+  } else {
+    // Wrong answer resets consecutive streak to 0 -> jumps right back to 100% frequency
+    setVocabMasteryStat(pid, { correctStreak: 0 });
+  }
+  saveState();
+}
+
 function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', customPool = null) {
   const isRetry = Array.isArray(customPool) && customPool.length > 0;
   if (mode === 'exam') {
@@ -6193,16 +6360,31 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
   });
 
   const allIdiomCards = IDIOMS_100.map((it, idx) => idiomToExerciseCard(it, idx + 1));
-  const source = isRetry ? customPool : deck;
+  const isMasteredReview = mode === 'mastered_review';
+  let source = isRetry ? customPool : deck;
+  if (!isRetry) {
+    if (isMasteredReview) {
+      source = deck.filter(item => getVocabStatus(item.parentId ?? item.id) === 'mastered');
+      if (!source.length) return { mode: 'mastered_review', questions: [], index: 0, score: 0, streak: 0, bestStreak: 0, xpEarned: 0, missedCards: [], finished: false };
+    } else if (mode === 'mix') {
+      // Regular Bài tập focuses on unmastered words (mastered words move to the dedicated Kiểm tra từ đã thuộc tab)
+      const unmastered = deck.filter(item => getVocabStatus(item.parentId ?? item.id) !== 'mastered');
+      if (unmastered.length > 0) source = unmastered;
+    }
+  }
   if (!source.length && !(state.rememberedIdiomIds || []).length) return null;
   const allSenses = expandVocabToSenseItems(getAllVocab());
-  const totalTarget = isRetry ? source.length : (20 + Math.floor(Math.random() * 11));
+  const totalTarget = isRetry
+    ? source.length
+    : isMasteredReview
+      ? Math.min(source.length, 20 + Math.floor(Math.random() * 11))
+      : (20 + Math.floor(Math.random() * 11));
   const bonusExamCount = (!isRetry && mode === 'mix') ? (2 + Math.floor(Math.random() * 2)) : 0; // 2–3 IELTS/TOEIC
   const bonusErrCount = (!isRetry && mode === 'mix') ? 2 : 0; // 2 Error-spotting
 
-  // Mastered idioms appear occasionally: 33% chance per mastered idiom on every new round
+  // Mastered idioms appear occasionally in regular mix only
   let rolledIdiomCards = [];
-  if (!isRetry) {
+  if (!isRetry && !isMasteredReview) {
     const rememberedSet = new Set(state.rememberedIdiomIds || []);
     if (rememberedSet.size > 0) {
       const candidates = allIdiomCards.filter(c => rememberedSet.has(c.idiomId) && Math.random() < 0.33);
@@ -6224,12 +6406,22 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
     if (parentKey) seenKeys.add('p:' + parentKey);
     uniqueSource.push(item);
   }
-  const pickedVocab = uniqueSource.slice(0, Math.min(vocabTarget, uniqueSource.length));
+  const pickedVocab = isRetry
+    ? uniqueSource.slice(0, Math.min(vocabTarget, uniqueSource.length))
+    : isMasteredReview
+      // Prioritize mastered words that have prior review mistakes (1-3) so vulnerable words get verified sooner
+      ? pickWeightedUniqueVocab(uniqueSource, Math.min(vocabTarget, uniqueSource.length), (it) => {
+          const st = getVocabMasteryStat(it.parentId ?? it.id);
+          return 1 + (st.masteredReviewWrongs * 0.75);
+        })
+      // Regular mix: adaptive frequency decay as consecutive correct streak increases!
+      : pickWeightedUniqueVocab(uniqueSource, Math.min(vocabTarget, uniqueSource.length), (it) => getAdaptiveVocabWeight(it.parentId ?? it.id));
+
   const picked = rolledIdiomCards.length ? shuffleArr([...pickedVocab, ...rolledIdiomCards]) : pickedVocab;
   const mixCycle = ['en2vi', 'vi2en', 'fill', 'listen', 'scramble'];
 
   const questions = picked.map((card, i) => {
-    const qType = mode === 'mix' ? mixCycle[i % mixCycle.length] : mode;
+    const qType = (mode === 'mix' || isMasteredReview) ? mixCycle[i % mixCycle.length] : mode;
     if (qType === 'scramble') {
       return buildScrambleQuestion(card, i);
     }
@@ -6372,6 +6564,7 @@ function answerVocabExerciseOption(optIdx) {
   q.answered = true;
   q.correct = !!opt.isCorrect;
 
+  recordVocabExerciseOutcome(q, q.correct, round.mode);
   if (q.correct) {
     round.score++;
     round.streak++;
@@ -6420,6 +6613,7 @@ function submitVocabExerciseFill(rawVal) {
   q.answered = true;
   q.correct = normUser === normExp || normUser === normAlt;
 
+  recordVocabExerciseOutcome(q, q.correct, round.mode);
   if (q.correct) {
     round.score++;
     round.streak++;
@@ -6460,6 +6654,7 @@ function submitVocabExerciseScramble() {
   q.answered = true;
   q.correct = normBuilt === normTarget;
 
+  recordVocabExerciseOutcome(q, q.correct, round.mode);
   if (q.correct) {
     round.score++;
     round.streak++;
@@ -6507,23 +6702,43 @@ function renderVocabExercises(deck) {
   if (!deck.length) {
     return `<div class="card" style="text-align:center;padding:44px 20px;"><h3 style="margin:0 0 12px;">Không có từ nào khớp bộ lọc để tạo bài tập!</h3><button type="button" id="fc-reset-filter-btn" class="btn-3d btn-indigo btn-sm">Xem tất cả từ</button></div>`;
   }
-  if (!ui.fcExerciseRound || !ui.fcExerciseRound.questions?.length) {
-    ui.fcExerciseRound = createVocabExerciseRound(deck, ui.fcExerciseMode || 'mix');
-  }
-  const round = ui.fcExerciseRound;
-  const activeMode = ui.fcExerciseMode === 'ai_exam' ? 'ai_exam' : 'mix';
+  const activeMode = ui.fcExerciseMode === 'ai_exam'
+    ? 'ai_exam'
+    : ui.fcExerciseMode === 'mastered_review'
+      ? 'mastered_review'
+      : 'mix';
+  const masteredUniqueCount = getAllVocab().filter(v => getVocabStatus(v.id) === 'mastered').length;
   const modes = [
     { id: 'mix', label: '🎲 Hỗn hợp phản xạ' },
+    { id: 'mastered_review', label: `🧠 Kiểm tra từ đã thuộc (${masteredUniqueCount})` },
     { id: 'ai_exam', label: '🎓 Đề thi AI IELTS / TOEIC (Live)' }
   ];
 
   const modeBar = `
-    <div class="fc-ex-modes is-dual-mode" role="group" aria-label="Chọn chế độ luyện tập">
+    <div class="fc-ex-modes is-triple-mode" role="group" aria-label="Chọn chế độ luyện tập">
       ${modes.map(m => `<button type="button" class="fc-ex-mode-btn ${activeMode === m.id ? 'active' : ''}" data-fc-ex-mode="${m.id}">${m.label}</button>`).join('')}
     </div>`;
 
   if (activeMode === 'ai_exam') {
     return renderLiveAiExamPanel(modeBar, deck);
+  }
+
+  if (!ui.fcExerciseRound || ui.fcExerciseRound.mode !== activeMode || (!ui.fcExerciseRound.questions?.length && activeMode !== 'mastered_review')) {
+    ui.fcExerciseRound = createVocabExerciseRound(deck, activeMode);
+  }
+  const round = ui.fcExerciseRound;
+
+  if (activeMode === 'mastered_review' && (!round || !round.questions?.length)) {
+    return `
+      <section class="card fc-ex-card stack-md">
+        ${modeBar}
+        <div class="ai-exam-intro" style="text-align:center;padding:34px 20px;">
+          <div style="font-size:38px;margin-bottom:8px;">🧠</div>
+          <h3 style="margin:0 0 8px;">Chưa có từ nào trong mục Đã thuộc</h3>
+          <p class="muted" style="max-width:520px;margin:0 auto 16px;">Trả lời đúng liên tiếp <strong>5 lần</strong> ở mục <strong>Hỗn hợp phản xạ</strong> (tần suất xuất hiện sẽ tự giảm dần) hoặc đánh dấu <em>Đã thuộc</em> trong tab Từ vựng để mở khóa bài kiểm tra này.</p>
+          <button type="button" class="btn-3d btn-indigo btn-sm" data-fc-ex-mode="mix">🎲 Quay lại Hỗn hợp phản xạ</button>
+        </div>
+      </section>`;
   }
 
   if (round.finished) {
@@ -6600,6 +6815,18 @@ function renderVocabExercises(deck) {
         <span>Câu <strong>${round.index + 1} / ${round.questions.length}</strong>${q.type === 'exam' ? ` · <span class="badge badge-indigo" title="Mỗi lượt bốc ngẫu nhiên 20–30 câu từ toàn bộ ngân hàng đề">Ngẫu nhiên từ kho ${IELTS_TOEIC_DRILLS.length} câu</span>` : q.type === 'error' ? ` · <span class="badge badge-indigo" title="Mỗi lượt bốc ngẫu nhiên từ toàn bộ ngân hàng sửa lỗi">Ngẫu nhiên từ kho ${ERROR_SPOT_DRILLS.length} câu</span>` : card.isIdiomCard ? ` · <span class="badge badge-amber">✨ Thành ngữ #${card.idiomNum}</span>` : ` · <span class="badge badge-indigo">STT ${card.displayNo || card.parentId}</span>`}</span>
         <div class="fc-ex-meta-right">
           <span class="badge badge-sky">${typeTag}</span>
+          ${(() => {
+            if (!card || q.type === 'exam' || q.type === 'error' || card.isIdiomCard) return '';
+            const st = getVocabMasteryStat(card.parentId ?? card.id);
+            if (activeMode === 'mastered_review') {
+              const cls = st.masteredReviewWrongs >= 2 ? 'badge-amber' : 'badge-indigo';
+              return `<span class="badge ${cls}" title="Sai quá 3 lần từ lúc vào Đã thuộc sẽ tự quay lại Chưa thuộc">🧠 Sai đã thuộc: ${st.masteredReviewWrongs}/${MASTERED_MAX_ALLOWED_WRONGS}</span>`;
+            }
+            if (st.correctStreak > 0) {
+              return `<span class="badge badge-indigo" title="Trả lời đúng 5 lần liên tiếp sẽ tự động đưa vào Đã thuộc">📈 Chuỗi từ: ${st.correctStreak}/${AUTO_MASTER_STREAK_TARGET}</span>`;
+            }
+            return '';
+          })()}
           <span class="badge badge-green">Đúng: ${round.score}</span>
           ${round.streak >= 2 ? `<span class="badge badge-amber">🔥 Combo x${round.streak}</span>` : ''}
         </div>
@@ -8732,7 +8959,7 @@ document.addEventListener('click', async e => {
   const srsBtn = target.closest('[data-srs-rate]');
   if (srsBtn) {
     const id = Number(srsBtn.dataset.cardId), r = srsBtn.dataset.srsRate, prev = getVocabStatus(id);
-    state.vocabStatus[id] = r; saveState(); if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
+    state.vocabStatus[id] = r; if (r === 'mastered') markWordManuallyMastered(id); else if (prev === 'mastered') setVocabMasteryStat(id, { correctStreak: 0, masteredReviewWrongs: 0, masteredAt: '' }); saveState(); if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
     if (r === 'mastered') { playSound('correct', state.soundEnabled); if (prev !== 'mastered') awardXp(10, srsBtn); }
     else if (r === 'learning') { playSound('click', state.soundEnabled); if (prev === 'new') awardXp(5, srsBtn); }
     ui.fcFlipped = false;
@@ -8744,7 +8971,7 @@ document.addEventListener('click', async e => {
   if (target.closest('#fc-prev-btn')) { const l = getFlashcardDeck(); if (l.length && ui.fcIndex > 0) { ui.fcIndex = ui.fcIndex - 1; ui.fcFlipped = false; playSound('click', state.soundEnabled); updateFlashcardInPlace('prev'); } return; }
   if (target.closest('#fc-next-btn')) { const l = getFlashcardDeck(); if (l.length) { ui.fcIndex = (ui.fcIndex + 1) % l.length; ui.fcFlipped = false; playSound('click', state.soundEnabled); updateFlashcardInPlace('next'); } return; }
   const cycBtn = target.closest('[data-cycle-status]');
-  if (cycBtn) { const id = Number(cycBtn.dataset.cycleStatus), c = getVocabStatus(id); state.vocabStatus[id] = c === 'new' ? 'learning' : c === 'learning' ? 'mastered' : 'new'; saveState(); if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true }); render(); return; }
+  if (cycBtn) { const id = Number(cycBtn.dataset.cycleStatus), c = getVocabStatus(id); const nxt = c === 'new' ? 'learning' : c === 'learning' ? 'mastered' : 'new'; state.vocabStatus[id] = nxt; if (nxt === 'mastered') markWordManuallyMastered(id); else if (c === 'mastered') setVocabMasteryStat(id, { correctStreak: 0, masteredReviewWrongs: 0, masteredAt: '' }); saveState(); if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true }); render(); return; }
   if (target.closest('#open-add-word-btn')) { openWordModal(null); return; }
   const editWordBtn = target.closest('[data-edit-word]');
   if (editWordBtn) {
