@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-157';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-157';
+} from './ai-coach.js?v=fix-159';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-159';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-157';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-157';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-159';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-159';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,7 +26,7 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-157';
+} from './cloud-auth.js?v=fix-159';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -2413,24 +2413,22 @@ function applyAvatarVisualClass(imgEl, src) {
 }
 
 function pickNextDistinctHeroCapy(currentSrc = ui.heroCapySrc) {
-  // v155: Alternate user's uploaded avatar with Capybara on BOTH Hero Banner and Header Logo
+  // v158: Cycle sequentially through all 10 Capybaras + 1 user avatar (11-slot loop, avatar appears once per full cycle)
   const userAvt = String(state?.userAvatar || '').trim();
-  if (userAvt && currentSrc !== userAvt) {
-    return userAvt;
-  }
+  const playlist = userAvt ? [...CAPY_GALLERY, userAvt] : [...CAPY_GALLERY];
   const cornerSrc = getCornerCapySrc();
-  const baseIdx = CAPY_GALLERY.indexOf(currentSrc);
-  const startIdx = baseIdx >= 0 ? baseIdx : lastHeroCapyGalleryIdx;
-  for (let step = 1; step <= CAPY_GALLERY.length; step++) {
-    const nextIdx = (startIdx + step) % CAPY_GALLERY.length;
-    const candidate = CAPY_GALLERY[nextIdx];
-    if (candidate !== cornerSrc) {
+  const curIdx = playlist.indexOf(currentSrc);
+  const startIdx = curIdx >= 0 ? curIdx : (lastHeroCapyGalleryIdx % playlist.length);
+  for (let step = 1; step <= playlist.length; step++) {
+    const nextIdx = (startIdx + step) % playlist.length;
+    const candidate = playlist[nextIdx];
+    if (candidate === userAvt || candidate !== cornerSrc) {
       lastHeroCapyGalleryIdx = nextIdx;
       return candidate;
     }
   }
-  lastHeroCapyGalleryIdx = (startIdx + 1) % CAPY_GALLERY.length;
-  return CAPY_GALLERY[lastHeroCapyGalleryIdx];
+  lastHeroCapyGalleryIdx = (startIdx + 1) % playlist.length;
+  return playlist[lastHeroCapyGalleryIdx];
 }
 
 function smoothSwapCapyImg(imgEl, nextSrc) {
@@ -10219,7 +10217,7 @@ document.addEventListener('pointermove', (ev) => {
   const bg = document.getElementById('hero-bg-parallax');
   const capy = document.getElementById('hero-capy-parallax');
   if (bg) bg.style.transform = `translate3d(${x * -14}px, ${y * -10}px, 0) scale(1.03)`;
-  if (capy) capy.style.transform = `translate3d(${x * 10}px, ${y * 7}px, 0)`;
+  if (capy) capy.style.transform = capy.classList.contains('is-user-avatar-mode') ? 'none' : `translate3d(${x * 10}px, ${y * 7}px, 0)`;
 }, { passive: true });
 
 // v157: Custom User Avatar Upload (HD center-crop up to 640x640 crisp WebP/JPEG, Cloud-sync safe)
@@ -10259,13 +10257,13 @@ function renderCrispSquareAvatar(img, targetSize) {
 }
 
 function encodeAvatarCanvasFitCloud(img) {
-  const MAX_LEN = 165000; // safely below Firestore 180k guard
+  const MAX_LEN = 175000; // safely below Firestore 180k guard
   const attempts = [
+    { size: 1024, mime: 'image/webp', q: 0.94 },
+    { size: 800, mime: 'image/webp', q: 0.92 },
     { size: 640, mime: 'image/webp', q: 0.92 },
-    { size: 640, mime: 'image/webp', q: 0.86 },
-    { size: 512, mime: 'image/webp', q: 0.88 },
-    { size: 512, mime: 'image/jpeg', q: 0.90 },
-    { size: 420, mime: 'image/jpeg', q: 0.84 }
+    { size: 640, mime: 'image/jpeg', q: 0.92 },
+    { size: 512, mime: 'image/jpeg', q: 0.88 }
   ];
   let best = '';
   let cachedSize = 0;
@@ -10305,7 +10303,9 @@ function processUserAvatarFile(file) {
       renderAccountAuthModal();
       if (typeof applyHeroCapySrc === 'function') applyHeroCapySrc(dataUrl);
       else if (typeof syncHeaderLogoCapy === 'function') syncHeaderLogoCapy(dataUrl);
-      if (typeof showToast === 'function') showToast(`✅ Đã cập nhật ảnh đại diện HD (${size}×${size}px)!`);
+      const srcW = img.naturalWidth || img.width; const srcH = img.naturalHeight || img.height;
+      const lowSrcWarn = Math.min(srcW, srcH) < 300 ? ' (Lưu ý: ảnh gốc hơi nhỏ, chọn ảnh gốc nét hơn sẽ đẹp nhất!)' : '';
+      if (typeof showToast === 'function') showToast(`✅ Đã cập nhật ảnh đại diện HD (${size}×${size}px · gốc ${srcW}×${srcH}px)!${lowSrcWarn}`);
     };
     img.src = reader.result;
   };
