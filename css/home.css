@@ -12377,10 +12377,15 @@ html[data-theme="dark"] .ai-exam-err {
   border: 2px solid rgba(99, 102, 241, 0.55) !important;
   box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28) !important;
 }
-#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell.is-showing-user-avatar {
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell.is-showing-user-avatar,
+.hino-preview .home-hero-art .capy-stage-shell.is-showing-user-avatar {
   align-items: center !important;
   justify-content: center !important;
   overflow: visible !important;
+  animation: none !important;
+  transform: none !important;
+  filter: none !important;
+  will-change: auto !important;
 }
 #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img#hero-capy-parallax.hero-mascot-img.is-user-avatar-mode,
 #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .mascot-capy-photo.is-user-avatar-mode,
@@ -12403,7 +12408,7 @@ html[data-theme="dark"] .ai-exam-err {
   animation: none !important;
   will-change: auto !important;
   transform: none !important;
-  image-rendering: -webkit-optimize-contrast !important;
+  image-rendering: auto !important;
 }
 .fc-ex-modes.is-triple-mode {
   display: grid !important;

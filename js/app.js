@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-159';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-159';
+} from './ai-coach.js?v=fix-160';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-160';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-159';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-159';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-160';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-160';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,7 +26,7 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-159';
+} from './cloud-auth.js?v=fix-160';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -646,6 +646,9 @@ function formatTimeShort(isoStr) {
 }
 
 function updateAccountHeaderUi() {
+  if (state?.userAvatar && hdAvatarLoadedForKey !== getHdAvatarKey()) {
+    hydrateHdAvatarFromIdb();
+  }
   const btn = document.getElementById('header-account-btn');
   const avatarEl = document.getElementById('header-account-avatar');
   const labelEl = document.getElementById('header-account-label');
@@ -661,7 +664,7 @@ function updateAccountHeaderUi() {
     if (avatarEl) {
       if (state.userAvatar) {
         avatarEl.classList.add('has-photo');
-        avatarEl.innerHTML = `<img class="header-avt-img" src="${state.userAvatar}" alt="Avatar" />`;
+        avatarEl.innerHTML = `<img class="header-avt-img" src="${getDisplayUserAvatarSrc()}" alt="Avatar" />`;
       } else {
         avatarEl.classList.remove('has-photo');
         avatarEl.textContent = '👤';
@@ -692,7 +695,7 @@ function updateAccountHeaderUi() {
     if (avatarEl) {
       if (state.userAvatar) {
         avatarEl.classList.add('has-photo');
-        avatarEl.innerHTML = `<img class="header-avt-img" src="${state.userAvatar}" alt="Avatar" />`;
+        avatarEl.innerHTML = `<img class="header-avt-img" src="${getDisplayUserAvatarSrc()}" alt="Avatar" />`;
       } else {
         avatarEl.classList.remove('has-photo');
         avatarEl.textContent = '👤';
@@ -1133,7 +1136,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       <div class="auth-account-card">
         <div class="auth-avatar-upload-wrap" id="account-avatar-trigger" title="Bấm để tải ảnh đại diện của bạn">
           <div class="auth-avatar-circle">
-            ${state.userAvatar ? `<img src="${state.userAvatar}" alt="Avatar" />` : escapeHtml(initial)}
+            ${getDisplayUserAvatarSrc() ? `<img src="${getDisplayUserAvatarSrc()}" alt="Avatar" />` : escapeHtml(initial)}
           </div>
           <span class="auth-avatar-cam-badge" aria-hidden="true">📷</span>
           <input type="file" id="account-avatar-file-input" accept="image/*" hidden />
@@ -2401,8 +2404,93 @@ const CAPY_GALLERY = [
 let heroCapyTimerId = null;
 let lastHeroCapyGalleryIdx = 0;
 
+// v160: Lossless Original-File HD Avatar Vault in IndexedDB (0% compression blur on this device)
+const HD_AVATAR_DB_NAME = 'HiNoUserAvatarHdV1';
+const HD_AVATAR_STORE = 'avatars';
+let hdAvatarObjectUrl = '';
+let hdAvatarLoadedForKey = '';
+
+function getHdAvatarKey() {
+  const uname = String(activeAccount?.username || state?.accountUsername || 'default').trim().toLowerCase();
+  return `avt_${uname || 'default'}`;
+}
+
+function openHdAvatarDb() {
+  return new Promise((resolve) => {
+    try {
+      if (typeof indexedDB === 'undefined') return resolve(null);
+      const req = indexedDB.open(HD_AVATAR_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(HD_AVATAR_STORE)) db.createObjectStore(HD_AVATAR_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (_) {
+      resolve(null);
+    }
+  });
+}
+
+async function saveHdAvatarBlob(blob) {
+  try {
+    if (hdAvatarObjectUrl) {
+      try { URL.revokeObjectURL(hdAvatarObjectUrl); } catch (_) {}
+    }
+    hdAvatarObjectUrl = blob ? URL.createObjectURL(blob) : '';
+    hdAvatarLoadedForKey = getHdAvatarKey();
+    const db = await openHdAvatarDb();
+    if (!db) return;
+    await new Promise((resolve) => {
+      const tx = db.transaction(HD_AVATAR_STORE, 'readwrite');
+      const st = tx.objectStore(HD_AVATAR_STORE);
+      if (blob) st.put(blob, hdAvatarLoadedForKey);
+      else st.delete(hdAvatarLoadedForKey);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch (_) {}
+}
+
+async function hydrateHdAvatarFromIdb() {
+  try {
+    const key = getHdAvatarKey();
+    if (hdAvatarLoadedForKey === key && hdAvatarObjectUrl) return hdAvatarObjectUrl;
+    const db = await openHdAvatarDb();
+    if (!db) return '';
+    const blob = await new Promise((resolve) => {
+      const tx = db.transaction(HD_AVATAR_STORE, 'readonly');
+      const req = tx.objectStore(HD_AVATAR_STORE).get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+    hdAvatarLoadedForKey = key;
+    if (blob && blob instanceof Blob) {
+      if (hdAvatarObjectUrl) {
+        try { URL.revokeObjectURL(hdAvatarObjectUrl); } catch (_) {}
+      }
+      hdAvatarObjectUrl = URL.createObjectURL(blob);
+      if (typeof updateAccountHeaderUi === 'function') updateAccountHeaderUi();
+      if (isUserAvatarSrc(ui.heroCapySrc)) {
+        applyHeroCapySrc(hdAvatarObjectUrl);
+      }
+      return hdAvatarObjectUrl;
+    }
+    return '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function getDisplayUserAvatarSrc() {
+  if (!String(state?.userAvatar || '').trim()) return '';
+  return hdAvatarObjectUrl || String(state.userAvatar).trim();
+}
+
 function isUserAvatarSrc(src) {
-  return !!(state?.userAvatar && src && src === state.userAvatar);
+  if (!src) return false;
+  if (hdAvatarObjectUrl && src === hdAvatarObjectUrl) return true;
+  return !!(state?.userAvatar && src === state.userAvatar);
 }
 
 function applyAvatarVisualClass(imgEl, src) {
@@ -2414,7 +2502,7 @@ function applyAvatarVisualClass(imgEl, src) {
 
 function pickNextDistinctHeroCapy(currentSrc = ui.heroCapySrc) {
   // v158: Cycle sequentially through all 10 Capybaras + 1 user avatar (11-slot loop, avatar appears once per full cycle)
-  const userAvt = String(state?.userAvatar || '').trim();
+  const userAvt = getDisplayUserAvatarSrc();
   const playlist = userAvt ? [...CAPY_GALLERY, userAvt] : [...CAPY_GALLERY];
   const cornerSrc = getCornerCapySrc();
   const curIdx = playlist.indexOf(currentSrc);
@@ -3695,7 +3783,7 @@ function renderDailyPath() {
               <p class="sunlit-tag mascot-bubble home-mascot-note" id="owl-bubble-text">${getActiveHeroQuote()}</p>
               <p class="sunlit-tag mascot-bubble home-birthday-speech">Chúc mừng sinh nhật!</p>
               <button type="button" id="owl-mascot-btn" aria-label="Đổi tạo dáng và lời nhắn của HiNo">
-                <span class="capy-stage-shell" data-capy-placement="hero">
+                <span class="capy-stage-shell ${isUserAvatarSrc(ui.heroCapySrc) ? 'is-showing-user-avatar' : ''}" data-capy-placement="hero">
                   <img class="mascot-capy-photo hero-mascot-img ${isUserAvatarSrc(ui.heroCapySrc) ? 'is-user-avatar-mode' : ''}" id="hero-capy-parallax" src="${ui.heroCapySrc}" alt="HiNo Capybara">
                   ${renderCapyAccessories(getActiveVietnamTheme().id, ui.heroCapySrc, 'hero')}
                 </span>
@@ -10298,14 +10386,17 @@ function processUserAvatarFile(file) {
         return;
       }
       state.userAvatar = dataUrl;
-      if (typeof saveState === 'function') saveState();
-      updateAccountHeaderUi();
-      renderAccountAuthModal();
-      if (typeof applyHeroCapySrc === 'function') applyHeroCapySrc(dataUrl);
-      else if (typeof syncHeaderLogoCapy === 'function') syncHeaderLogoCapy(dataUrl);
-      const srcW = img.naturalWidth || img.width; const srcH = img.naturalHeight || img.height;
-      const lowSrcWarn = Math.min(srcW, srcH) < 300 ? ' (Lưu ý: ảnh gốc hơi nhỏ, chọn ảnh gốc nét hơn sẽ đẹp nhất!)' : '';
-      if (typeof showToast === 'function') showToast(`✅ Đã cập nhật ảnh đại diện HD (${size}×${size}px · gốc ${srcW}×${srcH}px)!${lowSrcWarn}`);
+      saveHdAvatarBlob(file).then(() => {
+        const displaySrc = getDisplayUserAvatarSrc() || dataUrl;
+        if (typeof saveState === 'function') saveState();
+        updateAccountHeaderUi();
+        renderAccountAuthModal();
+        if (typeof applyHeroCapySrc === 'function') applyHeroCapySrc(displaySrc);
+        else if (typeof syncHeaderLogoCapy === 'function') syncHeaderLogoCapy(displaySrc);
+        const srcW = img.naturalWidth || img.width; const srcH = img.naturalHeight || img.height;
+        const lowSrcWarn = Math.min(srcW, srcH) < 300 ? ' ⚠️ File ảnh gốc trên máy chỉ ' + srcW + '×' + srcH + 'px nên bị mờ — sếp chọn file ảnh gốc nét hơn nhé!' : '';
+        if (typeof showToast === 'function') showToast(`✅ Đã lưu ảnh đại diện GỐC 100% không nén (${srcW}×${srcH}px)!${lowSrcWarn}`);
+      });
     };
     img.src = reader.result;
   };
@@ -10321,6 +10412,7 @@ document.addEventListener('click', (ev) => {
   }
   if (t.closest('#account-avatar-remove-btn')) {
     state.userAvatar = '';
+    saveHdAvatarBlob(null);
     if (typeof saveState === 'function') saveState();
     updateAccountHeaderUi();
     renderAccountAuthModal();
