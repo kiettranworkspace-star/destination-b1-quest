@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-156';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-156';
+} from './ai-coach.js?v=fix-157';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-157';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-156';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-156';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-157';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-157';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,7 +26,7 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-156';
+} from './cloud-auth.js?v=fix-157';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -10222,7 +10222,69 @@ document.addEventListener('pointermove', (ev) => {
   if (capy) capy.style.transform = `translate3d(${x * 10}px, ${y * 7}px, 0)`;
 }, { passive: true });
 
-// v57: Custom User Avatar Upload (auto center-crop 160x160 compressed WebP/JPEG saved in state.userAvatar)
+// v157: Custom User Avatar Upload (HD center-crop up to 640x640 crisp WebP/JPEG, Cloud-sync safe)
+function renderCrispSquareAvatar(img, targetSize) {
+  const minSide = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
+  const sx = ((img.naturalWidth || img.width) - minSide) / 2;
+  const sy = ((img.naturalHeight || img.height) - minSide) / 2;
+  const finalSize = Math.max(64, Math.min(targetSize, minSide));
+
+  // Progressive 2-step downscale when source is >2x larger than target for noticeably sharper edges
+  let sourceCanvas = null;
+  let curSize = minSide;
+  if (minSide > finalSize * 2) {
+    const midSize = Math.min(minSide, finalSize * 2);
+    sourceCanvas = document.createElement('canvas');
+    sourceCanvas.width = midSize;
+    sourceCanvas.height = midSize;
+    const midCtx = sourceCanvas.getContext('2d');
+    midCtx.imageSmoothingEnabled = true;
+    midCtx.imageSmoothingQuality = 'high';
+    midCtx.drawImage(img, sx, sy, minSide, minSide, 0, 0, midSize, midSize);
+    curSize = midSize;
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = finalSize;
+  canvas.height = finalSize;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  if (sourceCanvas) {
+    ctx.drawImage(sourceCanvas, 0, 0, curSize, curSize, 0, 0, finalSize, finalSize);
+  } else {
+    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, finalSize, finalSize);
+  }
+  return canvas;
+}
+
+function encodeAvatarCanvasFitCloud(img) {
+  const MAX_LEN = 165000; // safely below Firestore 180k guard
+  const attempts = [
+    { size: 640, mime: 'image/webp', q: 0.92 },
+    { size: 640, mime: 'image/webp', q: 0.86 },
+    { size: 512, mime: 'image/webp', q: 0.88 },
+    { size: 512, mime: 'image/jpeg', q: 0.90 },
+    { size: 420, mime: 'image/jpeg', q: 0.84 }
+  ];
+  let best = '';
+  let cachedSize = 0;
+  let canvas = null;
+  for (const a of attempts) {
+    if (a.size !== cachedSize) {
+      canvas = renderCrispSquareAvatar(img, a.size);
+      cachedSize = a.size;
+    }
+    try {
+      const url = canvas.toDataURL(a.mime, a.q);
+      if (a.mime === 'image/webp' && !url.startsWith('data:image/webp')) continue;
+      best = url;
+      if (url.length <= MAX_LEN) return { dataUrl: url, size: canvas.width };
+    } catch (_) {}
+  }
+  return { dataUrl: best, size: cachedSize || 512 };
+}
+
 function processUserAvatarFile(file) {
   if (!file || !file.type.startsWith('image/')) {
     if (typeof showToast === 'function') showToast('Vui lòng chọn file ảnh (JPG, PNG, WebP).');
@@ -10232,27 +10294,18 @@ function processUserAvatarFile(file) {
   reader.onload = () => {
     const img = new Image();
     img.onload = () => {
-      const size = 160;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      const minSide = Math.min(img.width, img.height);
-      const sx = (img.width - minSide) / 2;
-      const sy = (img.height - minSide) / 2;
-      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-      let dataUrl = '';
-      try {
-        dataUrl = canvas.toDataURL('image/webp', 0.86);
-        if (!dataUrl.startsWith('data:image/webp')) dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-      } catch (_) {
-        dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const { dataUrl, size } = encodeAvatarCanvasFitCloud(img);
+      if (!dataUrl) {
+        if (typeof showToast === 'function') showToast('Không thể xử lý ảnh này, sếp thử ảnh khác nhé.');
+        return;
       }
       state.userAvatar = dataUrl;
       if (typeof saveState === 'function') saveState();
       updateAccountHeaderUi();
       renderAccountAuthModal();
-      if (typeof showToast === 'function') showToast('✅ Đã cập nhật ảnh đại diện!');
+      if (typeof applyHeroCapySrc === 'function') applyHeroCapySrc(dataUrl);
+      else if (typeof syncHeaderLogoCapy === 'function') syncHeaderLogoCapy(dataUrl);
+      if (typeof showToast === 'function') showToast(`✅ Đã cập nhật ảnh đại diện HD (${size}×${size}px)!`);
     };
     img.src = reader.result;
   };
