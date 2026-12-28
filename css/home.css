@@ -12467,3 +12467,33 @@ html[data-theme="dark"] .ai-exam-err {
     grid-template-columns: 1fr !important;
   }
 }
+
+.fc-ex-modes.is-quad-mode {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+@media (max-width: 900px) {
+  .fc-ex-modes.is-quad-mode {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 520px) {
+  .fc-ex-modes.is-quad-mode {
+    grid-template-columns: 1fr !important;
+  }
+}
+.fc-essay-wrap {
+  display: grid !important;
+  gap: 10px !important;
+}
+.fc-essay-textarea {
+  width: 100% !important;
+  min-height: 88px !important;
+  resize: vertical !important;
+  padding: 13px 15px !important;
+  border-radius: 14px !important;
+  font-size: 15.5px !important;
+  line-height: 1.5 !important;
+  font-weight: 600 !important;
+}

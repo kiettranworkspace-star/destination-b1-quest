@@ -13,12 +13,12 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel, DEFAULT_GEMINI_MODEL, PRESET_GEMINI_MODELS, fetchRealtimeGeminiModels,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
-  suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam
-} from './ai-coach.js?v=fix-161';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-161';
+  suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
+} from './ai-coach.js?v=fix-162';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-162';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-161';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-161';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-162';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-162';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,7 +26,7 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-161';
+} from './cloud-auth.js?v=fix-162';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -238,7 +238,7 @@ const STUDY_FORM_IDS = [
 ];
 const STUDY_WORD_IDS = ['nw-edit-id', 'nw-source-unit', 'nw-word', 'nw-pos', 'nw-ipa', 'nw-meaning', 'nw-example', 'nw-example-vi', 'nw-tip'];
 const STUDY_FOCUS_IDS = new Set([
-  ...STUDY_FORM_IDS, ...STUDY_WORD_IDS, 'ai-reply-input', 'ai-voice-confirm-input', 'scenario-reply-input', 'fc-ex-input', 'write-answer-input', 'unit-note-textarea',
+  ...STUDY_FORM_IDS, ...STUDY_WORD_IDS, 'ai-reply-input', 'ai-voice-confirm-input', 'scenario-reply-input', 'fc-ex-input', 'fc-essay-input', 'write-answer-input', 'unit-note-textarea',
   'comm-search-input', 'fc-search-input', 'idiom-search-input'
 ]);
 
@@ -6099,7 +6099,7 @@ function persistAutoExampleViToCustomVocab(card, viText) {
 }
 
 function hydrateScrambleQuestionVi(q, idx = 0) {
-  if (!q || q.type !== 'scramble' || !q.viPending || !q.targetSentence) return;
+  if (!q || (q.type !== 'scramble' && q.type !== 'essay') || !q.viPending || !q.targetSentence) return;
   translateEnglishSentenceToVi(q.targetSentence).then((vi) => {
     const cleanVi = String(vi || '').trim();
     if (cleanVi) {
@@ -6165,6 +6165,239 @@ function buildScrambleQuestion(card, idx) {
     pickedTokenIds: [],
     answered: false,
     correct: false
+  };
+  if (viPending) hydrateScrambleQuestionVi(q, idx);
+  return q;
+}
+
+
+// v162: Full-Sentence Essay Translation Exercise (Vietnamese → English, contractions + synonyms + AI semantic check)
+function expandEnglishContractions(raw) {
+  let s = String(raw || '').toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/[“”"]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const rules = [
+    [/\bwon't\b/g, 'will not'],
+    [/\bcan't\b/g, 'cannot'],
+    [/\bshan't\b/g, 'shall not'],
+    [/\bain't\b/g, 'is not'],
+    [/\blet's\b/g, 'let us'],
+    [/\bi'm\b/g, 'i am'],
+    [/\byou're\b/g, 'you are'],
+    [/\bwe're\b/g, 'we are'],
+    [/\bthey're\b/g, 'they are'],
+    [/\bhe's\b/g, 'he is'],
+    [/\bshe's\b/g, 'she is'],
+    [/\bit's\b/g, 'it is'],
+    [/\bthat's\b/g, 'that is'],
+    [/\bthere's\b/g, 'there is'],
+    [/\bhere's\b/g, 'here is'],
+    [/\bwhat's\b/g, 'what is'],
+    [/\bwho's\b/g, 'who is'],
+    [/\bwhere's\b/g, 'where is'],
+    [/\bdon't\b/g, 'do not'],
+    [/\bdoesn't\b/g, 'does not'],
+    [/\bdidn't\b/g, 'did not'],
+    [/\bisn't\b/g, 'is not'],
+    [/\baren't\b/g, 'are not'],
+    [/\bwasn't\b/g, 'was not'],
+    [/\bweren't\b/g, 'were not'],
+    [/\bhaven't\b/g, 'have not'],
+    [/\bhasn't\b/g, 'has not'],
+    [/\bhadn't\b/g, 'had not'],
+    [/\bwouldn't\b/g, 'would not'],
+    [/\bshouldn't\b/g, 'should not'],
+    [/\bcouldn't\b/g, 'could not'],
+    [/\bmustn't\b/g, 'must not'],
+    [/\bi've\b/g, 'i have'],
+    [/\byou've\b/g, 'you have'],
+    [/\bwe've\b/g, 'we have'],
+    [/\bthey've\b/g, 'they have'],
+    [/\bi'll\b/g, 'i will'],
+    [/\byou'll\b/g, 'you will'],
+    [/\bwe'll\b/g, 'we will'],
+    [/\bthey'll\b/g, 'they will'],
+    [/\bhe'll\b/g, 'he will'],
+    [/\bshe'll\b/g, 'she will'],
+    [/\bit'll\b/g, 'it will'],
+    [/\bi'd\b/g, 'i would'],
+    [/\byou'd\b/g, 'you would'],
+    [/\bwe'd\b/g, 'we would'],
+    [/\bthey'd\b/g, 'they would'],
+    [/\bhe'd\b/g, 'he would'],
+    [/\bshe'd\b/g, 'she would'],
+    [/\bgonna\b/g, 'going to'],
+    [/\bwanna\b/g, 'want to'],
+    [/\bcannot\b/g, 'can not'],
+    [/\ba lot of\b/g, 'lots of'],
+    [/\bcolour\b/g, 'color'],
+    [/\bfavour\b/g, 'favor'],
+    [/\brealise\b/g, 'realize'],
+    [/\borganise\b/g, 'organize'],
+    [/\bmemorise\b/g, 'memorize'],
+    [/\bprogramme\b/g, 'program'],
+    [/\bcentre\b/g, 'center'],
+    [/\btravelling\b/g, 'traveling'],
+    [/\bcancelled\b/g, 'canceled'],
+    [/\bapologise\b/g, 'apologize'],
+    [/\bpractise\b/g, 'practice'],
+    [/\bautumn\b/g, 'fall'],
+    [/\bflat\b/g, 'apartment']
+  ];
+  for (const [re, rep] of rules) s = s.replace(re, rep);
+  return s.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+const ESSAY_SYNONYM_GROUPS = [
+  ['big', 'large', 'huge'],
+  ['small', 'little', 'tiny'],
+  ['fast', 'quick', 'rapid'],
+  ['buy', 'purchase'],
+  ['help', 'assist', 'support'],
+  ['ask', 'request'],
+  ['good', 'great', 'nice'],
+  ['bad', 'terrible', 'awful'],
+  ['start', 'begin'],
+  ['finish', 'complete'],
+  ['very', 'really', 'extremely'],
+  ['many', 'numerous'],
+  ['recommend', 'suggest', 'advise'],
+  ['fix', 'repair'],
+  ['use', 'utilize'],
+  ['show', 'display'],
+  ['smart', 'clever', 'intelligent'],
+  ['happy', 'glad', 'pleased'],
+  ['angry', 'mad', 'upset'],
+  ['afraid', 'scared'],
+  ['important', 'essential', 'crucial'],
+  ['difficult', 'hard', 'tough'],
+  ['easy', 'simple'],
+  ['job', 'work'],
+  ['shop', 'store'],
+  ['photo', 'picture', 'image'],
+  ['house', 'home'],
+  ['movie', 'film'],
+  ['kids', 'children'],
+  ['car', 'vehicle', 'automobile'],
+  ['almost', 'nearly'],
+  ['also', 'too'],
+  ['maybe', 'perhaps'],
+  ['often', 'frequently'],
+  ['usually', 'normally'],
+  ['need', 'require'],
+  ['like', 'enjoy'],
+  ['understand', 'comprehend'],
+  ['talk', 'speak', 'chat'],
+  ['give', 'provide', 'offer'],
+  ['get', 'receive', 'obtain'],
+  ['choose', 'select', 'pick'],
+  ['keep', 'maintain'],
+  ['change', 'modify', 'alter'],
+  ['improve', 'enhance'],
+  ['reduce', 'decrease', 'lower'],
+  ['increase', 'raise', 'boost'],
+  ['problem', 'issue'],
+  ['idea', 'thought'],
+  ['answer', 'reply', 'respond'],
+  ['trip', 'journey'],
+  ['holiday', 'vacation'],
+  ['check', 'verify'],
+  ['postpone', 'delay'],
+  ['immediately', 'instantly'],
+  ['speak', 'talk']
+];
+const ESSAY_SYNONYM_MAP = (() => {
+  const m = new Map();
+  ESSAY_SYNONYM_GROUPS.forEach((grp, idx) => {
+    const canon = grp[0];
+    grp.forEach(w => m.set(w, canon));
+  });
+  return m;
+})();
+
+function canonicalizeEssayTokens(expandedStr) {
+  return String(expandedStr || '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(w => ESSAY_SYNONYM_MAP.get(w) || w);
+}
+
+function evaluateEssayLocally(userRaw, targetRaw) {
+  const uNorm = expandEnglishContractions(userRaw);
+  const tNorm = expandEnglishContractions(targetRaw);
+  if (!uNorm) return { matched: false, correct: false, noteVi: '', similarity: 0 };
+
+  if (uNorm === tNorm) {
+    const rawExact = String(userRaw || '').trim().toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const tgtExact = String(targetRaw || '').trim().toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    return {
+      matched: true,
+      correct: true,
+      noteVi: rawExact === tgtExact ? '' : 'Chấp nhận dạng viết tắt / chính tả Anh–Mỹ tương đương!',
+      similarity: 1
+    };
+  }
+
+  const uCanon = canonicalizeEssayTokens(uNorm);
+  const tCanon = canonicalizeEssayTokens(tNorm);
+  if (uCanon.join(' ') === tCanon.join(' ')) {
+    return {
+      matched: true,
+      correct: true,
+      noteVi: 'Chính xác! Chấp nhận từ đồng nghĩa / cách diễn đạt tương đương.',
+      similarity: 0.98
+    };
+  }
+
+  // Soft bag-of-words similarity for offline fallback when no Gemini API key is configured
+  const tSet = new Set(tCanon);
+  const uSet = new Set(uCanon);
+  let overlap = 0;
+  for (const w of uSet) if (tSet.has(w)) overlap++;
+  const denom = Math.max(tSet.size, uSet.size, 1);
+  const similarity = overlap / denom;
+  return { matched: false, correct: false, noteVi: '', similarity };
+}
+
+function buildEssayQuestion(card, idx) {
+  let rawEn = String(card?.example || '').trim().replace(/^["']|["']$/g, '');
+  let rawExVi = String(card?.exampleVi || '').trim();
+  let words = rawEn.split(/\s+/).filter(Boolean);
+  let isFallbackSentence = false;
+  let viPending = false;
+
+  if (words.length < 4 || words.length > 14) {
+    const fb = SCRAMBLE_FALLBACK_SENTENCES[idx % SCRAMBLE_FALLBACK_SENTENCES.length];
+    rawEn = fb.en;
+    rawExVi = fb.vi;
+    words = rawEn.split(/\s+/).filter(Boolean);
+    isFallbackSentence = true;
+  } else if (!rawExVi) {
+    viPending = true;
+  }
+
+  const firstWord = words[0] || '';
+  const lightHint = `Khoảng ${words.length} từ · Bắt đầu bằng "${firstWord.slice(0, 1).toUpperCase()}..."` + (card?.word && !isFallbackSentence ? ` · Có thể dùng nghĩa của từ "${card.word}"` : '');
+
+  const q = {
+    type: 'essay',
+    card: card || { id: `es-${idx}`, displayNo: idx + 1, word: rawEn, meaning: rawExVi, example: rawEn, exampleVi: rawExVi, tip: 'Diễn đạt tự nhiên, chấp nhận viết tắt và từ đồng nghĩa đúng nghĩa.' },
+    targetSentence: rawEn,
+    targetVi: rawExVi,
+    lightHint,
+    hintShown: false,
+    userInput: '',
+    grading: false,
+    answered: false,
+    correct: false,
+    acceptedNoteVi: '',
+    gradeReasonVi: '',
+    betterVersion: '',
+    viPending,
+    viFailed: false,
+    isFallbackSentence
   };
   if (viPending) hydrateScrambleQuestionVi(q, idx);
   return q;
@@ -6581,10 +6814,13 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
       : pickWeightedUniqueVocab(uniqueSource, Math.min(vocabTarget, uniqueSource.length), (it) => getAdaptiveVocabWeight(it.parentId ?? it.id));
 
   const picked = rolledIdiomCards.length ? shuffleArr([...pickedVocab, ...rolledIdiomCards]) : pickedVocab;
-  const mixCycle = ['en2vi', 'vi2en', 'fill', 'listen', 'scramble'];
+  const mixCycle = ['en2vi', 'vi2en', 'fill', 'listen', 'scramble', 'essay'];
 
   const questions = picked.map((card, i) => {
     const qType = (mode === 'mix' || isMasteredReview) ? mixCycle[i % mixCycle.length] : mode;
+    if (qType === 'essay') {
+      return buildEssayQuestion(card, i);
+    }
     if (qType === 'scramble') {
       const exWords = String(card?.example || '').trim().replace(/^["']|["']$/g, '').split(/\s+/).filter(Boolean);
       if (exWords.length >= 4 && exWords.length <= 13) {
@@ -6848,6 +7084,89 @@ function submitVocabExerciseScramble() {
   }
 }
 
+
+async function submitVocabExerciseEssay(rawVal) {
+  const round = ui.fcExerciseRound;
+  if (!round || round.finished) return;
+  const q = round.questions[round.index];
+  if (!q || q.answered || q.grading || q.type !== 'essay') return;
+  const val = String(rawVal || '').trim();
+  if (!val) {
+    showToast('⚠️ Hãy viết lại câu tiếng Anh trước khi chấm nhé!');
+    document.getElementById('fc-essay-input')?.focus();
+    return;
+  }
+  clearFcExAutoTimer();
+  q.userInput = val;
+
+  // Layer 1: Instant local contraction + synonym grading
+  const local = evaluateEssayLocally(val, q.targetSentence);
+  let isCorrect = false;
+  let acceptedNoteVi = '';
+  let gradeReasonVi = '';
+  let betterVersion = '';
+
+  if (local.matched && local.correct) {
+    isCorrect = true;
+    acceptedNoteVi = local.noteVi;
+    gradeReasonVi = 'Đúng nghĩa và cấu trúc so với câu mẫu!';
+  } else {
+    // Layer 2: AI semantic grading (Gemini) for valid paraphrases, synonyms & natural grammar
+    const hasKey = typeof getSavedGeminiKey === 'function' && !!getSavedGeminiKey();
+    if (hasKey) {
+      q.grading = true;
+      updateExerciseInPlace();
+      const aiRes = await gradeEnglishSentenceTranslation({
+        targetVi: q.targetVi || q.card?.meaning || '',
+        referenceEn: q.targetSentence,
+        userEn: val,
+        targetWord: q.isFallbackSentence ? '' : (q.card?.word || '')
+      });
+      q.grading = false;
+      if (!aiRes.skipped) {
+        isCorrect = !!aiRes.correct;
+        acceptedNoteVi = aiRes.acceptedNoteVi || '';
+        gradeReasonVi = aiRes.reasonVi || '';
+        betterVersion = aiRes.betterVersion || '';
+      } else if (local.similarity >= 0.86) {
+        isCorrect = true;
+        acceptedNoteVi = 'Gần như trùng khớp hoàn toàn (chấp nhận khác biệt nhỏ về từ ngữ).';
+      }
+    } else if (local.similarity >= 0.86) {
+      isCorrect = true;
+      acceptedNoteVi = 'Gần như trùng khớp hoàn toàn (chấp nhận khác biệt nhỏ về từ ngữ).';
+    } else {
+      gradeReasonVi = 'Gợi ý: Thêm Gemini API Key trong Cài đặt để AI chấm cả câu diễn đạt tự do & từ đồng nghĩa nâng cao.';
+    }
+  }
+
+  q.answered = true;
+  q.correct = isCorrect;
+  q.acceptedNoteVi = acceptedNoteVi;
+  q.gradeReasonVi = gradeReasonVi;
+  q.betterVersion = betterVersion;
+
+  recordVocabExerciseOutcome(q, q.correct, round.mode);
+  if (q.correct) {
+    round.score++;
+    round.streak++;
+    round.bestStreak = Math.max(round.bestStreak, round.streak);
+    round.xpEarned += 20;
+    playSound('correct', state.soundEnabled);
+    awardXp(20);
+    updateExerciseInPlace();
+    const curIdx = round.index;
+    const sp = speakEnglish(q.targetSentence, state.speechRate || ENGLISH_SPEECH_RATE);
+    scheduleFcExAdvanceAfterSpeech(round, curIdx, sp);
+  } else {
+    round.streak = 0;
+    round.missedCards.push(q.card);
+    playSound('wrong', state.soundEnabled);
+    updateExerciseInPlace();
+    speakEnglish(q.targetSentence, state.speechRate || ENGLISH_SPEECH_RATE);
+  }
+}
+
 function advanceVocabExercise() {
   clearFcExAutoTimer();
   const round = ui.fcExerciseRound;
@@ -6879,16 +7198,19 @@ function renderVocabExercises(deck) {
     ? 'ai_exam'
     : ui.fcExerciseMode === 'mastered_review'
       ? 'mastered_review'
-      : 'mix';
+      : ui.fcExerciseMode === 'essay'
+        ? 'essay'
+        : 'mix';
   const masteredUniqueCount = getAllVocab().filter(v => getVocabStatus(v.id) === 'mastered').length;
   const modes = [
     { id: 'mix', label: '🎲 Hỗn hợp phản xạ' },
-    { id: 'mastered_review', label: `🧠 Kiểm tra từ đã thuộc (${masteredUniqueCount})` },
-    { id: 'ai_exam', label: '🎓 Đề thi AI IELTS / TOEIC (Live)' }
+    { id: 'essay', label: '✍️ Tự luận câu 100%' },
+    { id: 'mastered_review', label: `🧠 Từ đã thuộc (${masteredUniqueCount})` },
+    { id: 'ai_exam', label: '🎓 Đề thi AI (Live)' }
   ];
 
   const modeBar = `
-    <div class="fc-ex-modes is-triple-mode" role="group" aria-label="Chọn chế độ luyện tập">
+    <div class="fc-ex-modes is-quad-mode" role="group" aria-label="Chọn chế độ luyện tập">
       ${modes.map(m => `<button type="button" class="fc-ex-mode-btn ${activeMode === m.id ? 'active' : ''}" data-fc-ex-mode="${m.id}">${m.label}</button>`).join('')}
     </div>`;
 
@@ -6969,6 +7291,7 @@ function renderVocabExercises(deck) {
   const pct = Math.round(((round.index + 1) / round.questions.length) * 100);
   const typeTag = q.type === 'exam' ? `🎓 ${q.examItem.tag}`
     : q.type === 'error' ? `🔎 ${q.errorItem.tag}`
+    : q.type === 'essay' ? '✍️ Tự luận viết câu 100%'
     : q.type === 'scramble' ? '🧩 Ghép câu phản xạ'
     : q.type === 'en2vi' ? '🇬🇧→🇻🇳 Chọn nghĩa tiếng Việt'
     : q.type === 'vi2en' ? '🇻🇳→🇬🇧 Chọn từ tiếng Anh'
@@ -7013,6 +7336,10 @@ function renderVocabExercises(deck) {
         ` : q.type === 'error' ? `
           <div class="fc-ex-prompt-kicker">Tìm chỗ sai & cách sửa đúng trong câu sau:</div>
           <div class="fc-ex-cloze en-text">${escapeHtml(q.errorItem.prompt)}</div>
+        ` : q.type === 'essay' ? `
+          <div class="fc-ex-prompt-kicker">Viết lại câu tiếng Việt sau bằng tiếng Anh hoàn chỉnh (chấp nhận viết tắt & từ đồng nghĩa):</div>
+          <div class="fc-ex-prompt-main">${q.targetVi ? escapeHtml(q.targetVi) : (q.viPending ? '⏳ Đang tự dịch nghĩa câu ví dụ...' : `Viết một câu tiếng Anh dùng từ "${escapeHtml(card.word || '')}"`)}</div>
+          ${q.hintShown && !q.answered ? `<div class="fc-ex-hint-pill">💡 Gợi ý nhẹ: <strong>${escapeHtml(q.lightHint)}</strong></div>` : ''}
         ` : q.type === 'scramble' ? `
           <div class="fc-ex-prompt-kicker">Bấm ghép tất cả ${q.poolTokens.length} từ bên dưới thành câu tiếng Anh hoàn chỉnh:</div>
           <div class="fc-ex-prompt-main">${q.targetVi ? escapeHtml(q.targetVi) : (q.viPending ? '⏳ Đang tự dịch nghĩa câu ví dụ...' : `Ghép câu có chứa từ "${escapeHtml(card.word || '')}"`)}</div>
@@ -7051,7 +7378,17 @@ function renderVocabExercises(deck) {
         `}
       </div>
 
-      ${q.type === 'fill' ? `
+      ${q.type === 'essay' ? `
+        <form id="fc-ex-essay-form" class="fc-essay-wrap">
+          <textarea id="fc-essay-input" class="input-field en-text fc-essay-textarea" rows="3" placeholder="Viết câu tiếng Anh của sếp tại đây... (Ctrl + Enter để chấm nhanh)" autocomplete="off" ${q.answered || q.grading ? 'disabled' : ''}>${escapeHtml(q.userInput || '')}</textarea>
+          ${!q.answered ? `
+            <div class="fc-sc-actions">
+              <button type="button" class="btn-3d btn-white btn-sm" id="fc-ex-hint-btn" ${q.grading ? 'disabled' : ''}>💡 Gợi ý nhẹ</button>
+              <button type="submit" class="btn-3d btn-green" id="fc-essay-check-btn" ${q.grading ? 'disabled' : ''}>${q.grading ? '⏳ AI đang chấm...' : 'Chấm câu tự luận (+20 XP)'}</button>
+            </div>
+          ` : ''}
+        </form>
+      ` : q.type === 'fill' ? `
         <form id="fc-ex-fill-form" class="fc-ex-fill-row">
           <input id="fc-ex-input" class="input-field en-text" type="text" placeholder="Gõ từ tiếng Anh tại đây..." autocomplete="off" value="${escapeHtml(q.userInput || '')}" ${q.answered ? 'disabled' : ''}>
           ${!q.answered ? `
@@ -7102,11 +7439,11 @@ function renderVocabExercises(deck) {
       ${q.answered ? `
         <div class="fc-ex-feedback ${q.correct ? 'ok' : 'bad'}">
           <div class="fc-ex-feedback-head">
-            <strong>${q.correct ? '✅ Chính xác!' : `❌ Chưa đúng — Đáp án: ${escapeHtml(q.type === 'exam' ? q.examItem.options[q.examItem.answer] : q.type === 'error' ? q.errorItem.options[q.errorItem.answer] : q.type === 'scramble' ? q.targetSentence : q.type === 'fill' ? q.expectedAnswer : q.type === 'en2vi' ? card.meaning : card.word)}`}</strong>
-            <button type="button" class="icon-btn" data-speak="${escapeHtml(card.example || card.word)}" aria-label="Nghe ví dụ"><i data-lucide="volume-2" width="16" height="16"></i></button>
+            <strong>${q.correct ? (q.acceptedNoteVi ? `✅ Chính xác! <span style="font-weight:600;font-size:12.5px;">(${escapeHtml(q.acceptedNoteVi)})</span>` : '✅ Chính xác!') : `❌ Chưa đúng — Câu mẫu: ${escapeHtml(q.type === 'exam' ? q.examItem.options[q.examItem.answer] : q.type === 'error' ? q.errorItem.options[q.errorItem.answer] : (q.type === 'scramble' || q.type === 'essay') ? q.targetSentence : q.type === 'fill' ? q.expectedAnswer : q.type === 'en2vi' ? card.meaning : card.word)}`}</strong>
+            <button type="button" class="icon-btn" data-speak="${escapeHtml((q.type === 'essay' || q.type === 'scramble') ? (q.targetSentence || card.example || card.word) : (card.example || card.word))}" aria-label="Nghe ví dụ"><i data-lucide="volume-2" width="16" height="16"></i></button>
           </div>
           ${card.example ? `<div class="en-text" style="font-style:italic;font-size:13px;">"${escapeHtml(card.example)}"${card.exampleVi ? ` <span style="font-style:normal;color:var(--indigo-text);font-weight:700;">→ ${escapeHtml(card.exampleVi)}</span>` : ''}</div>` : ''}
-          ${card.tip ? `<div style="font-size:12.5px;margin-top:3px;">💡 ${escapeHtml(card.tip)}</div>` : ''}
+          ${q.type === 'essay' && q.gradeReasonVi ? `<div style="font-size:12.5px;margin-top:4px;font-weight:600;">🧠 ${escapeHtml(q.gradeReasonVi)}</div>` : ''}${q.type === 'essay' && q.betterVersion ? `<div style="font-size:12.5px;margin-top:3px;">✨ Cách viết tự nhiên hơn: <strong class="en-text">${escapeHtml(q.betterVersion)}</strong></div>` : ''}${card.tip ? `<div style="font-size:12.5px;margin-top:3px;">💡 ${escapeHtml(card.tip)}</div>` : ''}
         </div>
         <div class="fc-ex-actions">
           <button type="button" class="btn-3d btn-green" id="fc-ex-next-btn">${round.index + 1 < round.questions.length ? 'Câu tiếp theo → (Enter)' : 'Xem kết quả tổng kết →'}</button>
@@ -8508,6 +8845,8 @@ document.addEventListener('click', async e => {
   const speakBtn = target.closest('[data-speak]');
   if (speakBtn) {
     e.stopPropagation();
+    // v162: Stop auto-advance when user clicks to listen to example sentence or pronunciation in Bài tập
+    if (ui.tab === 'exercises') clearFcExAutoTimer();
     speakEnglish(speakBtn.dataset.speak, state.speechRate || ENGLISH_SPEECH_RATE, { ipa: speakBtn.dataset.speakIpa || '', pos: speakBtn.dataset.speakPos || '' });
     return;
   }
@@ -8515,6 +8854,7 @@ document.addEventListener('click', async e => {
   const shadowBtn = target.closest('[data-shadow]');
   if (shadowBtn) {
     e.stopPropagation();
+    if (ui.tab === 'exercises') clearFcExAutoTimer();
     speakShadowing(shadowBtn.dataset.shadow, state.speechRate || ENGLISH_SPEECH_RATE, msg => showToast(msg));
     return;
   }
@@ -9093,7 +9433,7 @@ document.addEventListener('click', async e => {
 
   if (target.closest('#fc-ex-hint-btn') && ui.tab === 'exercises') {
     const q = ui.fcExerciseRound?.questions?.[ui.fcExerciseRound.index];
-    if (q) { q.hintShown = true; updateExerciseInPlace(); document.getElementById('fc-ex-input')?.focus({ preventScroll: true }); }
+    if (q) { q.hintShown = true; updateExerciseInPlace(); (document.getElementById('fc-essay-input') || document.getElementById('fc-ex-input'))?.focus({ preventScroll: true }); }
     return;
   }
 
@@ -9414,6 +9754,11 @@ document.addEventListener('input', e => {
     refreshIcons();
     return;
   }
+  if (t.id === 'fc-essay-input' && ui.fcExerciseRound) {
+    const q = ui.fcExerciseRound.questions[ui.fcExerciseRound.index];
+    if (q && q.type === 'essay' && !q.answered) q.userInput = t.value;
+    return;
+  }
   if (t.id === 'fc-ex-input' && ui.fcExerciseRound) {
     const q = ui.fcExerciseRound.questions?.[ui.fcExerciseRound.index];
     if (q) {
@@ -9558,6 +9903,12 @@ document.addEventListener('submit', e => {
     return;
   }
 
+  if (form.id === 'fc-ex-essay-form' && ui.tab === 'exercises') {
+    e.preventDefault();
+    const val = document.getElementById('fc-essay-input')?.value || '';
+    submitVocabExerciseEssay(val);
+    return;
+  }
   if (form.id === 'fc-ex-fill-form' && ui.tab === 'exercises') {
     e.preventDefault();
     const val = document.getElementById('fc-ex-input')?.value || '';

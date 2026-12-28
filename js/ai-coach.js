@@ -1180,3 +1180,49 @@ Return ONLY valid JSON (no markdown fences, no commentary):
     questions: normalized
   };
 }
+
+export async function gradeEnglishSentenceTranslation({ targetVi = '', referenceEn = '', userEn = '', targetWord = '' } = {}) {
+  const apiKey = getSavedGeminiKey();
+  if (!apiKey) {
+    return { skipped: true, reason: 'no_key' };
+  }
+  const prompt = `You are a fair, practical English teacher grading a Vietnamese B1 learner's full-sentence translation exercise.
+Vietnamese prompt: "${String(targetVi).replace(/"/g, '\"')}"
+Reference English sentence: "${String(referenceEn).replace(/"/g, '\"')}"
+Target vocab word (optional bonus if used): "${String(targetWord).replace(/"/g, '\"')}"
+Learner's English answer: "${String(userEn).replace(/"/g, '\"')}"
+
+GRADING RULES (be fair and semantic, NOT rigid literal matching):
+1. ACCEPT valid contractions and uncontracted forms equally (I'm = I am, don't = do not, won't = will not, can't = cannot, etc.).
+2. ACCEPT valid synonyms, paraphrases, British/American spelling differences (colour/color, realise/realize), and slightly different but natural word orders as long as the MEANING accurately matches the Vietnamese prompt.
+3. IGNORE minor missing trailing period or capitalization differences.
+4. MARK INCORRECT only if the meaning is wrong/incomplete, missing key ideas from the Vietnamese prompt, or contains serious grammar errors that distort meaning.
+
+Return ONLY valid JSON (no markdown fences, no commentary):
+{
+  "correct": true,
+  "acceptedNoteVi": "Chấp nhận cách viết tắt / từ đồng nghĩa tự nhiên (nếu đúng nhưng khác câu mẫu; để trống nếu giống câu mẫu).",
+  "reasonVi": "Giải thích ngắn gọn 1 câu bằng tiếng Việt vì sao đúng hoặc sai chỗ nào.",
+  "betterVersion": "Câu tiếng Anh tự nhiên nhất (nếu câu học viên đã tự nhiên thì để trống)."
+}`;
+
+  try {
+    const raw = await callGeminiWithAutoFallback(prompt, apiKey, {
+      timeoutMs: 12000,
+      maxOutputTokens: 450,
+      thinkingBudget: 0
+    });
+    if (!raw || typeof raw.correct !== 'boolean') {
+      return { skipped: true, reason: 'bad_format' };
+    }
+    return {
+      skipped: false,
+      correct: raw.correct,
+      acceptedNoteVi: String(raw.acceptedNoteVi || '').trim(),
+      reasonVi: String(raw.reasonVi || '').trim(),
+      betterVersion: String(raw.betterVersion || '').trim()
+    };
+  } catch (err) {
+    return { skipped: true, reason: String(err?.message || 'error') };
+  }
+}
