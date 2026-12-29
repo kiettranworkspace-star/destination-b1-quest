@@ -14,20 +14,23 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-166';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-166';
+} from './ai-coach.js?v=fix-169';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel, PRESET_TTS_MODELS, fetchRealtimeTtsModels, getTtsCacheStats, clearTtsAudioCache, registerCloudTtsBridge } from './sound-fx.js?v=fix-169';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-166';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-166';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-169';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-169';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
   getCachedAccountProgressSync, saveCachedAccountProgressSync, popLegacyGmailProgressIfAny,
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
-  mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-166';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-166';
+  mergeProgressSnapshots, getLastCloudLoadStatus,
+  cloudGetTtsClip, cloudSaveTtsClip
+} from './cloud-auth.js?v=fix-169';
+
+registerCloudTtsBridge({ getClip: cloudGetTtsClip, saveClip: cloudSaveTtsClip });
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-169';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -597,7 +600,12 @@ function applyStateAiConfigToLocal(st = state) {
     saveGeminiModel(cfg.geminiModel);
   }
   if (cfg.geminiTtsModel && cfg.geminiTtsModel !== localTts) {
-    saveTtsModel(cfg.geminiTtsModel);
+    const syncedTts = saveTtsModel(cfg.geminiTtsModel);
+    const ttsInp = document.getElementById('settings-tts-model');
+    if (ttsInp) ttsInp.value = syncedTts;
+    if (typeof renderTtsModelOptions === 'function') {
+      try { renderTtsModelOptions(cachedTtsModelCatalog || PRESET_TTS_MODELS, syncedTts); } catch (_) {}
+    }
   }
 }
 
@@ -11596,6 +11604,89 @@ async function refreshRealtimeGeminiModels({ silent = false } = {}) {
   }
 }
 
+var cachedTtsModelCatalog = [...PRESET_TTS_MODELS];
+
+function updateTtsModelQuickNote(modelId) {
+  const noteEl = document.getElementById('settings-tts-model-note');
+  if (!noteEl) return;
+  const item = cachedTtsModelCatalog.find(m => m.id === modelId);
+  if (item) {
+    noteEl.textContent = `${item.badge} · ${item.desc || 'Model Gemini TTS khả dụng'}`;
+  } else {
+    noteEl.textContent = `⚙️ Tùy chỉnh · Đang dùng model giọng: ${modelId || PRESET_TTS_MODELS[0].id}`;
+  }
+}
+
+function populateTtsModelsForTier(tierKey, preferModelId = '') {
+  const modelSel = document.getElementById('settings-tts-model-select');
+  const inp = document.getElementById('settings-tts-model');
+  if (!modelSel) return;
+  const filtered = cachedTtsModelCatalog.filter(m => (m.tier || 'legacy') === tierKey);
+  const items = filtered.length ? filtered : cachedTtsModelCatalog;
+  modelSel.innerHTML = items.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}</option>`).join('');
+  const chosen = (preferModelId && items.some(m => m.id === preferModelId))
+    ? preferModelId
+    : (items[0]?.id || PRESET_TTS_MODELS[0].id);
+  modelSel.value = chosen;
+  if (inp) inp.value = chosen;
+  updateTtsModelQuickNote(chosen);
+}
+
+function renderTtsModelOptions(models, selectedModel) {
+  const tierSel = document.getElementById('settings-tts-tier-select');
+  const dl = document.getElementById('settings-tts-model-list');
+  const baseList = Array.isArray(models) && models.length ? models : PRESET_TTS_MODELS;
+  const current = String(selectedModel || getSavedTtsModel() || PRESET_TTS_MODELS[0].id).trim();
+  const hasCurrent = baseList.some(m => m.id === current);
+  cachedTtsModelCatalog = hasCurrent
+    ? [...baseList]
+    : [{ id: current, tier: 'recommended', badge: '⚙️ Đang dùng', desc: 'Model giọng tùy chỉnh hiện tại' }, ...baseList];
+
+  if (tierSel) {
+    const activeTiers = GEMINI_TIER_ORDER
+      .map(t => ({ ...t, count: cachedTtsModelCatalog.filter(m => (m.tier || 'legacy') === t.key).length }))
+      .filter(t => t.count > 0);
+    tierSel.innerHTML = activeTiers
+      .map(t => `<option value="${t.key}">${t.label} (${t.count})</option>`)
+      .join('');
+    const curItem = cachedTtsModelCatalog.find(m => m.id === current);
+    const curTier = curItem?.tier || activeTiers[0]?.key || 'recommended';
+    tierSel.value = curTier;
+    populateTtsModelsForTier(curTier, current);
+  }
+  if (dl) {
+    dl.innerHTML = cachedTtsModelCatalog.map(m => `<option value="${escapeHtml(m.id)}"></option>`).join('');
+  }
+}
+
+async function updateTtsCacheStatsUi() {
+  const el = document.getElementById('settings-tts-cache-stats');
+  if (!el) return;
+  try {
+    const stats = await getTtsCacheStats();
+    const total = Math.max(stats.idbCount, stats.ramCount);
+    el.textContent = `💾 Đã lưu đệm trên máy: ${total} câu/từ (nghe lại 0 token)`;
+  } catch (_) {}
+}
+
+async function refreshRealtimeTtsModels({ silent = false } = {}) {
+  const st = document.getElementById('settings-tts-model-status');
+  const btn = document.getElementById('settings-refresh-tts-models-btn');
+  const keyInp = document.getElementById('settings-gemini-key');
+  const apiKey = (keyInp?.value || getSavedGeminiKey() || '').trim();
+  if (btn) btn.disabled = true;
+  if (st && !silent) st.textContent = '⏳ Đang tải danh sách model giọng TTS mới nhất từ Google API...';
+  try {
+    const res = await fetchRealtimeTtsModels(apiKey);
+    const current = (document.getElementById('settings-tts-model')?.value || getSavedTtsModel() || PRESET_TTS_MODELS[0].id).trim();
+    renderTtsModelOptions(res.models, current);
+    if (st) st.textContent = res.note;
+    if (!silent && res.live) showToast(`🔊 Đã cập nhật ${res.liveCount} model giọng TTS thời gian thực!`);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 function openSettingsHubModal() {
   const modal = document.getElementById('settings-hub-modal');
   if (!modal) return;
@@ -11616,9 +11707,17 @@ function openSettingsHubModal() {
       : 'ℹ️ Chưa nhập Key — nhập Key để mở Capy Coach & tải danh sách model live.';
   }
   if (pwaBtn) pwaBtn.classList.toggle('hidden', !deferredPwaPrompt);
+  const curTtsModel = getSavedTtsModel() || PRESET_TTS_MODELS[0].id;
+  const ttsInp = document.getElementById('settings-tts-model');
+  if (ttsInp) ttsInp.value = curTtsModel;
+  renderTtsModelOptions(PRESET_TTS_MODELS, curTtsModel);
+  updateTtsCacheStatsUi();
   updateSettingsBackupUi();
   modal.classList.remove('hidden');
-  if (getSavedGeminiKey()) refreshRealtimeGeminiModels({ silent: true });
+  if (getSavedGeminiKey()) {
+    refreshRealtimeGeminiModels({ silent: true });
+    refreshRealtimeTtsModels({ silent: true });
+  }
 }
 
 function closeSettingsHubModal() {
@@ -11653,6 +11752,18 @@ document.addEventListener('change', (ev) => {
     const inp = document.getElementById('settings-gemini-model');
     if (inp) inp.value = modelSel.value;
     updateGeminiModelQuickNote(modelSel.value);
+    return;
+  }
+  const ttsTierSel = ev.target?.closest?.('#settings-tts-tier-select');
+  if (ttsTierSel) {
+    populateTtsModelsForTier(ttsTierSel.value);
+    return;
+  }
+  const ttsModelSel = ev.target?.closest?.('#settings-tts-model-select');
+  if (ttsModelSel) {
+    const inp = document.getElementById('settings-tts-model');
+    if (inp) inp.value = ttsModelSel.value;
+    updateTtsModelQuickNote(ttsModelSel.value);
   }
 });
 document.addEventListener('mouseover', (ev) => {
@@ -11737,6 +11848,32 @@ document.addEventListener('click', async (ev) => {
     if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
     playSound('correct', state.soundEnabled);
     showToast(`🤖 Đã đổi Model Gemini sang: ${modelVal}`);
+    return;
+  }
+  if (t.closest('#settings-refresh-tts-models-btn')) {
+    playSound('click', state.soundEnabled);
+    refreshRealtimeTtsModels({ silent: false });
+    return;
+  }
+  if (t.closest('#settings-save-tts-model-btn')) {
+    const ttsVal = (document.getElementById('settings-tts-model')?.value || document.getElementById('settings-tts-model-select')?.value || '').trim();
+    if (!ttsVal) {
+      showToast('⚠️ Vui lòng nhập tên Model Giọng TTS (VD: gemini-3.8-flash-lite-tts).');
+      return;
+    }
+    const savedTts = saveTtsModel(ttsVal);
+    captureLocalAiConfigToState({ forceTouch: true });
+    saveState();
+    if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
+    playSound('correct', state.soundEnabled);
+    showToast(`🔊 Đã đổi Model Giọng TTS sang: ${savedTts}`);
+    return;
+  }
+  if (t.closest('#settings-clear-tts-cache-btn')) {
+    playSound('click', state.soundEnabled);
+    await clearTtsAudioCache();
+    await updateTtsCacheStatsUi();
+    showToast('🗑️ Đã xóa sạch cache âm thanh đã lưu trên máy.');
     return;
   }
   if (t.closest('#settings-pwa-install-btn') && deferredPwaPrompt) {
