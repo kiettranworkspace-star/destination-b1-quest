@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-162';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-162';
+} from './ai-coach.js?v=fix-163';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-163';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-162';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-162';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-163';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-163';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,7 +26,7 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-162';
+} from './cloud-auth.js?v=fix-163';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -7380,7 +7380,7 @@ function renderVocabExercises(deck) {
 
       ${q.type === 'essay' ? `
         <form id="fc-ex-essay-form" class="fc-essay-wrap">
-          <textarea id="fc-essay-input" class="input-field en-text fc-essay-textarea" rows="3" placeholder="Viết câu tiếng Anh của sếp tại đây... (Ctrl + Enter để chấm nhanh)" autocomplete="off" ${q.answered || q.grading ? 'disabled' : ''}>${escapeHtml(q.userInput || '')}</textarea>
+          <textarea id="fc-essay-input" class="input-field en-text fc-essay-textarea" rows="3" placeholder="Viết câu tiếng Anh của sếp tại đây... (Enter để nộp chấm câu · Shift + Enter xuống dòng)" autocomplete="off" ${q.answered || q.grading ? 'disabled' : ''}>${escapeHtml(q.userInput || '')}</textarea>
           ${!q.answered ? `
             <div class="fc-sc-actions">
               <button type="button" class="btn-3d btn-white btn-sm" id="fc-ex-hint-btn" ${q.grading ? 'disabled' : ''}>💡 Gợi ý nhẹ</button>
@@ -12156,5 +12156,22 @@ document.addEventListener('input', (e) => {
     const card = el.closest('.nw-extra-sense-card');
     const exEl = card?.querySelector('[data-nw-extra-field="example"]');
     if (exEl) cancelExampleAutoTranslate(exEl);
+  }
+});
+
+// v163: Press Enter inside #fc-essay-input to submit & grade essay immediately (Shift+Enter inserts newline)
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+  const el = e.target;
+  if (!el || el.id !== 'fc-essay-input') return;
+  if (ui.tab !== 'exercises') return;
+  e.preventDefault();
+  e.stopPropagation();
+  const q = ui.fcExerciseRound?.questions?.[ui.fcExerciseRound.index];
+  if (!q || q.type !== 'essay') return;
+  if (q.answered) {
+    advanceVocabExercise();
+  } else if (!q.grading) {
+    submitVocabExerciseEssay(el.value || '');
   }
 });
