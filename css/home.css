@@ -13970,3 +13970,92 @@ header.hino-unified-header #header-account-btn #header-account-label {
   header.hino-unified-header nav.hino-desktop-nav.is-v191-inline { display: none !important; }
   header.hino-unified-header .header-inner { justify-content: space-between !important; }
 }
+
+
+/* ============================================================================
+   V192 HERO POLISH: COMPACT LEFT TICKET + STREAK ABOVE BIG 164PX CAPYBARA (NO CHAT)
+   ============================================================================ */
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 {
+  padding: 14px 24px 14px !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .hero-bento-stage {
+  display: grid !important;
+  grid-template-columns: minmax(0, 540px) minmax(270px, auto) !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 24px !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .hero-left-col {
+  width: 100% !important;
+  max-width: 540px !important;
+  gap: 10px !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 #home-title {
+  font-size: clamp(26px, 2.5vw, 34px) !important;
+  line-height: 1.15 !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .day-ticket {
+  width: 100% !important;
+  max-width: 540px !important;
+  padding: 13px 16px !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .hero-daily-bar,
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 #owl-bubble-text,
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-birthday-speech {
+  display: none !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open {
+  width: auto !important;
+  min-width: 270px !important;
+  min-height: 224px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  justify-self: end !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .streak-strip.is-v192-top {
+  margin: 0 !important;
+  padding: 4px 8px !important;
+  flex-shrink: 0 !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn,
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell {
+  width: 164px !important;
+  height: 164px !important;
+  min-width: 164px !important;
+  min-height: 164px !important;
+  max-width: 164px !important;
+  max-height: 164px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img.hero-mascot-img,
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .mascot-capy-photo {
+  width: 164px !important;
+  height: 164px !important;
+  max-width: 164px !important;
+  max-height: 164px !important;
+  object-fit: contain !important;
+  object-position: center !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .mascot-capy-photo.is-user-avatar-mode {
+  object-fit: cover !important;
+  border-radius: 50% !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .capy-xp-pill {
+  position: static !important;
+  margin-top: 2px !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  padding: 4px 12px !important;
+}
+@media (max-width: 960px) {
+  #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .hero-bento-stage {
+    grid-template-columns: 1fr !important;
+  }
+}

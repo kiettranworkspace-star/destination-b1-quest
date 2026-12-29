@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-191';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-191';
+} from './ai-coach.js?v=fix-192';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-192';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-191';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-191';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-192';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-192';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-191';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-191';
+} from './cloud-auth.js?v=fix-192';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-192';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,8 +38,8 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-191';
-import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-191';
+} from './big-update-kit.js?v=fix-192';
+import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-192';
 import {
   REVIEW_STAGES,
   compareSpeechOrDictation,
@@ -47,8 +47,8 @@ import {
   buildMiniB1Exam,
   gradeMiniB1Exam,
   computePaceForecast
-} from './big-update-modes.js?v=fix-191';
-import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-191';
+} from './big-update-modes.js?v=fix-192';
+import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-192';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -2962,7 +2962,7 @@ function renderDailyQuestsCard() {
         <div class="compact-daily-block">
           <button type="button" id="claim-daily-chest-btn" class="home-chest-mini ${canClaim ? 'is-ready' : ''} ${claimedToday ? 'is-claimed' : ''}" ${!canClaim ? 'disabled' : ''}>
             <span class="chest-mini-left">
-              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-191" alt="Rương Kho Báu 3D" /></span>
+              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-192" alt="Rương Kho Báu 3D" /></span>
               <span>
                 <strong>Rương kho báu</strong>
                 <small>+50 XP &amp; 1 huy hiệu mới</small>
@@ -3932,22 +3932,6 @@ function renderDailyPath() {
                 <div class="mast-left">
                   <h1 id="home-title">Học tiếng Anh <span class="hero-title-accent">mỗi ngày.</span></h1>
                 </div>
-                <div class="streak-strip" title="${finished ? 'Đã hoàn thành lộ trình B1!' : greeting}">
-                  <button type="button" class="streak-fire" data-open-streak-popover="1" data-streak-tier="${getStreakTier(state.streak || 0).id}" title="Bấm xem các dạng tiến hóa chuỗi Streak">${renderStreakFlameSvg(getStreakTier(state.streak || 0), 20)}<span>${state.streak || 0} ngày</span><span class="streak-caret" aria-hidden="true">▾</span></button>
-                  <div class="streak-days" aria-label="Nhịp học 7 ngày trong tuần">
-                    ${(() => {
-                      const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-                      const todayIdx = (new Date().getDay() + 6) % 7;
-                      const sCount = Math.min(7, Math.max(0, state.streak || 0));
-                      return labels.map((lb, i) => {
-                        const cls = i === todayIdx
-                          ? 'is-today'
-                          : (i < todayIdx && (todayIdx - i) <= sCount ? 'is-done' : '');
-                        return `<span class="sday ${cls}">${lb}</span>`;
-                      }).join('');
-                    })()}
-                  </div>
-                </div>
               </div>
               <div class="day-ticket">
                 <div class="ticket-top">
@@ -3981,19 +3965,26 @@ function renderDailyPath() {
                   </button>
                 </div>
               </div>
-
-              <div class="hero-daily-bar" aria-label="Tiến độ mục tiêu XP hôm nay">
-                <span class="hdb-label">🎯 Mục tiêu hôm nay</span>
-                <span class="hdb-track"><i style="width:${Math.min(100, Math.round((dailyXp / Math.max(1, state.dailyGoal || 100)) * 100))}%"></i></span>
-                <strong class="hdb-val">${dailyXp} / ${state.dailyGoal} XP</strong>
-              </div>
-
             </div>
 
             <div class="home-hero-art hero-mascot-open ${isUserAvatarSrc(ui.heroCapySrc) ? 'is-showing-user-avatar' : ''}">
-              <p class="sunlit-tag mascot-bubble home-mascot-note" id="owl-bubble-text">${getActiveHeroQuote()}</p>
-              <p class="sunlit-tag mascot-bubble home-birthday-speech">Chúc mừng sinh nhật!</p>
-              <button type="button" id="owl-mascot-btn" aria-label="Đổi tạo dáng và lời nhắn của HiNo">
+              <div class="streak-strip is-v192-top" title="${finished ? 'Đã hoàn thành lộ trình B1!' : greeting}">
+                <button type="button" class="streak-fire" data-open-streak-popover="1" data-streak-tier="${getStreakTier(state.streak || 0).id}" title="Bấm xem các dạng tiến hóa chuỗi Streak">${renderStreakFlameSvg(getStreakTier(state.streak || 0), 20)}<span>${state.streak || 0} ngày</span><span class="streak-caret" aria-hidden="true">▾</span></button>
+                <div class="streak-days" aria-label="Nhịp học 7 ngày trong tuần">
+                  ${(() => {
+                    const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+                    const todayIdx = (new Date().getDay() + 6) % 7;
+                    const sCount = Math.min(7, Math.max(0, state.streak || 0));
+                    return labels.map((lb, i) => {
+                      const cls = i === todayIdx
+                        ? 'is-today'
+                        : (i < todayIdx && (todayIdx - i) <= sCount ? 'is-done' : '');
+                      return `<span class="sday ${cls}">${lb}</span>`;
+                    }).join('');
+                  })()}
+                </div>
+              </div>
+              <button type="button" id="owl-mascot-btn" aria-label="Đổi tạo dáng HiNo Capybara">
                 <span class="capy-stage-shell ${isUserAvatarSrc(ui.heroCapySrc) ? 'is-showing-user-avatar' : ''}" data-capy-placement="hero">
                   <img class="mascot-capy-photo hero-mascot-img ${isUserAvatarSrc(ui.heroCapySrc) ? 'is-user-avatar-mode' : ''}" id="hero-capy-parallax" src="${ui.heroCapySrc}" alt="HiNo Capybara">
                   ${renderCapyAccessories(getActiveVietnamTheme().id, ui.heroCapySrc, 'hero')}
@@ -4024,7 +4015,7 @@ function renderDailyPath() {
                   </div>
                 </div>
                 <div class="hino-wm-stage" id="hino-world-map-stage">
-                  <img src="assets/big-update/world-map-4realms.webp?v=fix-191" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
+                  <img src="assets/big-update/world-map-4realms.webp?v=fix-192" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
                   <svg class="hino-wm-color-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                     <defs>
                       <radialGradient id="hinoFogBrush">
@@ -4038,7 +4029,7 @@ function renderDailyPath() {
                         <g id="hino-wm-fog-circles"></g>
                       </mask>
                     </defs>
-                    <image href="assets/big-update/world-map-4realms.webp?v=fix-191" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
+                    <image href="assets/big-update/world-map-4realms.webp?v=fix-192" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
                   </svg>
                   <svg class="hino-wm-trail-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                     <path id="hino-wm-trail-locked" fill="none" stroke="rgba(148,163,184,0.68)" stroke-width="8" stroke-dasharray="14 12" stroke-linecap="round" stroke-linejoin="round" />
