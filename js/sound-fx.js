@@ -245,28 +245,143 @@ function openAiTtsDb() {
   return aiTtsDbPromise;
 }
 
+// v174: Request browser Persistent Storage so saved AI voice clips live permanently forever
+export function requestPermanentAudioStorage() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persist === 'function') {
+      navigator.storage.persist().catch(() => {});
+    }
+  } catch (_) {}
+}
+
+export function normalizeStoredClipRecord(raw) {
+  if (!raw) return null;
+  // Backward compatible with legacy raw ArrayBuffer entries (score 0 so higher models can upgrade them)
+  if (raw instanceof ArrayBuffer) {
+    return { wav: raw, modelId: 'legacy-cached', modelScore: 0, savedAt: 0, permanent: true };
+  }
+  if (raw && raw.wav instanceof ArrayBuffer) {
+    const score = Number.isFinite(Number(raw.modelScore))
+      ? Number(raw.modelScore)
+      : Math.max(0, scoreTtsModelId(raw.modelId || ''));
+    return {
+      wav: raw.wav,
+      modelId: String(raw.modelId || 'unknown'),
+      modelScore: score,
+      savedAt: Number(raw.savedAt) || 0,
+      permanent: true
+    };
+  }
+  return null;
+}
+
+export function shouldReplaceCachedClip(existingRecord, incomingModelId) {
+  if (!existingRecord) return true;
+  const incomingScore = Math.max(0, scoreTtsModelId(incomingModelId || ''));
+  const existingScore = Number.isFinite(Number(existingRecord.modelScore))
+    ? Number(existingRecord.modelScore)
+    : Math.max(0, scoreTtsModelId(existingRecord.modelId || ''));
+  // Strictly prioritize higher model; NEVER let a lower/equal model overwrite a higher model's permanent audio
+  return incomingScore > existingScore;
+}
+
 async function idbGetClip(key) {
   try {
     const db = await openAiTtsDb();
     if (!db) return null;
-    return await new Promise(resolve => {
+    const raw = await new Promise(resolve => {
       const tx = db.transaction(AI_TTS_STORE, 'readonly');
       const req = tx.objectStore(AI_TTS_STORE).get(key);
       req.onsuccess = () => resolve(req.result || null);
       req.onerror = () => resolve(null);
     });
+    return normalizeStoredClipRecord(raw);
   } catch (_) {
     return null;
   }
 }
 
-async function idbPutClip(key, arrayBuffer) {
+async function idbPutClipPermanent(key, wavBuffer, modelId) {
   try {
     const db = await openAiTtsDb();
-    if (!db || !arrayBuffer) return;
+    if (!db || !wavBuffer) return false;
+    const incomingScore = Math.max(0, scoreTtsModelId(modelId || ''));
+    const existing = await idbGetClip(key);
+    if (existing && !shouldReplaceCachedClip(existing, modelId)) {
+      return false; // Keep existing higher-ranked model audio permanently
+    }
+    const record = {
+      wav: wavBuffer,
+      modelId: String(modelId || getSavedTtsModel()),
+      modelScore: incomingScore,
+      savedAt: Date.now(),
+      permanent: true
+    };
     await new Promise(resolve => {
       const tx = db.transaction(AI_TTS_STORE, 'readwrite');
-      tx.objectStore(AI_TTS_STORE).put(arrayBuffer, key);
+      tx.objectStore(AI_TTS_STORE).put(record, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+// v174: Scan IndexedDB once on startup to guarantee 1 permanent clip per word (highest model wins, purge all lower-model duplicates)
+async function dedupeAndPurgeLowerModelClips() {
+  try {
+    const db = await openAiTtsDb();
+    if (!db) return;
+    const entries = await new Promise(resolve => {
+      const out = [];
+      const tx = db.transaction(AI_TTS_STORE, 'readonly');
+      const store = tx.objectStore(AI_TTS_STORE);
+      const req = store.openCursor();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) { resolve(out); return; }
+        out.push({ key: String(cursor.key || ''), rec: normalizeStoredClipRecord(cursor.value) });
+        cursor.continue();
+      };
+      req.onerror = () => resolve(out);
+    });
+    if (!entries.length) return;
+
+    // Group by normalized word/text after voice prefix (e.g. "charon:hello" or "model:charon:hello" -> "hello")
+    const bestByCanonical = new Map();
+    const keysToDelete = [];
+    for (const item of entries) {
+      if (!item.rec || !item.rec.wav || item.rec.wav.byteLength <= 44) {
+        keysToDelete.push(item.key);
+        continue;
+      }
+      const textPart = item.key.includes(':') ? item.key.slice(item.key.lastIndexOf(':') + 1).trim().toLowerCase() : item.key.trim().toLowerCase();
+      const canonicalKey = makeAiClipKey(textPart);
+      const prev = bestByCanonical.get(canonicalKey);
+      if (!prev || item.rec.modelScore > prev.rec.modelScore) {
+        if (prev && prev.key !== canonicalKey) keysToDelete.push(prev.key);
+        bestByCanonical.set(canonicalKey, { key: item.key, rec: item.rec });
+      } else {
+        if (item.key !== canonicalKey) keysToDelete.push(item.key);
+      }
+    }
+
+    const toMigrate = [];
+    for (const [canonicalKey, winner] of bestByCanonical.entries()) {
+      if (winner.key !== canonicalKey) {
+        toMigrate.push({ canonicalKey, rec: winner.rec });
+        keysToDelete.push(winner.key);
+      }
+    }
+    if (!toMigrate.length && !keysToDelete.length) return;
+
+    await new Promise(resolve => {
+      const tx = db.transaction(AI_TTS_STORE, 'readwrite');
+      const store = tx.objectStore(AI_TTS_STORE);
+      for (const m of toMigrate) store.put(m.rec, m.canonicalKey);
+      for (const k of new Set(keysToDelete)) store.delete(k);
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
     });
@@ -394,13 +509,37 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500 } = {}) {
       }
 
       try { localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, modelId); } catch (_) {}
-      return wavBuf;
+      return { wavBuf, modelId };
     } catch (_) {
       if (timer) clearTimeout(timer);
       modelCooldownUntil.set(modelId, Date.now() + 10000);
     }
   }
   return null;
+}
+
+async function upgradeClipInBackgroundIfHigherModel(key, preparedText, existingRec) {
+  if (!getSavedGeminiApiKey()) return;
+  const highestModel = getSavedTtsModel();
+  if (!shouldReplaceCachedClip(existingRec, highestModel)) return;
+  if (inflightAiFetches.has('upg:' + key)) return;
+  const upg = (async () => {
+    try {
+      const fetched = await fetchGeminiAiTtsWav(preparedText, { timeoutMs: 8000 });
+      if (!fetched?.wavBuf) return;
+      if (!shouldReplaceCachedClip(existingRec, fetched.modelId)) return;
+      const saved = await idbPutClipPermanent(key, fetched.wavBuf.slice(0), fetched.modelId);
+      if (saved) {
+        const ctx = getCtx();
+        if (ctx) {
+          const decoded = await ctx.decodeAudioData(fetched.wavBuf.slice(0));
+          putRamCache(key, decoded);
+        }
+      }
+    } catch (_) {}
+  })();
+  inflightAiFetches.set('upg:' + key, upg);
+  try { await upg; } finally { inflightAiFetches.delete('upg:' + key); }
 }
 
 async function resolveAiAudioBuffer(preparedText, { isPrefetch = false } = {}) {
@@ -412,25 +551,32 @@ async function resolveAiAudioBuffer(preparedText, { isPrefetch = false } = {}) {
     const ctx = getCtx();
     if (!ctx) return null;
 
-    // 1. Check persistent IndexedDB L2 cache (~2-5ms)
-    const cachedWav = await idbGetClip(key);
-    if (cachedWav && cachedWav.byteLength > 44) {
+    // 1. ALWAYS check permanent IndexedDB storage FIRST (works forever, even without calling API or offline!)
+    const cachedRec = await idbGetClip(key);
+    if (cachedRec?.wav && cachedRec.wav.byteLength > 44) {
       try {
-        const decoded = await ctx.decodeAudioData(cachedWav.slice(0));
+        const decoded = await ctx.decodeAudioData(cachedRec.wav.slice(0));
         putRamCache(key, decoded);
+        // If a strictly higher live model is now available, silently upgrade & purge old model's clip
+        if (!isPrefetch && getSavedGeminiApiKey()) {
+          const highestModel = getSavedTtsModel();
+          if (shouldReplaceCachedClip(cachedRec, highestModel)) {
+            upgradeClipInBackgroundIfHigherModel(key, preparedText, cachedRec).catch(() => {});
+          }
+        }
         return decoded;
       } catch (_) {}
     }
 
-    // 2. Fetch from latest Gemini AI Male TTS model
+    // 2. Word not yet saved permanently -> call highest realtime Gemini TTS model & persist forever
     if (!getSavedGeminiApiKey()) return null;
     if (isPrefetch && activePrefetchCount >= 2) return null;
     if (isPrefetch) activePrefetchCount++;
     try {
-      const wavBuf = await fetchGeminiAiTtsWav(preparedText, { timeoutMs: isPrefetch ? 8000 : 6500 });
-      if (!wavBuf) return null;
-      idbPutClip(key, wavBuf.slice(0)); // fire-and-forget persistent cache
-      const decoded = await ctx.decodeAudioData(wavBuf.slice(0));
+      const fetched = await fetchGeminiAiTtsWav(preparedText, { timeoutMs: isPrefetch ? 8000 : 6500 });
+      if (!fetched?.wavBuf) return null;
+      await idbPutClipPermanent(key, fetched.wavBuf.slice(0), fetched.modelId);
+      const decoded = await ctx.decodeAudioData(fetched.wavBuf.slice(0));
       putRamCache(key, decoded);
       return decoded;
     } catch (_) {
@@ -603,9 +749,11 @@ export function saveTtsModel(modelId = PRIMARY_TTS_MODEL) {
   return clean;
 }
 
-// Background warm-sync highest live TTS model on app load so first tap has 0ms discovery delay
+// Background warm-sync highest live TTS model + lock permanent browser storage + purge any lower-model duplicates
 if (typeof window !== 'undefined') {
   setTimeout(() => {
+    requestPermanentAudioStorage();
+    dedupeAndPurgeLowerModelClips().catch(() => {});
     if (getSavedGeminiApiKey()) syncRealtimeTtsModels().catch(() => {});
   }, 600);
 }
@@ -884,12 +1032,10 @@ async function speakImmediate(preparedText, rate, mySeq, onEnded) {
     if (playDecodedAiBuffer(ramBuf, rate, mySeq, onEnded)) return;
   }
 
-  // PRIORITY 1: Try IndexedDB L2 cache (~3ms) or latest Gemini AI Male TTS (gemini-3.1-flash-tts-preview -> 2.5-flash-tts -> 2.5-pro-tts)
-  if (getSavedGeminiApiKey()) {
-    const aiBuf = await resolveAiAudioBuffer(preparedText, { isPrefetch: false });
-    if (mySeq !== speechSeq) return;
-    if (aiBuf && playDecodedAiBuffer(aiBuf, rate, mySeq, onEnded)) return;
-  }
+  // PRIORITY 1: ALWAYS check permanent IndexedDB storage first (~3ms, no API call needed!), then highest realtime Gemini AI TTS
+  const aiBuf = await resolveAiAudioBuffer(preparedText, { isPrefetch: false });
+  if (mySeq !== speechSeq) return;
+  if (aiBuf && playDecodedAiBuffer(aiBuf, rate, mySeq, onEnded)) return;
 
   // PRIORITY 2 (Online Neural Male) -> PRIORITY 3 LOWEST (Local System Male)
   if (mySeq !== speechSeq) return;
