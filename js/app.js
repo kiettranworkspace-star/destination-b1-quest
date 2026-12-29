@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-194';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-194';
+} from './ai-coach.js?v=fix-186';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-186';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-194';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-194';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-186';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-186';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-194';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-194';
+} from './cloud-auth.js?v=fix-186';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-186';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,8 +38,8 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-194';
-import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-194';
+} from './big-update-kit.js?v=fix-186';
+import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-186';
 import {
   REVIEW_STAGES,
   compareSpeechOrDictation,
@@ -47,8 +47,8 @@ import {
   buildMiniB1Exam,
   gradeMiniB1Exam,
   computePaceForecast
-} from './big-update-modes.js?v=fix-194';
-import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-194';
+} from './big-update-modes.js?v=fix-186';
+import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-186';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -1024,7 +1024,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-194';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-186';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -1044,7 +1044,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-194',
+        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-186',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -1079,7 +1079,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.webp?v=fix-194`,
+        src: `assets/streaks/${t.id}.webp?v=fix-186`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -1104,7 +1104,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-194'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-186'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -1119,7 +1119,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-194'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-186'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -1159,58 +1159,32 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       </div>
 
       <div class="auth-subpane" data-profile-pane="profile" style="${activeProfileTab === 'profile' ? '' : 'display:none;'}">
-      <div class="auth-account-card auth-hero-card-v187">
-        <div class="auth-hero-glow" aria-hidden="true"></div>
-        <div class="auth-hero-top">
-          <div class="auth-avatar-upload-wrap" id="account-avatar-trigger" title="Bấm để tải ảnh đại diện của bạn">
-            <div class="auth-avatar-circle is-depth-ring">
-              ${getDisplayUserAvatarSrc() ? `<img src="${getDisplayUserAvatarSrc()}" alt="Avatar" />` : escapeHtml(initial)}
-            </div>
-            <span class="auth-avatar-cam-badge" aria-hidden="true">📷</span>
-            <input type="file" id="account-avatar-file-input" accept="image/*" hidden />
+      <div class="auth-account-card">
+        <div class="auth-avatar-upload-wrap" id="account-avatar-trigger" title="Bấm để tải ảnh đại diện của bạn">
+          <div class="auth-avatar-circle">
+            ${getDisplayUserAvatarSrc() ? `<img src="${getDisplayUserAvatarSrc()}" alt="Avatar" />` : escapeHtml(initial)}
           </div>
-          <div class="auth-hero-info">
-            <div class="auth-hero-name-row">
-              <strong class="auth-hero-name">${escapeHtml(activeAccount.displayName || activeAccount.username)}</strong>
-              <span class="auth-hero-lv-pill">LV.${curRankNow.level}</span>
-            </div>
-            <div class="auth-hero-handle">@${escapeHtml(activeAccount.username)} · ${escapeHtml(curRankNow.current.title)}</div>
-            <div class="auth-pro-meta-row">
-              ${syncBadge || modeBadge}
-            </div>
-            <div class="auth-avatar-actions is-compact">
-              <button type="button" id="account-avatar-upload-btn" class="auth-avt-btn">📷 Đổi ảnh</button>
-              ${state.userAvatar ? '<button type="button" id="account-avatar-remove-btn" class="auth-avt-btn is-remove">🗑️ Xóa</button>' : ''}
-            </div>
-          </div>
+          <span class="auth-avatar-cam-badge" aria-hidden="true">📷</span>
+          <input type="file" id="account-avatar-file-input" accept="image/*" hidden />
         </div>
-        <div class="auth-hero-xp-bar" title="${curRankNow.next ? `${curRankNow.pct}% lên hạng ${curRankNow.next.title}` : 'Đã đạt đỉnh cao danh hiệu'}">
-          <div class="auth-hero-xp-meta">
-            <span>${curRankNow.next ? `LV.${curRankNow.level} → LV.${curRankNow.level + 1} (${escapeHtml(curRankNow.next.title)})` : '👑 Đỉnh cao danh hiệu'}</span>
-            <strong>${curRankNow.pct}%</strong>
+        <div style="min-width:0;flex:1;">
+          <div style="font-weight:900;font-size:15.5px;color:var(--text-primary);">${escapeHtml(activeAccount.displayName || activeAccount.username)}</div>
+          <div style="font-size:12.5px;color:var(--indigo-text);font-weight:800;word-break:break-all;">@${escapeHtml(activeAccount.username)}</div>
+          <div class="auth-pro-meta-row">
+            ${syncBadge || modeBadge}
           </div>
-          <div class="auth-hero-xp-track"><i style="width:${Math.max(4, Math.min(100, curRankNow.pct || 0))}%;"></i></div>
+          <div class="auth-avatar-actions is-compact">
+            <button type="button" id="account-avatar-upload-btn" class="auth-avt-btn">📷 Đổi ảnh</button>
+            ${state.userAvatar ? '<button type="button" id="account-avatar-remove-btn" class="auth-avt-btn is-remove">🗑️ Xóa</button>' : ''}
+          </div>
         </div>
       </div>
 
-      <div class="auth-stats-grid is-kpi-pro is-depth-v187">
-        <div class="auth-kpi-tile is-roadmap">
-          <div class="auth-kpi-top"><span class="auth-kpi-ico" aria-hidden="true">🗺️</span><span class="auth-kpi-lbl">LỘ TRÌNH</span></div>
-          <strong class="auth-kpi-val">${(state.completedDays || []).length}/${DAILY_PLAN.length} ngày</strong>
-          <span class="auth-kpi-mini-bar"><i style="width:${Math.min(100, Math.round(((state.completedDays || []).length / Math.max(1, DAILY_PLAN.length)) * 100))}%;"></i></span>
-        </div>
-        <div class="auth-kpi-tile is-xp">
-          <div class="auth-kpi-top"><span class="auth-kpi-ico" aria-hidden="true">⚡</span><span class="auth-kpi-lbl">KINH NGHIỆM</span></div>
-          <strong class="auth-kpi-val">${(state.xp || 0).toLocaleString('vi-VN')} XP</strong>
-        </div>
-        <div class="auth-kpi-tile is-streak">
-          <div class="auth-kpi-top"><span class="auth-kpi-ico" aria-hidden="true">🔥</span><span class="auth-kpi-lbl">STREAK</span></div>
-          <strong class="auth-kpi-val">${state.streak || 1} ngày</strong>
-        </div>
-        <div class="auth-kpi-tile is-vocab">
-          <div class="auth-kpi-top"><span class="auth-kpi-ico" aria-hidden="true">🧠</span><span class="auth-kpi-lbl">ĐÃ THUỘC</span></div>
-          <strong class="auth-kpi-val">${vocabMastered} từ</strong>
-        </div>
+      <div class="auth-stats-grid is-kpi-pro">
+        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">LỘ TRÌNH</span><strong class="auth-kpi-val">${(state.completedDays || []).length}/${DAILY_PLAN.length} ngày</strong></div>
+        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">KINH NGHIỆM</span><strong class="auth-kpi-val">${(state.xp || 0).toLocaleString('vi-VN')} XP</strong></div>
+        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">STREAK</span><strong class="auth-kpi-val">${state.streak || 1} ngày</strong></div>
+        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">ĐÃ THUỘC</span><strong class="auth-kpi-val">${vocabMastered} từ</strong></div>
       </div>
 
       <div class="auth-pro-sync-note">☁️ Tự động lưu &amp; đồng bộ cho <strong>@${escapeHtml(activeAccount.username)}</strong></div>
@@ -2533,13 +2507,13 @@ function updateHeaderStats() {
 
 const TAB_CAPY_MOOD = {
   path: 'assets/capy-laptop-nobg.png',
-  pdfstudy: 'assets/capy-idle/08-hoc-bai.webp?v=fix-117',
+  pdfstudy: 'assets/capy-study-nobg.png',
   comm: 'assets/capy-laptop-nobg.png',
   idioms: 'assets/capy-camera-nobg.png',
   flashcards: 'assets/capy-camera-nobg.png',
-  exercises: 'assets/capy-idle/08-hoc-bai.webp?v=fix-117',
+  exercises: 'assets/capy-study-nobg.png',
   practice: 'assets/capy-chef-nobg.png',
-  errors: 'assets/capy-idle/08-hoc-bai.webp?v=fix-117'
+  errors: 'assets/capy-study-nobg.png'
 };
 
 const CAPY_GALLERY = [
@@ -2837,7 +2811,7 @@ function owlSvgMarkup() {
    ============================================================================ */
 const CAPY_STICKERS = {
   laptop: 'assets/capy-laptop-nobg.png',
-  study: 'assets/capy-idle/08-hoc-bai.webp?v=fix-117',
+  study: 'assets/capy-study-nobg.png',
   camera: 'assets/capy-camera-nobg.png',
   chef: 'assets/capy-chef-nobg.png'
 };
@@ -2901,7 +2875,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-194'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-186'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2932,7 +2906,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-194'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-186'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -3086,20 +3060,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.webp?v=fix-194',
-  2: 'assets/ranks/rank-shield.webp?v=fix-194',
-  3: 'assets/ranks/rank-target.webp?v=fix-194',
-  4: 'assets/ranks/rank-flame.webp?v=fix-194',
-  5: 'assets/ranks/rank-bolt.webp?v=fix-194',
-  6: 'assets/ranks/rank-crown.webp?v=fix-194',
-  7: 'assets/ranks/ach-laurel.webp?v=fix-194',
-  8: 'assets/ranks/ach-grad.webp?v=fix-194',
-  9: 'assets/ranks/ach-gem.webp?v=fix-194',
-  10: 'assets/ranks/ach-rocket.webp?v=fix-194',
-  11: 'assets/ranks/rank-trophy.webp?v=fix-194',
-  12: 'assets/ranks/ach-star.webp?v=fix-194',
-  13: 'assets/ranks/ach-dragon.webp?v=fix-194',
-  14: 'assets/ranks/ach-capyking.webp?v=fix-194'
+  1: 'assets/ranks/ach-capy.webp?v=fix-186',
+  2: 'assets/ranks/rank-shield.webp?v=fix-186',
+  3: 'assets/ranks/rank-target.webp?v=fix-186',
+  4: 'assets/ranks/rank-flame.webp?v=fix-186',
+  5: 'assets/ranks/rank-bolt.webp?v=fix-186',
+  6: 'assets/ranks/rank-crown.webp?v=fix-186',
+  7: 'assets/ranks/ach-laurel.webp?v=fix-186',
+  8: 'assets/ranks/ach-grad.webp?v=fix-186',
+  9: 'assets/ranks/ach-gem.webp?v=fix-186',
+  10: 'assets/ranks/ach-rocket.webp?v=fix-186',
+  11: 'assets/ranks/rank-trophy.webp?v=fix-186',
+  12: 'assets/ranks/ach-star.webp?v=fix-186',
+  13: 'assets/ranks/ach-dragon.webp?v=fix-186',
+  14: 'assets/ranks/ach-capyking.webp?v=fix-186'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3233,7 +3207,7 @@ function renderHomeVipBannerRow(vocabCount) {
         <div class="ex-vip-foot">
           <span class="ex-cta">Làm bài tập ngay <i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
         </div>
-        <img class="ex-capy-corner" src="assets/capy-idle/08-hoc-bai.webp?v=fix-117" alt="" aria-hidden="true" />
+        <img class="ex-capy-corner" src="assets/capy-study-nobg.png" alt="" aria-hidden="true" />
       </button>
 
       <div class="skill-hero-wrap is-vip-card">
@@ -4027,7 +4001,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-194" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-186" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -7050,43 +7024,36 @@ function renderVocabExercises(deck) {
       </div>
     </div>` : '';
 
-  const activeGroup = ['dictation', 'shadowing'].includes(activeMode)
-    ? 'audio'
-    : ['mini_b1', 'ai_exam'].includes(activeMode)
-      ? 'exam'
-      : 'practice';
-  const groupModesHtml = activeGroup === 'audio'
-    ? `
-      <button type="button" class="fc-ex-pill ${activeMode === 'dictation' ? 'active' : ''}" data-fc-ex-mode="dictation" title="Nghe câu mẫu từ giọng AI vĩnh viễn và chép lại chính xác từng từ">🎧 Nghe chép</button>
-      <button type="button" class="fc-ex-pill ${activeMode === 'shadowing' ? 'active' : ''}" data-fc-ex-mode="shadowing" title="Nghe giọng AI mẫu rồi đọc nhại để chấm độ khớp phát âm">🎙️ Đọc nhại</button>
-    `
-    : activeGroup === 'exam'
-      ? `
-        <button type="button" class="fc-ex-pill ${activeMode === 'mini_b1' ? 'active' : ''}" data-fc-ex-mode="mini_b1" title="Thi thử Mini B1 bấm giờ 15 phút theo từng chặng Review (3 Unit)">🏆 Thi thử B1</button>
-        <button type="button" class="fc-ex-pill ${activeMode === 'ai_exam' ? 'active' : ''}" data-fc-ex-mode="ai_exam">🎓 Đề thi AI (Live)</button>
-      `
-      : `
-        <button type="button" class="fc-ex-pill ${activeMode === 'mix' ? 'active' : ''}" data-fc-ex-mode="mix">🎲 Hỗn hợp phản xạ</button>
-        <button type="button" class="fc-ex-pill is-smart ${activeMode === 'smart_5m' ? 'active' : ''}" data-fc-ex-mode="smart_5m" title="Gom tự động 10 câu ưu tiên từ hay sai + SRS + 2 câu tự luận (~5 phút)">⚡ Ôn nhanh 5p</button>
-        <button type="button" class="fc-ex-pill ${activeMode === 'essay' ? 'active' : ''}" data-fc-ex-mode="essay">✍️ Tự luận câu</button>
-        <button type="button" class="fc-ex-pill ${activeMode === 'mastered_review' ? 'active' : ''}" data-fc-ex-mode="mastered_review">🧠 Từ đã thuộc (${masteredUniqueCount})</button>
-      `;
-
   const modeBar = `
-    <div class="fc-ex-hub is-dock-v188" role="region" aria-label="Chế độ luyện tập">
-      <div class="fc-ex-dock-top">
-        <div class="fc-ex-cat-track" role="tablist" aria-label="Nhóm bài tập">
-          <button type="button" class="fc-ex-cat-tab ${activeGroup === 'practice' ? 'is-active' : ''}" data-fc-ex-mode="mix" role="tab" aria-selected="${activeGroup === 'practice'}">⚡ Luyện tập</button>
-          <button type="button" class="fc-ex-cat-tab ${activeGroup === 'audio' ? 'is-active' : ''}" data-fc-ex-mode="dictation" role="tab" aria-selected="${activeGroup === 'audio'}">🎧 Nghe &amp; Nói</button>
-          <button type="button" class="fc-ex-cat-tab ${activeGroup === 'exam' ? 'is-active' : ''}" data-fc-ex-mode="mini_b1" role="tab" aria-selected="${activeGroup === 'exam'}">🏆 Thi thử</button>
+    <div class="fc-ex-hub" role="region" aria-label="Phân loại chế độ bài tập">
+      <div class="fc-ex-hub-groups">
+        <div class="fc-ex-hub-group is-practice">
+          <div class="fc-ex-hub-label">⚡ LUYỆN TẬP &amp; PHẢN XẠ</div>
+          <div class="fc-ex-hub-pills">
+            <button type="button" class="fc-ex-pill ${activeMode === 'mix' ? 'active' : ''}" data-fc-ex-mode="mix">🎲 Hỗn hợp phản xạ</button>
+            <button type="button" class="fc-ex-pill is-smart ${activeMode === 'smart_5m' ? 'active' : ''}" data-fc-ex-mode="smart_5m" title="Gom tự động 10 câu ưu tiên từ hay sai + SRS + 2 câu tự luận (~5 phút)">⚡ Ôn nhanh 5p</button>
+            <button type="button" class="fc-ex-pill ${activeMode === 'essay' ? 'active' : ''}" data-fc-ex-mode="essay">✍️ Tự luận câu</button>
+            <button type="button" class="fc-ex-pill ${activeMode === 'mastered_review' ? 'active' : ''}" data-fc-ex-mode="mastered_review">🧠 Từ đã thuộc (${masteredUniqueCount})</button>
+          </div>
         </div>
-        <div class="fc-ex-dock-utils">
-          <button type="button" class="fc-ex-quick-pill ${ui.fcShowSkillStats ? 'active' : ''}" id="fc-ex-stats-toggle-btn" title="Xem thống kê lỗi theo từng kỹ năng và xuất từ hay sai">📊 Thống kê</button>
-          <button type="button" class="fc-ex-share-btn is-icon-only" id="fc-ex-copy-link-btn" title="Sao chép đường dẫn riêng mở thẳng trang Bài tập (#bai-tap)" aria-label="Link riêng">🔗</button>
+        <div class="fc-ex-hub-group is-audio">
+          <div class="fc-ex-hub-label">🎧 NGHE &amp; NÓI AI</div>
+          <div class="fc-ex-hub-pills">
+            <button type="button" class="fc-ex-pill ${activeMode === 'dictation' ? 'active' : ''}" data-fc-ex-mode="dictation" title="Nghe câu mẫu từ giọng AI vĩnh viễn và chép lại chính xác từng từ">🎧 Nghe chép</button>
+            <button type="button" class="fc-ex-pill ${activeMode === 'shadowing' ? 'active' : ''}" data-fc-ex-mode="shadowing" title="Nghe giọng AI mẫu rồi đọc nhại để chấm độ khớp phát âm">🎙️ Đọc nhại</button>
+          </div>
+        </div>
+        <div class="fc-ex-hub-group is-exam">
+          <div class="fc-ex-hub-label">🏆 KIỂM TRA &amp; THI THỬ</div>
+          <div class="fc-ex-hub-pills">
+            <button type="button" class="fc-ex-pill ${activeMode === 'mini_b1' ? 'active' : ''}" data-fc-ex-mode="mini_b1" title="Thi thử Mini B1 bấm giờ 15 phút theo từng chặng Review (3 Unit)">🏆 Thi thử B1</button>
+            <button type="button" class="fc-ex-pill ${activeMode === 'ai_exam' ? 'active' : ''}" data-fc-ex-mode="ai_exam">🎓 Đề thi AI (Live)</button>
+          </div>
         </div>
       </div>
-      <div class="fc-ex-dock-tray">
-        ${groupModesHtml}
+      <div class="fc-ex-hub-utils">
+        <button type="button" class="fc-ex-quick-pill ${ui.fcShowSkillStats ? 'active' : ''}" id="fc-ex-stats-toggle-btn" title="Xem thống kê lỗi theo từng kỹ năng và xuất từ hay sai">📊 Thống kê kỹ năng</button>
+        <button type="button" class="fc-ex-share-btn" id="fc-ex-copy-link-btn" title="Sao chép đường dẫn riêng mở thẳng trang Bài tập (#bai-tap)">🔗 Link riêng</button>
       </div>
     </div>
     ${statsPanelHtml}`;
@@ -10798,7 +10765,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-194" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-186" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
@@ -11009,9 +10976,7 @@ function startLiveAiExamTimer() {
 async function triggerLiveAiExamGeneration(deck = []) {
   if (liveAiExamState.loading) return;
   stopLiveAiExamTimer();
-  const reqId = (liveAiExamState.reqSeq = (liveAiExamState.reqSeq || 0) + 1);
   liveAiExamState.loading = true;
-  liveAiExamState.loadSec = 0;
   liveAiExamState.error = '';
   liveAiExamState.exam = null;
   liveAiExamState.answers = {};
@@ -11019,24 +10984,11 @@ async function triggerLiveAiExamGeneration(deck = []) {
   liveAiExamState.remainingSec = AI_EXAM_MAX_SECONDS;
   liveAiExamState.finished = false;
   liveAiExamState.timedOut = false;
-  if (liveAiExamState.loadTimerId) clearInterval(liveAiExamState.loadTimerId);
-  liveAiExamState.loadTimerId = setInterval(() => {
-    if (!liveAiExamState.loading || liveAiExamState.reqSeq !== reqId) {
-      clearInterval(liveAiExamState.loadTimerId);
-      liveAiExamState.loadTimerId = null;
-      return;
-    }
-    liveAiExamState.loadSec = (liveAiExamState.loadSec || 0) + 1;
-    const el = document.getElementById('ai-exam-load-sec');
-    if (el) el.textContent = `${liveAiExamState.loadSec}s`;
-  }, 1000);
   render();
 
   try {
     const words = (deck || []).map(c => c?.word).filter(Boolean);
     const exam = await generateLiveIeltsToeicExam({ vocabWords: words, count: 5 });
-    if (liveAiExamState.reqSeq !== reqId) return;
-    if (liveAiExamState.loadTimerId) { clearInterval(liveAiExamState.loadTimerId); liveAiExamState.loadTimerId = null; }
     liveAiExamState.exam = exam;
     liveAiExamState.loading = false;
     liveAiExamState.remainingSec = AI_EXAM_MAX_SECONDS;
@@ -11047,8 +10999,6 @@ async function triggerLiveAiExamGeneration(deck = []) {
       prefetchEnglishSpeech(exam.questions[0].audioText);
     }
   } catch (err) {
-    if (liveAiExamState.reqSeq !== reqId) return;
-    if (liveAiExamState.loadTimerId) { clearInterval(liveAiExamState.loadTimerId); liveAiExamState.loadTimerId = null; }
     liveAiExamState.loading = false;
     liveAiExamState.error = err?.message || 'Không thể kết nối Gemini AI lúc này. Sếp kiểm tra lại API Key nhé!';
     render();
@@ -11070,11 +11020,8 @@ const AI_EXAM_BASIC_WORDS = new Set([
 function renderAiExamCatchableText(rawText) {
   const str = String(rawText || '');
   if (!str) return '';
-  // Highlight blanks (_____) prominently and make non-basic English words 1-click catchable
-  return str.replace(/_{3,}|[A-Za-z]+(?:-[A-Za-z]+)*/g, (token) => {
-    if (/^_{3,}$/.test(token)) {
-      return '<span class="ai-exam-blank" aria-label="chỗ trống">_____</span>';
-    }
+  // Match English words (including hyphenated words like eco-friendly) while leaving spaces, blanks (_____), and punctuation intact
+  return str.replace(/[A-Za-z]+(?:-[A-Za-z]+)*/g, (token) => {
     const lower = token.toLowerCase();
     const isHyphenated = token.includes('-');
     if (!isHyphenated && (lower.length < 4 || AI_EXAM_BASIC_WORDS.has(lower))) {
@@ -11093,14 +11040,10 @@ function renderLiveAiExamPanel(modeBar, deck) {
     return `
       <section class="card fc-ex-card stack-md">
         ${modeBar}
-        <div class="ai-exam-loading is-studio-v193">
-          <div class="ai-exam-load-visual">
-            <img class="ai-exam-load-capy" src="assets/capy-idle/09-laptop-va-ly.webp?v=fix-117" alt="" aria-hidden="true" />
-            <div class="ai-exam-spinner" aria-hidden="true"></div>
-          </div>
-          <div class="ai-exam-loading-title">✨ Gemini AI đang biên soạn 5 câu IELTS / TOEIC...</div>
-          <div class="ai-exam-loading-sub">Chế độ siêu tốc (không thinking) · Đã chạy <strong id="ai-exam-load-sec">${liveAiExamState.loadSec || 0}s</strong></div>
-          <button type="button" class="bu-studio-pill" id="ai-exam-cancel-btn">✕ Hủy tạo đề</button>
+        <div class="ai-exam-loading">
+          <div class="ai-exam-spinner" aria-hidden="true"></div>
+          <div class="ai-exam-loading-title">✨ Gemini AI đang ra đề thi IELTS / TOEIC trực tiếp...</div>
+          <div class="ai-exam-loading-sub">Đề hoàn toàn mới theo xu hướng ra đề mới nhất · Làm bài thoải mái, không giới hạn thời gian.</div>
         </div>
       </section>`;
   }
@@ -11238,15 +11181,6 @@ document.addEventListener('click', (e) => {
     stopLiveAiExamTimer();
   }
 
-  if (e.target.closest('#ai-exam-cancel-btn')) {
-    e.preventDefault();
-    liveAiExamState.reqSeq = (liveAiExamState.reqSeq || 0) + 1;
-    if (liveAiExamState.loadTimerId) { clearInterval(liveAiExamState.loadTimerId); liveAiExamState.loadTimerId = null; }
-    liveAiExamState.loading = false;
-    liveAiExamState.error = '';
-    render();
-    return;
-  }
   if (e.target.closest('#ai-exam-start-btn')) {
     e.preventDefault();
     playSound('click', state.soundEnabled);
@@ -12315,96 +12249,41 @@ function renderBigUpdateModePanel(activeMode, modeBar, deck) {
   if (activeMode === 'dictation') {
     const st = ensureBuPool('dictation', deck);
     if (st.done || !st.items.length) {
-      const total = Math.max(1, st.items.length);
-      const pct = st.items.length ? Math.round((st.score / total) * 100) : 0;
-      const tone = pct >= 80 ? 'is-good' : pct >= 55 ? 'is-ok' : 'is-warn';
-      const ringC = 2 * Math.PI * 36;
-      const ringOffset = (ringC * (1 - Math.min(100, Math.max(0, pct)) / 100)).toFixed(1);
+      const pct = st.items.length ? Math.round((st.score / st.items.length) * 100) : 0;
       return `
         <section class="card fc-ex-card stack-md">
           ${modeBar}
-          <div class="bu-panel bu-studio-v192 is-dictation">
-            <div class="bu-res-hero ${tone}">
-              <div class="bu-res-glow" aria-hidden="true"></div>
-              <div class="bu-res-ring-wrap">
-                <svg class="bu-res-ring" viewBox="0 0 88 88" aria-hidden="true">
-                  <circle class="bu-res-ring-bg" cx="44" cy="44" r="36"></circle>
-                  <circle class="bu-res-ring-fg" cx="44" cy="44" r="36" style="stroke-dasharray:${ringC.toFixed(1)};stroke-dashoffset:${ringOffset};"></circle>
-                </svg>
-                <div class="bu-res-ring-txt"><strong>${pct}%</strong><span>${st.score}/${st.items.length}</span></div>
-              </div>
-              <div class="bu-res-copy">
-                <div class="bu-res-badges">
-                  <span class="bu-res-stage-pill">🎧 Dictation Studio</span>
-                  <span class="bu-res-band-pill">${pct >= 80 ? '🌟 Tai nghe cực nhạy' : pct >= 55 ? '🔥 Tiến bộ rõ rệt' : '💪 Luyện thêm 1 vòng'}</span>
-                </div>
-                <h3 class="bu-res-title">Hoàn thành phiên Nghe chép chính tả!</h3>
-                <p class="bu-res-msg">Đạt <strong>${st.score}/${st.items.length}</strong> câu chuẩn (${pct}%). Giọng mẫu đã lưu sẵn trong máy để nghe lại siêu nhanh.</p>
-              </div>
-              <img class="bu-res-capy" src="assets/capy-idle/06-deo-tai-nghe.webp?v=fix-117" alt="" aria-hidden="true" />
-            </div>
-            <div class="bu-studio-done-actions">
-              <button type="button" class="btn-3d btn-indigo" id="bu-dict-restart-btn">🔄 Luyện 8 câu mới</button>
-            </div>
+          <div class="bu-panel bu-summary">
+            <div style="font-size:38px;">🎧</div>
+            <h3>Hoàn thành phiên Nghe chép chính tả!</h3>
+            <p class="muted">Đạt <strong>${st.score}/${st.items.length}</strong> câu chuẩn (${pct}%). Giọng mẫu đã lưu sẵn trong máy để nghe lại siêu nhanh.</p>
+            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-dict-restart-btn">🔄 Luyện 8 câu mới</button>
           </div>
         </section>`;
     }
     const item = st.items[st.idx];
-    const total = Math.max(1, st.items.length);
-    const progPct = Math.round(((st.idx + 1) / total) * 100);
-    const wordCount = (item.en || '').trim().split(/\s+/).filter(Boolean).length;
     return `
       <section class="card fc-ex-card stack-md">
         ${modeBar}
-        <div class="bu-panel bu-studio-v192 is-dictation">
-          <div class="bu-studio-hero is-dictation">
-            <div class="bu-studio-glow" aria-hidden="true"></div>
-            <div class="bu-studio-copy">
-              <div class="bu-studio-top-pills">
-                <span class="bu-studio-kicker">🎧 DICTATION STUDIO</span>
-                <span class="bu-studio-src-pill">${escapeHtml(item.source)}</span>
-                <span class="bu-studio-score-pill">⭐ ${st.score}/${st.items.length} chuẩn</span>
-              </div>
-              <div class="bu-studio-title-row">
-                <h3 class="bu-studio-title">Nghe chép · Câu ${st.idx + 1}/${st.items.length}</h3>
-                <span class="bu-studio-sub">Nghe kỹ nối âm &amp; gõ lại chính xác từng từ</span>
-              </div>
-              <div class="bu-studio-prog"><i style="width:${progPct}%;"></i></div>
-            </div>
-            <div class="bu-studio-art" aria-hidden="true">
-              <div class="bu-eq-bars"><i></i><i></i><i></i><i></i><i></i></div>
-              <img class="bu-studio-capy" src="assets/capy-idle/06-deo-tai-nghe.webp?v=fix-117" alt="" />
-            </div>
+        <div class="bu-panel stack-sm">
+          <div class="bu-head">
+            <span class="badge badge-indigo">🎧 Nghe chép · Câu ${st.idx + 1}/${st.items.length}</span>
+            <span class="badge badge-slate">${escapeHtml(item.source)}</span>
           </div>
-
-          <div class="bu-audio-deck">
-            <div class="bu-audio-deck-head">
-              <span class="bu-deck-label">🔊 Bảng phát giọng mẫu</span>
-              <span class="bu-deck-meta">Gợi ý độ dài: <strong>${wordCount} từ</strong></span>
-            </div>
-            <div class="bu-audio-row is-studio">
-              <button type="button" class="btn-3d btn-indigo btn-sm bu-studio-play" id="bu-dict-play-btn">🔊 Nghe câu mẫu</button>
-              <button type="button" class="bu-studio-pill" id="bu-dict-slow-btn">🐢 Nghe chậm 0.75x</button>
-              <button type="button" class="bu-studio-pill is-hint ${st.revealed ? 'is-active' : ''}" id="bu-dict-reveal-btn">${st.revealed ? '🙈 Ẩn gợi ý' : '💡 Gợi ý nghĩa'}</button>
-            </div>
-            ${st.revealed && item.vi ? `<div class="bu-hint-box is-studio">💡 Nghĩa tiếng Việt: <strong>${escapeHtml(item.vi)}</strong></div>` : ''}
+          <div class="bu-audio-row">
+            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-dict-play-btn">🔊 Nghe câu mẫu</button>
+            <button type="button" class="fc-ex-quick-pill" id="bu-dict-slow-btn">🐢 Nghe chậm 0.75x</button>
+            <button type="button" class="fc-ex-quick-pill" id="bu-dict-reveal-btn">${st.revealed ? '🙈 Ẩn gợi ý' : '💡 Gợi ý nghĩa'}</button>
           </div>
-
-          <div class="bu-write-card">
-            <label for="bu-dict-input" class="bu-write-label">✍️ Câu bạn nghe được</label>
-            <textarea id="bu-dict-input" class="bu-textarea is-studio" rows="2" placeholder="Gõ lại chính xác câu tiếng Anh bạn vừa nghe...">${escapeHtml(st.input)}</textarea>
-            <div class="bu-actions is-studio-bar">
-              <button type="button" class="btn-3d btn-green btn-sm" id="bu-dict-check-btn">✓ Kiểm tra</button>
-              <button type="button" class="bu-studio-next-btn" id="bu-dict-next-btn">${st.idx + 1 >= st.items.length ? 'Hoàn thành →' : 'Câu tiếp →'}</button>
-            </div>
+          ${st.revealed && item.vi ? `<div class="bu-hint-box">Nghĩa tiếng Việt: <strong>${escapeHtml(item.vi)}</strong></div>` : ''}
+          <textarea id="bu-dict-input" class="bu-textarea" rows="2" placeholder="Gõ lại chính xác câu tiếng Anh bạn vừa nghe...">${escapeHtml(st.input)}</textarea>
+          <div class="bu-actions">
+            <button type="button" class="btn-3d btn-green btn-sm" id="bu-dict-check-btn">✓ Kiểm tra</button>
+            <button type="button" class="fc-ex-quick-pill" id="bu-dict-next-btn">${st.idx + 1 >= st.items.length ? 'Hoàn thành →' : 'Câu tiếp →'}</button>
           </div>
-
           ${st.result ? `
-            <div class="bu-feedback is-studio is-${st.result.passed ? 'good' : 'warn'}">
-              <div class="bu-fb-head">
-                <strong>${st.result.passed ? '✅ Chuẩn xác!' : '⚡ Gần đúng rồi:'}</strong>
-                <span class="bu-fb-pct">Khớp ${st.result.matchedCount}/${st.result.totalCount} từ (${st.result.scorePct}%)</span>
-              </div>
+            <div class="bu-feedback is-${st.result.passed ? 'good' : 'warn'}">
+              <div><strong>${st.result.passed ? '✅ Chuẩn xác!' : '⚡ Gần đúng rồi:'}</strong> Khớp ${st.result.matchedCount}/${st.result.totalCount} từ (${st.result.scorePct}%)</div>
               ${renderDiffTokensHtml(st.result.tokens)}
               <div class="bu-answer-line">Câu gốc: <strong>${escapeHtml(item.en)}</strong>${item.vi ? ` — <em>${escapeHtml(item.vi)}</em>` : ''}</div>
             </div>` : ''}
@@ -12416,99 +12295,48 @@ function renderBigUpdateModePanel(activeMode, modeBar, deck) {
     const st = ensureBuPool('shadowing', deck);
     const micSupported = isSpeechRecSupported();
     if (st.done || !st.items.length) {
-      const total = Math.max(1, st.items.length);
-      const pct = st.items.length ? Math.round((st.score / total) * 100) : 0;
-      const tone = pct >= 80 ? 'is-good' : pct >= 55 ? 'is-ok' : 'is-warn';
-      const ringC = 2 * Math.PI * 36;
-      const ringOffset = (ringC * (1 - Math.min(100, Math.max(0, pct)) / 100)).toFixed(1);
+      const pct = st.items.length ? Math.round((st.score / st.items.length) * 100) : 0;
       return `
         <section class="card fc-ex-card stack-md">
           ${modeBar}
-          <div class="bu-panel bu-studio-v192 is-shadowing">
-            <div class="bu-res-hero ${tone}">
-              <div class="bu-res-glow" aria-hidden="true"></div>
-              <div class="bu-res-ring-wrap">
-                <svg class="bu-res-ring" viewBox="0 0 88 88" aria-hidden="true">
-                  <circle class="bu-res-ring-bg" cx="44" cy="44" r="36"></circle>
-                  <circle class="bu-res-ring-fg" cx="44" cy="44" r="36" style="stroke-dasharray:${ringC.toFixed(1)};stroke-dashoffset:${ringOffset};"></circle>
-                </svg>
-                <div class="bu-res-ring-txt"><strong>${pct}%</strong><span>${st.score}/${st.items.length}</span></div>
-              </div>
-              <div class="bu-res-copy">
-                <div class="bu-res-badges">
-                  <span class="bu-res-stage-pill">🎙️ Voice Lab · Shadowing</span>
-                  <span class="bu-res-band-pill">${pct >= 80 ? '🌟 Phát âm rất tự nhiên' : pct >= 55 ? '🔥 Ngữ điệu ổn định' : '💪 Đọc thêm 1 vòng'}</span>
-                </div>
-                <h3 class="bu-res-title">Hoàn thành phiên Đọc nhại (Shadowing)!</h3>
-                <p class="bu-res-msg">Đạt <strong>${st.score}/${st.items.length}</strong> câu phát âm rõ (${pct}%).</p>
-              </div>
-              <img class="bu-res-capy" src="assets/capy-idle/06-deo-tai-nghe.webp?v=fix-117" alt="" aria-hidden="true" />
-            </div>
-            <div class="bu-studio-done-actions">
-              <button type="button" class="btn-3d btn-indigo" id="bu-shad-restart-btn">🔄 Luyện 8 câu mới</button>
-            </div>
+          <div class="bu-panel bu-summary">
+            <div style="font-size:38px;">🎙️</div>
+            <h3>Hoàn thành phiên Đọc nhại (Shadowing)!</h3>
+            <p class="muted">Đạt <strong>${st.score}/${st.items.length}</strong> câu phát âm rõ (${pct}%).</p>
+            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-shad-restart-btn">🔄 Luyện 8 câu mới</button>
           </div>
         </section>`;
     }
     const item = st.items[st.idx];
-    const total = Math.max(1, st.items.length);
-    const progPct = Math.round(((st.idx + 1) / total) * 100);
     return `
       <section class="card fc-ex-card stack-md">
         ${modeBar}
-        <div class="bu-panel bu-studio-v192 is-shadowing">
-          <div class="bu-studio-hero is-shadowing">
-            <div class="bu-studio-glow" aria-hidden="true"></div>
-            <div class="bu-studio-copy">
-              <div class="bu-studio-top-pills">
-                <span class="bu-studio-kicker">🎙️ VOICE LAB · SHADOWING</span>
-                <span class="bu-studio-src-pill">${escapeHtml(item.source)}</span>
-                <span class="bu-studio-score-pill">⭐ ${st.score}/${st.items.length} rõ âm</span>
-              </div>
-              <div class="bu-studio-title-row">
-                <h3 class="bu-studio-title">Đọc nhại · Câu ${st.idx + 1}/${st.items.length}</h3>
-                <span class="bu-studio-sub">Nghe mẫu rồi đọc nhại đuổi theo đúng nhịp &amp; trọng âm</span>
-              </div>
-              <div class="bu-studio-prog"><i style="width:${progPct}%;"></i></div>
-            </div>
-            <div class="bu-studio-art" aria-hidden="true">
-              <div class="bu-eq-bars is-voice ${st.listening ? 'is-live' : ''}"><i></i><i></i><i></i><i></i><i></i></div>
-              <img class="bu-studio-capy" src="assets/capy-idle/06-deo-tai-nghe.webp?v=fix-117" alt="" />
-            </div>
+        <div class="bu-panel stack-sm">
+          <div class="bu-head">
+            <span class="badge badge-indigo">🎙️ Đọc nhại · Câu ${st.idx + 1}/${st.items.length}</span>
+            <span class="badge badge-slate">${escapeHtml(item.source)}</span>
           </div>
-
-          <div class="bu-script-stage">
-            <div class="bu-script-stage-head">
-              <span class="bu-script-kicker">📖 CÂU MẪU CẦN ĐỌC</span>
-              <div class="bu-script-audio-inline">
-                <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-shad-play-btn">🔊 Nghe giọng mẫu</button>
-                <button type="button" class="bu-studio-pill" id="bu-shad-slow-btn">🐢 Chậm 0.75x</button>
-              </div>
-            </div>
-            <div class="bu-target-en is-stage">${escapeHtml(item.en)}</div>
-            ${item.vi ? `<div class="bu-target-vi is-stage">${escapeHtml(item.vi)}</div>` : ''}
+          <div class="bu-target-card">
+            <div class="bu-target-en">${escapeHtml(item.en)}</div>
+            ${item.vi ? `<div class="bu-target-vi">${escapeHtml(item.vi)}</div>` : ''}
           </div>
-
-          <div class="bu-mic-dock ${st.listening ? 'is-recording' : ''}">
-            <div class="bu-mic-dock-main">
-              <button type="button" class="bu-mic-btn is-studio ${st.listening ? 'is-recording' : ''}" id="bu-shad-mic-btn" ${micSupported ? '' : 'disabled'}>
-                ${st.listening ? '⏹️ Đang nghe... (bấm để dừng)' : '🎙️ Bấm để đọc nhại'}
-              </button>
-              <span class="bu-mic-hint">${st.listening ? 'Đang thu âm trực tiếp — hãy đọc to, rõ từng cụm từ...' : 'Mẹo: Nghe mẫu 1–2 lần rồi bấm mic đọc ngay để giữ đúng ngữ điệu'}</span>
-            </div>
-            <button type="button" class="bu-studio-next-btn" id="bu-shad-next-btn">${st.idx + 1 >= st.items.length ? 'Hoàn thành →' : 'Câu tiếp →'}</button>
+          <div class="bu-audio-row">
+            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-shad-play-btn">🔊 Nghe giọng mẫu</button>
+            <button type="button" class="fc-ex-quick-pill" id="bu-shad-slow-btn">🐢 Chậm 0.75x</button>
+            <button type="button" class="bu-mic-btn ${st.listening ? 'is-recording' : ''}" id="bu-shad-mic-btn" ${micSupported ? '' : 'disabled'}>
+              ${st.listening ? '⏹️ Đang nghe... (bấm để dừng)' : '🎙️ Bấm để đọc nhại'}
+            </button>
           </div>
-
-          ${!micSupported ? '<div class="bu-hint-box is-studio">⚠️ Trình duyệt hiện tại chưa hỗ trợ nhận diện giọng nói (Web Speech API). Sếp dùng Chrome hoặc Safari bản mới để bấm mic đọc nhại nhé.</div>' : ''}
-          ${(st.listening || st.transcript) ? `<div class="bu-transcript-box is-studio"><span>🗣️ Máy nghe được:</span> <strong>${st.transcript ? `"${escapeHtml(st.transcript)}"` : 'Đang lắng nghe giọng đọc của bạn...'}</strong></div>` : ''}
+          ${!micSupported ? '<div class="bu-hint-box">⚠️ Trình duyệt hiện tại chưa hỗ trợ nhận diện giọng nói (Web Speech API). Sếp dùng Chrome hoặc Safari bản mới để bấm mic đọc nhại nhé.</div>' : ''}
+          ${st.transcript ? `<div class="bu-transcript-box">Máy nghe được: <strong>"${escapeHtml(st.transcript)}"</strong></div>` : ''}
           ${st.result ? `
-            <div class="bu-feedback is-studio is-${st.result.passed ? 'good' : 'warn'}">
-              <div class="bu-fb-head">
-                <strong>${st.result.passed ? '✅ Phát âm rất rõ!' : '⚡ Đọc lại chậm hơn chút nhé:'}</strong>
-                <span class="bu-fb-pct">Độ khớp ${st.result.scorePct}% (${st.result.matchedCount}/${st.result.totalCount} từ)</span>
-              </div>
+            <div class="bu-feedback is-${st.result.passed ? 'good' : 'warn'}">
+              <div><strong>${st.result.passed ? '✅ Phát âm rất rõ!' : '⚡ Đọc lại chậm hơn chút nhé:'}</strong> Độ khớp ${st.result.scorePct}% (${st.result.matchedCount}/${st.result.totalCount} từ)</div>
               ${renderDiffTokensHtml(st.result.tokens)}
             </div>` : ''}
+          <div class="bu-actions">
+            <button type="button" class="fc-ex-quick-pill" id="bu-shad-next-btn">${st.idx + 1 >= st.items.length ? 'Hoàn thành →' : 'Câu tiếp →'}</button>
+          </div>
         </div>
       </section>`;
   }
@@ -12520,68 +12348,22 @@ function renderBigUpdateModePanel(activeMode, modeBar, deck) {
     return `
       <section class="card fc-ex-card stack-md">
         ${modeBar}
-        <div class="bu-panel bu-b1-lobby-v191">
-          <div class="bu-b1-hero">
-            <div class="bu-b1-hero-glow" aria-hidden="true"></div>
-            <div class="bu-b1-hero-copy">
-              <span class="bu-b1-kicker">🏆 DESTINATION B1 · MOCK EXAM ARENA</span>
-              <h3 class="bu-b1-title">Thi thử Mini B1 · 15 Phút</h3>
-              <p class="bu-b1-desc">Kiểm tra tổng hợp 3 kỹ năng theo từng chặng Review 3 Unit — bấm giờ thật &amp; chấm Band chuẩn A2 → B1+.</p>
-              <div class="bu-b1-spec-row">
-                <span class="bu-b1-spec-chip">🎯 <strong>15 câu</strong> tổng hợp</span>
-                <span class="bu-b1-spec-chip">⏱️ <strong>15:00</strong> bấm giờ</span>
-                <span class="bu-b1-spec-chip">🏅 Chấm <strong>Band B1</strong></span>
-              </div>
-            </div>
-            <div class="bu-b1-hero-art" aria-hidden="true">
-              <div class="bu-b1-art-halo">
-                <img class="bu-b1-capy" src="assets/capy-idle/08-hoc-bai.webp?v=fix-117" alt="" />
-              </div>
-            </div>
+        <div class="bu-panel stack-sm">
+          <div class="bu-head">
+            <span class="badge badge-indigo">🏆 Thi thử Mini B1 · 15 câu · 15 phút</span>
           </div>
-
-          <div class="bu-b1-blueprint">
-            <div class="bu-b1-bp-card is-vocab">
-              <span class="bu-b1-bp-ico" aria-hidden="true">📘</span>
-              <div><strong>Từ vựng &amp; Nghĩa</strong><small>40% · Trắc nghiệm 4 chọn 1</small></div>
-            </div>
-            <div class="bu-b1-bp-card is-colloc">
-              <span class="bu-b1-bp-ico" aria-hidden="true">🧩</span>
-              <div><strong>Ngữ cảnh Collocation</strong><small>35% · Điền từ đúng văn cảnh</small></div>
-            </div>
-            <div class="bu-b1-bp-card is-essay">
-              <span class="bu-b1-bp-ico" aria-hidden="true">✍️</span>
-              <div><strong>Tự luận câu B1</strong><small>25% · Viết câu hoàn chỉnh</small></div>
-            </div>
+          <p class="muted" style="margin:0;">Đề tổng hợp 3 kỹ năng (Từ vựng · Ngữ cảnh Collocation · Tự luận câu B1) theo đúng từng chặng Review 3 Unit của <em>Destination B1</em>.</p>
+          <div class="bu-stage-row">
+            <label for="bu-b1-stage-select" style="font-weight:700;font-size:13px;">Chọn chặng Review:</label>
+            <select id="bu-b1-stage-select" class="bu-select">
+              ${REVIEW_STAGES.map(s => `<option value="${s.id}" ${mb.stageId === s.id ? 'selected' : ''}>${escapeHtml(s.label)}</option>`).join('')}
+            </select>
+            <button type="button" class="btn-3d btn-green btn-sm" id="bu-b1-start-btn">🚀 Bắt đầu thi (15:00)</button>
           </div>
-
-          <div class="bu-b1-launch-bar">
-            <div class="bu-b1-stage-pick">
-              <label for="bu-b1-stage-select">Chọn chặng Review:</label>
-              <select id="bu-b1-stage-select" class="bu-select">
-                ${REVIEW_STAGES.map(s => `<option value="${s.id}" ${mb.stageId === s.id ? 'selected' : ''}>${escapeHtml(s.label)}</option>`).join('')}
-              </select>
-            </div>
-            <button type="button" class="btn-3d btn-green bu-b1-start-cta" id="bu-b1-start-btn">🚀 Bắt đầu thi (15:00)</button>
-          </div>
-
           ${recent.length ? `
-            <div class="bu-history-box is-v191">
-              <div class="bu-history-title">📜 Lịch sử thi gần đây</div>
-              <div class="bu-history-list">
-                ${recent.map(h => {
-                  const tone = h.pct >= 85 ? 'is-good' : h.pct >= 65 ? 'is-ok' : 'is-warn';
-                  return `
-                    <div class="bu-history-card ${tone}">
-                      <span class="bu-hist-pct">${h.pct}%</span>
-                      <div class="bu-hist-info">
-                        <strong>${escapeHtml(h.stageLabel)}</strong>
-                        <small>${h.date} · Đúng ${h.correct}/${h.total} câu</small>
-                      </div>
-                      <span class="bu-hist-band">${escapeHtml(h.band)}</span>
-                    </div>`;
-                }).join('')}
-              </div>
+            <div class="bu-history-box">
+              <div style="font-size:12px;font-weight:700;margin-bottom:6px;">📜 Kết quả gần đây:</div>
+              ${recent.map(h => `<div class="bu-history-row"><span>${escapeHtml(h.stageLabel)} (${h.date})</span><strong>${h.correct}/${h.total} · ${h.pct}% · ${escapeHtml(h.band)}</strong></div>`).join('')}
             </div>` : ''}
         </div>
       </section>`;
@@ -12589,91 +12371,29 @@ function renderBigUpdateModePanel(activeMode, modeBar, deck) {
 
   if (ex.finished && mb.report) {
     const rep = mb.report;
-    const toneCls = rep.band.tone === 'good' ? 'is-good' : rep.band.tone === 'ok' ? 'is-ok' : 'is-warn';
-    const ringCirc = 238.76;
-    const ringOffset = (ringCirc * (1 - Math.max(0, Math.min(100, rep.pct || 0)) / 100)).toFixed(1);
-    const cheerMsg = rep.pct >= 85
-      ? 'Xuất sắc! Sếp đã vượt chuẩn B1 ở chặng này rồi!'
-      : rep.pct >= 65
-        ? 'Phong độ rất tốt! Ôn thêm vài câu sai là chạm đỉnh B1+.'
-        : 'Khởi đầu tốt! Lướt lại các câu sai bên dưới để ghi điểm cao hơn ở lượt sau nhé.';
-    const resultCapy = rep.pct >= 65
-      ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-117'
-      : 'assets/capy-idle/08-hoc-bai.webp?v=fix-117';
-    const skillIcon = (nm) => nm.includes('Từ vựng') ? '📘' : nm.includes('Ngữ cảnh') ? '🧩' : '✍️';
-
     return `
       <section class="card fc-ex-card stack-md">
         ${modeBar}
-        <div class="bu-panel bu-b1-result-v191">
-          <div class="bu-res-hero ${toneCls}">
-            <div class="bu-res-glow" aria-hidden="true"></div>
-            <div class="bu-res-ring-wrap">
-              <svg class="bu-res-ring" viewBox="0 0 92 92" aria-hidden="true">
-                <circle class="bu-res-ring-bg" cx="46" cy="46" r="38" />
-                <circle class="bu-res-ring-fg" cx="46" cy="46" r="38" stroke-dasharray="${ringCirc}" stroke-dashoffset="${ringOffset}" />
-              </svg>
-              <div class="bu-res-ring-txt">
-                <strong>${rep.pct}%</strong>
-                <span>${rep.correct}/${rep.total}</span>
-              </div>
-            </div>
-            <div class="bu-res-copy">
-              <div class="bu-res-badges">
-                <span class="bu-res-stage-pill">${escapeHtml(ex.stageLabel)}</span>
-                <span class="bu-res-band-pill">🏅 ${escapeHtml(rep.band.code)}</span>
-              </div>
-              <h3 class="bu-res-title">Đạt ${rep.correct} / ${rep.total} câu đúng</h3>
-              <p class="bu-res-msg">${cheerMsg}</p>
-            </div>
-            <img class="bu-res-capy" src="${resultCapy}" alt="" aria-hidden="true" onerror="this.style.display='none'" />
+        <div class="bu-panel stack-sm">
+          <div class="bu-head">
+            <span class="badge badge-indigo">${escapeHtml(ex.stageLabel)}</span>
+            <span class="badge badge-${rep.band.tone === 'good' ? 'green' : rep.band.tone === 'ok' ? 'indigo' : 'amber'}">${escapeHtml(rep.band.code)}</span>
           </div>
-
-          <div class="bu-skill-grid-v191">
-            ${rep.skills.map(sk => {
-              const spct = sk.total ? Math.round((sk.correct / sk.total) * 100) : 0;
-              const stCls = spct >= 80 ? 'is-good' : spct >= 50 ? 'is-ok' : 'is-bad';
-              return `
-                <div class="bu-skill-card ${stCls}">
-                  <div class="bu-skill-top">
-                    <span class="bu-skill-name">${skillIcon(sk.skill)} ${escapeHtml(sk.skill)}</span>
-                    <strong class="bu-skill-score">${sk.correct}/${sk.total}</strong>
-                  </div>
-                  <div class="bu-skill-bar"><i style="width:${Math.max(4, spct)}%;"></i></div>
-                  <span class="bu-skill-pct">${spct}% chính xác</span>
-                </div>`;
-            }).join('')}
+          <h3 style="margin:4px 0;">Kết quả: ${rep.correct} / ${rep.total} câu đúng (${rep.pct}%)</h3>
+          <div class="bu-skill-list">
+            ${rep.skills.map(sk => `<div class="bu-skill-pill">${escapeHtml(sk.skill)}: <strong>${sk.correct}/${sk.total}</strong></div>`).join('')}
           </div>
-
           ${rep.wrongList.length ? `
-            <div class="bu-wrong-review is-v191">
-              <div class="bu-wrong-head">
-                <strong>🔍 Câu cần ôn lại (${rep.wrongList.length})</strong>
-                <span>Bấm 🔊 để nghe phát âm đáp án chuẩn</span>
-              </div>
-              <div class="bu-wrong-list">
-                ${rep.wrongList.slice(0, 10).map((w, wi) => `
-                  <div class="bu-wrong-card">
-                    <div class="bu-wrong-card-top">
-                      <span class="bu-wrong-num">#${wi + 1}</span>
-                      <span class="bu-wrong-skill">${escapeHtml(w.skill || 'B1')}</span>
-                      <button type="button" class="bu-wrong-speak" data-speak="${escapeHtml(w.answer)}" title="Nghe đáp án chuẩn">🔊 Nghe</button>
-                    </div>
-                    <div class="bu-wrong-q">${escapeHtml(w.prompt)}</div>
-                    <div class="bu-wrong-diff">
-                      <div class="bu-wrong-chip is-bad"><span>Bạn chọn/viết:</span> <strong>${escapeHtml(w.userAns)}</strong></div>
-                      <div class="bu-wrong-chip is-ok"><span>Đáp án chuẩn:</span> <strong>${escapeHtml(w.answer)}</strong></div>
-                    </div>
-                  </div>`).join('')}
-              </div>
-            </div>` : `
-            <div class="bu-perfect-banner">
-              <span>🎉</span>
-              <div><strong>Tuyệt đối 100%! Không sai câu nào.</strong><small>Sếp đã làm chủ hoàn toàn chặng này!</small></div>
-            </div>`}
-
+            <div class="bu-wrong-review">
+              <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🔍 Câu cần ôn lại (${rep.wrongList.length}):</div>
+              ${rep.wrongList.slice(0, 8).map(w => `
+                <div class="bu-wrong-item">
+                  <div class="bu-wrong-q">${escapeHtml(w.prompt)}</div>
+                  <div class="bu-wrong-a">Bạn chọn/viết: <span class="is-bad">${escapeHtml(w.userAns)}</span> → Đáp án: <strong class="is-ok">${escapeHtml(w.answer)}</strong></div>
+                </div>`).join('')}
+            </div>` : '<div class="bu-feedback is-good"><strong>🎉 Tuyệt đối 100%! Không sai câu nào.</strong></div>'}
           <div class="bu-actions">
-            <button type="button" class="btn-3d btn-indigo" id="bu-b1-reset-btn">🔄 Chọn chặng thi mới</button>
+            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-b1-reset-btn">🔄 Chọn chặng thi mới</button>
           </div>
         </div>
       </section>`;
@@ -12683,24 +12403,21 @@ function renderBigUpdateModePanel(activeMode, modeBar, deck) {
   const curAns = ex.answers[q.id] || '';
   const mm = String(Math.floor((ex.remainingSec || 0) / 60)).padStart(2, '0');
   const ss = String((ex.remainingSec || 0) % 60).padStart(2, '0');
-  const examPct = Math.round(((ex.idx + 1) / Math.max(1, ex.questions.length)) * 100);
-  const optLetters = ['A', 'B', 'C', 'D'];
   return `
     <section class="card fc-ex-card stack-md">
       ${modeBar}
-      <div class="bu-panel bu-b1-active-v191">
+      <div class="bu-panel stack-sm">
         <div class="bu-head">
           <span class="badge badge-indigo">Câu ${ex.idx + 1}/${ex.questions.length} · ${escapeHtml(q.skill)}</span>
           <span class="bu-exam-timer">⏱️ <strong id="bu-exam-timer-val">${mm}:${ss}</strong></span>
         </div>
-        <div class="bu-exam-prog"><i style="width:${examPct}%;"></i></div>
-        <div class="bu-target-card is-elevated">
+        <div class="bu-target-card">
           <div class="bu-target-en">${escapeHtml(q.prompt)}</div>
           ${q.sub ? `<div class="bu-target-vi">${escapeHtml(q.sub)}</div>` : ''}
         </div>
         ${q.kind === 'mcq' ? `
           <div class="bu-mcq-grid">
-            ${q.options.map((opt, oi) => `<button type="button" class="bu-mcq-opt ${curAns === opt ? 'is-selected' : ''}" data-bu-b1-opt="${oi}"><span class="bu-mcq-key">${optLetters[oi] || (oi + 1)}</span><span>${escapeHtml(opt)}</span></button>`).join('')}
+            ${q.options.map((opt, oi) => `<button type="button" class="bu-mcq-opt ${curAns === opt ? 'is-selected' : ''}" data-bu-b1-opt="${oi}">${escapeHtml(opt)}</button>`).join('')}
           </div>` : `
           <input type="text" id="bu-b1-text-input" class="bu-text-input" value="${escapeHtml(curAns)}" placeholder="${q.kind === 'fill' ? 'Nhập từ tiếng Anh...' : 'Viết câu tiếng Anh hoàn chỉnh...'}" autocomplete="off" />`}
         <div class="bu-actions">
@@ -12792,7 +12509,7 @@ document.addEventListener('click', (e) => {
     startVoiceCapture({
       lang: 'en-US',
       onInterim: (txt) => { st.transcript = txt; const b = document.querySelector('.bu-transcript-box strong'); if (b) b.textContent = `"${txt}"`; },
-      onResult: (txt) => {
+      onFinal: (txt) => {
         st.listening = false;
         st.transcript = txt || st.transcript;
         const wasPassed = st.result?.passed;

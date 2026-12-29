@@ -5429,3 +5429,39 @@ html:not([data-theme="dark"]) .hino-unified-header[data-tab-theme="situations"]:
   --hino-z-modal: 80;
   --hino-z-toast: 100;
 }
+
+
+/* === v187 FLASHCARD VERTICAL FLIP + BALANCED UPWARD ALIGNMENT === */
+.perspective-scene {
+  min-height: 318px !important;
+  perspective: 1300px !important;
+}
+.flashcard-inner {
+  min-height: 318px !important;
+  transform-style: preserve-3d !important;
+  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.flashcard-inner.flipped {
+  transform: rotateX(180deg) !important;
+}
+.flashcard-face {
+  padding: 20px 24px 18px !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+}
+.flashcard-back {
+  transform: rotateX(180deg) !important;
+}
+.flashcard-face > :last-child {
+  margin-top: auto;
+  padding-top: 10px;
+}
+@media (max-width: 520px) {
+  .perspective-scene,
+  .flashcard-inner {
+    min-height: 292px !important;
+  }
+  .flashcard-face {
+    padding: 16px 18px 14px !important;
+  }
+}

@@ -1,7 +1,7 @@
 // HiNo English — Big Update v184: Dictation, Shadowing, Mini B1 Review Exam & 121-Day Pace Forecast
 // Pure ES module (zero DOM side effects in core logic; safe for Node ESM unit testing)
 
-import { expandEnglishContractions } from './essay-grader.js?v=fix-194';
+import { expandEnglishContractions } from './essay-grader.js?v=fix-186';
 
 export const REVIEW_STAGES = [
   { id: 'all', label: '🌟 Tổng hợp theo tiến độ', units: [] },
@@ -135,7 +135,7 @@ export function buildListeningSpeakingPool(deck = [], commLessons = [], limit = 
 
   for (const card of deck) {
     if (card?.example) {
-      pushItem(card.example, card.exampleVi || card.vi || card.meaning || '', card.en || card.word || '', card.group || card.unit || 'Từ vựng B1');
+      pushItem(card.example, card.exampleVi || card.vi || '', card.en || card.word || '', card.group || 'Từ vựng B1');
     }
   }
   for (const lesson of commLessons || []) {
@@ -148,7 +148,7 @@ export function buildListeningSpeakingPool(deck = [], commLessons = [], limit = 
   // Fallback to vocab terms themselves if deck has few examples
   if (candidates.length < limit) {
     for (const card of deck) {
-      if (card?.en || card?.word) pushItem(card.en || card.word, card.vi || card.meaning || '', card.ipa || '', card.group || card.unit || 'Từ vựng B1');
+      if (card?.en) pushItem(card.en, card.vi || '', card.ipa || '', card.group || 'Từ vựng B1');
     }
   }
 
@@ -166,7 +166,7 @@ function extractUnitNumberFromCard(card) {
  */
 export function buildMiniB1Exam(stageId = 'all', deck = [], limit = 15) {
   const stage = REVIEW_STAGES.find(s => s.id === stageId) || REVIEW_STAGES[0];
-  let pool = (deck || []).filter(c => c && (c.en || c.word) && (c.vi || c.meaning));
+  let pool = (deck || []).filter(c => c && (c.en || c.word) && c.vi);
 
   if (stage.units.length) {
     const unitSet = new Set(stage.units);
@@ -183,16 +183,13 @@ export function buildMiniB1Exam(stageId = 'all', deck = [], limit = 15) {
   for (let i = 0; i < targetCount; i++) {
     const card = shuffled[i];
     const en = String(card.en || card.word || '').trim();
-    const vi = String(card.vi || card.meaning || '').trim();
+    const vi = String(card.vi || '').trim();
     const example = String(card.example || '').trim();
 
     if (i < mcqCount) {
-      const distractors = shuffleCopy(pool.filter(x => {
-        const xv = String(x?.vi || x?.meaning || '').trim();
-        return x !== card && xv && xv !== vi;
-      }))
+      const distractors = shuffleCopy(pool.filter(x => x !== card && x.vi && x.vi !== vi))
         .slice(0, 3)
-        .map(x => String(x.vi || x.meaning || '').trim());
+        .map(x => String(x.vi).trim());
       const options = shuffleCopy([vi, ...distractors]);
       questions.push({
         id: `b1-q-${i + 1}`,

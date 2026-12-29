@@ -1217,70 +1217,55 @@ export async function generateLiveIeltsToeicExam({ vocabWords = [], count = 5 } 
   const sampleVocab = (vocabWords || [])
     .filter(Boolean)
     .sort(() => Math.random() - 0.5)
-    .slice(0, 8)
+    .slice(0, 14)
     .join(', ');
   const seed = Math.floor(100000 + Math.random() * 900000);
 
-  const prompt = `Create a fresh ${count}-question IELTS/TOEIC B1 mini-test (${monthYear}, seed #${seed}). Optionally weave 2 words from: ${sampleVocab || 'affect, ensure, schedule, deadline, policy, budget'}.
-5 formats in order:
-1) "TOEIC Part 5 · Ngữ pháp & Từ loại": 1 workplace sentence in "prompt" with EXACTLY ONE blank "_____" replacing the answer word (NEVER write the answer word in the sentence!).
-2) "TOEIC Part 5 · Collocation & Giới từ": 1 office sentence in "prompt" with EXACTLY ONE blank "_____" replacing the answer word/phrase.
-3) "TOEIC Part 2 · Phản xạ Nghe": 1-sentence spoken question in "audioText", short instruction in "prompt", 4 short spoken replies in "options".
-4) "TOEIC Part 6 · Email ngắn": 2-sentence office email in "passage" with EXACTLY ONE blank "_____" replacing the answer word, and a short question in "prompt" (e.g. "Chọn từ phù hợp nhất điền vào chỗ trống _____ trong email trên.").
-5) "IELTS Reading · Mini Passage": 2–3 sentence ${now.getFullYear()} trend passage in "passage", 1 paraphrase MCQ question in "prompt".
+  const prompt = `You are a senior IELTS & TOEIC exam writer creating a LIVE, brand-new ${count}-question mock test for a Vietnamese B1 learner aiming for IELTS 5.0 / TOEIC 550–650 as of ${monthYear}.
+Randomization seed: #${seed} (every call MUST produce completely fresh scenarios, sentences, and questions — never repeat clichés).
+Learner's active B1 vocabulary pool (weave 2–3 of these naturally if helpful): ${sampleVocab || 'affect, ensure, consistently, schedule, deadline, policy, budget, trend'}.
 
-CRITICAL: For Q1, Q2, and Q4, the correct option MUST be removed and replaced with "_____". Example Q1: "The manager asked the team to _____ the report by Friday." with options ["submit","submission","submitted","submitting"], answer 0.
-Keep all text crisp. Each item needs: format, passage ("" if unused), audioText ("" if unused), prompt, options (4 concise strings), answer (0-3), explainVi (1 concise Vietnamese sentence), examTrapVi (1 short Vietnamese trap tip).
-Return ONLY raw JSON:
-{"examTitle":"Đề thi nhanh IELTS / TOEIC Live · ${monthYear}","questions":[{"format":"","passage":"","audioText":"","prompt":"","options":["","","",""],"answer":0,"explainVi":"","examTrapVi":""}]}`;
+Generate EXACTLY ${count} questions covering these 5 high-yield ${now.getFullYear()} IELTS & TOEIC formats:
+1. Question 1: "TOEIC Part 5 · Ngữ pháp & Từ loại" (realistic workplace/business incomplete sentence with 4 close distractors).
+2. Question 2: "TOEIC Part 5 · Collocation & Giới từ" (high-frequency B1 collocation/phrasal verb in modern office/remote-work context).
+3. Question 3: "TOEIC Part 2 · Phản xạ Nghe (Best Response)" — provide a short realistic spoken question/statement in "audioText" (1 sentence), put a brief listening instruction in "prompt", and provide 4 short natural spoken responses in "options" (only 1 fits naturally, no obvious word-repeat traps).
+4. Question 4: "TOEIC Part 6 · Email / Thông báo ngắn" — provide a crisp 2–3 sentence modern workplace email/notice with a blank "_____" in "passage", and ask which word/phrase best completes it.
+5. Question 5: "IELTS Reading · Mini Passage (MCQ)" — provide a concise 3-sentence academic/everyday trend passage (technology, environment, urban life, or study habits in ${now.getFullYear()}) in "passage", and 1 comprehension/paraphrase question in "prompt".
 
-  const cachedFast = loadCachedFastGraderModels() || [];
-  const savedModel = getSavedGeminiModel() || DEFAULT_GEMINI_MODEL;
-  const preferredModel = cachedFast[0] || savedModel;
-  const fallbackModels = [...new Set([...cachedFast, savedModel])].filter(m => m && m !== preferredModel);
+RULES:
+- Return EXACTLY ${count} items inside "questions" — never fewer than ${count}!
+- Every question MUST have a non-empty "prompt", exactly 4 concise "options", and 1 unambiguously correct "answer" index (0, 1, 2, or 3).
+- Keep passages concise (2–3 sentences max) and natural.
+- "explainVi" and "examTrapVi" MUST be sharp, concise Vietnamese (1–2 sentences) explaining why the answer is right and what common exam trap to avoid.
+
+Return ONLY valid JSON (no markdown fences, no commentary):
+{
+  "examTitle": "Đề thi nhanh IELTS / TOEIC Live · ${monthYear}",
+  "questions": [
+    {
+      "format": "TOEIC Part 5 · Ngữ pháp & Từ loại",
+      "passage": "",
+      "audioText": "",
+      "prompt": "The regional manager asked the team to _____ the quarterly report before Friday afternoon.",
+      "options": ["submit", "submission", "submitted", "submitting"],
+      "answer": 0,
+      "explainVi": "Cấu trúc 'ask somebody to + V-infinitive' nên cần động từ nguyên mẫu 'submit'.",
+      "examTrapVi": "Hay nhầm với danh từ 'submission' nếu đọc lướt không nhìn chữ 'to'."
+    }
+  ]
+}`;
 
   const raw = await callGeminiWithAutoFallback(prompt, apiKey, {
-    preferredModel,
-    fallbackModels,
-    fastLane: true,
-    timeoutMs: 12000,
-    maxOutputTokens: 1500,
-    thinkingBudget: 0
+    timeoutMs: 26000,
+    maxOutputTokens: 2800,
+    thinkingBudget: 128
   });
 
   if (!raw || !Array.isArray(raw.questions) || !raw.questions.length) {
     throw new Error('AI chưa trả về đúng định dạng đề thi. Sếp bấm tạo lại đề giúp em nhé!');
   }
 
-  const escapeRe = (s) => String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const ensureBlankForCloze = (item) => {
-    const isCloze = /part\s*[56]|ngữ pháp|collocation|điền từ|email/i.test(item.format) && !item.audioText;
-    if (!isCloze) return item;
-    const hasBlank = (s) => /_{3,}|\[\s*blank\s*\]|\(\s*\.{2,}\s*\)/i.test(s || '');
-    if (hasBlank(item.prompt) || hasBlank(item.passage)) {
-      item.prompt = item.prompt.replace(/_{3,}|\[\s*blank\s*\]/gi, '_____');
-      item.passage = item.passage.replace(/_{3,}|\[\s*blank\s*\]/gi, '_____');
-      return item;
-    }
-    // Auto-heal when LLM accidentally left the answer word inside the sentence instead of "_____"
-    const correctOpt = String(item.options[item.answer] || '').trim();
-    const candidates = [correctOpt, ...item.options.filter(o => o && o !== correctOpt)];
-    for (const cand of candidates) {
-      if (!cand || cand.length < 2) continue;
-      const re = new RegExp(`\\b${escapeRe(cand)}\\b`, 'i');
-      if (re.test(item.prompt)) {
-        item.prompt = item.prompt.replace(re, '_____');
-        return item;
-      }
-      if (item.passage && re.test(item.passage)) {
-        item.passage = item.passage.replace(re, '_____');
-        return item;
-      }
-    }
-    return item;
-  };
-
-  const normalized = raw.questions.slice(0, count).map((q, idx) => ensureBlankForCloze({
+  const normalized = raw.questions.slice(0, count).map((q, idx) => ({
     id: `aiq_${seed}_${idx}`,
     format: String(q.format || `IELTS / TOEIC #${idx + 1}`).trim(),
     passage: String(q.passage || '').trim(),
