@@ -12625,22 +12625,22 @@ html[data-theme="dark"] .ai-exam-err {
   margin-top: 0 !important;
 }
 
-/* v167: Side-by-side Duplicate & Typo Review Panel inside #add-word-modal */
+/* v168: Zero-jump Duplicate & Typo Review Panel — main modal stays 100% locked dead-center! */
 .nw-modal-shell {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 14px;
-  width: 100%;
-  max-width: 980px;
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
   margin: auto;
 }
 .nw-modal-shell > #add-word-modal-box {
-  flex: 1 1 560px;
   margin: 0;
 }
 .nw-dup-side-panel {
-  flex: 0 0 296px;
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 0;
+  width: 288px;
   max-height: calc(100vh - 48px);
   overflow-y: auto;
   border-radius: 20px;
@@ -12651,7 +12651,8 @@ html[data-theme="dark"] .ai-exam-err {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  animation: fadeIn 0.18s ease-out;
+  z-index: 4;
+  animation: fadeIn 0.16s ease-out;
 }
 .nw-dup-side-panel.hidden {
   display: none !important;
@@ -12796,13 +12797,15 @@ html[data-theme="dark"] .ai-exam-err {
   background: #0c4a6e;
   border-color: #38bdf8;
 }
-@media (max-width: 920px) {
+@media (max-width: 1180px) {
   .nw-modal-shell {
-    flex-direction: column;
-    align-items: stretch;
+    width: 100%;
+    max-width: 680px;
   }
   .nw-dup-side-panel {
-    flex: 1 1 auto;
-    max-height: 280px;
+    position: static;
+    width: 100%;
+    margin-top: 10px;
+    max-height: 260px;
   }
 }
