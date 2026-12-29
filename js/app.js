@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-175';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-175';
+} from './ai-coach.js?v=fix-176';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-176';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-175';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-175';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-176';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-176';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-175';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-175';
+} from './cloud-auth.js?v=fix-176';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-176';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,7 +38,7 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-175';
+} from './big-update-kit.js?v=fix-176';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -7239,7 +7239,7 @@ function renderVocabExercises(deck) {
     <div class="fc-ex-stats-panel" id="fc-ex-stats-panel">
       <div class="fc-ex-stats-head">
         <h4>📊 Thống kê kỹ năng &amp; Điểm yếu (${analytics.totalAttempts} lượt · Chuẩn ${analytics.overallAccuracy}%)</h4>
-        <button type="button" class="fc-ex-quick-pill" id="fc-ex-stats-toggle-btn">✕ Đóng</button>
+        <button type="button" class="fc-ex-quick-pill" id="fc-ex-stats-close-btn">✕ Đóng</button>
       </div>
       ${analytics.skills.length ? `
         <div class="fc-ex-stats-grid">
@@ -7653,7 +7653,10 @@ function updateFlashcardInPlace(direction = 'next') {
 
   const pct = Math.round(((ui.fcIndex + 1) / list.length) * 100);
   const counterEl = document.getElementById('fc-counter-label');
-  if (counterEl) counterEl.innerHTML = `Thẻ <strong>${ui.fcIndex + 1} / ${list.length}</strong> · ${escapeHtml(card.unit || 'Tự thêm')}`;
+  if (counterEl) {
+    counterEl.innerHTML = `Thẻ <strong>${ui.fcIndex + 1} / ${list.length}</strong> · ${escapeHtml(card.unit || 'Tự thêm')}`;
+    counterEl.title = card.unit || 'Tự thêm';
+  }
   const progEl = document.getElementById('fc-progress-fill');
   if (progEl) progEl.style.width = `${pct}%`;
 
@@ -12010,7 +12013,7 @@ function triggerTextFileDownload(filename, content, mimeType) {
 }
 
 document.addEventListener('click', (ev) => {
-  if (ev.target.closest?.('#fc-ex-stats-toggle-btn')) {
+  if (ev.target.closest?.('#fc-ex-stats-toggle-btn') || ev.target.closest?.('#fc-ex-stats-close-btn')) {
     ui.fcShowSkillStats = !ui.fcShowSkillStats;
     playSound('click', state.soundEnabled);
     render();

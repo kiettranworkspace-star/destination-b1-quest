@@ -713,7 +713,8 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
     mergedMasteryStats[sid] = {
       ...secondary,
       ...primary,
-      totalCorrect: Math.max(Number(oS.totalCorrect) || 0, Number(nS.totalCorrect) || 0)
+      totalCorrect: Math.max(Number(oS.totalCorrect) || 0, Number(nS.totalCorrect) || 0),
+      totalWrong: Math.max(Number(oS.totalWrong) || 0, Number(nS.totalWrong) || 0)
     };
   }
 
