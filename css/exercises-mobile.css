@@ -1007,10 +1007,13 @@ html[data-theme="dark"] .bstat-forecast.is-good { color: #34d399; }
 html[data-theme="dark"] .bstat-forecast.is-warn { color: #fbbf24; }
 
 .bu-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   background: rgba(248, 250, 252, 0.9);
   border: 1px solid rgba(148, 163, 184, 0.28);
   border-radius: 16px;
-  padding: 16px;
+  padding: 18px;
 }
 html[data-theme="dark"] .bu-panel {
   background: rgba(15, 23, 42, 0.72);
@@ -1018,7 +1021,7 @@ html[data-theme="dark"] .bu-panel {
 }
 .bu-summary { text-align: center; padding: 28px 18px; }
 .bu-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.bu-audio-row, .bu-actions, .bu-stage-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bu-audio-row, .bu-actions, .bu-stage-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-bottom: 4px; }
 .bu-target-card {
   background: #ffffff;
   border: 1px solid rgba(99, 102, 241, 0.22);
@@ -1164,6 +1167,8 @@ html[data-theme="dark"] .hino-lang-btn.is-en {
   max-width: 100%;
 }
 label.has-ui-vi-sub,
+h1.has-ui-vi-sub,
+h2.has-ui-vi-sub,
 h3.has-ui-vi-sub,
 .settings-hub-hint.has-ui-vi-sub,
 .settings-backup-banner.has-ui-vi-sub,
@@ -1175,6 +1180,8 @@ h3.has-ui-vi-sub,
   text-align: left;
 }
 label.has-ui-vi-sub .ui-i18n-stack,
+h1.has-ui-vi-sub .ui-i18n-stack,
+h2.has-ui-vi-sub .ui-i18n-stack,
 h3.has-ui-vi-sub .ui-i18n-stack,
 .settings-hub-hint.has-ui-vi-sub .ui-i18n-stack,
 .settings-backup-banner.has-ui-vi-sub .ui-i18n-stack,
@@ -1182,6 +1189,38 @@ h3.has-ui-vi-sub .ui-i18n-stack,
 .bstat-forecast.has-ui-vi-sub .ui-i18n-stack,
 .hino-brand-tagline.has-ui-vi-sub .ui-i18n-stack {
   align-items: flex-start;
+  text-align: left;
+}
+h1.has-ui-vi-sub .ui-vi-sub,
+h2.has-ui-vi-sub .ui-vi-sub,
+h3.has-ui-vi-sub .ui-vi-sub {
+  white-space: normal;
+  font-size: 11px;
+  margin-top: 2px;
+}
+/* v189 Anti-Overflow Guardrails for .bstat-tile & Home Section Headers */
+.bstat-tile {
+  overflow: hidden !important;
+}
+.bstat-tile > div {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+  text-align: left !important;
+}
+.bstat-tile > div > span:first-child,
+.bstat-forecast {
+  display: block !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  text-align: left !important;
+}
+.home-section-head-titles,
+.skill-quad-header-text {
+  min-width: 0 !important;
+  text-align: left !important;
 }
 .ui-en-main {
   display: block;
