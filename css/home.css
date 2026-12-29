@@ -12592,3 +12592,26 @@ html[data-theme="dark"] .ai-exam-err {
 :root[data-theme="dark"] .home-week-track {
   background: rgba(51, 65, 85, 0.55);
 }
+
+/* v165: Equal-height alignment between Home Hero Banner & right Progress Card (H4 fix) */
+.home-hero-grid,
+.home-dashboard-grid,
+.home-top-grid,
+.home-top {
+  align-items: stretch !important;
+}
+#bright-hero-stage.home-hero,
+.home-progress {
+  height: 100% !important;
+}
+.home-progress {
+  display: flex !important;
+  flex-direction: column !important;
+}
+.home-progress > .home-settings {
+  margin-top: auto !important;
+}
+/* Compact 7-day chart so right card stays balanced next to Hero Banner */
+.home-week-bars {
+  height: 62px;
+}
