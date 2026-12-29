@@ -92,41 +92,31 @@ function playTone(ctx, freq, startTime, duration, wave, gainVal) {
 // PRIORITY 1: LATEST GEMINI AI MALE TTS (0ms RAM + IndexedDB CACHE + PREFETCH)
 // ============================================================================
 const GEMINI_KEY_STORAGE = 'destination_b1_gemini_api_key';
-const GEMINI_TTS_MODEL_CACHE_KEY = 'dest_b1_gemini_tts_model_v3';
-export const PRESET_TTS_MODELS = [
-  { id: 'gemini-3.8-flash-lite-tts', tier: 'recommended', badge: '⭐ Đề xuất', desc: 'Nhanh, đọc nguyên văn chuẩn, tiết kiệm token' },
-  { id: 'gemini-3.8-flash-tts', tier: 'new', badge: '🆕 Mới nhất', desc: 'Giọng phòng thu tự nhiên, phát âm sắc nét nhất' },
-  { id: 'gemini-2.5-flash-preview-tts', tier: 'legacy', badge: '🕰️ Cũ', desc: 'Dự phòng tương thích cho API Key cũ' }
+const GEMINI_TTS_MODEL_CACHE_KEY = 'dest_b1_gemini_tts_model_v2';
+export const GEMINI_TTS_MODELS = [
+  'gemini-3.1-flash-tts-preview',
+  'gemini-2.5-flash-preview-tts',
+  'gemini-2.5-pro-preview-tts'
 ];
-export const GEMINI_TTS_MODELS = PRESET_TTS_MODELS.map(m => m.id);
 const PRIMARY_TTS_MODEL = GEMINI_TTS_MODELS[0];
 const AI_MALE_VOICE_NAME = 'Charon'; // Crisp, natural American Male academic/narrator voice
 
-const AI_TTS_DB_NAME = 'HiNoAiTtsCacheV2';
-try { if (typeof indexedDB !== 'undefined') indexedDB.deleteDatabase('HiNoAiTtsCacheV1'); } catch (_) {}
+const AI_TTS_DB_NAME = 'HiNoAiTtsCacheV1';
 const AI_TTS_STORE = 'clips';
-const MAX_RAM_CLIPS = 300;
+const MAX_RAM_CLIPS = 120;
 
 const ramAudioBufferCache = new Map(); // cacheKey -> AudioBuffer (true 0ms playback)
 const inflightAiFetches = new Map();   // cacheKey -> Promise<AudioBuffer|null>
 const modelCooldownUntil = new Map();  // modelId -> timestamp ms
 let activePrefetchCount = 0;
 let aiTtsDbPromise = null;
-let cloudTtsBridge = { getClip: null, saveClip: null };
-
-export function registerCloudTtsBridge({ getClip = null, saveClip = null } = {}) {
-  cloudTtsBridge = {
-    getClip: typeof getClip === 'function' ? getClip : null,
-    saveClip: typeof saveClip === 'function' ? saveClip : null
-  };
-}
 
 function getSavedGeminiApiKey() {
   try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (_) { return ''; }
 }
 
 function makeAiClipKey(text) {
-  return `v167:${AI_MALE_VOICE_NAME.toLowerCase()}:${String(text || '').trim().toLowerCase()}`;
+  return `${AI_MALE_VOICE_NAME.toLowerCase()}:${String(text || '').trim().toLowerCase()}`;
 }
 
 function openAiTtsDb() {
@@ -179,94 +169,6 @@ async function idbPutClip(key, arrayBuffer) {
   } catch (_) {}
 }
 
-export async function getTtsCacheStats() {
-  let idbCount = 0;
-  try {
-    const db = await openAiTtsDb();
-    if (db) {
-      idbCount = await new Promise(resolve => {
-        const tx = db.transaction(AI_TTS_STORE, 'readonly');
-        const req = tx.objectStore(AI_TTS_STORE).count();
-        req.onsuccess = () => resolve(Number(req.result) || 0);
-        req.onerror = () => resolve(0);
-      });
-    }
-  } catch (_) {}
-  return { ramCount: ramAudioBufferCache.size, idbCount };
-}
-
-export async function clearTtsAudioCache() {
-  ramAudioBufferCache.clear();
-  try {
-    const db = await openAiTtsDb();
-    if (db) {
-      await new Promise(resolve => {
-        const tx = db.transaction(AI_TTS_STORE, 'readwrite');
-        tx.objectStore(AI_TTS_STORE).clear();
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
-      });
-    }
-  } catch (_) {}
-  return true;
-}
-
-export async function fetchRealtimeTtsModels(apiKeyInput = '') {
-  const apiKey = String(apiKeyInput || getSavedGeminiApiKey() || '').trim();
-  if (!apiKey) {
-    return {
-      models: [...PRESET_TTS_MODELS],
-      live: false,
-      liveCount: 0,
-      note: 'Chưa có API Key — đang hiển thị danh sách model giọng mặc định.'
-    };
-  }
-  try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const raw = Array.isArray(data?.models) ? data.models : [];
-    const seen = new Set();
-    const liveList = [];
-    for (const m of raw) {
-      const id = String(m?.name || '').replace(/^models\//, '').trim();
-      if (!id || seen.has(id)) continue;
-      if (!/tts/i.test(id)) continue;
-      if (/3\.1-flash-tts/i.test(id)) continue; // retired Nov 2026
-      seen.add(id);
-      const preset = PRESET_TTS_MODELS.find(p => p.id === id);
-      if (preset) {
-        liveList.push({ ...preset });
-      } else {
-        const isPreview = /preview|exp/i.test(id);
-        const isNew = /gemini-3\.[89]|gemini-4/i.test(id);
-        const tier = isNew ? 'new' : (isPreview ? 'preview' : 'stable');
-        const badge = tier === 'new' ? '🆕 Mới nhất' : (tier === 'preview' ? '🧪 Thử nghiệm' : '✅ Ổn định');
-        liveList.push({ id, tier, badge, desc: String(m?.displayName || 'Model Gemini TTS từ Google API') });
-      }
-    }
-    for (const p of PRESET_TTS_MODELS) {
-      if (!seen.has(p.id)) {
-        seen.add(p.id);
-        liveList.push({ ...p });
-      }
-    }
-    return {
-      models: liveList,
-      live: true,
-      liveCount: liveList.length,
-      note: `✅ Đã tải ${liveList.length} model giọng TTS từ Google API.`
-    };
-  } catch (_) {
-    return {
-      models: [...PRESET_TTS_MODELS],
-      live: false,
-      liveCount: 0,
-      note: '⚠️ Không tải được danh sách live — đang dùng danh sách model giọng mặc định.'
-    };
-  }
-}
-
 function putRamCache(key, audioBuffer) {
   if (!audioBuffer) return;
   if (ramAudioBufferCache.size >= MAX_RAM_CLIPS) {
@@ -313,36 +215,23 @@ function parseSampleRateFromMime(mimeType) {
   return Number.isFinite(n) && n >= 8000 && n <= 96000 ? n : 24000;
 }
 
-export function buildGeminiTtsPayload(modelId, preparedText) {
-  const isV38 = /^gemini-3\.8/i.test(String(modelId || ''));
-  if (isV38) {
-    // Gemini 3.8 TTS: strictly verbatim TextPart, NO temperature/topP/topK/systemInstruction (those return 400)
-    return {
-      contents: [{
-        parts: [{ text: preparedText }]
-      }],
-      generationConfig: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          languageCode: 'en-US',
-          voiceConfig: {
-            prebuiltVoiceConfig: {
-              voiceName: AI_MALE_VOICE_NAME
-            }
-          }
-        }
-      }
-    };
-  }
-  // Legacy Gemini 2.5 TTS fallback: low temperature + explicit verbatim prompt to prevent phonetic misreads (e.g. "Is it" -> "I sit")
-  return {
+async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 2800 } = {}) {
+  const apiKey = getSavedGeminiApiKey();
+  if (!apiKey) return null;
+
+  const now = Date.now();
+  const candidates = GEMINI_TTS_MODELS.filter(m => (modelCooldownUntil.get(m) || 0) <= now);
+  if (!candidates.length) return null;
+
+  const body = {
     contents: [{
-      parts: [{ text: `Read the following English sentence aloud clearly and verbatim in standard American English, without changing any words:\n"${preparedText}"` }]
+      parts: [{ text: preparedText }]
     }],
     generationConfig: {
       responseModalities: ['AUDIO'],
-      temperature: 0.2,
+      temperature: 1.0,
       speechConfig: {
+        languageCode: 'en-US',
         voiceConfig: {
           prebuiltVoiceConfig: {
             voiceName: AI_MALE_VOICE_NAME
@@ -351,20 +240,8 @@ export function buildGeminiTtsPayload(modelId, preparedText) {
       }
     }
   };
-}
-
-async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 4500 } = {}) {
-  const apiKey = getSavedGeminiApiKey();
-  if (!apiKey) return null;
-
-  const now = Date.now();
-  const preferred = getSavedTtsModel();
-  const ordered = [preferred, ...GEMINI_TTS_MODELS.filter(m => m !== preferred)].filter(Boolean);
-  const candidates = ordered.filter(m => (modelCooldownUntil.get(m) || 0) <= now);
-  if (!candidates.length) return null;
 
   for (const modelId of candidates) {
-    const body = buildGeminiTtsPayload(modelId, preparedText);
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
     try {
@@ -409,11 +286,7 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 4500 } = {}) {
         wavBuf = pcm16ToWavArrayBuffer(rawBytes, sr, 1);
       }
 
-      try {
-        if (!localStorage.getItem(GEMINI_TTS_MODEL_CACHE_KEY)) {
-          localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, modelId);
-        }
-      } catch (_) {}
+      try { localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, modelId); } catch (_) {}
       return wavBuf;
     } catch (_) {
       if (timer) clearTimeout(timer);
@@ -432,7 +305,7 @@ async function resolveAiAudioBuffer(preparedText, { isPrefetch = false } = {}) {
     const ctx = getCtx();
     if (!ctx) return null;
 
-    // 1. Check persistent local IndexedDB L2 cache (~2-5ms, 0 token)
+    // 1. Check persistent IndexedDB L2 cache (~2-5ms)
     const cachedWav = await idbGetClip(key);
     if (cachedWav && cachedWav.byteLength > 44) {
       try {
@@ -442,30 +315,14 @@ async function resolveAiAudioBuffer(preparedText, { isPrefetch = false } = {}) {
       } catch (_) {}
     }
 
-    // 2. Check cross-device Firebase Cloud L3 cache (0 Gemini API token on other devices!)
-    if (!isPrefetch && cloudTtsBridge.getClip) {
-      try {
-        const cloudWav = await cloudTtsBridge.getClip(key);
-        if (cloudWav && cloudWav.byteLength > 44) {
-          idbPutClip(key, cloudWav.slice(0)); // save locally so next replay is 0ms offline
-          const decoded = await ctx.decodeAudioData(cloudWav.slice(0));
-          putRamCache(key, decoded);
-          return decoded;
-        }
-      } catch (_) {}
-    }
-
-    // 3. Fetch from user's selected Gemini AI Male TTS model (only once per clip across all devices)
+    // 2. Fetch from latest Gemini AI Male TTS model
     if (!getSavedGeminiApiKey()) return null;
     if (isPrefetch && activePrefetchCount >= 2) return null;
     if (isPrefetch) activePrefetchCount++;
     try {
-      const wavBuf = await fetchGeminiAiTtsWav(preparedText, { timeoutMs: isPrefetch ? 5500 : 4500 });
+      const wavBuf = await fetchGeminiAiTtsWav(preparedText, { timeoutMs: isPrefetch ? 4500 : 2800 });
       if (!wavBuf) return null;
-      idbPutClip(key, wavBuf.slice(0)); // persistent local cache
-      if (cloudTtsBridge.saveClip) {
-        cloudTtsBridge.saveClip(key, wavBuf.slice(0)).catch(() => {}); // sync audio to other devices via Cloud
-      }
+      idbPutClip(key, wavBuf.slice(0)); // fire-and-forget persistent cache
       const decoded = await ctx.decodeAudioData(wavBuf.slice(0));
       putRamCache(key, decoded);
       return decoded;
@@ -625,35 +482,26 @@ export function pickAmericanMaleVoice() {
 export function getSavedTtsModel() {
   try {
     const saved = (localStorage.getItem(GEMINI_TTS_MODEL_CACHE_KEY) || '').trim();
-    if (saved && !/3\.1-flash-tts/i.test(saved)) return saved;
+    if (saved && GEMINI_TTS_MODELS.includes(saved)) return saved;
   } catch (_) {}
   return PRIMARY_TTS_MODEL;
 }
 
 export function saveTtsModel(modelId = PRIMARY_TTS_MODEL) {
-  const clean = String(modelId || '').trim();
-  const finalId = (clean && !/3\.1-flash-tts/i.test(clean)) ? clean : PRIMARY_TTS_MODEL;
-  try { localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, finalId); } catch (_) {}
-  return finalId;
+  const clean = GEMINI_TTS_MODELS.includes(modelId) ? modelId : PRIMARY_TTS_MODEL;
+  try { localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, clean); } catch (_) {}
 }
-if (!getSavedTtsModel()) saveTtsModel();
+saveTtsModel();
 
-// Zero-token cache pre-warmer: ONLY loads already-saved IndexedDB audio into RAM for 0ms replay, NEVER calls Gemini API on hover/render!
+// Proactive background prefetch so clicking a word/sentence plays AI Male voice at 0ms!
 export function prefetchEnglishSpeech(rawText = '') {
   warmVoices();
   const prepared = verifyAndPrepareEnglishSpeech(rawText);
   if (!prepared || prepared.length > 260) return;
+  if (!getSavedGeminiApiKey()) return;
   const key = makeAiClipKey(prepared);
   if (ramAudioBufferCache.has(key) || inflightAiFetches.has(key)) return;
-  idbGetClip(key).then(async cachedWav => {
-    if (!cachedWav || cachedWav.byteLength <= 44 || ramAudioBufferCache.has(key)) return;
-    const ctx = getCtx();
-    if (!ctx) return;
-    try {
-      const decoded = await ctx.decodeAudioData(cachedWav.slice(0));
-      putRamCache(key, decoded);
-    } catch (_) {}
-  }).catch(() => {});
+  resolveAiAudioBuffer(prepared, { isPrefetch: true }).catch(() => {});
 }
 
 // ============================================================================

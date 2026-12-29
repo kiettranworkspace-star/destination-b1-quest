@@ -790,15 +790,10 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
   const nAiTs = Date.parse(nAi.updatedAt || 0) || 0;
   const primaryAi = nAiTs >= oAiTs ? nAi : oAi;
   const fallbackAi = nAiTs >= oAiTs ? oAi : nAi;
-  const sanitizeTtsId = (id) => {
-    const s = String(id || '').trim();
-    if (!s) return '';
-    return /3\.1-flash-tts/i.test(s) ? 'gemini-3.8-flash-lite-tts' : s;
-  };
   const mergedAiConfig = {
     geminiApiKey: String(primaryAi.geminiApiKey || fallbackAi.geminiApiKey || '').trim(),
     geminiModel: String(primaryAi.geminiModel || fallbackAi.geminiModel || '').trim(),
-    geminiTtsModel: sanitizeTtsId(primaryAi.geminiTtsModel) || sanitizeTtsId(fallbackAi.geminiTtsModel) || '',
+    geminiTtsModel: String(primaryAi.geminiTtsModel || fallbackAi.geminiTtsModel || '').trim(),
     updatedAt: primaryAi.updatedAt || fallbackAi.updatedAt || ''
   };
 
@@ -1125,87 +1120,5 @@ export async function pullLatestCloudProgress(session, currentLocalProg) {
     return { changed: true, mergedProgress: merged };
   } catch (_) {
     return { changed: false, mergedProgress: null };
-  }
-}
-
-
-// ============================================================================
-// v169: CROSS-DEVICE CLOUD TTS AUDIO CACHE (Firestore hino_users/{uid}/tts_clips)
-// ============================================================================
-let cloudTtsSubcollectionDenied = false;
-
-function hashTtsClipKey(clipKey) {
-  const s = String(clipKey || '');
-  let h1 = 0x811c9dc5;
-  let h2 = 0x9e3779b9;
-  for (let i = 0; i < s.length; i++) {
-    const ch = s.charCodeAt(i);
-    h1 ^= ch;
-    h1 = Math.imul(h1, 0x01000193);
-    h2 ^= ch;
-    h2 = Math.imul(h2, 0x85ebca6b);
-  }
-  return 'c_' + (h1 >>> 0).toString(36) + '_' + (h2 >>> 0).toString(36);
-}
-
-function arrayBufferToBase64(buf) {
-  const bytes = new Uint8Array(buf);
-  let bin = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-  }
-  return btoa(bin);
-}
-
-function base64ToArrayBuffer(b64) {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes.buffer;
-}
-
-export async function cloudGetTtsClip(clipKey) {
-  if (cloudTtsSubcollectionDenied || !isCloudSyncEnabled()) return null;
-  const session = getSavedAccountSession();
-  if (!session || session.mode !== 'cloud' || !session.uid) return null;
-  try {
-    const fb = await ensureFirebase();
-    if (!fb || !fb.auth.currentUser || fb.auth.currentUser.uid !== session.uid) return null;
-    const docId = hashTtsClipKey(clipKey);
-    const ref = fb.mods.fsMod.doc(fb.db, 'hino_users', session.uid, 'tts_clips', docId);
-    const snap = await fb.mods.fsMod.getDoc(ref);
-    if (!snap.exists()) return null;
-    const data = snap.data();
-    if (!data?.b64 || typeof data.b64 !== 'string') return null;
-    return base64ToArrayBuffer(data.b64);
-  } catch (err) {
-    const code = String(err?.code || '');
-    if (code.includes('permission-denied')) cloudTtsSubcollectionDenied = true;
-    return null;
-  }
-}
-
-export async function cloudSaveTtsClip(clipKey, wavArrayBuffer) {
-  if (cloudTtsSubcollectionDenied || !isCloudSyncEnabled() || !wavArrayBuffer) return false;
-  // Keep well under Firestore 1MB doc limit (~550KB raw WAV => ~733KB base64)
-  if (wavArrayBuffer.byteLength <= 44 || wavArrayBuffer.byteLength > 550000) return false;
-  const session = getSavedAccountSession();
-  if (!session || session.mode !== 'cloud' || !session.uid) return false;
-  try {
-    const fb = await ensureFirebase();
-    if (!fb || !fb.auth.currentUser || fb.auth.currentUser.uid !== session.uid) return false;
-    const docId = hashTtsClipKey(clipKey);
-    const ref = fb.mods.fsMod.doc(fb.db, 'hino_users', session.uid, 'tts_clips', docId);
-    await fb.mods.fsMod.setDoc(ref, {
-      key: String(clipKey || '').slice(0, 240),
-      b64: arrayBufferToBase64(wavArrayBuffer),
-      updatedAt: new Date().toISOString()
-    });
-    return true;
-  } catch (err) {
-    const code = String(err?.code || '');
-    if (code.includes('permission-denied')) cloudTtsSubcollectionDenied = true;
-    return false;
   }
 }
