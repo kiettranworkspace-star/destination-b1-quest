@@ -513,16 +513,150 @@
     border-radius: 12px !important;
   }
 
-  /* 3. ALL OTHER TABS ON MOBILE — MAXIMIZE CONTENT & INTERACTION AREA */
-  /* Home / Path */
+  /* 3. ALL OTHER TABS ON MOBILE — ZERO OVERLAP, CLEAN STACKING */
+  /* Home / Path: stack Hero Bento cleanly into 1 column so Day Ticket & Daily Bar never get crushed */
   body[data-screen="path"] .home-overview {
-    gap: 10px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
   }
   body[data-screen="path"] .home-hero,
   body[data-screen="path"] .home-panel,
   body[data-screen="path"] .card {
     padding: 12px 11px !important;
     border-radius: 16px !important;
+    overflow: hidden !important;
+  }
+  body[data-screen="path"] .hero-bento-stage {
+    display: flex !important;
+    flex-direction: column !important;
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+  body[data-screen="path"] .hero-left-col {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  body[data-screen="path"] .hero-masthead {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  body[data-screen="path"] .streak-strip {
+    width: 100% !important;
+    max-width: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 6px 8px !important;
+    box-sizing: border-box !important;
+  }
+  body[data-screen="path"] .streak-fire {
+    padding: 4px 9px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  body[data-screen="path"] .streak-days {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    justify-content: space-between !important;
+    gap: 3px !important;
+    min-width: 0 !important;
+  }
+  body[data-screen="path"] .streak-days .sday {
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+    font-size: 10px !important;
+    padding: 0 !important;
+  }
+  body[data-screen="path"] .day-ticket {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 12px !important;
+    box-sizing: border-box !important;
+  }
+  body[data-screen="path"] .ticket-top {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+  body[data-screen="path"] .ticket-copy {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+  body[data-screen="path"] .ticket-copy h2 {
+    font-size: 15.5px !important;
+    line-height: 1.3 !important;
+  }
+  body[data-screen="path"] .ticket-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  body[data-screen="path"] .ticket-actions > button {
+    flex: 1 1 130px !important;
+    min-height: 40px !important;
+    font-size: 13px !important;
+    justify-content: center !important;
+  }
+  body[data-screen="path"] .hero-daily-bar {
+    width: 100% !important;
+    position: relative !important;
+    z-index: 2 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+    box-sizing: border-box !important;
+  }
+  body[data-screen="path"] .home-hero-art {
+    width: 100% !important;
+    max-width: 100% !important;
+    position: relative !important;
+    margin: 0 auto !important;
+    padding: 4px 0 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    transform: none !important;
+  }
+  body[data-screen="path"] .home-hero-art .home-mascot-note {
+    position: static !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    font-size: 12.5px !important;
+    line-height: 1.4 !important;
+    box-sizing: border-box !important;
+  }
+  body[data-screen="path"] .home-hero-art #owl-mascot-btn,
+  body[data-screen="path"] .home-hero-art .hero-capy-img,
+  body[data-screen="path"] .home-hero-art img {
+    max-width: 160px !important;
+    max-height: 160px !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 auto !important;
+    transform: none !important;
+  }
+  body[data-screen="path"] .hero-xp-chip,
+  body[data-screen="path"] .home-hero-art .xp-float-badge {
+    position: static !important;
+    margin-top: 2px !important;
   }
   body[data-screen="path"] .home-hero-title {
     font-size: 20px !important;
@@ -532,16 +666,74 @@
     font-size: 12.5px !important;
   }
 
-  /* PDF Book Study: edge-to-edge reading canvas & compact toolbar */
+  /* PDF Book Study: clean stacked toolbar with ZERO overlap */
   body[data-screen="pdfstudy"] main.app-main {
-    padding: 4px 4px 64px !important;
+    padding: 6px 6px 64px !important;
   }
   body[data-screen="pdfstudy"] .card,
-  body[data-screen="pdfstudy"] .pdf-toolbar,
-  body[data-screen="pdfstudy"] .study-toolbar {
-    padding: 8px 8px !important;
+  body[data-screen="pdfstudy"] .pdf-nav-card {
+    padding: 10px 9px !important;
     border-radius: 14px !important;
+  }
+  body[data-screen="pdfstudy"] .pdf-nav-row {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    position: static !important;
+  }
+  body[data-screen="pdfstudy"] .pdf-nav-group {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    position: static !important;
+  }
+  body[data-screen="pdfstudy"] .pdf-nav-group > label {
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    padding: 7px 11px !important;
+    font-size: 12px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+  }
+  body[data-screen="pdfstudy"] .pdf-page-stepper {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    flex: 1 1 175px !important;
+    position: static !important;
+    margin: 0 !important;
+  }
+  body[data-screen="pdfstudy"] .pdf-unit-select {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 1 0 100% !important;
+    min-height: 38px !important;
+    font-size: 13.5px !important;
+  }
+  body[data-screen="pdfstudy"] .pdf-nav-tools {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: 100% !important;
+    position: static !important;
+    margin: 0 !important;
+  }
+  body[data-screen="pdfstudy"] .pdf-offset-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     gap: 6px !important;
+    flex: 1 1 auto !important;
+    position: static !important;
+    white-space: nowrap !important;
   }
   body[data-screen="pdfstudy"] #margin-vocab-left {
     display: none !important;
