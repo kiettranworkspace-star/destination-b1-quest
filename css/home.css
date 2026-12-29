@@ -13699,3 +13699,274 @@ html[data-theme="dark"] #bright-hero-stage .hero-title-accent {
 @media (max-width: 680px) {
   .v190-rd-grid { grid-template-columns: 1fr; }
 }
+
+
+/* ============================================================================
+   V191 SINGLE-ROW FROSTED GLASS HEADER (100% MATCH TO PREVIEW + SLIGHTLY LARGER TABS)
+   ============================================================================ */
+header.app-header.hino-unified-header,
+html:not([data-theme="dark"]) [data-season-theme] header.app-header.hino-unified-header[data-tab-theme] {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(18px) saturate(1.2) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.2) !important;
+  border-bottom: 1.5px solid rgba(226, 232, 240, 0.9) !important;
+  box-shadow: 0 4px 20px -6px rgba(15, 23, 42, 0.08) !important;
+  padding: 0 !important;
+}
+html[data-theme="dark"] header.app-header.hino-unified-header {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border-bottom-color: rgba(51, 65, 85, 0.85) !important;
+}
+
+header.hino-unified-header .header-inner {
+  max-width: 1460px !important;
+  margin: 0 auto !important;
+  padding: 9px 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 12px !important;
+  flex-wrap: nowrap !important;
+  min-height: 62px !important;
+}
+
+header.hino-unified-header .brand {
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  flex-shrink: 0 !important;
+  text-decoration: none !important;
+}
+header.hino-unified-header .hino-chibi-logo {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  border-radius: 13px !important;
+  background: #ffffff !important;
+  border: 1.5px solid rgba(226, 232, 240, 0.95) !important;
+  box-shadow: 0 4px 12px -3px rgba(15, 23, 42, 0.14) !important;
+  padding: 2px !important;
+  overflow: hidden !important;
+}
+header.hino-unified-header .hino-chibi-logo img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+}
+header.hino-unified-header .hino-brand-copy {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 2px !important;
+}
+header.hino-unified-header .hino-brand-title,
+header.hino-unified-header .hino-brand-title .hino-accent-word {
+  font-size: 16.5px !important;
+  font-weight: 900 !important;
+  color: #0f172a !important;
+  background: none !important;
+  -webkit-text-fill-color: #0f172a !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.1 !important;
+}
+html[data-theme="dark"] header.hino-unified-header .hino-brand-title,
+html[data-theme="dark"] header.hino-unified-header .hino-brand-title .hino-accent-word {
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+}
+header.hino-unified-header .hino-brand-tagline.hino-v191-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 2px 9px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, #38bdf8 0%, #6366f1 55%, #8b5cf6 100%) !important;
+  color: #ffffff !important;
+  font-size: 9.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1.25 !important;
+  box-shadow: 0 2px 8px -2px rgba(99, 102, 241, 0.45) !important;
+}
+
+/* CENTER NAV PILL BAR (Slightly larger tabs as requested!) */
+header.hino-unified-header nav.hino-desktop-nav.is-v191-inline {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  flex: 0 1 auto !important;
+}
+header.hino-unified-header nav.hino-desktop-nav.is-v191-inline .desktop-nav-inner {
+  background: #ffffff !important;
+  border: 1.5px solid #e2e8f0 !important;
+  border-radius: 999px !important;
+  padding: 4px 6px !important;
+  box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.09) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  flex-wrap: nowrap !important;
+  max-width: none !important;
+}
+html[data-theme="dark"] header.hino-unified-header nav.hino-desktop-nav.is-v191-inline .desktop-nav-inner {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+header.hino-unified-header nav.hino-desktop-nav.is-v191-inline .nav-tab {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 8px 13px !important;
+  border-radius: 999px !important;
+  border: none !important;
+  background: transparent !important;
+  color: #1e293b !important;
+  font-size: 13.8px !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease !important;
+}
+header.hino-unified-header nav.hino-desktop-nav.is-v191-inline .nav-tab svg {
+  color: #3b82f6 !important;
+  width: 16px !important;
+  height: 16px !important;
+  flex-shrink: 0 !important;
+}
+header.hino-unified-header nav.hino-desktop-nav.is-v191-inline .nav-tab:hover:not(.active) {
+  background: #f1f5f9 !important;
+  color: #1d4ed8 !important;
+}
+html[data-theme="dark"] header.hino-unified-header nav.hino-desktop-nav.is-v191-inline .nav-tab {
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] header.hino-unified-header nav.hino-desktop-nav.is-v191-inline .nav-tab:hover:not(.active) {
+  background: #334155 !important;
+}
+
+header.hino-unified-header nav.hino-desktop-nav.is-v191-inline .nav-tab.active {
+  background: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 0 #1d4ed8, 0 6px 14px -4px rgba(37, 99, 235, 0.45) !important;
+}
+header.hino-unified-header nav.hino-desktop-nav.is-v191-inline .nav-tab.active svg {
+  color: #ffffff !important;
+}
+
+/* RIGHT COMPACT PILLS CLUSTER */
+header.hino-unified-header .hino-header-stats {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-shrink: 0 !important;
+  margin: 0 !important;
+}
+header.hino-unified-header #header-streak-pill {
+  background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%) !important;
+  border: 1.5px solid #fed7aa !important;
+  color: #c2410c !important;
+  border-radius: 999px !important;
+  padding: 6px 12px !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  box-shadow: 0 2px 8px -2px rgba(234, 88, 12, 0.16) !important;
+}
+header.hino-unified-header #header-xp-pill {
+  background: linear-gradient(180deg, #fef9c3 0%, #fde047 100%) !important;
+  border: 1.5px solid #facc15 !important;
+  color: #854d0e !important;
+  border-radius: 999px !important;
+  padding: 6px 12px !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  box-shadow: 0 2px 8px -2px rgba(234, 179, 8, 0.25) !important;
+}
+header.hino-unified-header .hino-eyebrow.hino-glass-btn {
+  width: 34px !important;
+  height: 36px !important;
+  min-width: 34px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background: #dcfce7 !important;
+  border: 1.5px solid #bbf7d0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.14) !important;
+}
+header.hino-unified-header .hino-eyebrow .home-season-name {
+  display: none !important;
+}
+header.hino-unified-header #speed-toggle-btn {
+  background: #ffffff !important;
+  border: 1.5px solid #e2e8f0 !important;
+  color: #1e293b !important;
+  border-radius: 999px !important;
+  padding: 6px 11px !important;
+  height: 36px !important;
+  font-size: 12.5px !important;
+  font-weight: 900 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+}
+header.hino-unified-header .hino-us-tag {
+  font-size: 10px !important;
+  font-weight: 900 !important;
+  color: #475569 !important;
+}
+header.hino-unified-header .hino-icon-btn {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  border: 1.5px solid #e2e8f0 !important;
+  color: #1e293b !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: relative !important;
+}
+header.hino-unified-header #header-account-btn.btn-account {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: #eff6ff !important;
+  border: 2px solid #93c5fd !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: relative !important;
+  box-shadow: 0 2px 10px rgba(59, 130, 246, 0.2) !important;
+}
+header.hino-unified-header #header-account-btn.btn-account::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #22c55e;
+  border: 1.5px solid #ffffff;
+}
+header.hino-unified-header #header-account-btn #header-account-label {
+  display: none !important;
+}
+
+@media (max-width: 1280px) {
+  header.hino-unified-header .header-inner { gap: 8px !important; padding: 8px 10px !important; }
+  header.hino-unified-header nav.hino-desktop-nav.is-v191-inline .nav-tab { padding: 7px 9px !important; font-size: 12.8px !important; }
+}
+@media (max-width: 960px) {
+  header.hino-unified-header nav.hino-desktop-nav.is-v191-inline { display: none !important; }
+  header.hino-unified-header .header-inner { justify-content: space-between !important; }
+}

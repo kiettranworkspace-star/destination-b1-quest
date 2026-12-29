@@ -15,9 +15,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/styles.css?v=fix-190">
-  <link rel="stylesheet" href="css/home.css?v=fix-190">
-  <link rel="stylesheet" href="css/exercises-mobile.css?v=fix-190">
+  <link rel="stylesheet" href="css/styles.css?v=fix-191">
+  <link rel="stylesheet" href="css/home.css?v=fix-191">
+  <link rel="stylesheet" href="css/exercises-mobile.css?v=fix-191">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#2563eb">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -41,53 +41,53 @@
           <div class="hino-title-row">
             <span class="hino-brand-title">HiNo <span class="hino-accent-word">English</span></span>
           </div>
-          <span class="hino-brand-tagline">Học mỗi ngày, nói tự tin.</span>
+          <span class="hino-brand-tagline hino-v191-badge">BIG UPDATE</span>
         </div>
       </a>
 
-      <button class="hino-eyebrow hino-glass-btn" type="button" aria-label="Đổi giao diện theo mùa">
-        <span class="home-season-icon" aria-hidden="true">🍃</span>
-        <span class="home-season-name">Giao diện theo mùa</span>
-      </button>
+      <!-- Single-Row Unified Desktop Navigation Pill Bar -->
+      <nav class="desktop-nav hino-desktop-nav is-v191-inline" aria-label="Điều hướng chính">
+        <div class="desktop-nav-inner" id="desktop-nav-tabs"></div>
+      </nav>
+
       <div class="header-stats hino-header-stats">
         <div class="hino-stat-pill" id="header-streak-pill" title="Chuỗi ngày học liên tiếp">
           <span>🔥</span>
           <span id="header-streak-val">1 ngày</span>
         </div>
         <div class="hino-stat-pill" id="header-xp-pill" title="Tổng điểm kinh nghiệm XP">
-          <span>⚡</span>
+          <span>✨</span>
           <span id="header-xp-val">0 XP</span>
         </div>
+        <button class="hino-eyebrow hino-glass-btn" type="button" title="Đổi giao diện theo mùa" aria-label="Đổi giao diện theo mùa">
+          <span class="home-season-icon" aria-hidden="true">🍃</span>
+          <span class="home-season-name">Giao diện theo mùa</span>
+        </button>
         <button id="speed-toggle-btn" class="hino-glass-btn" type="button" title="Giọng Anh–Mỹ (en-US) · Đổi tốc độ đọc">
-          <span>🇺🇸</span>
+          <span class="hino-us-tag">US</span>
           <span id="speed-val-label">0.97x</span>
         </button>
         <div class="hino-volume-wrap" id="hino-volume-wrap">
           <button id="sound-toggle-btn" class="hino-icon-btn hino-vol-trigger" type="button" title="Chỉnh & khuếch đại âm lượng (lên tới 250%)" aria-label="Chỉnh âm lượng" aria-expanded="false" aria-controls="volume-popover">
-            <i data-lucide="volume-2" width="18" height="18"></i>
+            <i data-lucide="volume-2" width="17" height="17"></i>
           </button>
         </div>
         <button id="theme-toggle-btn" class="hino-icon-btn" type="button" title="Chuyển chế độ Sáng / Tối" aria-label="Chế độ Sáng Tối">
-          <i data-lucide="moon" width="18" height="18"></i>
+          <i data-lucide="moon" width="17" height="17"></i>
         </button>
         <button id="header-lang-btn" class="hino-icon-btn hino-lang-btn" type="button" title="Đổi ngôn ngữ giao diện sang Tiếng Anh (có phụ đề nhỏ Tiếng Việt)" aria-label="Đổi ngôn ngữ giao diện Việt / Anh">
           <span class="hino-lang-code">VI</span>
         </button>
         <button id="header-settings-btn" class="hino-icon-btn hino-settings-btn" type="button" title="Cài đặt AI, Model Gemini & Sao lưu JSON" aria-label="Cài đặt và Sao lưu">
-          <i data-lucide="settings" width="18" height="18"></i>
+          <i data-lucide="settings" width="17" height="17"></i>
           <span id="settings-backup-dot" class="settings-due-dot hidden" aria-hidden="true"></span>
         </button>
+        <button id="header-account-btn" class="hino-glass-btn btn-account" type="button" title="Đăng nhập hoặc quản lý tài khoản">
+          <span id="header-account-avatar">👤</span>
+          <span id="header-account-label">Đăng nhập</span>
+        </button>
       </div>
-      <button id="header-account-btn" class="hino-glass-btn btn-account" type="button" title="Đăng nhập hoặc tạo tài khoản để học đúng tiến độ của bạn">
-        <span id="header-account-avatar">👤</span>
-        <span id="header-account-label">Đăng nhập</span>
-      </button>
     </div>
-
-    <!-- Integrated Desktop Navigation Bar (inside Unified Header) -->
-    <nav class="desktop-nav hino-desktop-nav" aria-label="Điều hướng chính">
-      <div class="desktop-nav-inner" id="desktop-nav-tabs"></div>
-    </nav>
   </header>
 
   <!-- Main Content Root -->
@@ -240,7 +240,7 @@
       });
     })();
   </script>
-  <script type="module" src="js/app.js?v=fix-190"></script>
+  <script type="module" src="js/app.js?v=fix-191"></script>
 
   <div id="volume-popover" class="hino-volume-popover" hidden role="dialog" aria-label="Điều chỉnh âm lượng ứng dụng">
     <div class="hino-vol-group">
