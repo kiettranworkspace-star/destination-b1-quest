@@ -407,10 +407,18 @@ export async function fetchRealtimeGeminiModels(apiKey) {
         merged.push(p);
       }
     }
-    // v178: Always auto-lock the highest realtime Gemini model from Google API
+    // v178/v181: Always auto-lock highest live model for Conversation + fastest current-gen model for Grading
     const highestModel = ranked[0] || DEFAULT_GEMINI_MODEL;
     try {
-      if (ranked.length) saveGeminiModel(highestModel);
+      if (ranked.length) {
+        saveGeminiModel(highestModel);
+        const rankedFast = rankFastestCurrentGenModels(ranked);
+        if (rankedFast.length) {
+          liveFastGraderModels = rankedFast;
+          liveFastGraderSyncedAt = Date.now();
+          localStorage.setItem(FAST_GRADER_CACHE_KEY, JSON.stringify({ ts: liveFastGraderSyncedAt, models: rankedFast }));
+        }
+      }
     } catch (_) {}
     return {
       live: true,
@@ -506,12 +514,107 @@ export async function resolveAndTestGeminiKey(apiKey, onStatus, excludeModels = 
   }
 }
 
-async function callGeminiWithAutoFallback(promptText, apiKey, opts = {}) {
-  const tried = [getSavedGeminiModel()];
+// v181: Dual-tier realtime routing — highest model for Conversation, fastest current-gen model for Grading
+const FAST_GRADER_CACHE_KEY = 'dest_b1_gemini_fast_grader_v1';
+const FAST_GRADER_TTL_MS = 6 * 60 * 60 * 1000;
+let liveFastGraderModels = [];
+let liveFastGraderSyncedAt = 0;
+
+export function rankFastestCurrentGenModels(modelNames = []) {
+  const usable = [...new Set(
+    (modelNames || [])
+      .map(n => String(n || '').replace(/^models\//, '').trim())
+      .filter(n => /^gemini-/i.test(n) && !EXCLUDED_MODEL_RE.test(n) && !/deprecated|legacy|tts|image|embedding|live/i.test(n))
+  )];
+  if (!usable.length) return [];
+
+  // Parse generation major.minor; keep only current top generation band (within 0.3 of max live version)
+  const parsed = usable.map(id => {
+    const lower = id.toLowerCase();
+    const m = lower.match(/^gemini-(\d+(?:\.\d+)?)/);
+    const ver = m ? parseFloat(m[1]) : 0;
+    const isLite = /flash-lite/.test(lower);
+    const isFlash = /flash/.test(lower) && !isLite;
+    const isStable = !/preview|exp/.test(lower) && !/-\d{2,4}(?:-\d{2,4})?$/.test(lower);
+    return { id, ver, isLite, isFlash, isStable };
+  }).filter(x => x.ver > 0);
+
+  if (!parsed.length) return usable;
+  const maxVer = Math.max(...parsed.map(x => x.ver));
+  // Only allow models from the active top generation (never fall back to obsolete 2.0/2.5 if 3.x exists)
+  const currentGen = parsed.filter(x => x.ver >= maxVer - 0.8);
+  const pool = currentGen.length ? currentGen : parsed;
+
+  pool.sort((a, b) => {
+    // Speed priority within current generation: flash-lite > flash > pro
+    const speedA = a.isLite ? 3 : (a.isFlash ? 2 : 1);
+    const speedB = b.isLite ? 3 : (b.isFlash ? 2 : 1);
+    if (speedA !== speedB) return speedB - speedA;
+    // Prefer stable GA over preview/exp
+    if (a.isStable !== b.isStable) return a.isStable ? -1 : 1;
+    // Within same speed tier, prefer higher version
+    return b.ver - a.ver;
+  });
+  return pool.map(x => x.id);
+}
+
+function loadCachedFastGraderModels() {
   try {
-    return await callGeminiJson(promptText, apiKey, tried[0], opts);
+    const raw = localStorage.getItem(FAST_GRADER_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed?.models) && parsed.models.length && (Date.now() - (Number(parsed.ts) || 0) < FAST_GRADER_TTL_MS)) {
+      liveFastGraderModels = parsed.models;
+      liveFastGraderSyncedAt = Number(parsed.ts) || Date.now();
+      return liveFastGraderModels;
+    }
+  } catch (_) {}
+  return null;
+}
+
+export async function getFastestGraderModelCandidates(apiKey) {
+  const key = String(apiKey || getSavedGeminiKey() || '').trim();
+  if (!liveFastGraderModels.length) loadCachedFastGraderModels();
+  if (key && (!liveFastGraderModels.length || Date.now() - liveFastGraderSyncedAt >= FAST_GRADER_TTL_MS)) {
+    try {
+      const res = await fetchRealtimeGeminiModels(key);
+      if (res?.live && Array.isArray(res.models) && res.models.length) {
+        const rankedFast = rankFastestCurrentGenModels(res.models.map(m => m.id));
+        if (rankedFast.length) {
+          liveFastGraderModels = rankedFast;
+          liveFastGraderSyncedAt = Date.now();
+          try {
+            localStorage.setItem(FAST_GRADER_CACHE_KEY, JSON.stringify({ ts: liveFastGraderSyncedAt, models: rankedFast }));
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+  }
+  const saved = getSavedGeminiModel() || DEFAULT_GEMINI_MODEL;
+  return [...new Set([...liveFastGraderModels, saved])].slice(0, 3);
+}
+
+async function callGeminiWithAutoFallback(promptText, apiKey, opts = {}) {
+  const primary = opts.preferredModel || getSavedGeminiModel();
+  const isFastLane = Boolean(opts.fastLane);
+  const tried = [primary];
+  try {
+    return await callGeminiJson(promptText, apiKey, primary, opts);
   } catch (err) {
     let lastErr = err;
+    const altModels = Array.isArray(opts.fallbackModels) ? opts.fallbackModels.filter(m => m && !tried.includes(m)) : [];
+    for (const alt of altModels) {
+      if (!isRetryableModelError(lastErr?.message) && !/abort|timeout/i.test(String(lastErr?.message || ''))) break;
+      tried.push(alt);
+      try {
+        return await callGeminiJson(promptText, apiKey, alt, {
+          ...opts,
+          timeoutMs: isFastLane ? 5000 : Math.max(opts.timeoutMs || 10000, 12000)
+        });
+      } catch (retryErr) {
+        lastErr = retryErr;
+      }
+    }
     for (let attempt = 0; attempt < 2 && isRetryableModelError(lastErr?.message); attempt++) {
       try {
         const nextModel = await resolveAndTestGeminiKey(apiKey, null, tried);
@@ -519,9 +622,9 @@ async function callGeminiWithAutoFallback(promptText, apiKey, opts = {}) {
         tried.push(nextModel);
         const result = await callGeminiJson(promptText, apiKey, nextModel, {
           ...opts,
-          timeoutMs: Math.max(opts.timeoutMs || 12000, 15000)
+          timeoutMs: isFastLane ? 5500 : Math.max(opts.timeoutMs || 10000, 12000)
         });
-        saveGeminiModel(nextModel);
+        if (!isFastLane) saveGeminiModel(nextModel);
         return result;
       } catch (retryErr) {
         lastErr = retryErr;
@@ -1211,9 +1314,13 @@ Return ONLY valid JSON (no markdown fences, no commentary):
 }`;
 
   try {
+    const fastCandidates = await getFastestGraderModelCandidates(apiKey);
     const raw = await callGeminiWithAutoFallback(prompt, apiKey, {
-      timeoutMs: 12000,
-      maxOutputTokens: 450,
+      preferredModel: fastCandidates[0],
+      fallbackModels: fastCandidates.slice(1),
+      fastLane: true,
+      timeoutMs: 4500,
+      maxOutputTokens: 220,
       thinkingBudget: 0
     });
     if (!raw || typeof raw.correct !== 'boolean') {
