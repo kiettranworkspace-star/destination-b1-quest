@@ -733,6 +733,21 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
     };
   }
 
+  // v170: Merge exerciseSkillStats & exerciseUnitStats keeping higher counts per key
+  const mergeStatMap = (a = {}, b = {}) => {
+    const out = {};
+    const ks = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+    for (const k of ks) {
+      out[k] = {
+        correct: Math.max(Number(a?.[k]?.correct) || 0, Number(b?.[k]?.correct) || 0),
+        wrong: Math.max(Number(a?.[k]?.wrong) || 0, Number(b?.[k]?.wrong) || 0)
+      };
+    }
+    return out;
+  };
+  const mergedExerciseSkillStats = mergeStatMap(older.exerciseSkillStats, newer.exerciseSkillStats);
+  const mergedExerciseUnitStats = mergeStatMap(older.exerciseUnitStats, newer.exerciseUnitStats);
+
   // Merge unitNotes (keep non-empty notes from both; newer wins if both non-empty)
   const mergedUnitNotes = { ...(older.unitNotes || {}) };
   for (const [k, note] of Object.entries(newer.unitNotes || {})) {
@@ -818,6 +833,8 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
     vocabOverrides: mergedVocabOverrides,
     vocabMasteryStats: mergedMasteryStats,
     dailyHistory: mergedDailyHistory,
+    exerciseSkillStats: mergedExerciseSkillStats,
+    exerciseUnitStats: mergedExerciseUnitStats,
     unitNotes: mergedUnitNotes,
     bookDrafts: mergedBookDrafts,
     studySession: latestSession || null,

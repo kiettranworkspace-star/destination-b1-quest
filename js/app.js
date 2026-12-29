@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-169';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-169';
+} from './ai-coach.js?v=fix-170';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-170';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-169';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-169';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-170';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-170';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,19 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-169';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-169';
+} from './cloud-auth.js?v=fix-170';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-170';
+import {
+  resolveCardUnitBucket,
+  selectSmart5mPool,
+  buildSmart5mTypeSequence,
+  computeSkillAndUnitWeaknesses,
+  getWeakVocabItems,
+  buildWeakWordsCsv,
+  buildWeakWordsQuizletTsv,
+  triggerExerciseHaptic,
+  shouldShowBackupReminderToast
+} from './big-update-kit.js?v=fix-170';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -115,6 +126,8 @@ function createDefaultState() {
     vocabStatus: {},
     vocabMasteryStats: {},
     dailyHistory: {},
+    exerciseSkillStats: {},
+    exerciseUnitStats: {},
     customVocab: [],
     vocabOverrides: {}, // { [id]: { word, pos, ipa, meaning, example, tip } }
     deletedVocabIds: [], // [id, ...]
@@ -2987,18 +3000,6 @@ function renderWeeklyProgressChart() {
               <span class="home-week-lbl${d.isToday ? ' is-today' : ''}">${d.label}</span>
             </div>`;
         }).join('')}
-      </div>
-    </div>`;
-}
-
-function renderHomeMetric({ icon, label, value, total, tone }) {
-  const percent = Math.min(100, Math.round(value / Math.max(1, total) * 100));
-  return `
-    <div class="home-metric">
-      <span class="home-icon home-tone-${tone}"><i data-lucide="${icon}" aria-hidden="true"></i></span>
-      <div class="home-metric-copy">
-        <div class="home-metric-text"><span>${label}</span><strong>${value}<small> / ${total}</small></strong></div>
-        <progress value="${percent}" max="100" aria-label="${label}">${percent}%</progress>
       </div>
     </div>`;
 }
@@ -6621,6 +6622,25 @@ function pickWeightedUniqueVocab(items, count, weightFn) {
 }
 
 function recordVocabExerciseOutcome(q, isCorrect, roundMode = 'mix') {
+  // v170: Record skill & Unit/Group weakness stats + subtle mobile haptic feedback
+  if (q && q.type) {
+    try {
+      if (!state.exerciseSkillStats || typeof state.exerciseSkillStats !== 'object') state.exerciseSkillStats = {};
+      const sk = state.exerciseSkillStats[q.type] || { correct: 0, wrong: 0 };
+      state.exerciseSkillStats[q.type] = {
+        correct: (Number(sk.correct) || 0) + (isCorrect ? 1 : 0),
+        wrong: (Number(sk.wrong) || 0) + (isCorrect ? 0 : 1)
+      };
+      const unitBucket = resolveCardUnitBucket(q.card, q.type);
+      if (!state.exerciseUnitStats || typeof state.exerciseUnitStats !== 'object') state.exerciseUnitStats = {};
+      const uk = state.exerciseUnitStats[unitBucket] || { correct: 0, wrong: 0 };
+      state.exerciseUnitStats[unitBucket] = {
+        correct: (Number(uk.correct) || 0) + (isCorrect ? 1 : 0),
+        wrong: (Number(uk.wrong) || 0) + (isCorrect ? 0 : 1)
+      };
+      triggerExerciseHaptic(isCorrect);
+    } catch (_) {}
+  }
   if (!q || !q.card || q.type === 'exam' || q.type === 'error' || q.card.isIdiomCard || q.isFallbackSentence) return;
   const pid = q.card.parentId ?? q.card.id;
   if (pid === undefined || pid === null) return;
@@ -6753,6 +6773,7 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
 
   const allIdiomCards = IDIOMS_100.map((it, idx) => idiomToExerciseCard(it, idx + 1));
   const isMasteredReview = mode === 'mastered_review';
+  const isSmart5m = mode === 'smart_5m';
   let source = isRetry ? customPool : deck;
   if (!isRetry) {
     if (isMasteredReview) {
@@ -6768,9 +6789,11 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
   const allSenses = expandVocabToSenseItems(getAllVocab());
   const totalTarget = isRetry
     ? source.length
-    : isMasteredReview
-      ? Math.min(source.length, 20 + Math.floor(Math.random() * 11))
-      : (20 + Math.floor(Math.random() * 11));
+    : isSmart5m
+      ? Math.min(source.length, 10)
+      : isMasteredReview
+        ? Math.min(source.length, 20 + Math.floor(Math.random() * 11))
+        : (20 + Math.floor(Math.random() * 11));
   const bonusExamCount = (!isRetry && mode === 'mix') ? (2 + Math.floor(Math.random() * 2)) : 0; // 2–3 IELTS/TOEIC
   const bonusErrCount = (!isRetry && mode === 'mix') ? 2 : 0; // 2 Error-spotting
 
@@ -6800,20 +6823,23 @@ function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', custo
   }
   const pickedVocab = isRetry
     ? uniqueSource.slice(0, Math.min(vocabTarget, uniqueSource.length))
-    : isMasteredReview
-      // Prioritize mastered words that have prior review mistakes (1-3) so vulnerable words get verified sooner
-      ? pickWeightedUniqueVocab(uniqueSource, Math.min(vocabTarget, uniqueSource.length), (it) => {
-          const st = getVocabMasteryStat(it.parentId ?? it.id);
-          return 1 + (st.masteredReviewWrongs * 0.75);
-        })
-      // Regular mix: adaptive frequency decay as consecutive correct streak increases!
-      : pickWeightedUniqueVocab(uniqueSource, Math.min(vocabTarget, uniqueSource.length), (it) => getAdaptiveVocabWeight(it.parentId ?? it.id));
+    : isSmart5m
+      ? selectSmart5mPool(source, state.vocabMasteryStats || {}, state.vocabStatus || {}, Math.min(10, source.length))
+      : isMasteredReview
+        // Prioritize mastered words that have prior review mistakes (1-3) so vulnerable words get verified sooner
+        ? pickWeightedUniqueVocab(uniqueSource, Math.min(vocabTarget, uniqueSource.length), (it) => {
+            const st = getVocabMasteryStat(it.parentId ?? it.id);
+            return 1 + (st.masteredReviewWrongs * 0.75);
+          })
+        // Regular mix: adaptive frequency decay as consecutive correct streak increases!
+        : pickWeightedUniqueVocab(uniqueSource, Math.min(vocabTarget, uniqueSource.length), (it) => getAdaptiveVocabWeight(it.parentId ?? it.id));
 
-  const picked = rolledIdiomCards.length ? shuffleArr([...pickedVocab, ...rolledIdiomCards]) : pickedVocab;
+  const picked = (!isSmart5m && rolledIdiomCards.length) ? shuffleArr([...pickedVocab, ...rolledIdiomCards]) : pickedVocab;
   const mixCycle = ['en2vi', 'vi2en', 'fill', 'listen', 'scramble', 'essay'];
+  const smart5mSeq = isSmart5m ? buildSmart5mTypeSequence(picked.length) : [];
 
   const questions = picked.map((card, i) => {
-    const qType = (mode === 'mix' || isMasteredReview) ? mixCycle[i % mixCycle.length] : mode;
+    const qType = isSmart5m ? (smart5mSeq[i] || 'en2vi') : ((mode === 'mix' || isMasteredReview) ? mixCycle[i % mixCycle.length] : mode);
     if (qType === 'essay') {
       return buildEssayQuestion(card, i);
     }
@@ -7196,7 +7222,9 @@ function renderVocabExercises(deck) {
       ? 'mastered_review'
       : ui.fcExerciseMode === 'essay'
         ? 'essay'
-        : 'mix';
+        : ui.fcExerciseMode === 'smart_5m'
+          ? 'smart_5m'
+          : 'mix';
   const masteredUniqueCount = getAllVocab().filter(v => getVocabStatus(v.id) === 'mastered').length;
   const modes = [
     { id: 'mix', label: '🎲 Hỗn hợp phản xạ' },
@@ -7205,10 +7233,57 @@ function renderVocabExercises(deck) {
     { id: 'ai_exam', label: '🎓 Đề thi AI (Live)' }
   ];
 
+  const weakVocabCount = getWeakVocabItems(getAllVocab(), state.vocabMasteryStats || {}).length;
+  const analytics = ui.fcShowSkillStats ? computeSkillAndUnitWeaknesses(state.exerciseSkillStats || {}, state.exerciseUnitStats || {}) : null;
+  const statsPanelHtml = ui.fcShowSkillStats ? `
+    <div class="fc-ex-stats-panel" id="fc-ex-stats-panel">
+      <div class="fc-ex-stats-head">
+        <h4>📊 Thống kê kỹ năng &amp; Điểm yếu (${analytics.totalAttempts} lượt · Chuẩn ${analytics.overallAccuracy}%)</h4>
+        <button type="button" class="fc-ex-quick-pill" id="fc-ex-stats-toggle-btn">✕ Đóng</button>
+      </div>
+      ${analytics.skills.length ? `
+        <div class="fc-ex-stats-grid">
+          ${analytics.skills.map(sk => `
+            <div class="fc-ex-skill-row">
+              <div class="fc-ex-skill-top">
+                <span>${sk.icon} ${escapeHtml(sk.label)}</span>
+                <span>${sk.accuracyPct}% (${sk.correct}/${sk.total})</span>
+              </div>
+              <div class="fc-ex-skill-bar ${sk.accuracyPct < 70 ? 'is-weak' : ''}">
+                <span style="width:${sk.accuracyPct}%"></span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : '<p class="muted" style="margin:0;font-size:12.5px;">Chưa có dữ liệu lỗi theo kỹ năng — làm vài câu Bài tập để hệ thống tự tổng hợp điểm yếu nhé!</p>'}
+      ${analytics.topWeakUnits.length ? `
+        <div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;">🎯 Chủ điểm / Nhóm từ hay sai nhất:</div>
+          <div class="fc-ex-unit-chips">
+            ${analytics.topWeakUnits.map(u => `<span class="fc-ex-unit-chip">${escapeHtml(u.name)} · sai ${u.wrong} (${u.accuracyPct}%)</span>`).join('')}
+          </div>
+        </div>
+      ` : ''}
+      <div class="fc-ex-stats-exports">
+        <button type="button" class="fc-ex-quick-pill" id="fc-export-weak-csv-btn" ${weakVocabCount ? '' : 'disabled'}>📥 Xuất Từ hay sai CSV (${weakVocabCount})</button>
+        <button type="button" class="fc-ex-quick-pill" id="fc-export-weak-quizlet-btn" ${weakVocabCount ? '' : 'disabled'}>📋 Xuất cho Quizlet (${weakVocabCount})</button>
+      </div>
+    </div>` : '';
+
   const modeBar = `
     <div class="fc-ex-modes is-quad-mode" role="group" aria-label="Chọn chế độ luyện tập">
       ${modes.map(m => `<button type="button" class="fc-ex-mode-btn ${activeMode === m.id ? 'active' : ''}" data-fc-ex-mode="${m.id}">${m.label}</button>`).join('')}
-    </div>`;
+    </div>
+    <div class="fc-ex-quick-bar">
+      <div class="fc-ex-quick-left">
+        <button type="button" class="fc-ex-quick-pill is-smart ${activeMode === 'smart_5m' ? 'active' : ''}" data-fc-ex-mode="smart_5m" title="Gom tự động 10 câu ưu tiên từ hay sai + SRS + 2 câu tự luận (~5 phút)">⚡ Ôn nhanh 5p (10 câu)</button>
+        <button type="button" class="fc-ex-quick-pill ${ui.fcShowSkillStats ? 'active' : ''}" id="fc-ex-stats-toggle-btn" title="Xem thống kê lỗi theo từng kỹ năng và xuất từ hay sai">📊 Thống kê kỹ năng</button>
+      </div>
+      <div class="fc-ex-quick-right">
+        <button type="button" class="fc-ex-share-btn" id="fc-ex-copy-link-btn" title="Sao chép đường dẫn riêng mở thẳng trang Bài tập (#bai-tap)">🔗 Link riêng</button>
+      </div>
+    </div>
+    ${statsPanelHtml}`;
 
   if (activeMode === 'ai_exam') {
     return renderLiveAiExamPanel(modeBar, deck);
@@ -7306,7 +7381,7 @@ function renderVocabExercises(deck) {
       <div class="fc-ex-meta">
         <span>Câu <strong>${round.index + 1} / ${round.questions.length}</strong>${q.type === 'exam' ? ` · <span class="badge badge-indigo" title="Mỗi lượt bốc ngẫu nhiên 20–30 câu từ toàn bộ ngân hàng đề">Ngẫu nhiên từ kho ${IELTS_TOEIC_DRILLS.length} câu</span>` : q.type === 'error' ? ` · <span class="badge badge-indigo" title="Mỗi lượt bốc ngẫu nhiên từ toàn bộ ngân hàng sửa lỗi">Ngẫu nhiên từ kho ${ERROR_SPOT_DRILLS.length} câu</span>` : card.isIdiomCard ? ` · <span class="badge badge-amber">✨ Thành ngữ #${card.idiomNum}</span>` : ` · <span class="badge badge-indigo">STT ${card.displayNo || card.parentId}</span>`}</span>
         <div class="fc-ex-meta-right">
-          <button type="button" class="fc-ex-share-btn" id="fc-ex-copy-link-btn" title="Sao chép đường dẫn riêng mở thẳng trang Bài tập (#bai-tap)">🔗 Link riêng</button>
+          ${activeMode === 'smart_5m' ? '<span class="badge badge-amber">⚡ Phiên 5 phút</span>' : ''}
           <span class="badge badge-sky">${typeTag}</span>
           ${(() => {
             if (!card || q.type === 'exam' || q.type === 'error' || card.isIdiomCard) return '';
@@ -7348,6 +7423,7 @@ function renderVocabExercises(deck) {
             <span class="vocab-pos-pill">${escapeHtml(card.pos)}</span>
             ${card.ipa ? `<span class="fc-ipa" style="margin:0;">${escapeHtml(card.ipa)}</span>` : ''}
             <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(card.word)}" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}"><i data-lucide="volume-2" width="15" height="15"></i> Nghe</button>
+            <button type="button" class="fc-ex-slow-btn" data-speak="${escapeHtml(card.word)}" data-speak-rate="0.75" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}" title="Nghe chậm 0.75x rõ nối âm">🐢 0.75x</button>
           </div>
         ` : q.type === 'vi2en' ? `
           <div class="fc-ex-prompt-kicker">Chọn từ/cụm tiếng Anh đúng cho nghĩa sau:</div>
@@ -7355,8 +7431,9 @@ function renderVocabExercises(deck) {
           <div class="fc-ex-prompt-sub"><span class="vocab-pos-pill">${escapeHtml(card.pos)}</span></div>
         ` : q.type === 'listen' ? `
           <div class="fc-ex-prompt-kicker">Nghe kỹ giọng AI và chọn đúng từ + nghĩa tương ứng:</div>
-          <div style="display:flex;justify-content:center;gap:10px;margin:8px 0;">
+          <div class="fc-ex-listen-row">
             <button type="button" class="btn-3d btn-sky" data-speak="${escapeHtml(card.word)}" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}"><i data-lucide="volume-2" width="18" height="18"></i> Nghe phát âm (phím S)</button>
+            <button type="button" class="fc-ex-slow-btn" data-speak="${escapeHtml(card.word)}" data-speak-rate="0.75" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}" title="Nghe chậm 0.75x để bắt rõ nối âm">🐢 Nghe chậm 0.75x</button>
           </div>
           ${q.answered && !q.correct ? `<div class="fc-ex-prompt-sub"><strong class="en-text">${escapeHtml(card.word)}</strong> ${card.ipa ? `<span>${escapeHtml(card.ipa)}</span>` : ''}</div>` : ''}
         ` : `
@@ -7513,6 +7590,7 @@ function renderFlashcards() {
             
           </div>
           <div class="fc-cmd-right">
+            ${ui.fcStatus === 'weak' ? '<button type="button" id="fc-export-weak-csv-btn" class="btn-3d btn-white btn-sm fc-act-subtle" title="Xuất danh sách từ hay sai ra file CSV">📥 CSV</button><button type="button" id="fc-export-weak-quizlet-btn" class="btn-3d btn-white btn-sm fc-act-subtle" title="Xuất danh sách từ hay sai chuẩn Quizlet">📋 Quizlet</button>' : ''}
             <button type="button" id="open-add-word-btn" class="btn-3d btn-green btn-sm fc-act-primary"><i data-lucide="plus" width="15" height="15"></i> Thêm từ mới</button>
           </div>
         </div>
@@ -8845,7 +8923,9 @@ document.addEventListener('click', async e => {
     e.stopPropagation();
     // v162: Stop auto-advance when user clicks to listen to example sentence or pronunciation in Bài tập
     if (ui.tab === 'exercises') clearFcExAutoTimer();
-    speakEnglish(speakBtn.dataset.speak, state.speechRate || ENGLISH_SPEECH_RATE, { ipa: speakBtn.dataset.speakIpa || '', pos: speakBtn.dataset.speakPos || '' });
+    const customRate = Number(speakBtn.dataset.speakRate);
+    const playRate = (Number.isFinite(customRate) && customRate >= 0.5 && customRate <= 1.5) ? customRate : (state.speechRate || ENGLISH_SPEECH_RATE);
+    speakEnglish(speakBtn.dataset.speak, playRate, { ipa: speakBtn.dataset.speakIpa || '', pos: speakBtn.dataset.speakPos || '' });
     return;
   }
 
@@ -10513,7 +10593,7 @@ function applyExerciseRouteFromUrl({ shouldRender = false } = {}) {
     const isExRoute = normHash === 'bai-tap' || normHash === 'exercises' || searchParams.get('tab') === 'exercises';
     if (!isExRoute) return false;
     const reqMode = (hashParams.get('mode') || searchParams.get('mode') || '').trim();
-    const validModes = ['mix', 'essay', 'mastered_review', 'ai_exam'];
+    const validModes = ['mix', 'essay', 'mastered_review', 'ai_exam', 'smart_5m'];
     ui.tab = 'exercises';
     if (validModes.includes(reqMode)) {
       ui.fcExerciseMode = reqMode;
@@ -11905,8 +11985,67 @@ document.addEventListener('click', async (ev) => {
   }
 });
 
-// Check 7-day backup badge on startup
-setTimeout(() => { updateSettingsBackupUi(); }, 800);
+// Check 7-day backup badge & gentle once-per-day reminder on startup
+setTimeout(() => {
+  updateSettingsBackupUi();
+  try {
+    const REMIND_KEY = 'hino_backup_reminded_at_v1';
+    const lastBackupTs = getLastBackupTimestamp();
+    const lastRemindTs = Number(localStorage.getItem(REMIND_KEY) || '0') || 0;
+    const hasStudyData = (Number(state.xp) || 0) >= 50 || Object.keys(state.vocabMasteryStats || {}).length >= 5;
+    if (shouldShowBackupReminderToast(lastBackupTs, lastRemindTs, hasStudyData)) {
+      localStorage.setItem(REMIND_KEY, String(Date.now()));
+      showToast('💾 Đã hơn 7 ngày chưa sao lưu JSON — sếp vào Cài đặt bấm Sao lưu 1 chạm nhé!');
+    }
+  } catch (_) {}
+}, 1400);
+
+// v170: Toggle Skill/Unit Analytics panel & Export Weak Words (CSV / Quizlet TSV)
+function triggerTextFileDownload(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.addEventListener('click', (ev) => {
+  if (ev.target.closest?.('#fc-ex-stats-toggle-btn')) {
+    ui.fcShowSkillStats = !ui.fcShowSkillStats;
+    playSound('click', state.soundEnabled);
+    render();
+    return;
+  }
+  if (ev.target.closest?.('#fc-export-weak-csv-btn')) {
+    const weak = getWeakVocabItems(getAllVocab(), state.vocabMasteryStats || {});
+    if (!weak.length) {
+      showToast('✨ Hiện chưa có từ hay sai nào để xuất!');
+      return;
+    }
+    const csv = buildWeakWordsCsv(getAllVocab(), state.vocabMasteryStats || {});
+    triggerTextFileDownload(`hino-tu-hay-sai-${todayKey()}.csv`, csv, 'text/csv;charset=utf-8');
+    showToast(`📥 Đã xuất ${weak.length} từ hay sai ra file CSV!`);
+    return;
+  }
+  if (ev.target.closest?.('#fc-export-weak-quizlet-btn')) {
+    const weak = getWeakVocabItems(getAllVocab(), state.vocabMasteryStats || {});
+    if (!weak.length) {
+      showToast('✨ Hiện chưa có từ hay sai nào để xuất!');
+      return;
+    }
+    const tsv = buildWeakWordsQuizletTsv(getAllVocab(), state.vocabMasteryStats || {});
+    triggerTextFileDownload(`hino-tu-hay-sai-quizlet-${todayKey()}.txt`, tsv, 'text/plain;charset=utf-8');
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(tsv).catch(() => {});
+    }
+    showToast(`📋 Đã xuất & sao chép ${weak.length} từ hay sai chuẩn Quizlet (dán thẳng vào mục Import)!`);
+    return;
+  }
+});
 
 
 // ============================================================================

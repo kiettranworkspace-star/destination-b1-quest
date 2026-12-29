@@ -1,0 +1,363 @@
+/* HiNo English — Dedicated Exercises Quick Bar, Skill Analytics & Mobile-Only Layout (v170)
+   Desktop (> 768px) keeps its existing flexible layout intact; mobile rules live strictly inside @media queries. */
+
+/* Compact quick toolbar for Smart 5m, Skill Stats & Dedicated Link */
+.fc-ex-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 2px 2px;
+}
+.fc-ex-quick-left,
+.fc-ex-quick-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.fc-ex-quick-pill,
+.fc-ex-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(99, 102, 241, 0.28);
+  background: rgba(238, 242, 255, 0.92);
+  color: #3730a3;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, transform 0.12s ease, border-color 0.16s ease;
+}
+.fc-ex-quick-pill:hover,
+.fc-ex-share-btn:hover {
+  background: #e0e7ff;
+}
+.fc-ex-quick-pill.is-smart {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #92400e;
+}
+.fc-ex-quick-pill.is-smart:hover {
+  background: #fde68a;
+}
+.fc-ex-quick-pill.is-smart.active {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  border-color: #d97706;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.28);
+}
+.fc-ex-quick-pill.active:not(.is-smart) {
+  background: #4f46e5;
+  border-color: #4338ca;
+  color: #ffffff;
+}
+:root[data-theme="dark"] .fc-ex-quick-pill,
+:root[data-theme="dark"] .fc-ex-share-btn {
+  background: rgba(55, 48, 163, 0.35);
+  border-color: rgba(129, 140, 248, 0.45);
+  color: #c7d2fe;
+}
+:root[data-theme="dark"] .fc-ex-quick-pill.is-smart {
+  background: rgba(180, 83, 9, 0.28);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}
+:root[data-theme="dark"] .fc-ex-quick-pill.is-smart.active {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  color: #ffffff;
+}
+
+/* Slow 0.75x audio playback button beside main Listen button */
+.fc-ex-listen-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.fc-ex-slow-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(14, 165, 233, 0.35);
+  background: rgba(224, 242, 254, 0.9);
+  color: #0369a1;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fc-ex-slow-btn:hover {
+  background: #bae6fd;
+}
+:root[data-theme="dark"] .fc-ex-slow-btn {
+  background: rgba(14, 116, 144, 0.28);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+}
+
+/* Collapsible Skill & Unit Weakness Analytics Panel */
+.fc-ex-stats-panel {
+  border-radius: 16px;
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  background: rgba(248, 250, 252, 0.96);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+}
+:root[data-theme="dark"] .fc-ex-stats-panel {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(129, 140, 248, 0.3);
+}
+.fc-ex-stats-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fc-ex-stats-head h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+.fc-ex-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 8px;
+}
+.fc-ex-skill-row {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 5px;
+}
+:root[data-theme="dark"] .fc-ex-skill-row {
+  background: rgba(30, 41, 59, 0.75);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+.fc-ex-skill-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.fc-ex-skill-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.24);
+  overflow: hidden;
+}
+.fc-ex-skill-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6366f1, #22c55e);
+}
+.fc-ex-skill-bar.is-weak > span {
+  background: linear-gradient(90deg, #ef4444, #f59e0b);
+}
+.fc-ex-unit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fc-ex-unit-chip {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(254, 226, 226, 0.85);
+  color: #991b1b;
+}
+:root[data-theme="dark"] .fc-ex-unit-chip {
+  background: rgba(153, 27, 27, 0.35);
+  color: #fecaca;
+}
+.fc-ex-stats-exports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.35);
+}
+
+/* ============================================================================
+   MOBILE-ONLY OPTIMIZATION FOR BÀI TẬP TAB (<= 768px & <= 420px)
+   Desktop (> 768px) is completely unaffected by these media queries.
+   ============================================================================ */
+@media (max-width: 768px) {
+  body[data-screen="exercises"] .tab-hero-banner,
+  body[data-screen="exercises"] .hero-banner-v2,
+  body[data-screen="exercises"] section[class*="tab-hero"] {
+    padding: 14px 14px !important;
+    margin-bottom: 10px !important;
+    border-radius: 18px !important;
+  }
+  body[data-screen="exercises"] .tab-hero-banner p,
+  body[data-screen="exercises"] section[class*="tab-hero"] p {
+    font-size: 12.5px !important;
+    line-height: 1.4 !important;
+  }
+  body[data-screen="exercises"] .tab-hero-banner h1,
+  body[data-screen="exercises"] .tab-hero-banner h2,
+  body[data-screen="exercises"] section[class*="tab-hero"] h2 {
+    font-size: 17px !important;
+    line-height: 1.28 !important;
+  }
+
+  .fc-ex-card {
+    padding: 14px 12px !important;
+    border-radius: 18px !important;
+    min-height: 0 !important;
+    max-width: 100% !important;
+  }
+  .fc-ex-modes.is-quad-mode {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    padding: 8px !important;
+  }
+  .fc-ex-mode-btn {
+    min-height: 44px !important;
+    padding: 8px 8px !important;
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+  .fc-ex-quick-bar {
+    gap: 6px !important;
+  }
+  .fc-ex-quick-pill,
+  .fc-ex-share-btn {
+    min-height: 38px !important;
+    padding: 6px 11px !important;
+    font-size: 12px !important;
+  }
+  .fc-ex-meta {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    font-size: 12.5px !important;
+  }
+  .fc-ex-meta-right {
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+    align-items: center !important;
+  }
+  .fc-ex-prompt {
+    padding: 16px 12px !important;
+    border-radius: 14px !important;
+  }
+  .fc-ex-prompt-kicker {
+    font-size: 12.5px !important;
+    line-height: 1.4 !important;
+  }
+  .fc-ex-prompt-main {
+    font-size: clamp(17px, 5vw, 22px) !important;
+    line-height: 1.38 !important;
+    word-break: break-word !important;
+  }
+  .fc-ex-prompt [data-speak] {
+    min-height: 48px !important;
+    padding: 10px 16px !important;
+    font-size: 14px !important;
+    justify-content: center !important;
+  }
+  .fc-ex-slow-btn {
+    min-height: 48px !important;
+    padding: 10px 14px !important;
+    font-size: 13.5px !important;
+  }
+
+  /* 1-column thumb targets for MCQ options */
+  .fc-ex-options {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+  .fc-ex-opt {
+    min-height: 52px !important;
+    padding: 12px 13px !important;
+    gap: 10px !important;
+    border-radius: 13px !important;
+    text-align: left !important;
+  }
+  .fc-ex-opt-text {
+    font-size: 14.5px !important;
+    line-height: 1.38 !important;
+  }
+
+  /* Fill-in & Essay: 16px font prevents iOS Safari auto-zoom */
+  .fc-ex-fill-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  #fc-ex-input,
+  #fc-essay-input,
+  .fc-essay-textarea {
+    font-size: 16px !important;
+    min-height: 48px !important;
+    width: 100% !important;
+  }
+  .fc-essay-textarea {
+    min-height: 98px !important;
+  }
+  .fc-sc-actions {
+    flex-direction: column-reverse !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  .fc-sc-actions .btn-3d,
+  .fc-ex-fill-row .btn-3d,
+  .fc-ex-actions .btn-3d {
+    width: 100% !important;
+    min-height: 48px !important;
+    justify-content: center !important;
+    font-size: 14.5px !important;
+  }
+
+  /* Scramble chips comfortable for thumb tapping */
+  .fc-sc-dropzone,
+  .fc-sc-bank {
+    gap: 7px !important;
+    padding: 11px !important;
+  }
+  .fc-sc-chip {
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    font-size: 14px !important;
+  }
+
+  /* Feedback card */
+  .fc-ex-feedback {
+    padding: 13px 12px !important;
+    font-size: 13.5px !important;
+    line-height: 1.48 !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .fc-ex-card {
+    padding: 12px 10px !important;
+  }
+  .fc-ex-mode-btn {
+    font-size: 11.5px !important;
+    padding: 7px 6px !important;
+  }
+}

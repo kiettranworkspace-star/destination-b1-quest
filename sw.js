@@ -1,25 +1,37 @@
 // HiNo English — Offline-Capable PWA Service Worker (v124)
-const CACHE_NAME = 'hino-english-pwa-v169';
+const CACHE_NAME = 'hino-english-pwa-v170';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/pwa-icon.svg',
   './vendor/lucide.min.js',
-  './css/styles.css?v=fix-169',
-  './css/home.css?v=fix-169',
-  './js/app.js?v=fix-169',
-  './js/sound-fx.js?v=fix-169',
-  './js/living-world.js?v=fix-169',
-  './js/ai-coach.js?v=fix-169',
-  './js/essay-grader.js?v=fix-169',
-  './js/cloud-auth.js?v=fix-169',
-  './js/pdf-store.js?v=fix-169',
+  './css/styles.css?v=fix-170',
+  './css/home.css?v=fix-170',
+  './css/exercises-mobile.css?v=fix-170',
+  './js/app.js?v=fix-170',
+  './js/big-update-kit.js?v=fix-170',
+  './js/sound-fx.js?v=fix-170',
+  './js/living-world.js?v=fix-170',
+  './js/ai-coach.js?v=fix-170',
+  './js/essay-grader.js?v=fix-170',
+  './js/cloud-auth.js?v=fix-170',
+  './js/pdf-store.js?v=fix-170',
   './js/data-vocab.js?v=20261217c',
   './js/data-idioms.js?v=20261215h',
   './js/data-comm-all.js?v=20261217a',
   './js/daily-plan.js?v=20261215x',
-  './js/data-situations.js?v=2'
+  './js/data-situations.js?v=2',
+  './assets/capy-idle/01-uong-nuoc.png',
+  './assets/capy-idle/02-an-ga.png',
+  './assets/capy-idle/03-nang-ly.png',
+  './assets/capy-idle/04-lap-lanh.png',
+  './assets/capy-idle/05-ve.png',
+  './assets/capy-idle/06-deo-tai-nghe.png',
+  './assets/capy-idle/07-lam-banh.png',
+  './assets/capy-idle/08-hoc-bai.png',
+  './assets/capy-idle/09-laptop-va-ly.png',
+  './assets/capy-idle/10-chup-anh.png'
 ];
 
 self.addEventListener('install', event => {
