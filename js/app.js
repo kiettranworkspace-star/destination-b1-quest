@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-192';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-192';
+} from './ai-coach.js?v=fix-193';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-193';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-192';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-192';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-193';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-193';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-192';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-192';
+} from './cloud-auth.js?v=fix-193';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-193';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,8 +38,8 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-192';
-import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-192';
+} from './big-update-kit.js?v=fix-193';
+import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-193';
 import {
   REVIEW_STAGES,
   compareSpeechOrDictation,
@@ -47,8 +47,8 @@ import {
   buildMiniB1Exam,
   gradeMiniB1Exam,
   computePaceForecast
-} from './big-update-modes.js?v=fix-192';
-import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-192';
+} from './big-update-modes.js?v=fix-193';
+import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-193';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -2962,7 +2962,7 @@ function renderDailyQuestsCard() {
         <div class="compact-daily-block">
           <button type="button" id="claim-daily-chest-btn" class="home-chest-mini ${canClaim ? 'is-ready' : ''} ${claimedToday ? 'is-claimed' : ''}" ${!canClaim ? 'disabled' : ''}>
             <span class="chest-mini-left">
-              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-192" alt="Rương Kho Báu 3D" /></span>
+              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-193" alt="Rương Kho Báu 3D" /></span>
               <span>
                 <strong>Rương kho báu</strong>
                 <small>+50 XP &amp; 1 huy hiệu mới</small>
@@ -4015,7 +4015,7 @@ function renderDailyPath() {
                   </div>
                 </div>
                 <div class="hino-wm-stage" id="hino-world-map-stage">
-                  <img src="assets/big-update/world-map-4realms.webp?v=fix-192" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
+                  <img src="assets/big-update/world-map-4realms.webp?v=fix-193" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
                   <svg class="hino-wm-color-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                     <defs>
                       <radialGradient id="hinoFogBrush">
@@ -4029,7 +4029,7 @@ function renderDailyPath() {
                         <g id="hino-wm-fog-circles"></g>
                       </mask>
                     </defs>
-                    <image href="assets/big-update/world-map-4realms.webp?v=fix-192" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
+                    <image href="assets/big-update/world-map-4realms.webp?v=fix-193" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
                   </svg>
                   <svg class="hino-wm-trail-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                     <path id="hino-wm-trail-locked" fill="none" stroke="rgba(148,163,184,0.68)" stroke-width="8" stroke-dasharray="14 12" stroke-linecap="round" stroke-linejoin="round" />
@@ -7086,7 +7086,7 @@ function renderVocabExercises(deck) {
     </div>` : '';
 
   const modeBar = `
-    <div class="fc-ex-hub" role="region" aria-label="Phân loại chế độ bài tập">
+    <div class="fc-ex-hub ${ui.fcHubCollapsed ? 'is-collapsed' : ''}" role="region" aria-label="Phân loại chế độ bài tập">
       <div class="fc-ex-hub-groups">
         <div class="fc-ex-hub-group is-practice">
           <div class="fc-ex-hub-label"><span class="fc-ex-hub-ico">⚡</span><span class="fc-ex-hub-title-txt">LUYỆN TẬP &amp; PHẢN XẠ</span></div>
@@ -7119,6 +7119,7 @@ function renderVocabExercises(deck) {
       </div>
       <div class="fc-ex-hub-utils">
         <button type="button" class="fc-ex-quick-pill ${ui.fcShowSkillStats ? 'active' : ''}" id="fc-ex-stats-toggle-btn" title="Xem thống kê lỗi theo từng kỹ năng và xuất từ hay sai">📊 Thống kê kỹ năng</button>
+        <button type="button" class="fc-ex-quick-pill is-collapse-toggle" id="fc-ex-hub-collapse-btn" aria-expanded="${ui.fcHubCollapsed ? 'false' : 'true'}" title="Thu gọn hoặc mở bảng chọn chế độ bài tập">${ui.fcHubCollapsed ? '▼ Mở chọn chế độ' : '▲ Thu gọn'}</button>
         <button type="button" class="fc-ex-share-btn" id="fc-ex-copy-link-btn" title="Sao chép đường dẫn riêng mở thẳng trang Bài tập (#bai-tap)">🔗 Link riêng</button>
       </div>
     </div>
@@ -11890,6 +11891,12 @@ function triggerTextFileDownload(filename, content, mimeType) {
 }
 
 document.addEventListener('click', (ev) => {
+  if (ev.target.closest?.('#fc-ex-hub-collapse-btn')) {
+    ui.fcHubCollapsed = !ui.fcHubCollapsed;
+    playSound('click', state.soundEnabled);
+    render();
+    return;
+  }
   if (ev.target.closest?.('#fc-ex-stats-toggle-btn') || ev.target.closest?.('#fc-ex-stats-close-btn')) {
     ui.fcShowSkillStats = !ui.fcShowSkillStats;
     playSound('click', state.soundEnabled);
@@ -12849,12 +12856,15 @@ function initHomeWorldMap360() {
     applyTransform();
   };
 
-  const resetFullView = () => {
-    scale = getFitScale();
-    tx = 0; ty = 0;
+  const focusCurrentStage = () => {
+    scale = Math.min(1.85, Math.max(getFitScale() * 1.55, 0.78));
+    const vw = vp.clientWidth || 760;
+    const vh = vp.clientHeight || 428;
+    tx = vw / 2 - focusNode.x * scale;
+    ty = vh / 2 - focusNode.y * scale;
     applyTransform();
   };
-  resetFullView();
+  focusCurrentStage();
 
   let dragging = false, activePtr = null, sx = 0, sy = 0, stx = 0, sty = 0;
   const onPointerDown = (e) => {
@@ -12897,12 +12907,5 @@ function initHomeWorldMap360() {
 
   document.getElementById('hino-wm-zoom-in')?.addEventListener('click', () => zoomAtCenter(0.18), { signal: sig });
   document.getElementById('hino-wm-zoom-out')?.addEventListener('click', () => zoomAtCenter(-0.18), { signal: sig });
-  document.getElementById('hino-wm-reset')?.addEventListener('click', () => {
-    scale = Math.max(getFitScale() * 1.25, 0.72);
-    const vw = vp.clientWidth || 760;
-    const vh = vp.clientHeight || 428;
-    tx = vw / 2 - focusNode.x * scale;
-    ty = vh / 2 - focusNode.y * scale;
-    applyTransform();
-  }, { signal: sig });
+  document.getElementById('hino-wm-reset')?.addEventListener('click', () => focusCurrentStage(), { signal: sig });
 }

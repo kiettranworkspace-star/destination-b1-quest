@@ -1625,3 +1625,26 @@ h3.has-ui-vi-sub .ui-i18n-stack,
   background: linear-gradient(180deg, #ffffff 52%, #ffe4e6 100%);
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
+
+/* V192: Collapsible Exercise Hub (Thu gọn lên hết để tập trung làm bài) */
+.fc-ex-hub.is-collapsed {
+  padding: 8px 14px !important;
+  gap: 0 !important;
+}
+.fc-ex-hub.is-collapsed .fc-ex-hub-groups {
+  display: none !important;
+}
+.fc-ex-hub.is-collapsed .fc-ex-hub-utils {
+  border-top: none !important;
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+.fc-ex-quick-pill.is-collapse-toggle {
+  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%) !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+  font-weight: 900 !important;
+}
+.fc-ex-quick-pill.is-collapse-toggle:hover {
+  background: #dbeafe !important;
+}
