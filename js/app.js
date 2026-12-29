@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-190';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-190';
+} from './ai-coach.js?v=fix-192';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-192';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-190';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-190';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-192';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-192';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-190';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-190';
+} from './cloud-auth.js?v=fix-192';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-192';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,8 +38,8 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-190';
-import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-190';
+} from './big-update-kit.js?v=fix-192';
+import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-192';
 import {
   REVIEW_STAGES,
   compareSpeechOrDictation,
@@ -47,8 +47,8 @@ import {
   buildMiniB1Exam,
   gradeMiniB1Exam,
   computePaceForecast
-} from './big-update-modes.js?v=fix-190';
-import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-190';
+} from './big-update-modes.js?v=fix-192';
+import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-192';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -1024,7 +1024,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-190';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-192';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -1044,7 +1044,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-190',
+        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-192',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -1079,7 +1079,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.webp?v=fix-190`,
+        src: `assets/streaks/${t.id}.webp?v=fix-192`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -1104,7 +1104,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-190'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-192'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -1119,7 +1119,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-190'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-192'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -2901,7 +2901,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-190'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-192'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2932,7 +2932,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-190'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-192'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -3086,20 +3086,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.webp?v=fix-190',
-  2: 'assets/ranks/rank-shield.webp?v=fix-190',
-  3: 'assets/ranks/rank-target.webp?v=fix-190',
-  4: 'assets/ranks/rank-flame.webp?v=fix-190',
-  5: 'assets/ranks/rank-bolt.webp?v=fix-190',
-  6: 'assets/ranks/rank-crown.webp?v=fix-190',
-  7: 'assets/ranks/ach-laurel.webp?v=fix-190',
-  8: 'assets/ranks/ach-grad.webp?v=fix-190',
-  9: 'assets/ranks/ach-gem.webp?v=fix-190',
-  10: 'assets/ranks/ach-rocket.webp?v=fix-190',
-  11: 'assets/ranks/rank-trophy.webp?v=fix-190',
-  12: 'assets/ranks/ach-star.webp?v=fix-190',
-  13: 'assets/ranks/ach-dragon.webp?v=fix-190',
-  14: 'assets/ranks/ach-capyking.webp?v=fix-190'
+  1: 'assets/ranks/ach-capy.webp?v=fix-192',
+  2: 'assets/ranks/rank-shield.webp?v=fix-192',
+  3: 'assets/ranks/rank-target.webp?v=fix-192',
+  4: 'assets/ranks/rank-flame.webp?v=fix-192',
+  5: 'assets/ranks/rank-bolt.webp?v=fix-192',
+  6: 'assets/ranks/rank-crown.webp?v=fix-192',
+  7: 'assets/ranks/ach-laurel.webp?v=fix-192',
+  8: 'assets/ranks/ach-grad.webp?v=fix-192',
+  9: 'assets/ranks/ach-gem.webp?v=fix-192',
+  10: 'assets/ranks/ach-rocket.webp?v=fix-192',
+  11: 'assets/ranks/rank-trophy.webp?v=fix-192',
+  12: 'assets/ranks/ach-star.webp?v=fix-192',
+  13: 'assets/ranks/ach-dragon.webp?v=fix-192',
+  14: 'assets/ranks/ach-capyking.webp?v=fix-192'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -4027,7 +4027,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-190" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-192" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -10798,7 +10798,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-190" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-192" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
@@ -12282,41 +12282,96 @@ function renderBigUpdateModePanel(activeMode, modeBar, deck) {
   if (activeMode === 'dictation') {
     const st = ensureBuPool('dictation', deck);
     if (st.done || !st.items.length) {
-      const pct = st.items.length ? Math.round((st.score / st.items.length) * 100) : 0;
+      const total = Math.max(1, st.items.length);
+      const pct = st.items.length ? Math.round((st.score / total) * 100) : 0;
+      const tone = pct >= 80 ? 'is-good' : pct >= 55 ? 'is-ok' : 'is-warn';
+      const ringC = 2 * Math.PI * 36;
+      const ringOffset = (ringC * (1 - Math.min(100, Math.max(0, pct)) / 100)).toFixed(1);
       return `
         <section class="card fc-ex-card stack-md">
           ${modeBar}
-          <div class="bu-panel bu-summary">
-            <div style="font-size:38px;">🎧</div>
-            <h3>Hoàn thành phiên Nghe chép chính tả!</h3>
-            <p class="muted">Đạt <strong>${st.score}/${st.items.length}</strong> câu chuẩn (${pct}%). Giọng mẫu đã lưu sẵn trong máy để nghe lại siêu nhanh.</p>
-            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-dict-restart-btn">🔄 Luyện 8 câu mới</button>
+          <div class="bu-panel bu-studio-v192 is-dictation">
+            <div class="bu-res-hero ${tone}">
+              <div class="bu-res-glow" aria-hidden="true"></div>
+              <div class="bu-res-ring-wrap">
+                <svg class="bu-res-ring" viewBox="0 0 88 88" aria-hidden="true">
+                  <circle class="bu-res-ring-bg" cx="44" cy="44" r="36"></circle>
+                  <circle class="bu-res-ring-fg" cx="44" cy="44" r="36" style="stroke-dasharray:${ringC.toFixed(1)};stroke-dashoffset:${ringOffset};"></circle>
+                </svg>
+                <div class="bu-res-ring-txt"><strong>${pct}%</strong><span>${st.score}/${st.items.length}</span></div>
+              </div>
+              <div class="bu-res-copy">
+                <div class="bu-res-badges">
+                  <span class="bu-res-stage-pill">🎧 Dictation Studio</span>
+                  <span class="bu-res-band-pill">${pct >= 80 ? '🌟 Tai nghe cực nhạy' : pct >= 55 ? '🔥 Tiến bộ rõ rệt' : '💪 Luyện thêm 1 vòng'}</span>
+                </div>
+                <h3 class="bu-res-title">Hoàn thành phiên Nghe chép chính tả!</h3>
+                <p class="bu-res-msg">Đạt <strong>${st.score}/${st.items.length}</strong> câu chuẩn (${pct}%). Giọng mẫu đã lưu sẵn trong máy để nghe lại siêu nhanh.</p>
+              </div>
+              <img class="bu-res-capy" src="assets/capy-idle/06-deo-tai-nghe.webp?v=fix-117" alt="" aria-hidden="true" />
+            </div>
+            <div class="bu-studio-done-actions">
+              <button type="button" class="btn-3d btn-indigo" id="bu-dict-restart-btn">🔄 Luyện 8 câu mới</button>
+            </div>
           </div>
         </section>`;
     }
     const item = st.items[st.idx];
+    const total = Math.max(1, st.items.length);
+    const progPct = Math.round(((st.idx + 1) / total) * 100);
+    const wordCount = (item.en || '').trim().split(/\s+/).filter(Boolean).length;
     return `
       <section class="card fc-ex-card stack-md">
         ${modeBar}
-        <div class="bu-panel stack-sm">
-          <div class="bu-head">
-            <span class="badge badge-indigo">🎧 Nghe chép · Câu ${st.idx + 1}/${st.items.length}</span>
-            <span class="badge badge-slate">${escapeHtml(item.source)}</span>
+        <div class="bu-panel bu-studio-v192 is-dictation">
+          <div class="bu-studio-hero is-dictation">
+            <div class="bu-studio-glow" aria-hidden="true"></div>
+            <div class="bu-studio-copy">
+              <div class="bu-studio-top-pills">
+                <span class="bu-studio-kicker">🎧 DICTATION STUDIO</span>
+                <span class="bu-studio-src-pill">${escapeHtml(item.source)}</span>
+                <span class="bu-studio-score-pill">⭐ ${st.score}/${st.items.length} chuẩn</span>
+              </div>
+              <div class="bu-studio-title-row">
+                <h3 class="bu-studio-title">Nghe chép · Câu ${st.idx + 1}/${st.items.length}</h3>
+                <span class="bu-studio-sub">Nghe kỹ nối âm &amp; gõ lại chính xác từng từ</span>
+              </div>
+              <div class="bu-studio-prog"><i style="width:${progPct}%;"></i></div>
+            </div>
+            <div class="bu-studio-art" aria-hidden="true">
+              <div class="bu-eq-bars"><i></i><i></i><i></i><i></i><i></i></div>
+              <img class="bu-studio-capy" src="assets/capy-idle/06-deo-tai-nghe.webp?v=fix-117" alt="" />
+            </div>
           </div>
-          <div class="bu-audio-row">
-            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-dict-play-btn">🔊 Nghe câu mẫu</button>
-            <button type="button" class="fc-ex-quick-pill" id="bu-dict-slow-btn">🐢 Nghe chậm 0.75x</button>
-            <button type="button" class="fc-ex-quick-pill" id="bu-dict-reveal-btn">${st.revealed ? '🙈 Ẩn gợi ý' : '💡 Gợi ý nghĩa'}</button>
+
+          <div class="bu-audio-deck">
+            <div class="bu-audio-deck-head">
+              <span class="bu-deck-label">🔊 Bảng phát giọng mẫu</span>
+              <span class="bu-deck-meta">Gợi ý độ dài: <strong>${wordCount} từ</strong></span>
+            </div>
+            <div class="bu-audio-row is-studio">
+              <button type="button" class="btn-3d btn-indigo btn-sm bu-studio-play" id="bu-dict-play-btn">🔊 Nghe câu mẫu</button>
+              <button type="button" class="bu-studio-pill" id="bu-dict-slow-btn">🐢 Nghe chậm 0.75x</button>
+              <button type="button" class="bu-studio-pill is-hint ${st.revealed ? 'is-active' : ''}" id="bu-dict-reveal-btn">${st.revealed ? '🙈 Ẩn gợi ý' : '💡 Gợi ý nghĩa'}</button>
+            </div>
+            ${st.revealed && item.vi ? `<div class="bu-hint-box is-studio">💡 Nghĩa tiếng Việt: <strong>${escapeHtml(item.vi)}</strong></div>` : ''}
           </div>
-          ${st.revealed && item.vi ? `<div class="bu-hint-box">Nghĩa tiếng Việt: <strong>${escapeHtml(item.vi)}</strong></div>` : ''}
-          <textarea id="bu-dict-input" class="bu-textarea" rows="2" placeholder="Gõ lại chính xác câu tiếng Anh bạn vừa nghe...">${escapeHtml(st.input)}</textarea>
-          <div class="bu-actions">
-            <button type="button" class="btn-3d btn-green btn-sm" id="bu-dict-check-btn">✓ Kiểm tra</button>
-            <button type="button" class="fc-ex-quick-pill" id="bu-dict-next-btn">${st.idx + 1 >= st.items.length ? 'Hoàn thành →' : 'Câu tiếp →'}</button>
+
+          <div class="bu-write-card">
+            <label for="bu-dict-input" class="bu-write-label">✍️ Câu bạn nghe được</label>
+            <textarea id="bu-dict-input" class="bu-textarea is-studio" rows="2" placeholder="Gõ lại chính xác câu tiếng Anh bạn vừa nghe...">${escapeHtml(st.input)}</textarea>
+            <div class="bu-actions is-studio-bar">
+              <button type="button" class="btn-3d btn-green btn-sm" id="bu-dict-check-btn">✓ Kiểm tra</button>
+              <button type="button" class="bu-studio-next-btn" id="bu-dict-next-btn">${st.idx + 1 >= st.items.length ? 'Hoàn thành →' : 'Câu tiếp →'}</button>
+            </div>
           </div>
+
           ${st.result ? `
-            <div class="bu-feedback is-${st.result.passed ? 'good' : 'warn'}">
-              <div><strong>${st.result.passed ? '✅ Chuẩn xác!' : '⚡ Gần đúng rồi:'}</strong> Khớp ${st.result.matchedCount}/${st.result.totalCount} từ (${st.result.scorePct}%)</div>
+            <div class="bu-feedback is-studio is-${st.result.passed ? 'good' : 'warn'}">
+              <div class="bu-fb-head">
+                <strong>${st.result.passed ? '✅ Chuẩn xác!' : '⚡ Gần đúng rồi:'}</strong>
+                <span class="bu-fb-pct">Khớp ${st.result.matchedCount}/${st.result.totalCount} từ (${st.result.scorePct}%)</span>
+              </div>
               ${renderDiffTokensHtml(st.result.tokens)}
               <div class="bu-answer-line">Câu gốc: <strong>${escapeHtml(item.en)}</strong>${item.vi ? ` — <em>${escapeHtml(item.vi)}</em>` : ''}</div>
             </div>` : ''}
@@ -12328,48 +12383,99 @@ function renderBigUpdateModePanel(activeMode, modeBar, deck) {
     const st = ensureBuPool('shadowing', deck);
     const micSupported = isSpeechRecSupported();
     if (st.done || !st.items.length) {
-      const pct = st.items.length ? Math.round((st.score / st.items.length) * 100) : 0;
+      const total = Math.max(1, st.items.length);
+      const pct = st.items.length ? Math.round((st.score / total) * 100) : 0;
+      const tone = pct >= 80 ? 'is-good' : pct >= 55 ? 'is-ok' : 'is-warn';
+      const ringC = 2 * Math.PI * 36;
+      const ringOffset = (ringC * (1 - Math.min(100, Math.max(0, pct)) / 100)).toFixed(1);
       return `
         <section class="card fc-ex-card stack-md">
           ${modeBar}
-          <div class="bu-panel bu-summary">
-            <div style="font-size:38px;">🎙️</div>
-            <h3>Hoàn thành phiên Đọc nhại (Shadowing)!</h3>
-            <p class="muted">Đạt <strong>${st.score}/${st.items.length}</strong> câu phát âm rõ (${pct}%).</p>
-            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-shad-restart-btn">🔄 Luyện 8 câu mới</button>
+          <div class="bu-panel bu-studio-v192 is-shadowing">
+            <div class="bu-res-hero ${tone}">
+              <div class="bu-res-glow" aria-hidden="true"></div>
+              <div class="bu-res-ring-wrap">
+                <svg class="bu-res-ring" viewBox="0 0 88 88" aria-hidden="true">
+                  <circle class="bu-res-ring-bg" cx="44" cy="44" r="36"></circle>
+                  <circle class="bu-res-ring-fg" cx="44" cy="44" r="36" style="stroke-dasharray:${ringC.toFixed(1)};stroke-dashoffset:${ringOffset};"></circle>
+                </svg>
+                <div class="bu-res-ring-txt"><strong>${pct}%</strong><span>${st.score}/${st.items.length}</span></div>
+              </div>
+              <div class="bu-res-copy">
+                <div class="bu-res-badges">
+                  <span class="bu-res-stage-pill">🎙️ Voice Lab · Shadowing</span>
+                  <span class="bu-res-band-pill">${pct >= 80 ? '🌟 Phát âm rất tự nhiên' : pct >= 55 ? '🔥 Ngữ điệu ổn định' : '💪 Đọc thêm 1 vòng'}</span>
+                </div>
+                <h3 class="bu-res-title">Hoàn thành phiên Đọc nhại (Shadowing)!</h3>
+                <p class="bu-res-msg">Đạt <strong>${st.score}/${st.items.length}</strong> câu phát âm rõ (${pct}%).</p>
+              </div>
+              <img class="bu-res-capy" src="assets/capy-idle/06-deo-tai-nghe.webp?v=fix-117" alt="" aria-hidden="true" />
+            </div>
+            <div class="bu-studio-done-actions">
+              <button type="button" class="btn-3d btn-indigo" id="bu-shad-restart-btn">🔄 Luyện 8 câu mới</button>
+            </div>
           </div>
         </section>`;
     }
     const item = st.items[st.idx];
+    const total = Math.max(1, st.items.length);
+    const progPct = Math.round(((st.idx + 1) / total) * 100);
     return `
       <section class="card fc-ex-card stack-md">
         ${modeBar}
-        <div class="bu-panel stack-sm">
-          <div class="bu-head">
-            <span class="badge badge-indigo">🎙️ Đọc nhại · Câu ${st.idx + 1}/${st.items.length}</span>
-            <span class="badge badge-slate">${escapeHtml(item.source)}</span>
+        <div class="bu-panel bu-studio-v192 is-shadowing">
+          <div class="bu-studio-hero is-shadowing">
+            <div class="bu-studio-glow" aria-hidden="true"></div>
+            <div class="bu-studio-copy">
+              <div class="bu-studio-top-pills">
+                <span class="bu-studio-kicker">🎙️ VOICE LAB · SHADOWING</span>
+                <span class="bu-studio-src-pill">${escapeHtml(item.source)}</span>
+                <span class="bu-studio-score-pill">⭐ ${st.score}/${st.items.length} rõ âm</span>
+              </div>
+              <div class="bu-studio-title-row">
+                <h3 class="bu-studio-title">Đọc nhại · Câu ${st.idx + 1}/${st.items.length}</h3>
+                <span class="bu-studio-sub">Nghe mẫu rồi đọc nhại đuổi theo đúng nhịp &amp; trọng âm</span>
+              </div>
+              <div class="bu-studio-prog"><i style="width:${progPct}%;"></i></div>
+            </div>
+            <div class="bu-studio-art" aria-hidden="true">
+              <div class="bu-eq-bars is-voice ${st.listening ? 'is-live' : ''}"><i></i><i></i><i></i><i></i><i></i></div>
+              <img class="bu-studio-capy" src="assets/capy-idle/06-deo-tai-nghe.webp?v=fix-117" alt="" />
+            </div>
           </div>
-          <div class="bu-target-card">
-            <div class="bu-target-en">${escapeHtml(item.en)}</div>
-            ${item.vi ? `<div class="bu-target-vi">${escapeHtml(item.vi)}</div>` : ''}
+
+          <div class="bu-script-stage">
+            <div class="bu-script-stage-head">
+              <span class="bu-script-kicker">📖 CÂU MẪU CẦN ĐỌC</span>
+              <div class="bu-script-audio-inline">
+                <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-shad-play-btn">🔊 Nghe giọng mẫu</button>
+                <button type="button" class="bu-studio-pill" id="bu-shad-slow-btn">🐢 Chậm 0.75x</button>
+              </div>
+            </div>
+            <div class="bu-target-en is-stage">${escapeHtml(item.en)}</div>
+            ${item.vi ? `<div class="bu-target-vi is-stage">${escapeHtml(item.vi)}</div>` : ''}
           </div>
-          <div class="bu-audio-row">
-            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-shad-play-btn">🔊 Nghe giọng mẫu</button>
-            <button type="button" class="fc-ex-quick-pill" id="bu-shad-slow-btn">🐢 Chậm 0.75x</button>
-            <button type="button" class="bu-mic-btn ${st.listening ? 'is-recording' : ''}" id="bu-shad-mic-btn" ${micSupported ? '' : 'disabled'}>
-              ${st.listening ? '⏹️ Đang nghe... (bấm để dừng)' : '🎙️ Bấm để đọc nhại'}
-            </button>
+
+          <div class="bu-mic-dock ${st.listening ? 'is-recording' : ''}">
+            <div class="bu-mic-dock-main">
+              <button type="button" class="bu-mic-btn is-studio ${st.listening ? 'is-recording' : ''}" id="bu-shad-mic-btn" ${micSupported ? '' : 'disabled'}>
+                ${st.listening ? '⏹️ Đang nghe... (bấm để dừng)' : '🎙️ Bấm để đọc nhại'}
+              </button>
+              <span class="bu-mic-hint">${st.listening ? 'Đang thu âm trực tiếp — hãy đọc to, rõ từng cụm từ...' : 'Mẹo: Nghe mẫu 1–2 lần rồi bấm mic đọc ngay để giữ đúng ngữ điệu'}</span>
+            </div>
+            <button type="button" class="bu-studio-next-btn" id="bu-shad-next-btn">${st.idx + 1 >= st.items.length ? 'Hoàn thành →' : 'Câu tiếp →'}</button>
           </div>
-          ${!micSupported ? '<div class="bu-hint-box">⚠️ Trình duyệt hiện tại chưa hỗ trợ nhận diện giọng nói (Web Speech API). Sếp dùng Chrome hoặc Safari bản mới để bấm mic đọc nhại nhé.</div>' : ''}
-          ${st.transcript ? `<div class="bu-transcript-box">Máy nghe được: <strong>"${escapeHtml(st.transcript)}"</strong></div>` : ''}
+
+          ${!micSupported ? '<div class="bu-hint-box is-studio">⚠️ Trình duyệt hiện tại chưa hỗ trợ nhận diện giọng nói (Web Speech API). Sếp dùng Chrome hoặc Safari bản mới để bấm mic đọc nhại nhé.</div>' : ''}
+          ${(st.listening || st.transcript) ? `<div class="bu-transcript-box is-studio"><span>🗣️ Máy nghe được:</span> <strong>${st.transcript ? `"${escapeHtml(st.transcript)}"` : 'Đang lắng nghe giọng đọc của bạn...'}</strong></div>` : ''}
           ${st.result ? `
-            <div class="bu-feedback is-${st.result.passed ? 'good' : 'warn'}">
-              <div><strong>${st.result.passed ? '✅ Phát âm rất rõ!' : '⚡ Đọc lại chậm hơn chút nhé:'}</strong> Độ khớp ${st.result.scorePct}% (${st.result.matchedCount}/${st.result.totalCount} từ)</div>
+            <div class="bu-feedback is-studio is-${st.result.passed ? 'good' : 'warn'}">
+              <div class="bu-fb-head">
+                <strong>${st.result.passed ? '✅ Phát âm rất rõ!' : '⚡ Đọc lại chậm hơn chút nhé:'}</strong>
+                <span class="bu-fb-pct">Độ khớp ${st.result.scorePct}% (${st.result.matchedCount}/${st.result.totalCount} từ)</span>
+              </div>
               ${renderDiffTokensHtml(st.result.tokens)}
             </div>` : ''}
-          <div class="bu-actions">
-            <button type="button" class="fc-ex-quick-pill" id="bu-shad-next-btn">${st.idx + 1 >= st.items.length ? 'Hoàn thành →' : 'Câu tiếp →'}</button>
-          </div>
         </div>
       </section>`;
   }
@@ -12381,22 +12487,67 @@ function renderBigUpdateModePanel(activeMode, modeBar, deck) {
     return `
       <section class="card fc-ex-card stack-md">
         ${modeBar}
-        <div class="bu-panel stack-sm">
-          <div class="bu-head">
-            <span class="badge badge-indigo">🏆 Thi thử Mini B1 · 15 câu · 15 phút</span>
+        <div class="bu-panel bu-b1-lobby-v191">
+          <div class="bu-b1-hero">
+            <div class="bu-b1-hero-glow" aria-hidden="true"></div>
+            <div class="bu-b1-hero-copy">
+              <span class="bu-b1-kicker">🏆 DESTINATION B1 · MOCK EXAM ARENA</span>
+              <h3 class="bu-b1-title">Thi thử Mini B1 · 15 Phút</h3>
+              <p class="bu-b1-desc">Kiểm tra tổng hợp 3 kỹ năng theo từng chặng Review 3 Unit — bấm giờ thật &amp; chấm Band chuẩn A2 → B1+.</p>
+              <div class="bu-b1-spec-row">
+                <span class="bu-b1-spec-chip">🎯 <strong>15 câu</strong> tổng hợp</span>
+                <span class="bu-b1-spec-chip">⏱️ <strong>15:00</strong> bấm giờ</span>
+                <span class="bu-b1-spec-chip">🏅 Chấm <strong>Band B1</strong></span>
+              </div>
+            </div>
+            <div class="bu-b1-hero-art" aria-hidden="true">
+              <img class="bu-b1-trophy" src="assets/ranks/rank-trophy.webp?v=fix-192" alt="" />
+              <img class="bu-b1-capy" src="assets/capy-study-nobg.png" alt="" />
+            </div>
           </div>
-          <p class="muted" style="margin:0;">Đề tổng hợp 3 kỹ năng (Từ vựng · Ngữ cảnh Collocation · Tự luận câu B1) theo đúng từng chặng Review 3 Unit của <em>Destination B1</em>.</p>
-          <div class="bu-stage-row">
-            <label for="bu-b1-stage-select" style="font-weight:700;font-size:13px;">Chọn chặng Review:</label>
-            <select id="bu-b1-stage-select" class="bu-select">
-              ${REVIEW_STAGES.map(s => `<option value="${s.id}" ${mb.stageId === s.id ? 'selected' : ''}>${escapeHtml(s.label)}</option>`).join('')}
-            </select>
-            <button type="button" class="btn-3d btn-green btn-sm" id="bu-b1-start-btn">🚀 Bắt đầu thi (15:00)</button>
+
+          <div class="bu-b1-blueprint">
+            <div class="bu-b1-bp-card is-vocab">
+              <span class="bu-b1-bp-ico" aria-hidden="true">📘</span>
+              <div><strong>Từ vựng &amp; Nghĩa</strong><small>40% · Trắc nghiệm 4 chọn 1</small></div>
+            </div>
+            <div class="bu-b1-bp-card is-colloc">
+              <span class="bu-b1-bp-ico" aria-hidden="true">🧩</span>
+              <div><strong>Ngữ cảnh Collocation</strong><small>35% · Điền từ đúng văn cảnh</small></div>
+            </div>
+            <div class="bu-b1-bp-card is-essay">
+              <span class="bu-b1-bp-ico" aria-hidden="true">✍️</span>
+              <div><strong>Tự luận câu B1</strong><small>25% · Viết câu hoàn chỉnh</small></div>
+            </div>
           </div>
+
+          <div class="bu-b1-launch-bar">
+            <div class="bu-b1-stage-pick">
+              <label for="bu-b1-stage-select">Chọn chặng Review:</label>
+              <select id="bu-b1-stage-select" class="bu-select">
+                ${REVIEW_STAGES.map(s => `<option value="${s.id}" ${mb.stageId === s.id ? 'selected' : ''}>${escapeHtml(s.label)}</option>`).join('')}
+              </select>
+            </div>
+            <button type="button" class="btn-3d btn-green bu-b1-start-cta" id="bu-b1-start-btn">🚀 Bắt đầu thi (15:00)</button>
+          </div>
+
           ${recent.length ? `
-            <div class="bu-history-box">
-              <div style="font-size:12px;font-weight:700;margin-bottom:6px;">📜 Kết quả gần đây:</div>
-              ${recent.map(h => `<div class="bu-history-row"><span>${escapeHtml(h.stageLabel)} (${h.date})</span><strong>${h.correct}/${h.total} · ${h.pct}% · ${escapeHtml(h.band)}</strong></div>`).join('')}
+            <div class="bu-history-box is-v191">
+              <div class="bu-history-title">📜 Lịch sử thi gần đây</div>
+              <div class="bu-history-list">
+                ${recent.map(h => {
+                  const tone = h.pct >= 85 ? 'is-good' : h.pct >= 65 ? 'is-ok' : 'is-warn';
+                  return `
+                    <div class="bu-history-card ${tone}">
+                      <span class="bu-hist-pct">${h.pct}%</span>
+                      <div class="bu-hist-info">
+                        <strong>${escapeHtml(h.stageLabel)}</strong>
+                        <small>${h.date} · Đúng ${h.correct}/${h.total} câu</small>
+                      </div>
+                      <span class="bu-hist-band">${escapeHtml(h.band)}</span>
+                    </div>`;
+                }).join('')}
+              </div>
             </div>` : ''}
         </div>
       </section>`;
@@ -12404,29 +12555,91 @@ function renderBigUpdateModePanel(activeMode, modeBar, deck) {
 
   if (ex.finished && mb.report) {
     const rep = mb.report;
+    const toneCls = rep.band.tone === 'good' ? 'is-good' : rep.band.tone === 'ok' ? 'is-ok' : 'is-warn';
+    const ringCirc = 238.76;
+    const ringOffset = (ringCirc * (1 - Math.max(0, Math.min(100, rep.pct || 0)) / 100)).toFixed(1);
+    const cheerMsg = rep.pct >= 85
+      ? 'Xuất sắc! Sếp đã vượt chuẩn B1 ở chặng này rồi!'
+      : rep.pct >= 65
+        ? 'Phong độ rất tốt! Ôn thêm vài câu sai là chạm đỉnh B1+.'
+        : 'Khởi đầu tốt! Lướt lại các câu sai bên dưới để ghi điểm cao hơn ở lượt sau nhé.';
+    const resultCapy = rep.pct >= 65
+      ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-117'
+      : 'assets/capy-idle/08-hoc-bai.webp?v=fix-117';
+    const skillIcon = (nm) => nm.includes('Từ vựng') ? '📘' : nm.includes('Ngữ cảnh') ? '🧩' : '✍️';
+
     return `
       <section class="card fc-ex-card stack-md">
         ${modeBar}
-        <div class="bu-panel stack-sm">
-          <div class="bu-head">
-            <span class="badge badge-indigo">${escapeHtml(ex.stageLabel)}</span>
-            <span class="badge badge-${rep.band.tone === 'good' ? 'green' : rep.band.tone === 'ok' ? 'indigo' : 'amber'}">${escapeHtml(rep.band.code)}</span>
+        <div class="bu-panel bu-b1-result-v191">
+          <div class="bu-res-hero ${toneCls}">
+            <div class="bu-res-glow" aria-hidden="true"></div>
+            <div class="bu-res-ring-wrap">
+              <svg class="bu-res-ring" viewBox="0 0 92 92" aria-hidden="true">
+                <circle class="bu-res-ring-bg" cx="46" cy="46" r="38" />
+                <circle class="bu-res-ring-fg" cx="46" cy="46" r="38" stroke-dasharray="${ringCirc}" stroke-dashoffset="${ringOffset}" />
+              </svg>
+              <div class="bu-res-ring-txt">
+                <strong>${rep.pct}%</strong>
+                <span>${rep.correct}/${rep.total}</span>
+              </div>
+            </div>
+            <div class="bu-res-copy">
+              <div class="bu-res-badges">
+                <span class="bu-res-stage-pill">${escapeHtml(ex.stageLabel)}</span>
+                <span class="bu-res-band-pill">🏅 ${escapeHtml(rep.band.code)}</span>
+              </div>
+              <h3 class="bu-res-title">Đạt ${rep.correct} / ${rep.total} câu đúng</h3>
+              <p class="bu-res-msg">${cheerMsg}</p>
+            </div>
+            <img class="bu-res-capy" src="${resultCapy}" alt="" aria-hidden="true" onerror="this.style.display='none'" />
           </div>
-          <h3 style="margin:4px 0;">Kết quả: ${rep.correct} / ${rep.total} câu đúng (${rep.pct}%)</h3>
-          <div class="bu-skill-list">
-            ${rep.skills.map(sk => `<div class="bu-skill-pill">${escapeHtml(sk.skill)}: <strong>${sk.correct}/${sk.total}</strong></div>`).join('')}
+
+          <div class="bu-skill-grid-v191">
+            ${rep.skills.map(sk => {
+              const spct = sk.total ? Math.round((sk.correct / sk.total) * 100) : 0;
+              const stCls = spct >= 80 ? 'is-good' : spct >= 50 ? 'is-ok' : 'is-bad';
+              return `
+                <div class="bu-skill-card ${stCls}">
+                  <div class="bu-skill-top">
+                    <span class="bu-skill-name">${skillIcon(sk.skill)} ${escapeHtml(sk.skill)}</span>
+                    <strong class="bu-skill-score">${sk.correct}/${sk.total}</strong>
+                  </div>
+                  <div class="bu-skill-bar"><i style="width:${Math.max(4, spct)}%;"></i></div>
+                  <span class="bu-skill-pct">${spct}% chính xác</span>
+                </div>`;
+            }).join('')}
           </div>
+
           ${rep.wrongList.length ? `
-            <div class="bu-wrong-review">
-              <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🔍 Câu cần ôn lại (${rep.wrongList.length}):</div>
-              ${rep.wrongList.slice(0, 8).map(w => `
-                <div class="bu-wrong-item">
-                  <div class="bu-wrong-q">${escapeHtml(w.prompt)}</div>
-                  <div class="bu-wrong-a">Bạn chọn/viết: <span class="is-bad">${escapeHtml(w.userAns)}</span> → Đáp án: <strong class="is-ok">${escapeHtml(w.answer)}</strong></div>
-                </div>`).join('')}
-            </div>` : '<div class="bu-feedback is-good"><strong>🎉 Tuyệt đối 100%! Không sai câu nào.</strong></div>'}
+            <div class="bu-wrong-review is-v191">
+              <div class="bu-wrong-head">
+                <strong>🔍 Câu cần ôn lại (${rep.wrongList.length})</strong>
+                <span>Bấm 🔊 để nghe phát âm đáp án chuẩn</span>
+              </div>
+              <div class="bu-wrong-list">
+                ${rep.wrongList.slice(0, 10).map((w, wi) => `
+                  <div class="bu-wrong-card">
+                    <div class="bu-wrong-card-top">
+                      <span class="bu-wrong-num">#${wi + 1}</span>
+                      <span class="bu-wrong-skill">${escapeHtml(w.skill || 'B1')}</span>
+                      <button type="button" class="bu-wrong-speak" data-speak="${escapeHtml(w.answer)}" title="Nghe đáp án chuẩn">🔊 Nghe</button>
+                    </div>
+                    <div class="bu-wrong-q">${escapeHtml(w.prompt)}</div>
+                    <div class="bu-wrong-diff">
+                      <div class="bu-wrong-chip is-bad"><span>Bạn chọn/viết:</span> <strong>${escapeHtml(w.userAns)}</strong></div>
+                      <div class="bu-wrong-chip is-ok"><span>Đáp án chuẩn:</span> <strong>${escapeHtml(w.answer)}</strong></div>
+                    </div>
+                  </div>`).join('')}
+              </div>
+            </div>` : `
+            <div class="bu-perfect-banner">
+              <span>🎉</span>
+              <div><strong>Tuyệt đối 100%! Không sai câu nào.</strong><small>Sếp đã làm chủ hoàn toàn chặng này!</small></div>
+            </div>`}
+
           <div class="bu-actions">
-            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-b1-reset-btn">🔄 Chọn chặng thi mới</button>
+            <button type="button" class="btn-3d btn-indigo" id="bu-b1-reset-btn">🔄 Chọn chặng thi mới</button>
           </div>
         </div>
       </section>`;
@@ -12436,21 +12649,24 @@ function renderBigUpdateModePanel(activeMode, modeBar, deck) {
   const curAns = ex.answers[q.id] || '';
   const mm = String(Math.floor((ex.remainingSec || 0) / 60)).padStart(2, '0');
   const ss = String((ex.remainingSec || 0) % 60).padStart(2, '0');
+  const examPct = Math.round(((ex.idx + 1) / Math.max(1, ex.questions.length)) * 100);
+  const optLetters = ['A', 'B', 'C', 'D'];
   return `
     <section class="card fc-ex-card stack-md">
       ${modeBar}
-      <div class="bu-panel stack-sm">
+      <div class="bu-panel bu-b1-active-v191">
         <div class="bu-head">
           <span class="badge badge-indigo">Câu ${ex.idx + 1}/${ex.questions.length} · ${escapeHtml(q.skill)}</span>
           <span class="bu-exam-timer">⏱️ <strong id="bu-exam-timer-val">${mm}:${ss}</strong></span>
         </div>
-        <div class="bu-target-card">
+        <div class="bu-exam-prog"><i style="width:${examPct}%;"></i></div>
+        <div class="bu-target-card is-elevated">
           <div class="bu-target-en">${escapeHtml(q.prompt)}</div>
           ${q.sub ? `<div class="bu-target-vi">${escapeHtml(q.sub)}</div>` : ''}
         </div>
         ${q.kind === 'mcq' ? `
           <div class="bu-mcq-grid">
-            ${q.options.map((opt, oi) => `<button type="button" class="bu-mcq-opt ${curAns === opt ? 'is-selected' : ''}" data-bu-b1-opt="${oi}">${escapeHtml(opt)}</button>`).join('')}
+            ${q.options.map((opt, oi) => `<button type="button" class="bu-mcq-opt ${curAns === opt ? 'is-selected' : ''}" data-bu-b1-opt="${oi}"><span class="bu-mcq-key">${optLetters[oi] || (oi + 1)}</span><span>${escapeHtml(opt)}</span></button>`).join('')}
           </div>` : `
           <input type="text" id="bu-b1-text-input" class="bu-text-input" value="${escapeHtml(curAns)}" placeholder="${q.kind === 'fill' ? 'Nhập từ tiếng Anh...' : 'Viết câu tiếng Anh hoàn chỉnh...'}" autocomplete="off" />`}
         <div class="bu-actions">
