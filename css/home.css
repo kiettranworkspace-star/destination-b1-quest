@@ -13347,8 +13347,8 @@ html[data-theme="dark"] #bright-hero-stage .hero-title-accent {
 }
 
 @keyframes hinoRgbFlow {
-  0%   { background-position: 0% 50%; }
-  100% { background-position: 300% 50%; }
+  0%   { background-position: 200% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 .progress-fill,
@@ -14303,4 +14303,26 @@ html[data-theme="dark"] #bright-hero-stage.home-hero.hero-flagship.hero-bright-v
 #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .hero-bg-art,
 #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .hero-bg-scrim {
   border-radius: inherit !important;
+}
+
+/* V197: Seamless Left-to-Right Flowing RGB Gradient (Zero Seam!) */
+.progress-fill,
+.honor-bar > i,
+.vault-bar > i,
+.home-honor-board .honor-bar > i,
+.v190-biome-bar > i,
+#bright-hero-stage .hero-daily-fill,
+#bright-hero-stage .daily-goal-fill {
+  background: linear-gradient(
+    90deg,
+    #34d399 0%,
+    #38bdf8 18%,
+    #818cf8 36%,
+    #e879f9 54%,
+    #fb7185 72%,
+    #fbbf24 88%,
+    #34d399 100%
+  ) !important;
+  background-size: 200% 100% !important;
+  animation: hinoRgbFlow 4.2s linear infinite !important;
 }
