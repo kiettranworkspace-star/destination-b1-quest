@@ -12593,25 +12593,34 @@ html[data-theme="dark"] .ai-exam-err {
   background: rgba(51, 65, 85, 0.55);
 }
 
-/* v165: Equal-height alignment between Home Hero Banner & right Progress Card (H4 fix) */
-.home-hero-grid,
-.home-dashboard-grid,
-.home-top-grid,
-.home-top {
+/* v166: Exact .home-overview equal-height alignment & clean compact spacing (no empty gap) */
+.home-overview {
   align-items: stretch !important;
 }
-#bright-hero-stage.home-hero,
-.home-progress {
+.home-overview > #bright-hero-stage.home-hero,
+.home-overview > .home-progress {
   height: 100% !important;
+  margin-bottom: 0 !important;
 }
-.home-progress {
+.home-overview > .home-progress {
   display: flex !important;
   flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 11px !important;
+  padding: 16px 17px !important;
 }
-.home-progress > .home-settings {
-  margin-top: auto !important;
+.home-overview > .home-progress .home-week-chart {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 112px;
 }
-/* Compact 7-day chart so right card stays balanced next to Hero Banner */
-.home-week-bars {
-  height: 62px;
+.home-overview > .home-progress .home-week-bars {
+  flex: 1 1 auto;
+  min-height: 70px;
+  height: auto;
+}
+.home-overview > .home-progress > .home-settings {
+  margin-top: 0 !important;
 }
