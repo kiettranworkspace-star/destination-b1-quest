@@ -819,3 +819,8 @@
     display: none !important;
   }
 }
+
+/* v178: Prevent '1. LOẠI' select from clipping text like '✅ Ổn định (5)' */
+#settings-gemini-tier-select {
+  min-width: 158px;
+}

@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-177';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-177';
+} from './ai-coach.js?v=fix-179';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-179';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-177';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-177';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-179';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-179';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-177';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-177';
+} from './cloud-auth.js?v=fix-179';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-179';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,7 +38,7 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-177';
+} from './big-update-kit.js?v=fix-179';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -11821,10 +11821,14 @@ async function refreshRealtimeGeminiModels({ silent = false } = {}) {
   if (st && !silent) st.textContent = '⏳ Đang tải danh sách model mới nhất từ Google Gemini API...';
   try {
     const res = await fetchRealtimeGeminiModels(apiKey);
-    const current = (document.getElementById('settings-gemini-model')?.value || getSavedGeminiModel() || DEFAULT_GEMINI_MODEL).trim();
-    renderGeminiModelOptions(res.models, current);
+    const modelInp = document.getElementById('settings-gemini-model');
+    const targetModel = (res.live && res.highestModel)
+      ? res.highestModel
+      : (modelInp?.value || getSavedGeminiModel() || DEFAULT_GEMINI_MODEL).trim();
+    if (modelInp && targetModel) modelInp.value = targetModel;
+    renderGeminiModelOptions(res.models, targetModel);
     if (st) st.textContent = res.note;
-    if (!silent && res.live) showToast(`🔄 Đã cập nhật ${res.liveCount} model Gemini thời gian thực!`);
+    if (!silent && res.live) showToast(`🔄 Đã tự khóa model cao nhất: ${targetModel} (${res.liveCount} model khả dụng)!`);
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -11962,7 +11966,7 @@ document.addEventListener('click', async (ev) => {
   if (t.closest('#settings-save-model-btn')) {
     const modelVal = (document.getElementById('settings-gemini-model')?.value || document.getElementById('settings-gemini-model-select')?.value || '').trim();
     if (!modelVal) {
-      showToast('⚠️ Vui lòng nhập tên Model Gemini (VD: gemini-3.5-flash-lite).');
+      showToast(`⚠️ Vui lòng nhập tên Model Gemini (VD: ${DEFAULT_GEMINI_MODEL}).`);
       return;
     }
     saveGeminiModel(modelVal);

@@ -335,18 +335,16 @@ function rankGeminiModels(modelNames) {
   const score = name => {
     const lower = name.toLowerCase();
     let s = 0;
-    if (lower === 'gemini-3.5-flash-lite') s += 4200;
-    else if (lower === 'gemini-3.8-flash') s += 4100;
-    else if (lower.includes('flash') && !lower.includes('flash-lite')) s += 2600;
-    else if (lower.includes('flash-lite')) s += 2200;
-    else if (lower.includes('pro')) s += 1600;
-
+    // v179: Pure realtime version ranking (no hardcoded older-model bias)
     const verMatch = lower.match(/^gemini-(\d+(?:\.\d+)?)/);
     if (verMatch) {
-      s += parseFloat(verMatch[1]) * 350;
+      s += Math.round(parseFloat(verMatch[1]) * 1000);
     } else if (lower.includes('-latest')) {
-      s += 1100;
+      s += 3000;
     }
+    if (lower.includes('flash') && !lower.includes('flash-lite')) s += 180;
+    else if (lower.includes('pro')) s += 160;
+    else if (lower.includes('flash-lite')) s += 120;
 
     if (lower.includes('preview')) s -= 220;
     if (lower.includes('exp')) s -= 280;
@@ -409,18 +407,17 @@ export async function fetchRealtimeGeminiModels(apiKey) {
         merged.push(p);
       }
     }
-    // v173: Auto-upgrade saved model to highest realtime model if saved model is no longer in live API list
+    // v178: Always auto-lock the highest realtime Gemini model from Google API
+    const highestModel = ranked[0] || DEFAULT_GEMINI_MODEL;
     try {
-      const curSaved = getSavedGeminiModel();
-      if (ranked.length && (!curSaved || !ranked.includes(curSaved))) {
-        saveGeminiModel(ranked[0]);
-      }
+      if (ranked.length) saveGeminiModel(highestModel);
     } catch (_) {}
     return {
       live: true,
       liveCount: ranked.length,
+      highestModel,
       models: merged,
-      note: `✅ Cập nhật thời gian thực từ Google API: tìm thấy ${ranked.length} model khả dụng (tự khóa bản cao nhất: ${ranked[0] || DEFAULT_GEMINI_MODEL}).`
+      note: `✅ Cập nhật thời gian thực từ Google API: tìm thấy ${ranked.length} model khả dụng (đã khóa bản cao nhất: ${highestModel}).`
     };
   } catch (_) {
     return { live: false, models: [...PRESET_GEMINI_MODELS], note: '⚠️ Mạng chậm/offline — đang hiển thị danh sách đề xuất 12/2026.' };

@@ -1,5 +1,5 @@
 // Destination B1 Quest — v152 Latest Gemini AI Male TTS (0ms RAM+IDB Cache + Hover Prefetch) -> Online Neural Male -> Local System Male & SFX
-// Priority 1: Latest Gemini AI TTS Male (gemini-3.1-flash-tts-preview -> gemini-2.5-flash-preview-tts -> gemini-2.5-pro-preview-tts, voice: Charon en-US)
+// Priority 1: Highest realtime Gemini AI TTS Male (auto-discovered from Google API, voice: Charon en-US)
 //             with L1 RAM AudioBuffer cache (0ms), L2 IndexedDB persistent cache, and hover/lesson prefetch.
 // Priority 2: Online Neural Male (Edge Microsoft Andrew/Guy/Brian Online -> Chrome Google UK English Male)
 // Priority 3 (Lowest): Local System Male (Microsoft Mark -> Microsoft David -> macOS Alex/Daniel), strictly blocking female voices.
@@ -357,7 +357,11 @@ async function dedupeAndPurgeLowerModelClips() {
         keysToDelete.push(item.key);
         continue;
       }
-      const textPart = item.key.includes(':') ? item.key.slice(item.key.lastIndexOf(':') + 1).trim().toLowerCase() : item.key.trim().toLowerCase();
+      const voicePrefix = `${AI_MALE_VOICE_NAME.toLowerCase()}:`;
+      const rawKeyLower = String(item.key || '').trim().toLowerCase();
+      const textPart = rawKeyLower.startsWith(voicePrefix)
+        ? rawKeyLower.slice(voicePrefix.length).trim()
+        : (rawKeyLower.includes(':') ? rawKeyLower.slice(rawKeyLower.indexOf(':') + 1).trim() : rawKeyLower);
       const canonicalKey = makeAiClipKey(textPart);
       const prev = bestByCanonical.get(canonicalKey);
       if (!prev || item.rec.modelScore > prev.rec.modelScore) {
