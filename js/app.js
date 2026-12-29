@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-168';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-168';
+} from './ai-coach.js?v=fix-169';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-169';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-168';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-168';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-169';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-169';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-168';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-168';
+} from './cloud-auth.js?v=fix-169';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-169';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -2707,6 +2707,7 @@ function renderNav() {
   const headerEl = document.getElementById('hino-unified-header');
   if (headerEl) headerEl.setAttribute('data-tab-theme', ui.tab || 'path');
   document.body.dataset.screen = ui.tab;
+  syncExerciseRouteHash();
   const logoWrap = document.querySelector('.hino-chibi-logo');
   const season = getActiveVietnamTheme();
   if (logoWrap && !logoWrap.querySelector('.capy-acc-overlay')) {
@@ -7305,6 +7306,7 @@ function renderVocabExercises(deck) {
       <div class="fc-ex-meta">
         <span>Câu <strong>${round.index + 1} / ${round.questions.length}</strong>${q.type === 'exam' ? ` · <span class="badge badge-indigo" title="Mỗi lượt bốc ngẫu nhiên 20–30 câu từ toàn bộ ngân hàng đề">Ngẫu nhiên từ kho ${IELTS_TOEIC_DRILLS.length} câu</span>` : q.type === 'error' ? ` · <span class="badge badge-indigo" title="Mỗi lượt bốc ngẫu nhiên từ toàn bộ ngân hàng sửa lỗi">Ngẫu nhiên từ kho ${ERROR_SPOT_DRILLS.length} câu</span>` : card.isIdiomCard ? ` · <span class="badge badge-amber">✨ Thành ngữ #${card.idiomNum}</span>` : ` · <span class="badge badge-indigo">STT ${card.displayNo || card.parentId}</span>`}</span>
         <div class="fc-ex-meta-right">
+          <button type="button" class="fc-ex-share-btn" id="fc-ex-copy-link-btn" title="Sao chép đường dẫn riêng mở thẳng trang Bài tập (#bai-tap)">🔗 Link riêng</button>
           <span class="badge badge-sky">${typeTag}</span>
           ${(() => {
             if (!card || q.type === 'exam' || q.type === 'error' || card.isIdiomCard) return '';
@@ -10499,8 +10501,49 @@ function isPageReloadNavigation() {
   return false;
 }
 
+
+// v169: Dedicated in-app URL route for Bài tập (#bai-tap / #exercises / ?tab=exercises)
+function applyExerciseRouteFromUrl({ shouldRender = false } = {}) {
+  try {
+    const rawHash = String(window.location.hash || '').replace(/^#/, '').trim();
+    const [hashPath, hashQuery] = rawHash.split('?');
+    const normHash = hashPath.toLowerCase();
+    const searchParams = new URLSearchParams(window.location.search || '');
+    const hashParams = new URLSearchParams(hashQuery || '');
+    const isExRoute = normHash === 'bai-tap' || normHash === 'exercises' || searchParams.get('tab') === 'exercises';
+    if (!isExRoute) return false;
+    const reqMode = (hashParams.get('mode') || searchParams.get('mode') || '').trim();
+    const validModes = ['mix', 'essay', 'mastered_review', 'ai_exam'];
+    ui.tab = 'exercises';
+    if (validModes.includes(reqMode)) {
+      ui.fcExerciseMode = reqMode;
+      ui.fcExerciseRound = null;
+    }
+    if (shouldRender) render({ scrollToTop: true });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function syncExerciseRouteHash() {
+  try {
+    if (!window.history || typeof window.history.replaceState !== 'function') return;
+    const curHash = String(window.location.hash || '').replace(/^#/, '').toLowerCase();
+    if (ui.tab === 'exercises') {
+      const target = '#bai-tap';
+      if (window.location.hash !== target) {
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${target}`);
+      }
+    } else if (curHash === 'bai-tap' || curHash === 'exercises' || curHash.startsWith('bai-tap?') || curHash.startsWith('exercises?')) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
+  } catch (_) {}
+}
+
 async function init() {
   window.__hinoAppReady = true;
+  applyExerciseRouteFromUrl({ shouldRender: false });
   updateAccountHeaderUi();
   if (window.__hinoPendingAuthOpen) {
     window.__hinoPendingAuthOpen = false;
@@ -12182,5 +12225,24 @@ document.addEventListener('keydown', (e) => {
     advanceVocabExercise();
   } else if (!q.grading) {
     submitVocabExerciseEssay(el.value || '');
+  }
+});
+
+// v169: Listen for direct #bai-tap link navigation & copy button
+window.addEventListener('hashchange', () => {
+  applyExerciseRouteFromUrl({ shouldRender: true });
+});
+
+document.addEventListener('click', (ev) => {
+  if (!ev.target.closest?.('#fc-ex-copy-link-btn')) return;
+  const exUrl = `${window.location.origin}${window.location.pathname}#bai-tap`;
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(exUrl).then(() => {
+      showToast('🔗 Đã sao chép đường dẫn riêng Bài tập (#bai-tap) — lưu vào điện thoại mở thẳng là học!');
+    }).catch(() => {
+      showToast(`🔗 Link riêng: ${exUrl}`);
+    });
+  } else {
+    showToast(`🔗 Link riêng: ${exUrl}`);
   }
 });
