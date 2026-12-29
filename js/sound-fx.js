@@ -93,13 +93,116 @@ function playTone(ctx, freq, startTime, duration, wave, gainVal) {
 // ============================================================================
 const GEMINI_KEY_STORAGE = 'destination_b1_gemini_api_key';
 const GEMINI_TTS_MODEL_CACHE_KEY = 'dest_b1_gemini_tts_model_v2';
+const GEMINI_TTS_LIVE_CACHE_KEY = 'dest_b1_gemini_tts_live_models_v1';
+const GEMINI_TTS_LIVE_TTL_MS = 6 * 60 * 60 * 1000; // Refresh live model list every 6h or immediately on 404
 export const GEMINI_TTS_MODELS = [
-  'gemini-3.8-flash-lite-tts',
   'gemini-3.8-flash-tts',
-  'gemini-2.5-flash-preview-tts',
-  'gemini-2.5-pro-preview-tts'
+  'gemini-3.8-flash-lite-tts',
+  'gemini-2.5-pro-preview-tts',
+  'gemini-2.5-flash-preview-tts'
 ];
 const PRIMARY_TTS_MODEL = GEMINI_TTS_MODELS[0];
+let liveTtsModels = [];
+let liveTtsSyncedAt = 0;
+let liveTtsSyncPromise = null;
+
+export function scoreTtsModelId(modelId = '') {
+  const id = String(modelId || '').trim().toLowerCase();
+  if (!id || !/tts/.test(id)) return -1;
+  if (/deprecated|legacy/.test(id)) return -1;
+  const verMatch = id.match(/gemini-(\d+)(?:\.(\d+))?/);
+  const major = verMatch ? Number(verMatch[1]) || 0 : 0;
+  const minor = verMatch && verMatch[2] ? Number(verMatch[2]) || 0 : 0;
+  let score = major * 1000 + minor * 100;
+  // Prefer stable GA over preview/exp
+  if (!/preview|exp/.test(id)) score += 40;
+  // Within the same generation: pro > flash > flash-lite
+  if (/-pro/.test(id)) score += 25;
+  else if (/-flash-lite/.test(id)) score += 10;
+  else if (/-flash/.test(id)) score += 20;
+  return score;
+}
+
+export function rankRealtimeTtsModels(modelList = []) {
+  const seen = new Set();
+  const scored = [];
+  for (const raw of modelList) {
+    const id = String(raw || '').replace(/^models\//, '').trim();
+    if (!id || seen.has(id)) continue;
+    const sc = scoreTtsModelId(id);
+    if (sc < 0) continue;
+    seen.add(id);
+    scored.push({ id, sc });
+  }
+  scored.sort((a, b) => (b.sc - a.sc) || b.id.localeCompare(a.id));
+  return scored.map(x => x.id);
+}
+
+function loadCachedLiveTtsModels() {
+  try {
+    const raw = localStorage.getItem(GEMINI_TTS_LIVE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed?.models) && parsed.models.length && (Date.now() - (Number(parsed.ts) || 0) < GEMINI_TTS_LIVE_TTL_MS)) {
+      liveTtsModels = parsed.models;
+      liveTtsSyncedAt = Number(parsed.ts) || Date.now();
+      return liveTtsModels;
+    }
+  } catch (_) {}
+  return null;
+}
+
+export async function syncRealtimeTtsModels(apiKey = null, { force = false } = {}) {
+  const key = String(apiKey || getSavedGeminiApiKey() || '').trim();
+  if (!key) return liveTtsModels.length ? liveTtsModels : [...GEMINI_TTS_MODELS];
+  if (!force && liveTtsModels.length && (Date.now() - liveTtsSyncedAt < GEMINI_TTS_LIVE_TTL_MS)) {
+    return liveTtsModels;
+  }
+  if (!force && !liveTtsModels.length) {
+    const cached = loadCachedLiveTtsModels();
+    if (cached?.length) return cached;
+  }
+  if (liveTtsSyncPromise && !force) return liveTtsSyncPromise;
+
+  liveTtsSyncPromise = (async () => {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
+        { signal: ctrl?.signal }
+      );
+      if (timer) clearTimeout(timer);
+      if (!res.ok) return liveTtsModels.length ? liveTtsModels : [...GEMINI_TTS_MODELS];
+      const data = await res.json();
+      const usable = (data?.models || [])
+        .filter(m => {
+          const methods = Array.isArray(m?.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+          const name = String(m?.name || '');
+          const desc = String(m?.description || '');
+          return methods.includes('generateContent') && /tts/i.test(name) && !/deprecated|shut down|discontinued/i.test(desc);
+        })
+        .map(m => String(m.name || '').replace(/^models\//, ''));
+      const ranked = rankRealtimeTtsModels(usable);
+      if (ranked.length) {
+        liveTtsModels = ranked;
+        liveTtsSyncedAt = Date.now();
+        // Auto-lock the highest live TTS model available right now
+        try {
+          localStorage.setItem(GEMINI_TTS_LIVE_CACHE_KEY, JSON.stringify({ ts: liveTtsSyncedAt, models: ranked }));
+          localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, ranked[0]);
+        } catch (_) {}
+        return ranked;
+      }
+    } catch (_) {
+      if (timer) clearTimeout(timer);
+    } finally {
+      liveTtsSyncPromise = null;
+    }
+    return liveTtsModels.length ? liveTtsModels : [...GEMINI_TTS_MODELS];
+  })();
+  return liveTtsSyncPromise;
+}
 const AI_MALE_VOICE_NAME = 'Charon'; // Crisp, natural American Male academic/narrator voice
 
 const AI_TTS_DB_NAME = 'HiNoAiTtsCacheV1';
@@ -220,9 +323,10 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500 } = {}) {
   const apiKey = getSavedGeminiApiKey();
   if (!apiKey) return null;
 
+  // Always resolve & lock the highest live TTS model in real time from Google API
+  const liveList = await syncRealtimeTtsModels(apiKey);
   const now = Date.now();
-  const preferred = getSavedTtsModel();
-  const orderedModels = [preferred, ...GEMINI_TTS_MODELS.filter(m => m !== preferred)];
+  const orderedModels = [...new Set([...(liveList || []), ...GEMINI_TTS_MODELS])];
   const candidates = orderedModels.filter(m => (modelCooldownUntil.get(m) || 0) <= now);
   if (!candidates.length) return null;
 
@@ -258,8 +362,9 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500 } = {}) {
 
       if (!res.ok) {
         if (res.status === 404) {
-          // Model retired/unavailable on this key -> cool down 10 min & try next model immediately
+          // Model retired/unavailable on this key -> cool down 10 min & refresh live model list immediately
           modelCooldownUntil.set(modelId, Date.now() + 600000);
+          syncRealtimeTtsModels(apiKey, { force: true }).catch(() => {});
         } else if (res.status === 429) {
           modelCooldownUntil.set(modelId, Date.now() + 45000);
         } else {
@@ -482,16 +587,27 @@ export function pickAmericanMaleVoice() {
 }
 
 export function getSavedTtsModel() {
+  if (liveTtsModels.length) return liveTtsModels[0];
   try {
+    const cached = loadCachedLiveTtsModels();
+    if (cached?.length) return cached[0];
     const saved = (localStorage.getItem(GEMINI_TTS_MODEL_CACHE_KEY) || '').trim();
-    if (saved && GEMINI_TTS_MODELS.includes(saved)) return saved;
+    if (saved && scoreTtsModelId(saved) >= 0) return saved;
   } catch (_) {}
   return PRIMARY_TTS_MODEL;
 }
 
 export function saveTtsModel(modelId = PRIMARY_TTS_MODEL) {
-  const clean = GEMINI_TTS_MODELS.includes(modelId) ? modelId : PRIMARY_TTS_MODEL;
+  const clean = (modelId && scoreTtsModelId(modelId) >= 0) ? String(modelId).trim() : PRIMARY_TTS_MODEL;
   try { localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, clean); } catch (_) {}
+  return clean;
+}
+
+// Background warm-sync highest live TTS model on app load so first tap has 0ms discovery delay
+if (typeof window !== 'undefined') {
+  setTimeout(() => {
+    if (getSavedGeminiApiKey()) syncRealtimeTtsModels().catch(() => {});
+  }, 600);
 }
 saveTtsModel();
 

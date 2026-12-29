@@ -409,11 +409,18 @@ export async function fetchRealtimeGeminiModels(apiKey) {
         merged.push(p);
       }
     }
+    // v173: Auto-upgrade saved model to highest realtime model if saved model is no longer in live API list
+    try {
+      const curSaved = getSavedGeminiModel();
+      if (ranked.length && (!curSaved || !ranked.includes(curSaved))) {
+        saveGeminiModel(ranked[0]);
+      }
+    } catch (_) {}
     return {
       live: true,
       liveCount: ranked.length,
       models: merged,
-      note: `✅ Cập nhật thời gian thực từ Google API: tìm thấy ${ranked.length} model khả dụng cho Key này.`
+      note: `✅ Cập nhật thời gian thực từ Google API: tìm thấy ${ranked.length} model khả dụng (tự khóa bản cao nhất: ${ranked[0] || DEFAULT_GEMINI_MODEL}).`
     };
   } catch (_) {
     return { live: false, models: [...PRESET_GEMINI_MODELS], note: '⚠️ Mạng chậm/offline — đang hiển thị danh sách đề xuất 12/2026.' };
