@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-186';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-186';
+} from './ai-coach.js?v=fix-187';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-187';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-186';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-186';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-187';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-187';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-186';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-186';
+} from './cloud-auth.js?v=fix-187';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-187';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,8 +38,8 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-186';
-import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-186';
+} from './big-update-kit.js?v=fix-187';
+import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-187';
 import {
   REVIEW_STAGES,
   compareSpeechOrDictation,
@@ -47,8 +47,8 @@ import {
   buildMiniB1Exam,
   gradeMiniB1Exam,
   computePaceForecast
-} from './big-update-modes.js?v=fix-186';
-import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-186';
+} from './big-update-modes.js?v=fix-187';
+import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-187';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -1024,7 +1024,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-186';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-187';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -1044,7 +1044,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-186',
+        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-187',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -1079,7 +1079,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.webp?v=fix-186`,
+        src: `assets/streaks/${t.id}.webp?v=fix-187`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -1104,7 +1104,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-186'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-187'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -1119,7 +1119,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-186'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-187'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -1159,32 +1159,58 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       </div>
 
       <div class="auth-subpane" data-profile-pane="profile" style="${activeProfileTab === 'profile' ? '' : 'display:none;'}">
-      <div class="auth-account-card">
-        <div class="auth-avatar-upload-wrap" id="account-avatar-trigger" title="Bấm để tải ảnh đại diện của bạn">
-          <div class="auth-avatar-circle">
-            ${getDisplayUserAvatarSrc() ? `<img src="${getDisplayUserAvatarSrc()}" alt="Avatar" />` : escapeHtml(initial)}
+      <div class="auth-account-card auth-hero-card-v187">
+        <div class="auth-hero-glow" aria-hidden="true"></div>
+        <div class="auth-hero-top">
+          <div class="auth-avatar-upload-wrap" id="account-avatar-trigger" title="Bấm để tải ảnh đại diện của bạn">
+            <div class="auth-avatar-circle is-depth-ring">
+              ${getDisplayUserAvatarSrc() ? `<img src="${getDisplayUserAvatarSrc()}" alt="Avatar" />` : escapeHtml(initial)}
+            </div>
+            <span class="auth-avatar-cam-badge" aria-hidden="true">📷</span>
+            <input type="file" id="account-avatar-file-input" accept="image/*" hidden />
           </div>
-          <span class="auth-avatar-cam-badge" aria-hidden="true">📷</span>
-          <input type="file" id="account-avatar-file-input" accept="image/*" hidden />
+          <div class="auth-hero-info">
+            <div class="auth-hero-name-row">
+              <strong class="auth-hero-name">${escapeHtml(activeAccount.displayName || activeAccount.username)}</strong>
+              <span class="auth-hero-lv-pill">LV.${curRankNow.level}</span>
+            </div>
+            <div class="auth-hero-handle">@${escapeHtml(activeAccount.username)} · ${escapeHtml(curRankNow.current.title)}</div>
+            <div class="auth-pro-meta-row">
+              ${syncBadge || modeBadge}
+            </div>
+            <div class="auth-avatar-actions is-compact">
+              <button type="button" id="account-avatar-upload-btn" class="auth-avt-btn">📷 Đổi ảnh</button>
+              ${state.userAvatar ? '<button type="button" id="account-avatar-remove-btn" class="auth-avt-btn is-remove">🗑️ Xóa</button>' : ''}
+            </div>
+          </div>
         </div>
-        <div style="min-width:0;flex:1;">
-          <div style="font-weight:900;font-size:15.5px;color:var(--text-primary);">${escapeHtml(activeAccount.displayName || activeAccount.username)}</div>
-          <div style="font-size:12.5px;color:var(--indigo-text);font-weight:800;word-break:break-all;">@${escapeHtml(activeAccount.username)}</div>
-          <div class="auth-pro-meta-row">
-            ${syncBadge || modeBadge}
+        <div class="auth-hero-xp-bar" title="${curRankNow.next ? `${curRankNow.pct}% lên hạng ${curRankNow.next.title}` : 'Đã đạt đỉnh cao danh hiệu'}">
+          <div class="auth-hero-xp-meta">
+            <span>${curRankNow.next ? `LV.${curRankNow.level} → LV.${curRankNow.level + 1} (${escapeHtml(curRankNow.next.title)})` : '👑 Đỉnh cao danh hiệu'}</span>
+            <strong>${curRankNow.pct}%</strong>
           </div>
-          <div class="auth-avatar-actions is-compact">
-            <button type="button" id="account-avatar-upload-btn" class="auth-avt-btn">📷 Đổi ảnh</button>
-            ${state.userAvatar ? '<button type="button" id="account-avatar-remove-btn" class="auth-avt-btn is-remove">🗑️ Xóa</button>' : ''}
-          </div>
+          <div class="auth-hero-xp-track"><i style="width:${Math.max(4, Math.min(100, curRankNow.pct || 0))}%;"></i></div>
         </div>
       </div>
 
-      <div class="auth-stats-grid is-kpi-pro">
-        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">LỘ TRÌNH</span><strong class="auth-kpi-val">${(state.completedDays || []).length}/${DAILY_PLAN.length} ngày</strong></div>
-        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">KINH NGHIỆM</span><strong class="auth-kpi-val">${(state.xp || 0).toLocaleString('vi-VN')} XP</strong></div>
-        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">STREAK</span><strong class="auth-kpi-val">${state.streak || 1} ngày</strong></div>
-        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">ĐÃ THUỘC</span><strong class="auth-kpi-val">${vocabMastered} từ</strong></div>
+      <div class="auth-stats-grid is-kpi-pro is-depth-v187">
+        <div class="auth-kpi-tile is-roadmap">
+          <div class="auth-kpi-top"><span class="auth-kpi-ico" aria-hidden="true">🗺️</span><span class="auth-kpi-lbl">LỘ TRÌNH</span></div>
+          <strong class="auth-kpi-val">${(state.completedDays || []).length}/${DAILY_PLAN.length} ngày</strong>
+          <span class="auth-kpi-mini-bar"><i style="width:${Math.min(100, Math.round(((state.completedDays || []).length / Math.max(1, DAILY_PLAN.length)) * 100))}%;"></i></span>
+        </div>
+        <div class="auth-kpi-tile is-xp">
+          <div class="auth-kpi-top"><span class="auth-kpi-ico" aria-hidden="true">⚡</span><span class="auth-kpi-lbl">KINH NGHIỆM</span></div>
+          <strong class="auth-kpi-val">${(state.xp || 0).toLocaleString('vi-VN')} XP</strong>
+        </div>
+        <div class="auth-kpi-tile is-streak">
+          <div class="auth-kpi-top"><span class="auth-kpi-ico" aria-hidden="true">🔥</span><span class="auth-kpi-lbl">STREAK</span></div>
+          <strong class="auth-kpi-val">${state.streak || 1} ngày</strong>
+        </div>
+        <div class="auth-kpi-tile is-vocab">
+          <div class="auth-kpi-top"><span class="auth-kpi-ico" aria-hidden="true">🧠</span><span class="auth-kpi-lbl">ĐÃ THUỘC</span></div>
+          <strong class="auth-kpi-val">${vocabMastered} từ</strong>
+        </div>
       </div>
 
       <div class="auth-pro-sync-note">☁️ Tự động lưu &amp; đồng bộ cho <strong>@${escapeHtml(activeAccount.username)}</strong></div>
@@ -2875,7 +2901,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-186'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-187'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2906,7 +2932,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-186'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-187'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -3060,20 +3086,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.webp?v=fix-186',
-  2: 'assets/ranks/rank-shield.webp?v=fix-186',
-  3: 'assets/ranks/rank-target.webp?v=fix-186',
-  4: 'assets/ranks/rank-flame.webp?v=fix-186',
-  5: 'assets/ranks/rank-bolt.webp?v=fix-186',
-  6: 'assets/ranks/rank-crown.webp?v=fix-186',
-  7: 'assets/ranks/ach-laurel.webp?v=fix-186',
-  8: 'assets/ranks/ach-grad.webp?v=fix-186',
-  9: 'assets/ranks/ach-gem.webp?v=fix-186',
-  10: 'assets/ranks/ach-rocket.webp?v=fix-186',
-  11: 'assets/ranks/rank-trophy.webp?v=fix-186',
-  12: 'assets/ranks/ach-star.webp?v=fix-186',
-  13: 'assets/ranks/ach-dragon.webp?v=fix-186',
-  14: 'assets/ranks/ach-capyking.webp?v=fix-186'
+  1: 'assets/ranks/ach-capy.webp?v=fix-187',
+  2: 'assets/ranks/rank-shield.webp?v=fix-187',
+  3: 'assets/ranks/rank-target.webp?v=fix-187',
+  4: 'assets/ranks/rank-flame.webp?v=fix-187',
+  5: 'assets/ranks/rank-bolt.webp?v=fix-187',
+  6: 'assets/ranks/rank-crown.webp?v=fix-187',
+  7: 'assets/ranks/ach-laurel.webp?v=fix-187',
+  8: 'assets/ranks/ach-grad.webp?v=fix-187',
+  9: 'assets/ranks/ach-gem.webp?v=fix-187',
+  10: 'assets/ranks/ach-rocket.webp?v=fix-187',
+  11: 'assets/ranks/rank-trophy.webp?v=fix-187',
+  12: 'assets/ranks/ach-star.webp?v=fix-187',
+  13: 'assets/ranks/ach-dragon.webp?v=fix-187',
+  14: 'assets/ranks/ach-capyking.webp?v=fix-187'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -4001,7 +4027,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-186" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-187" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -7025,31 +7051,18 @@ function renderVocabExercises(deck) {
     </div>` : '';
 
   const modeBar = `
-    <div class="fc-ex-hub" role="region" aria-label="Phân loại chế độ bài tập">
-      <div class="fc-ex-hub-groups">
-        <div class="fc-ex-hub-group is-practice">
-          <div class="fc-ex-hub-label">⚡ LUYỆN TẬP &amp; PHẢN XẠ</div>
-          <div class="fc-ex-hub-pills">
-            <button type="button" class="fc-ex-pill ${activeMode === 'mix' ? 'active' : ''}" data-fc-ex-mode="mix">🎲 Hỗn hợp phản xạ</button>
-            <button type="button" class="fc-ex-pill is-smart ${activeMode === 'smart_5m' ? 'active' : ''}" data-fc-ex-mode="smart_5m" title="Gom tự động 10 câu ưu tiên từ hay sai + SRS + 2 câu tự luận (~5 phút)">⚡ Ôn nhanh 5p</button>
-            <button type="button" class="fc-ex-pill ${activeMode === 'essay' ? 'active' : ''}" data-fc-ex-mode="essay">✍️ Tự luận câu</button>
-            <button type="button" class="fc-ex-pill ${activeMode === 'mastered_review' ? 'active' : ''}" data-fc-ex-mode="mastered_review">🧠 Từ đã thuộc (${masteredUniqueCount})</button>
-          </div>
-        </div>
-        <div class="fc-ex-hub-group is-audio">
-          <div class="fc-ex-hub-label">🎧 NGHE &amp; NÓI AI</div>
-          <div class="fc-ex-hub-pills">
-            <button type="button" class="fc-ex-pill ${activeMode === 'dictation' ? 'active' : ''}" data-fc-ex-mode="dictation" title="Nghe câu mẫu từ giọng AI vĩnh viễn và chép lại chính xác từng từ">🎧 Nghe chép</button>
-            <button type="button" class="fc-ex-pill ${activeMode === 'shadowing' ? 'active' : ''}" data-fc-ex-mode="shadowing" title="Nghe giọng AI mẫu rồi đọc nhại để chấm độ khớp phát âm">🎙️ Đọc nhại</button>
-          </div>
-        </div>
-        <div class="fc-ex-hub-group is-exam">
-          <div class="fc-ex-hub-label">🏆 KIỂM TRA &amp; THI THỬ</div>
-          <div class="fc-ex-hub-pills">
-            <button type="button" class="fc-ex-pill ${activeMode === 'mini_b1' ? 'active' : ''}" data-fc-ex-mode="mini_b1" title="Thi thử Mini B1 bấm giờ 15 phút theo từng chặng Review (3 Unit)">🏆 Thi thử B1</button>
-            <button type="button" class="fc-ex-pill ${activeMode === 'ai_exam' ? 'active' : ''}" data-fc-ex-mode="ai_exam">🎓 Đề thi AI (Live)</button>
-          </div>
-        </div>
+    <div class="fc-ex-hub is-sleek-v187" role="region" aria-label="Chế độ luyện tập">
+      <div class="fc-ex-strip" role="tablist">
+        <button type="button" class="fc-ex-pill ${activeMode === 'mix' ? 'active' : ''}" data-fc-ex-mode="mix">🎲 Hỗn hợp phản xạ</button>
+        <button type="button" class="fc-ex-pill is-smart ${activeMode === 'smart_5m' ? 'active' : ''}" data-fc-ex-mode="smart_5m" title="Gom tự động 10 câu ưu tiên từ hay sai + SRS + 2 câu tự luận (~5 phút)">⚡ Ôn nhanh 5p</button>
+        <button type="button" class="fc-ex-pill ${activeMode === 'essay' ? 'active' : ''}" data-fc-ex-mode="essay">✍️ Tự luận câu</button>
+        <button type="button" class="fc-ex-pill ${activeMode === 'mastered_review' ? 'active' : ''}" data-fc-ex-mode="mastered_review">🧠 Từ đã thuộc (${masteredUniqueCount})</button>
+        <span class="fc-ex-sep" aria-hidden="true"></span>
+        <button type="button" class="fc-ex-pill ${activeMode === 'dictation' ? 'active' : ''}" data-fc-ex-mode="dictation" title="Nghe câu mẫu từ giọng AI vĩnh viễn và chép lại chính xác từng từ">🎧 Nghe chép</button>
+        <button type="button" class="fc-ex-pill ${activeMode === 'shadowing' ? 'active' : ''}" data-fc-ex-mode="shadowing" title="Nghe giọng AI mẫu rồi đọc nhại để chấm độ khớp phát âm">🎙️ Đọc nhại</button>
+        <span class="fc-ex-sep" aria-hidden="true"></span>
+        <button type="button" class="fc-ex-pill ${activeMode === 'mini_b1' ? 'active' : ''}" data-fc-ex-mode="mini_b1" title="Thi thử Mini B1 bấm giờ 15 phút theo từng chặng Review (3 Unit)">🏆 Thi thử B1</button>
+        <button type="button" class="fc-ex-pill ${activeMode === 'ai_exam' ? 'active' : ''}" data-fc-ex-mode="ai_exam">🎓 Đề thi AI (Live)</button>
       </div>
       <div class="fc-ex-hub-utils">
         <button type="button" class="fc-ex-quick-pill ${ui.fcShowSkillStats ? 'active' : ''}" id="fc-ex-stats-toggle-btn" title="Xem thống kê lỗi theo từng kỹ năng và xuất từ hay sai">📊 Thống kê kỹ năng</button>
@@ -10765,7 +10778,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-186" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-187" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
