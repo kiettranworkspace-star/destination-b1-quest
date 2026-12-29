@@ -92,7 +92,7 @@ export async function deletePdfFromIndexedDB() {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('pdf-store', __e); }
   cachedCustomDoc = null;
   cachedPdfMeta = { ...BUILTIN_BOOK_META };
 }
@@ -105,7 +105,7 @@ export async function getPdfMeta() {
       cachedPdfMeta = { name: rec.name, size: rec.size, savedAt: rec.savedAt, builtin: false };
       return cachedPdfMeta;
     }
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('pdf-store', __e); }
   cachedPdfMeta = { ...BUILTIN_BOOK_META };
   return cachedPdfMeta;
 }
@@ -208,7 +208,7 @@ export async function renderPdfPageToCanvas(canvas, pageNum, zoomFactor = 1.0) {
   }
 
   if (activeRenderTask) {
-    try { activeRenderTask.cancel(); } catch (_) {}
+    try { activeRenderTask.cancel(); } catch (__e) { globalThis.__hinoDiag?.('pdf-store', __e); }
     activeRenderTask = null;
   }
 

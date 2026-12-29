@@ -76,7 +76,7 @@ async function ensureFirebase() {
     fbApp = existing.length ? existing[0] : appMod.initializeApp(cfg);
     fbAuth = authMod.getAuth(fbApp);
     if (typeof authMod.setPersistence === 'function' && authMod.browserLocalPersistence) {
-      try { await authMod.setPersistence(fbAuth, authMod.browserLocalPersistence); } catch (_) {}
+      try { await authMod.setPersistence(fbAuth, authMod.browserLocalPersistence); } catch (__e) { globalThis.__hinoDiag?.('cloud-auth', __e); }
     }
     fbDb = fsMod.getFirestore(fbApp);
     fbModules = { appMod, authMod, fsMod };
@@ -223,7 +223,7 @@ function readAccountsRegistry() {
 function writeAccountsRegistry(reg) {
   try {
     localStorage.setItem(ACCOUNTS_REGISTRY_KEY, JSON.stringify(reg));
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('cloud-auth', __e); }
 }
 
 function accountStorageKey(username) {
@@ -246,7 +246,7 @@ function setSavedAccountSession(sessionObj) {
   try {
     if (sessionObj) localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(sessionObj));
     else localStorage.removeItem(AUTH_SESSION_KEY);
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('cloud-auth', __e); }
 }
 
 // Synchronous read of cached progress for an account (used at startup to prevent flicker)
@@ -275,7 +275,7 @@ export function saveCachedAccountProgressSync(session, progressObj) {
   };
   try {
     localStorage.setItem(accountStorageKey(username), JSON.stringify(snapshot));
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('cloud-auth', __e); }
   return savedAt;
 }
 
@@ -292,7 +292,7 @@ export function popLegacyGmailProgressIfAny() {
     if (!rawProg) return null;
     return JSON.parse(rawProg);
   } catch (_) {
-    try { localStorage.removeItem(LEGACY_GMAIL_SESSION_KEY); } catch (__) {}
+    try { localStorage.removeItem(LEGACY_GMAIL_SESSION_KEY); } catch (__) { globalThis.__hinoDiag?.('cloud-auth', __); }
     return null;
   }
 }
@@ -368,7 +368,7 @@ export async function registerWebAccount({ username, password, displayName = '',
         mode = 'cloud';
         try {
           await fb.mods.authMod.updateProfile(cred.user, { displayName: cleanName });
-        } catch (_) {}
+        } catch (__e) { globalThis.__hinoDiag?.('cloud-auth', __e); }
       }
     } catch (err) {
       if (err?.code === 'auth/email-already-in-use') {
@@ -454,7 +454,7 @@ export async function loginWebAccount({ username, password }) {
         );
         const u = cred.user;
         // v147: Warm up Firebase Auth ID token immediately so first Firestore read on a new device never races
-        try { await u.getIdToken(false); } catch (_) {}
+        try { await u.getIdToken(false); } catch (__e) { globalThis.__hinoDiag?.('cloud-auth', __e); }
         const displayName = u.displayName || localRecord?.displayName || cleanUser;
 
         // Refresh local credential cache so offline login stays in sync
@@ -503,7 +503,7 @@ export async function loginWebAccount({ username, password }) {
             );
             const u = cred.user;
             const displayName = localRecord.displayName || cleanUser;
-            try { await fb.mods.authMod.updateProfile(u, { displayName }); } catch (_) {}
+            try { await fb.mods.authMod.updateProfile(u, { displayName }); } catch (__e) { globalThis.__hinoDiag?.('cloud-auth', __e); }
             reg[cleanUser] = {
               ...localRecord,
               mode: 'cloud',
@@ -517,7 +517,7 @@ export async function loginWebAccount({ username, password }) {
             // Push existing local progress up to Firestore immediately!
             const localProg = getCachedAccountProgressSync(cleanUser);
             if (localProg) {
-              try { await commitAccountProgress(session, localProg); } catch (_) {}
+              try { await commitAccountProgress(session, localProg); } catch (__e) { globalThis.__hinoDiag?.('cloud-auth', __e); }
             }
             return session;
           } catch (_) {
@@ -609,7 +609,7 @@ export async function signOutAccount() {
     try {
       const fb = await ensureFirebase();
       if (fb) await fb.mods.authMod.signOut(fb.auth);
-    } catch (_) {}
+    } catch (__e) { globalThis.__hinoDiag?.('cloud-auth', __e); }
   }
   setSavedAccountSession(null);
 }
@@ -902,7 +902,7 @@ export async function loadAccountProgress(session) {
           const ref = fb.mods.fsMod.doc(fb.db, 'hino_users', session.uid);
           const readFreshDoc = async () => {
             if (typeof fb.mods.fsMod.getDocFromServer === 'function') {
-              try { return await fb.mods.fsMod.getDocFromServer(ref); } catch (_) {}
+              try { return await fb.mods.fsMod.getDocFromServer(ref); } catch (__e) { globalThis.__hinoDiag?.('cloud-auth', __e); }
             }
             return await fb.mods.fsMod.getDoc(ref);
           };
@@ -997,7 +997,7 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
           if (!skipRemoteMerge) {
             let remoteSnap = null;
             if (typeof fb.mods.fsMod.getDocFromServer === 'function') {
-              try { remoteSnap = await fb.mods.fsMod.getDocFromServer(ref); } catch (_) {}
+              try { remoteSnap = await fb.mods.fsMod.getDocFromServer(ref); } catch (__e) { globalThis.__hinoDiag?.('cloud-auth', __e); }
             }
             if (!remoteSnap) {
               remoteSnap = await fb.mods.fsMod.getDoc(ref);
@@ -1052,7 +1052,7 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
       reg[username].updatedAt = finalProgress.savedAt;
       writeAccountsRegistry(reg);
     }
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('cloud-auth', __e); }
 
   return { savedAt: finalProgress.savedAt, mergedProgress: mergedWithRemote ? finalProgress : null, cloudSynced, cloudError };
 }
@@ -1095,7 +1095,7 @@ export async function pullLatestCloudProgress(session, currentLocalProg) {
     const ref = fb.mods.fsMod.doc(fb.db, 'hino_users', session.uid);
     let snap = null;
     if (typeof fb.mods.fsMod.getDocFromServer === 'function') {
-      try { snap = await fb.mods.fsMod.getDocFromServer(ref); } catch (_) {}
+      try { snap = await fb.mods.fsMod.getDocFromServer(ref); } catch (__e) { globalThis.__hinoDiag?.('cloud-auth', __e); }
     }
     if (!snap) snap = await fb.mods.fsMod.getDoc(ref);
     if (!snap.exists()) return { changed: false, mergedProgress: null };

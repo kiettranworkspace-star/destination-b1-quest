@@ -23,7 +23,7 @@ export function saveGeminiKey(key) {
     const clean = String(key || '').trim();
     if (clean) localStorage.setItem(GEMINI_KEY_STORAGE, clean);
     else localStorage.removeItem(GEMINI_KEY_STORAGE);
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('ai-coach', __e); }
 }
 
 export function getSavedGeminiModel() {
@@ -40,7 +40,7 @@ export function getSavedGeminiModel() {
 }
 
 export function saveGeminiModel(model) {
-  try { localStorage.setItem(GEMINI_MODEL_STORAGE, model || DEFAULT_MODEL); } catch (_) {}
+  try { localStorage.setItem(GEMINI_MODEL_STORAGE, model || DEFAULT_MODEL); } catch (__e) { globalThis.__hinoDiag?.('ai-coach', __e); }
 }
 
 export function isSpeechRecSupported() {
@@ -306,7 +306,7 @@ async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 14000, ma
     try {
       const errJson = await res.json();
       errDetail = errJson?.error?.message || errDetail;
-    } catch (_) {}
+    } catch (__e) { globalThis.__hinoDiag?.('ai-coach', __e); }
     throw new Error(errDetail);
   }
 
@@ -419,7 +419,7 @@ export async function fetchRealtimeGeminiModels(apiKey) {
           localStorage.setItem(FAST_GRADER_CACHE_KEY, JSON.stringify({ ts: liveFastGraderSyncedAt, models: rankedFast }));
         }
       }
-    } catch (_) {}
+    } catch (__e) { globalThis.__hinoDiag?.('ai-coach', __e); }
     return {
       live: true,
       liveCount: ranked.length,
@@ -457,7 +457,7 @@ export async function resolveAndTestGeminiKey(apiKey, onStatus, excludeModels = 
   );
   if (!listRes.ok) {
     let errDetail = `HTTP ${listRes.status}`;
-    try { errDetail = (await listRes.json())?.error?.message || errDetail; } catch (_) {}
+    try { errDetail = (await listRes.json())?.error?.message || errDetail; } catch (__e) { globalThis.__hinoDiag?.('ai-coach', __e); }
     throw new Error(errDetail);
   }
   const listData = await listRes.json();
@@ -568,7 +568,7 @@ function loadCachedFastGraderModels() {
       liveFastGraderSyncedAt = Number(parsed.ts) || Date.now();
       return liveFastGraderModels;
     }
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('ai-coach', __e); }
   return null;
 }
 
@@ -585,10 +585,10 @@ export async function getFastestGraderModelCandidates(apiKey) {
           liveFastGraderSyncedAt = Date.now();
           try {
             localStorage.setItem(FAST_GRADER_CACHE_KEY, JSON.stringify({ ts: liveFastGraderSyncedAt, models: rankedFast }));
-          } catch (_) {}
+          } catch (__e) { globalThis.__hinoDiag?.('ai-coach', __e); }
         }
       }
-    } catch (_) {}
+    } catch (__e) { globalThis.__hinoDiag?.('ai-coach', __e); }
   }
   const saved = getSavedGeminiModel() || DEFAULT_GEMINI_MODEL;
   return [...new Set([...liveFastGraderModels, saved])].slice(0, 3);
@@ -1093,7 +1093,7 @@ Trả về ONLY valid JSON (không markdown):
     });
     const tip = String(res?.tip || '').trim();
     if (tip && !prevList.includes(tip)) return { tip, source: 'gemini' };
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('ai-coach', __e); }
   return { tip: nextOffline, source: 'offline' };
 }
 

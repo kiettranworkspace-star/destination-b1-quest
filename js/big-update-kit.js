@@ -206,7 +206,7 @@ export function triggerExerciseHaptic(isCorrect) {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       navigator.vibrate(isCorrect ? 16 : [28, 36, 28]);
     }
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('big-update-kit', __e); }
 }
 
 export function shouldShowBackupReminderToast(lastBackupTs, lastRemindTs, hasStudyData, nowMs = Date.now()) {

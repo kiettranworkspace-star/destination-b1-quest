@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-181';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-181';
+} from './ai-coach.js?v=fix-182';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-182';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-181';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-181';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-182';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-182';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-181';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-181';
+} from './cloud-auth.js?v=fix-182';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-182';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,7 +38,7 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-181';
+} from './big-update-kit.js?v=fix-182';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -329,7 +329,7 @@ function clearGuestLocalProgress() {
     }
     toRemove.forEach(k => localStorage.removeItem(k));
     localStorage.setItem(GUEST_CLAIMED_KEY, new Date().toISOString());
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
 }
 
 function migrateLegacyGmailToGuestIfNeeded() {
@@ -342,7 +342,7 @@ function migrateLegacyGmailToGuestIfNeeded() {
     if (!hasMeaningfulProgress(existing)) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(legacyProg));
     }
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
 }
 
 function resetTransientUiState() {
@@ -648,7 +648,7 @@ function saveState({ studyOnly = false } = {}) {
     }
     // v74: Chỉ lưu tiến độ khi đã đăng nhập tài khoản; chưa đăng nhập không lưu localStorage/IP
     return;
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
 }
 
 function formatTimeShort(isoStr) {
@@ -918,7 +918,7 @@ function openAccountAuthModal(preferredTab = null) {
     console.error('[HiNo Auth] renderAccountAuthModal failed:', err);
   }
   document.getElementById('account-auth-modal')?.classList.remove('hidden');
-  try { refreshIcons(); } catch (_) {}
+  try { refreshIcons(); } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
 }
 
 function closeAccountAuthModal() {
@@ -957,7 +957,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       }
     }
     if (tsAdded) {
-      try { saveState(); } catch (_) {}
+      try { saveState(); } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
     }
     const unlockedBadges = COLLECTIBLE_STICKERS.filter(s => unlockedSet.has(s.id));
     const lockedBadges = COLLECTIBLE_STICKERS.filter(s => !unlockedSet.has(s.id));
@@ -991,7 +991,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       }
     });
     if (rankTsAdded) {
-      try { saveState(); } catch (_) {}
+      try { saveState(); } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
     }
     const unlockedRanksCount = RANKS.filter(rk => curXpNum >= rk.min).length;
     const renderStageCard = ({ src, alt, kicker, title, desc, timeText, stateCls, pillHtml }) => `
@@ -2428,7 +2428,7 @@ function getEffectiveVoiceVolume() {
         state.voiceVolume = 1.0;
       }
     }
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
   const n = Number(state.voiceVolume);
   if (!Number.isFinite(n)) return 1.0;
   if (n > 1) { state.voiceVolume = 1.0; return 1.0; }
@@ -2557,7 +2557,7 @@ function openHdAvatarDb() {
 async function saveHdAvatarBlob(blob) {
   try {
     if (hdAvatarObjectUrl) {
-      try { URL.revokeObjectURL(hdAvatarObjectUrl); } catch (_) {}
+      try { URL.revokeObjectURL(hdAvatarObjectUrl); } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
     }
     hdAvatarObjectUrl = blob ? URL.createObjectURL(blob) : '';
     hdAvatarLoadedForKey = getHdAvatarKey();
@@ -2571,7 +2571,7 @@ async function saveHdAvatarBlob(blob) {
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
     });
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
 }
 
 async function hydrateHdAvatarFromIdb() {
@@ -2589,7 +2589,7 @@ async function hydrateHdAvatarFromIdb() {
     hdAvatarLoadedForKey = key;
     if (blob && blob instanceof Blob) {
       if (hdAvatarObjectUrl) {
-        try { URL.revokeObjectURL(hdAvatarObjectUrl); } catch (_) {}
+        try { URL.revokeObjectURL(hdAvatarObjectUrl); } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
       }
       hdAvatarObjectUrl = URL.createObjectURL(blob);
       if (typeof updateAccountHeaderUi === 'function') updateAccountHeaderUi();
@@ -3548,7 +3548,7 @@ function startScenarioVoiceRecording() {
         const inp = document.getElementById('scenario-reply-input');
         if (inp) {
           inp.focus();
-          try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {}
+          try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
         }
       });
       showToast('🎤 Đã ghi xong — xem lại, chỉnh sửa rồi bấm Gửi ➤ nhé!');
@@ -6269,7 +6269,7 @@ function persistAutoExampleViToCustomVocab(card, viText) {
     changed = true;
   }
   if (changed) {
-    try { saveState(); } catch (_) {}
+    try { saveState(); } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
   }
 }
 
@@ -6639,7 +6639,7 @@ function recordVocabExerciseOutcome(q, isCorrect, roundMode = 'mix') {
         wrong: (Number(uk.wrong) || 0) + (isCorrect ? 0 : 1)
       };
       triggerExerciseHaptic(isCorrect);
-    } catch (_) {}
+    } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
   }
   if (!q || !q.card || q.type === 'exam' || q.type === 'error' || q.card.isIdiomCard || q.isFallbackSentence) return;
   const pid = q.card.parentId ?? q.card.id;
@@ -8408,7 +8408,7 @@ document.addEventListener('click', async e => {
         state.lastBackupAt = nowIso;
         saveState();
         updateSettingsBackupUi();
-      } catch (_) {}
+      } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
       showToast('💾 Đã tải xuống file sao lưu tiến độ (.json)!');
     } catch (err) {
       showToast('❌ Không thể xuất file sao lưu: ' + (err?.message || 'Lỗi trình duyệt'));
@@ -8442,7 +8442,7 @@ document.addEventListener('click', async e => {
 
   // Web Account (Username + Password) Modal Buttons
   if (target.closest('#header-account-btn')) {
-    try { playSound('click', state.soundEnabled); } catch (_) {}
+    try { playSound('click', state.soundEnabled); } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
     openAccountAuthModal();
     return;
   }
@@ -8558,7 +8558,7 @@ document.addEventListener('click', async e => {
   if (target.closest('#brand-home-btn')) {
     e.preventDefault();
     ui.tab = 'path';
-    try { playSound('click', state.soundEnabled); } catch (_) {}
+    try { playSound('click', state.soundEnabled); } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
     render({ scrollToTop: true });
     return;
   }
@@ -8568,7 +8568,7 @@ document.addEventListener('click', async e => {
     stopScenarioVoice(true);
     ui.tab = navBtn.dataset.tab;
     if (ui.tab === 'comm') { ui.activeCommId = null; ui.activeCommReviewDayId = null; }
-    try { playSound('click', state.soundEnabled); } catch (_) {}
+    try { playSound('click', state.soundEnabled); } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
     render({ scrollToTop: true });
     return;
   }
@@ -9272,7 +9272,7 @@ document.addEventListener('click', async e => {
   }
 
   const openCommBtn = target.closest('[data-open-comm]');
-  if (openCommBtn) { ui.activeCommId = openCommBtn.dataset.openComm; try { playSound('click', state.soundEnabled); } catch (_) {} render({ scrollToTop: true }); return; }
+  if (openCommBtn) { ui.activeCommId = openCommBtn.dataset.openComm; try { playSound('click', state.soundEnabled); } catch (__e) { globalThis.__hinoDiag?.('app', __e); } render({ scrollToTop: true }); return; }
 
   if (target.closest('#comm-back-btn')) { ui.activeCommId = null; playSound('click', state.soundEnabled); render(); return; }
 
@@ -10529,7 +10529,7 @@ window.addEventListener('storage', e => {
       updateAccountHeaderUi();
       render();
     }
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
 });
 
 for (const eventName of ['click', 'input', 'change', 'submit', 'selectionchange', 'scroll']) {
@@ -10576,7 +10576,7 @@ function isPageReloadNavigation() {
     const navEntry = performance.getEntriesByType?.('navigation')?.[0];
     if (navEntry && navEntry.type) return navEntry.type === 'reload';
     if (performance.navigation) return performance.navigation.type === 1;
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
   return false;
 }
 
@@ -10617,7 +10617,7 @@ function syncExerciseRouteHash() {
     } else if (curHash === 'bai-tap' || curHash === 'exercises' || curHash.startsWith('bai-tap?') || curHash.startsWith('exercises?')) {
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
     }
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
 }
 
 async function init() {
@@ -10848,7 +10848,7 @@ function encodeAvatarCanvasFitCloud(img) {
       if (a.mime === 'image/webp' && !url.startsWith('data:image/webp')) continue;
       best = url;
       if (url.length <= MAX_LEN) return { dataUrl: url, size: canvas.width };
-    } catch (_) {}
+    } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
   }
   return { dataUrl: best, size: cachedSize || 512 };
 }
@@ -11558,7 +11558,7 @@ function markOnboardingSeenOnDevice(username = '') {
     map.__any = new Date().toISOString();
     if (username) map[username] = map.__any;
     localStorage.setItem(ONBOARDING_DEVICE_KEY, JSON.stringify(map));
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
 }
 
 function maybeShowFirstTimeOnboarding(username = '', isNewRegistration = false) {
@@ -11983,7 +11983,7 @@ document.addEventListener('click', async (ev) => {
       await deferredPwaPrompt.userChoice;
       deferredPwaPrompt = null;
       document.getElementById('settings-pwa-install-btn')?.classList.add('hidden');
-    } catch (_) {}
+    } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
     return;
   }
 });
@@ -12000,7 +12000,7 @@ setTimeout(() => {
       localStorage.setItem(REMIND_KEY, String(Date.now()));
       showToast('💾 Đã hơn 7 ngày chưa sao lưu JSON — sếp vào Cài đặt bấm Sao lưu 1 chạm nhé!');
     }
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
 }, 1400);
 
 // v170: Toggle Skill/Unit Analytics panel & Export Weak Words (CSV / Quizlet TSV)
@@ -12080,7 +12080,7 @@ async function triggerAccountCloudPull(force = false) {
         render();
       }
     }
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
 }
 window.addEventListener('focus', () => { triggerAccountCloudPull(false); });
 window.addEventListener('online', () => { triggerAccountCloudPull(true); });

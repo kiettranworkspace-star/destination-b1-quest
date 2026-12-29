@@ -148,7 +148,7 @@ function loadCachedLiveTtsModels() {
       liveTtsSyncedAt = Number(parsed.ts) || Date.now();
       return liveTtsModels;
     }
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
   return null;
 }
 
@@ -191,7 +191,7 @@ export async function syncRealtimeTtsModels(apiKey = null, { force = false } = {
         try {
           localStorage.setItem(GEMINI_TTS_LIVE_CACHE_KEY, JSON.stringify({ ts: liveTtsSyncedAt, models: ranked }));
           localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, ranked[0]);
-        } catch (_) {}
+        } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
         return ranked;
       }
     } catch (_) {
@@ -251,7 +251,7 @@ export function requestPermanentAudioStorage() {
     if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persist === 'function') {
       navigator.storage.persist().catch(() => {});
     }
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
 }
 
 export function normalizeStoredClipRecord(raw) {
@@ -389,7 +389,7 @@ async function dedupeAndPurgeLowerModelClips() {
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
     });
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
 }
 
 function putRamCache(key, audioBuffer) {
@@ -512,7 +512,7 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500 } = {}) {
         wavBuf = pcm16ToWavArrayBuffer(rawBytes, sr, 1);
       }
 
-      try { localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, modelId); } catch (_) {}
+      try { localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, modelId); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
       return { wavBuf, modelId };
     } catch (_) {
       if (timer) clearTimeout(timer);
@@ -540,7 +540,7 @@ async function upgradeClipInBackgroundIfHigherModel(key, preparedText, existingR
           putRamCache(key, decoded);
         }
       }
-    } catch (_) {}
+    } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
   })();
   inflightAiFetches.set('upg:' + key, upg);
   try { await upg; } finally { inflightAiFetches.delete('upg:' + key); }
@@ -569,7 +569,7 @@ async function resolveAiAudioBuffer(preparedText, { isPrefetch = false } = {}) {
           }
         }
         return decoded;
-      } catch (_) {}
+      } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
     }
 
     // 2. Word not yet saved permanently -> call highest realtime Gemini TTS model & persist forever
@@ -743,13 +743,13 @@ export function getSavedTtsModel() {
     if (cached?.length) return cached[0];
     const saved = (localStorage.getItem(GEMINI_TTS_MODEL_CACHE_KEY) || '').trim();
     if (saved && scoreTtsModelId(saved) >= 0) return saved;
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
   return PRIMARY_TTS_MODEL;
 }
 
 export function saveTtsModel(modelId = PRIMARY_TTS_MODEL) {
   const clean = (modelId && scoreTtsModelId(modelId) >= 0) ? String(modelId).trim() : PRIMARY_TTS_MODEL;
-  try { localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, clean); } catch (_) {}
+  try { localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, clean); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
   return clean;
 }
 
@@ -833,11 +833,11 @@ function clearSpeakGuards() {
   if (speakKeepAliveTimer) { clearInterval(speakKeepAliveTimer); speakKeepAliveTimer = null; }
   if (speakMaxTimer) { clearTimeout(speakMaxTimer); speakMaxTimer = null; }
   if (activeUtterance) {
-    try { activeUtterance.onstart = null; activeUtterance.onend = null; activeUtterance.onerror = null; } catch (_) {}
+    try { activeUtterance.onstart = null; activeUtterance.onend = null; activeUtterance.onerror = null; } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
     activeUtterance = null;
   }
   if (activeAudioSource) {
-    try { activeAudioSource.onended = null; activeAudioSource.stop(); } catch (_) {}
+    try { activeAudioSource.onended = null; activeAudioSource.stop(); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
     activeAudioSource = null;
   }
 }
@@ -847,7 +847,7 @@ function stopOwnAudioOnly() {
   if (shadowTimer) { clearTimeout(shadowTimer); shadowTimer = null; }
   clearSpeakGuards();
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    try { window.speechSynthesis.cancel(); } catch (_) {}
+    try { window.speechSynthesis.cancel(); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
   }
 }
 
@@ -858,7 +858,7 @@ if (typeof window !== 'undefined') {
 
 export function stopSpeaking() {
   if (typeof window !== 'undefined' && window.__hinoSpeechStoppers) {
-    for (const fn of window.__hinoSpeechStoppers) { try { fn(); } catch (_) {} }
+    for (const fn of window.__hinoSpeechStoppers) { try { fn(); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); } }
     return;
   }
   stopOwnAudioOnly();
@@ -955,7 +955,7 @@ function runBrowserFallbackUtterance(preparedText, rate, mySeq, useLocalSystemOn
     if (isUsingOnline && !settled) {
       settled = true;
       clearSpeakGuards();
-      try { synth.cancel(); } catch (_) {}
+      try { synth.cancel(); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
       speakStartTimer = setTimeout(() => {
         speakStartTimer = null;
         runBrowserFallbackUtterance(preparedText, rate, mySeq, true, onEnded);
@@ -981,7 +981,7 @@ function runBrowserFallbackUtterance(preparedText, rate, mySeq, useLocalSystemOn
     if (settled || mySeq !== speechSeq) { clearSpeakGuards(); return; }
     try {
       if (synth.speaking && !synth.paused) synth.resume();
-    } catch (_) {}
+    } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
   }, 10000);
 
   const estMs = Math.max(2200, Math.round((preparedText.length / 9.8) * (1000 / safeRate)) + 2600);
@@ -1007,7 +1007,7 @@ function speakBrowserFallback(preparedText, rate, mySeq, onEnded) {
     const wasBusy = !!(synth.speaking || synth.pending);
     clearSpeakGuards();
     if (wasBusy) {
-      try { synth.cancel(); } catch (_) {}
+      try { synth.cancel(); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
       speakStartTimer = setTimeout(() => {
         speakStartTimer = null;
         runBrowserFallbackUtterance(preparedText, rate, mySeq, false, onEnded);
@@ -1051,7 +1051,7 @@ export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE, opts = {}) {
   const preparedText = verifyAndPrepareEnglishSpeech(text, opts);
   if (!preparedText || voiceVolume <= 0.005) return Promise.resolve();
   // v172: Unlock WebAudio synchronously inside user gesture (critical for iOS Safari & Zalo in-app browser)
-  try { const ctx = getCtx(); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch (_) {}
+  try { const ctx = getCtx(); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
   stopSpeaking();
   const mySeq = speechSeq;
   return new Promise(resolve => {

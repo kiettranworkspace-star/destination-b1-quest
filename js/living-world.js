@@ -51,7 +51,7 @@ function ambientFxEnabled() {
     const saved = localStorage.getItem(AMBIENT_FX_KEY);
     if (saved === 'off') return false;
     if (saved === 'on') return true;
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('living-world', __e); }
   return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 
@@ -64,7 +64,7 @@ function getSavedBinoTucked() {
 }
 
 function saveBinoTucked(val) {
-  try { localStorage.setItem(BINO_TUCKED_KEY, val ? '1' : '0'); } catch (_) {}
+  try { localStorage.setItem(BINO_TUCKED_KEY, val ? '1' : '0'); } catch (__e) { globalThis.__hinoDiag?.('living-world', __e); }
 }
 const CAPY_MOTION_KEY = 'hino_capy_motion';
 
@@ -72,7 +72,7 @@ function capyMotionEnabled() {
   try {
     const preference = localStorage.getItem(CAPY_MOTION_KEY);
     if (preference === 'on' || preference === 'off') return preference === 'on';
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('living-world', __e); }
   return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
@@ -346,7 +346,7 @@ export function setSeasonOverrideId(themeId) {
   try {
     if (!themeId) localStorage.removeItem(SEASON_OVERRIDE_KEY);
     else localStorage.setItem(SEASON_OVERRIDE_KEY, themeId);
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('living-world', __e); }
   applyActiveVietnamThemeToDom();
 }
 
@@ -686,7 +686,7 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
         const motion = ev.target.closest('.home-motion-btn');
         if (motion) {
           const enabled = motion.getAttribute('aria-pressed') !== 'true';
-          try { localStorage.setItem(CAPY_MOTION_KEY, enabled ? 'on' : 'off'); } catch (_) {}
+          try { localStorage.setItem(CAPY_MOTION_KEY, enabled ? 'on' : 'off'); } catch (__e) { globalThis.__hinoDiag?.('living-world', __e); }
           applyCapyMotion(enabled);
           motion.setAttribute('aria-pressed', String(enabled));
           motion.querySelector('small').textContent = enabled ? 'Đang bật' : 'Đang tắt';
@@ -695,7 +695,7 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
         const ambBtn = ev.target.closest('.home-ambient-fx-btn');
         if (ambBtn) {
           const enabled = ambBtn.getAttribute('aria-pressed') !== 'true';
-          try { localStorage.setItem(AMBIENT_FX_KEY, enabled ? 'on' : 'off'); } catch (_) {}
+          try { localStorage.setItem(AMBIENT_FX_KEY, enabled ? 'on' : 'off'); } catch (__e) { globalThis.__hinoDiag?.('living-world', __e); }
           applyAmbientFx(enabled);
           ambBtn.setAttribute('aria-pressed', String(enabled));
           ambBtn.querySelector('small').textContent = enabled ? 'Đang bật' : 'Đang tắt';
@@ -858,7 +858,7 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
       backupRemindTimer = setTimeout(async () => {
         backupRemindTimer = null;
         if (!isSignSaving) {
-          try { await onQuickBackup?.(); } catch (_) {}
+          try { await onQuickBackup?.(); } catch (__e) { globalThis.__hinoDiag?.('living-world', __e); }
         }
         resetTwoMinuteSilentBackupTimer();
       }, 120000);
@@ -1042,7 +1042,7 @@ let marginHidden = (() => {
     const saved = sessionStorage.getItem('hino_margin_vocab_hidden_v2');
     if (saved === '1') { marginUserToggled = true; return true; }
     if (saved === '0') { marginUserToggled = true; return false; }
-  } catch (_) {}
+  } catch (__e) { globalThis.__hinoDiag?.('living-world', __e); }
   return typeof window !== 'undefined' ? window.innerWidth < 1600 : false;
 })();
 let marginGetters = null;
@@ -1118,7 +1118,7 @@ export function initMarginVocabRail(getters) {
       if (e.target.closest('#margin-toggle-btn')) {
         marginUserToggled = true;
         marginHidden = !marginHidden;
-        try { sessionStorage.setItem('hino_margin_vocab_hidden_v2', marginHidden ? '1' : '0'); } catch (_) {}
+        try { sessionStorage.setItem('hino_margin_vocab_hidden_v2', marginHidden ? '1' : '0'); } catch (__e) { globalThis.__hinoDiag?.('living-world', __e); }
         refreshMarginVocabCards(false);
       }
     });
