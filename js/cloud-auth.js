@@ -749,6 +749,22 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
   const mergedExerciseSkillStats = mergeStatMap(older.exerciseSkillStats, newer.exerciseSkillStats);
   const mergedExerciseUnitStats = mergeStatMap(older.exerciseUnitStats, newer.exerciseUnitStats);
 
+  // v186: Merge miniB1History across devices (union + dedupe, newest first, cap 25)
+  const mergedMiniB1History = (() => {
+    const seen = new Set();
+    const combined = [...(Array.isArray(newer.miniB1History) ? newer.miniB1History : []), ...(Array.isArray(older.miniB1History) ? older.miniB1History : [])];
+    const out = [];
+    for (const item of combined) {
+      if (!item || typeof item !== 'object') continue;
+      const key = `${item.date || ''}|${item.stageId || ''}|${item.correct ?? ''}|${item.total ?? ''}|${item.pct ?? ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+      if (out.length >= 25) break;
+    }
+    return out;
+  })();
+
   // Merge unitNotes (keep non-empty notes from both; newer wins if both non-empty)
   const mergedUnitNotes = { ...(older.unitNotes || {}) };
   for (const [k, note] of Object.entries(newer.unitNotes || {})) {
@@ -836,6 +852,8 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
     dailyHistory: mergedDailyHistory,
     exerciseSkillStats: mergedExerciseSkillStats,
     exerciseUnitStats: mergedExerciseUnitStats,
+    miniB1History: mergedMiniB1History,
+    uiLang: newer.uiLang || older.uiLang || 'vi',
     unitNotes: mergedUnitNotes,
     bookDrafts: mergedBookDrafts,
     studySession: latestSession || null,

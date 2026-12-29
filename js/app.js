@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-183';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-183';
+} from './ai-coach.js?v=fix-186';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-186';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-183';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-183';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-186';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-186';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-183';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-183';
+} from './cloud-auth.js?v=fix-186';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-186';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,7 +38,17 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-183';
+} from './big-update-kit.js?v=fix-186';
+import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-186';
+import {
+  REVIEW_STAGES,
+  compareSpeechOrDictation,
+  buildListeningSpeakingPool,
+  buildMiniB1Exam,
+  gradeMiniB1Exam,
+  computePaceForecast
+} from './big-update-modes.js?v=fix-186';
+import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-186';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -1014,7 +1024,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-183';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-186';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -1034,7 +1044,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-183',
+        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-186',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -1069,7 +1079,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.webp?v=fix-183`,
+        src: `assets/streaks/${t.id}.webp?v=fix-186`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -1094,7 +1104,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-183'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-186'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -1109,7 +1119,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-183'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-186'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -1160,44 +1170,40 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
         <div style="min-width:0;flex:1;">
           <div style="font-weight:900;font-size:15.5px;color:var(--text-primary);">${escapeHtml(activeAccount.displayName || activeAccount.username)}</div>
           <div style="font-size:12.5px;color:var(--indigo-text);font-weight:800;word-break:break-all;">@${escapeHtml(activeAccount.username)}</div>
-          <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
-            ${modeBadge}
-            ${syncBadge}
+          <div class="auth-pro-meta-row">
+            ${syncBadge || modeBadge}
           </div>
-          <div class="auth-avatar-actions">
-            <button type="button" id="account-avatar-upload-btn" class="auth-avt-btn">📷 Đổi ảnh đại diện</button>
-            ${state.userAvatar ? '<button type="button" id="account-avatar-remove-btn" class="auth-avt-btn is-remove">🗑️ Xóa ảnh</button>' : ''}
+          <div class="auth-avatar-actions is-compact">
+            <button type="button" id="account-avatar-upload-btn" class="auth-avt-btn">📷 Đổi ảnh</button>
+            ${state.userAvatar ? '<button type="button" id="account-avatar-remove-btn" class="auth-avt-btn is-remove">🗑️ Xóa</button>' : ''}
           </div>
         </div>
       </div>
 
-      <div class="auth-stats-grid">
-        <div class="auth-stat-chip">📅 Lộ trình: <strong>${(state.completedDays || []).length} / ${DAILY_PLAN.length} ngày</strong></div>
-        <div class="auth-stat-chip">⚡ Kinh nghiệm: <strong>${state.xp || 0} XP</strong></div>
-        <div class="auth-stat-chip">🔥 Chuỗi Streak: <strong>${state.streak || 1} ngày</strong></div>
-        <div class="auth-stat-chip">📚 Từ đã thuộc: <strong>${vocabMastered} từ</strong></div>
+      <div class="auth-stats-grid is-kpi-pro">
+        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">LỘ TRÌNH</span><strong class="auth-kpi-val">${(state.completedDays || []).length}/${DAILY_PLAN.length} ngày</strong></div>
+        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">KINH NGHIỆM</span><strong class="auth-kpi-val">${(state.xp || 0).toLocaleString('vi-VN')} XP</strong></div>
+        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">STREAK</span><strong class="auth-kpi-val">${state.streak || 1} ngày</strong></div>
+        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">ĐÃ THUỘC</span><strong class="auth-kpi-val">${vocabMastered} từ</strong></div>
       </div>
 
-      <div style="padding:10px 12px;border-radius:12px;background:var(--bg-subtle);border:1.5px solid var(--border);font-size:12.5px;line-height:1.55;color:var(--text-secondary);">
-        <div>✅ <strong>Tự động lưu liên tục:</strong> Mọi bài học, điểm XP, từ vựng và ghi chú của bạn đều được lưu riêng cho tài khoản <strong>@${escapeHtml(activeAccount.username)}</strong>.</div>
-        <div style="margin-top:4px;">🔑 Lần sau chỉ cần nhập đúng <strong>tên đăng nhập & mật khẩu</strong> để học tiếp đúng tiến độ này!</div>
-      </div>
+      <div class="auth-pro-sync-note">☁️ Tự động lưu &amp; đồng bộ cho <strong>@${escapeHtml(activeAccount.username)}</strong></div>
 
       ${errorHtml}
 
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" id="account-save-now-btn" class="btn-3d btn-green btn-sm" style="flex:1;">💾 Lưu tiến độ ngay</button>
+      <div class="auth-pro-actions">
+        <button type="button" id="account-save-now-btn" class="btn-3d btn-green btn-sm" style="flex:1;">💾 Lưu ngay</button>
         <button type="button" id="account-signout-btn" class="btn-3d btn-amber btn-sm" style="flex:1;">🚪 Đăng xuất</button>
       </div>
 
-      <button type="button" id="account-open-onboarding-btn" class="auth-guide-reopen-btn">
+      <button type="button" id="account-open-onboarding-btn" class="auth-guide-reopen-btn is-compact">
         <span>📖</span>
-        <span><strong>Hướng dẫn thiết lập ban đầu</strong><small>Tải Gemini API, sách PDF &amp; lưu ý trước khi học</small></span>
+        <span><strong>Hướng dẫn thiết lập</strong><small>API Key, sách PDF &amp; lưu ý nhanh</small></span>
         <span aria-hidden="true">→</span>
       </button>
 
-      <details style="border:1.5px solid var(--border);border-radius:14px;padding:10px 12px;background:var(--bg-subtle);">
-        <summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:var(--text-secondary);">🔐 Đổi mật khẩu tài khoản</summary>
+      <details class="auth-pro-pass-box">
+        <summary>🔐 Đổi mật khẩu</summary>
         <form id="account-change-pass-form" class="stack-sm" style="margin-top:10px;">
           <div>
             <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Mật khẩu hiện tại</label>
@@ -2869,7 +2875,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-183'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-186'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2900,7 +2906,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-183'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-186'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -3054,20 +3060,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.webp?v=fix-183',
-  2: 'assets/ranks/rank-shield.webp?v=fix-183',
-  3: 'assets/ranks/rank-target.webp?v=fix-183',
-  4: 'assets/ranks/rank-flame.webp?v=fix-183',
-  5: 'assets/ranks/rank-bolt.webp?v=fix-183',
-  6: 'assets/ranks/rank-crown.webp?v=fix-183',
-  7: 'assets/ranks/ach-laurel.webp?v=fix-183',
-  8: 'assets/ranks/ach-grad.webp?v=fix-183',
-  9: 'assets/ranks/ach-gem.webp?v=fix-183',
-  10: 'assets/ranks/ach-rocket.webp?v=fix-183',
-  11: 'assets/ranks/rank-trophy.webp?v=fix-183',
-  12: 'assets/ranks/ach-star.webp?v=fix-183',
-  13: 'assets/ranks/ach-dragon.webp?v=fix-183',
-  14: 'assets/ranks/ach-capyking.webp?v=fix-183'
+  1: 'assets/ranks/ach-capy.webp?v=fix-186',
+  2: 'assets/ranks/rank-shield.webp?v=fix-186',
+  3: 'assets/ranks/rank-target.webp?v=fix-186',
+  4: 'assets/ranks/rank-flame.webp?v=fix-186',
+  5: 'assets/ranks/rank-bolt.webp?v=fix-186',
+  6: 'assets/ranks/rank-crown.webp?v=fix-186',
+  7: 'assets/ranks/ach-laurel.webp?v=fix-186',
+  8: 'assets/ranks/ach-grad.webp?v=fix-186',
+  9: 'assets/ranks/ach-gem.webp?v=fix-186',
+  10: 'assets/ranks/ach-rocket.webp?v=fix-186',
+  11: 'assets/ranks/rank-trophy.webp?v=fix-186',
+  12: 'assets/ranks/ach-star.webp?v=fix-186',
+  13: 'assets/ranks/ach-dragon.webp?v=fix-186',
+  14: 'assets/ranks/ach-capyking.webp?v=fix-186'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3974,6 +3980,10 @@ function renderDailyPath() {
               <div>
                 <span>LỘ TRÌNH B1</span>
                 <strong>${completedDays.size} / ${DAILY_PLAN.length} ngày</strong>
+                ${(() => {
+                  const fc = computePaceForecast(completedDays.size, DAILY_PLAN.length, state.dailyHistory || {});
+                  return `<small class="bstat-forecast is-${fc.tone}">${escapeHtml(fc.etaLabel)} · ${escapeHtml(fc.statusLabel)}</small>`;
+                })()}
               </div>
             </div>
             <div class="bstat-tile">
@@ -3991,7 +4001,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-183" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-186" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -4195,259 +4205,11 @@ function renderTabHeroBanner() {
 }
 
 function renderPdfStudy() {
-  const pageNum = Math.max(1, Math.min(256, ui.currentPage || 6));
-  ui.currentPage = pageNum;
-  const meta = getBookPageMeta(pageNum, CURRICULUM);
-  const activeDay = ui.activeDayId ? getDayById(ui.activeDayId) : null;
-  const isDayOfThisPage = activeDay && activeDay.kind === 'curriculum' && activeDay.pages.includes(pageNum);
-  const isDayDone = activeDay && state.completedDays.includes(activeDay.id);
-  const hasPdf = !!ui.pdfMeta;
-  const isBuiltinPdf = !ui.pdfMeta || !!ui.pdfMeta.builtin;
-  const targetPdfPage = isBuiltinPdf ? pageNum : Math.max(1, pageNum + (state.pdfOffset || 0));
-
-  const isDigitized = meta.kind === 'theory' || meta.kind === 'exercise';
-  const kindBadge = meta.kind === 'theory'
-    ? '<span class="badge badge-indigo">📘 Lý thuyết &amp; Ví dụ song ngữ</span>'
-    : meta.kind === 'exercise'
-      ? '<span class="badge badge-green">✍️ Bài tập điền trực tiếp &amp; Chấm tự động</span>'
-      : '<span class="badge badge-slate">📄 Trang tham khảo &amp; Tra cứu</span>';
-
-  return `
-    <div class="stack-lg fade-in">
-      ${renderTabHeroBanner({
-        character: 'luna',
-        theme: 'indigo',
-        eyebrow: '📖 PHÒNG HỌC SÁCH 256 TRANG · LUNA ĐỒNG HÀNH',
-        title: `Trang ${pageNum} / 256 — ${escapeHtml(meta.unit ? meta.unit.code + ': ' + meta.unit.title : meta.title)}`,
-        desc: meta.kind === 'theory'
-          ? 'Trang Lý thuyết: Luna đã tóm tắt ngữ pháp tiếng Việt + ví dụ thực tế dễ hiểu ngay bên cạnh trang sách.'
-          : meta.kind === 'exercise'
-            ? 'Trang Bài tập số hóa: Đối chiếu sách PDF, điền đáp án (lưu ý viết HOA đại từ "I" trong tiếng Anh) rồi bấm Chấm!'
-            : 'Trang mục lục / tham khảo / đáp án: Hiển thị toàn màn hình để bạn đọc và tra cứu thoải mái.'
-      })}
-      <!-- Active Daily Study Banner (if studying a Day from the 111-Day Path) -->
-      ${isDayOfThisPage ? `
-        <section class="card card-compact" style="border-color:var(--indigo);background:var(--indigo-soft);">
-          <div class="toolbar-row">
-            <div>
-              <div style="font-size:11.5px;font-weight:900;color:var(--indigo-text);text-transform:uppercase;">
-                📅 ĐANG HỌC NGÀY ${activeDay.day} · ${escapeHtml(activeDay.pageRangeLabel)}
-              </div>
-              <div style="font-size:16px;font-weight:900;">${escapeHtml(activeDay.title)} — ${escapeHtml(activeDay.subtitle)}</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              ${activeDay.pages.map(p => {
-                const pm = getBookPageMeta(p, CURRICULUM);
-                return `
-                  <button type="button" class="btn-3d ${p === pageNum ? 'btn-indigo' : 'btn-white'} btn-sm" data-goto-page="${p}">
-                    Tr. ${p} · ${pm.kind === 'theory' ? 'Lý thuyết' : 'Bài tập'}
-                  </button>
-                `;
-              }).join('')}
-              <button type="button" class="btn-3d ${isDayDone ? 'btn-white' : 'btn-green'} btn-sm" data-complete-day="${activeDay.id}">
-                ${isDayDone ? '✓ Đã xong Ngày ' + activeDay.day : '✓ Hoàn thành Ngày ' + activeDay.day + ' (+30 XP)'}
-              </button>
-            </div>
-          </div>
-        </section>
-      ` : ''}
-
-      <!-- Top 256-Page Navigator & PDF Controls (Beginner-Friendly) -->
-      <section class="card card-compact pdf-nav-card">
-        <div class="pdf-nav-row">
-          <div class="pdf-nav-group">
-            <label class="btn-3d btn-white btn-sm" style="cursor:pointer;" title="Tùy chọn: Nạp bản PDF riêng từ máy">
-              <i data-lucide="upload" width="14" height="14"></i>
-              ${isBuiltinPdf ? 'Nạp PDF riêng' : 'Đổi PDF riêng'}
-              <input id="pdf-upload-input" type="file" accept="application/pdf" class="sr-only">
-            </label>
-
-            <div class="pdf-page-stepper" title="Chuyển nhanh trang sách (1 đến 256)">
-              <button type="button" id="page-prev-btn" class="icon-btn" style="width:30px;height:30px;" title="Trang trước">←</button>
-              <span class="pdf-step-lbl">Trang</span>
-              <input id="page-jump-input" type="number" min="1" max="256" value="${pageNum}" class="input-field" style="width:62px;padding:4px 6px;text-align:center;font-weight:900;">
-              <span class="pdf-step-total">/ 256</span>
-              <button type="button" id="page-next-btn" class="icon-btn" style="width:30px;height:30px;" title="Trang sau">→</button>
-            </div>
-
-            <select id="pdf-section-select" class="select-field pdf-unit-select" aria-label="Chọn bài học theo Unit" title="${escapeHtml(meta.unit ? `${meta.unit.code} (Tr. ${meta.unit.page}–${meta.unit.page + meta.unit.pages - 1}) — ${meta.unit.title}` : `Trang ${pageNum}`)}">
-              <optgroup label="Đầu sách (Tr. 1–5)">
-                <option value="1" ${pageNum <= 2 ? 'selected' : ''}>Tr. 1–2 — Bìa & Thông tin sách</option>
-                <option value="3" ${pageNum >= 3 && pageNum <= 5 ? 'selected' : ''}>Tr. 3–5 — Mục lục (Contents)</option>
-              </optgroup>
-              <optgroup label="Giáo trình 42 Units + 14 Reviews + 2 Tests (Tr. 6–181)">
-                ${CURRICULUM.map(c => `<option value="${c.page}" ${meta.unit?.id === c.id ? 'selected' : ''}>${escapeHtml(c.code)} (Tr. ${c.page}–${c.page + c.pages - 1}) — ${escapeHtml(c.title)}</option>`).join('')}
-              </optgroup>
-              <optgroup label="Phụ lục & Đáp án cuối sách (Tr. 182–256)">
-                ${REFERENCE_APPENDIX.map(r => `<option value="${r.page}" ${pageNum >= r.page && pageNum < r.page + r.pages ? 'selected' : ''}>${escapeHtml(r.code)} — ${escapeHtml(r.title)}</option>`).join('')}
-              </optgroup>
-            </select>
-          </div>
-
-          <div class="pdf-nav-tools">
-            ${!isBuiltinPdf ? `
-              <div class="pdf-offset-pill" title="Nếu file PDF riêng của bạn bị lệch số trang, bấm - hoặc + để căn khớp">
-                <span>Khớp trang PDF:</span>
-                <button type="button" id="pdf-offset-minus" class="icon-btn" style="width:24px;height:24px;border-radius:7px;" title="Lùi 1 trang PDF">-</button>
-                <strong style="min-width:20px;text-align:center;">${state.pdfOffset || 0}</strong>
-                <button type="button" id="pdf-offset-plus" class="icon-btn" style="width:24px;height:24px;border-radius:7px;" title="Tăng 1 trang PDF">+</button>
-              </div>
-              <button type="button" id="pdf-clear-btn" class="icon-btn" style="color:var(--rose);" title="Quay về sách tích hợp sẵn"><i data-lucide="trash-2" width="16" height="16"></i></button>
-            ` : `
-              <a href="https://drive.google.com/file/d/1hyYOeFPIHIADPxD0dpZ34u9awn9z5QO-/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="btn-3d btn-white btn-sm" style="text-decoration:none;font-size:12px;">📥 Tải PDF về máy ↗</a>
-            `}
-          </div>
-        </div>
-      </section>
-
-      <!-- CASE 3: NON-DIGITIZED PAGES (Tr. 1-5 & Tr. 182-256) -> Full-width clean reader, NO digitization box! -->
-      ${!isDigitized ? `
-        <section class="card stack-md">
-          <div class="toolbar-row">
-            <div>
-              ${kindBadge}
-              <h2 style="margin:6px 0 2px;font-size:20px;font-weight:900;">Trang ${pageNum}: ${escapeHtml(meta.label)}</h2>
-              <div style="font-size:13px;color:var(--text-secondary);">${escapeHtml(meta.desc)}</div>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn-3d btn-white btn-sm" data-goto-page="${Math.max(1, pageNum - 1)}">← Trang ${Math.max(1, pageNum - 1)}</button>
-              <button type="button" class="btn-3d btn-indigo btn-sm" data-goto-page="${Math.min(256, pageNum + 1)}">Trang ${Math.min(256, pageNum + 1)} →</button>
-              <button type="button" class="btn-3d btn-green btn-sm" data-goto-page="6">🚀 Tới Unit 1 (Tr. 6)</button>
-            </div>
-          </div>
-
-          ${hasPdf ? `
-            <div class="pdf-zoom-bar">
-              <span style="font-size:12.5px;font-weight:900;color:var(--text-secondary);">🔍 Thu phóng riêng trang sách Tr. ${pageNum}</span>
-              <div class="pdf-zoom-controls">
-                <button type="button" id="pdf-zoom-out" class="btn-3d btn-white btn-sm" style="padding:5px 10px;" title="Thu nhỏ trang sách">🔍−</button>
-                <span class="pdf-zoom-pct" id="pdf-zoom-label">${Math.round((state.pdfZoom || 1.0) * 100)}%</span>
-                <button type="button" id="pdf-zoom-in" class="btn-3d btn-indigo btn-sm" style="padding:5px 10px;" title="Phóng to trang sách">🔍+</button>
-                <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Vừa khít khung sách (100%)">Vừa khung</button>
-              </div>
-            </div>
-            <div class="pdf-canvas-box has-pdf" data-scroll-preserve="pdf-canvas-box" style="position:relative;">
-              <div id="pdf-loading-badge" class="pdf-loading-badge">⏳ Đang tải trang sách Tr. ${pageNum}...</div>
-              <canvas id="pdf-render-canvas"></canvas>
-            </div>
-          ` : `
-            <div class="pdf-drive-bar">
-              <span class="pdf-drive-status">📖 Sách Destination B1 tích hợp sẵn · Cuộn tới <strong>Tr. ${pageNum}</strong></span>
-              <div class="pdf-drive-actions">
-                <a href="https://drive.google.com/file/d/1hyYOeFPIHIADPxD0dpZ34u9awn9z5QO-/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="btn-3d btn-white btn-sm" style="text-decoration:none;padding:5px 10px;font-size:11.5px;">↗ Mở toàn màn hình</a>
-                <label class="btn-3d btn-indigo btn-sm" style="cursor:pointer;padding:5px 10px;font-size:11.5px;" title="Nạp file PDF từ máy để tự nhảy trang &amp; học offline">
-                  ⚡ Nạp PDF tự nhảy trang
-                  <input id="pdf-upload-input-2" type="file" accept="application/pdf" class="sr-only">
-                </label>
-              </div>
-            </div>
-            <div class="pdf-drive-frame-wrap">
-              <iframe
-                id="hino-drive-pdf-iframe"
-                class="pdf-drive-iframe"
-                src="https://drive.google.com/file/d/1hyYOeFPIHIADPxD0dpZ34u9awn9z5QO-/preview"
-                title="Sách Destination B1 PDF tích hợp sẵn"
-                allow="autoplay"
-                loading="lazy"
-              ></iframe>
-            </div>
-          `}
-        </section>
-      ` : `
-        <!-- CASE 1 (THEORY) & CASE 2 (EXERCISE): Split Screen Book Page Left + Matched Smart Content Right -->
-        <div class="pdf-split">
-          <!-- Left: Book Page Viewer -->
-          <section class="card stack-md">
-            <div class="toolbar-row">
-              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-                ${kindBadge}
-                ${meta.unit ? `<span class="badge badge-slate">Đáp án gốc: Tr. ${meta.unit.answerPage}</span>` : ''}
-              </div>
-              <div style="display:flex;gap:5px;">
-                ${meta.unit ? Array.from({ length: meta.unit.pages }).map((_, idx) => {
-                  const p = meta.unit.page + idx;
-                  const pm = getBookPageMeta(p, CURRICULUM);
-                  return `<button type="button" class="btn-3d ${p === pageNum ? 'btn-indigo' : 'btn-white'} btn-sm" style="padding:5px 10px;font-size:11.5px;" data-goto-page="${p}">${pm.kind === 'theory' ? '📘' : '✍️'} Tr. ${p} · ${pm.kind === 'theory' ? 'Lý thuyết' : 'Bài tập'}</button>`;
-                }).join('') : ''}
-              </div>
-            </div>
-
-            ${hasPdf ? `
-              <div class="pdf-zoom-bar">
-                <span style="font-size:12.5px;font-weight:900;color:var(--text-secondary);">🔍 Thu phóng trang sách Tr. ${pageNum}</span>
-                <div class="pdf-zoom-controls">
-                  <button type="button" id="pdf-zoom-out" class="btn-3d btn-white btn-sm" style="padding:5px 10px;" title="Thu nhỏ trang sách">🔍−</button>
-                  <span class="pdf-zoom-pct" id="pdf-zoom-label">${Math.round((state.pdfZoom || 1.0) * 100)}%</span>
-                  <button type="button" id="pdf-zoom-in" class="btn-3d btn-indigo btn-sm" style="padding:5px 10px;" title="Phóng to trang sách">🔍+</button>
-                  <button type="button" id="pdf-zoom-reset" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" title="Vừa khít khung sách (100%)">Vừa khung</button>
-                </div>
-              </div>
-              <div class="pdf-canvas-box has-pdf" style="position:relative;">
-                <div id="pdf-loading-badge" class="pdf-loading-badge">⏳ Đang tải trang sách Tr. ${pageNum}...</div>
-                <canvas id="pdf-render-canvas"></canvas>
-              </div>
-              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);font-weight:700;flex-wrap:wrap;gap:6px;">
-                <span>📘 ${escapeHtml(ui.pdfMeta.name)}</span>
-                <span>Trang sách ${pageNum} / 256 ${isBuiltinPdf ? '· Khớp 1:1' : `→ PDF #${targetPdfPage}`}</span>
-              </div>
-            ` : `
-              <div class="pdf-drive-bar">
-                <span class="pdf-drive-status">📖 Sách tích hợp sẵn · Xem <strong>Tr. ${pageNum}</strong></span>
-                <div class="pdf-drive-actions">
-                  <a href="https://drive.google.com/file/d/1hyYOeFPIHIADPxD0dpZ34u9awn9z5QO-/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="btn-3d btn-white btn-sm" style="text-decoration:none;padding:5px 10px;font-size:11.5px;">↗ Toàn màn hình</a>
-                  <label class="btn-3d btn-green btn-sm" style="cursor:pointer;padding:5px 10px;font-size:11.5px;" title="Tùy chọn: Nạp file PDF từ máy để tự động nhảy trang theo Unit">
-                    ⚡ PDF tự nhảy trang
-                    <input id="pdf-upload-input-2" type="file" accept="application/pdf" class="sr-only">
-                  </label>
-                </div>
-              </div>
-              <div class="pdf-drive-frame-wrap">
-                <iframe
-                  id="hino-drive-pdf-iframe"
-                  class="pdf-drive-iframe"
-                  src="https://drive.google.com/file/d/1hyYOeFPIHIADPxD0dpZ34u9awn9z5QO-/preview"
-                  title="Sách Destination B1 PDF tích hợp sẵn"
-                  allow="autoplay"
-                  loading="lazy"
-                ></iframe>
-              </div>
-              <div class="pdf-drive-tip">
-                💡 Sách đã tích hợp sẵn không cần tải lên. Muốn tự động nhảy đúng trang theo từng Unit hoặc học offline, bấm <strong>⚡ PDF tự nhảy trang</strong>.
-              </div>
-            `}
-          </section>
-
-          <!-- Right: Case 1 (Theory Explanation + Real Examples) OR Case 2 (Answer-Only Digitized Sheet) -->
-          <section class="card stack-md">
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
-              <div>
-                <div style="font-size:11.5px;font-weight:900;text-transform:uppercase;color:var(--indigo-text);">
-                  TRANG SÁCH ${pageNum} · ${escapeHtml(meta.unit.code.toUpperCase())}
-                </div>
-                <h3 style="margin:2px 0 0;font-size:18px;font-weight:900;">${escapeHtml(meta.unit.title)}</h3>
-              </div>
-            </div>
-
-            <div id="study-subtab-bar" class="segmented" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);">
-              <button type="button" class="seg-btn ${ui.studySubTab === 'main' ? 'active' : ''}" data-study-subtab="main">
-                ${meta.kind === 'theory' ? '📘 Lý thuyết' : '✍️ Nhập đáp án'}
-              </button>
-              <button type="button" class="seg-btn ${ui.studySubTab === 'notes' ? 'active' : ''}" data-study-subtab="notes">📝 Ghi chú</button>
-              <button type="button" class="seg-btn ${ui.studySubTab === 'capture' ? 'active' : ''}" data-study-subtab="capture">⚡ Bắt từ</button>
-            </div>
-
-            <div id="study-subtab-host">
-              ${ui.studySubTab === 'main'
-                ? (meta.kind === 'theory' ? renderTheoryPagePanel(meta.unit, pageNum) : renderExercisePagePanel(meta.unit, pageNum))
-                : ui.studySubTab === 'notes'
-                  ? renderNotesPanel(meta.unit)
-                  : renderQuickCapturePanel(meta.unit)}
-            </div>
-          </section>
-        </div>
-      `}
-    </div>
-  `;
+  return renderPdfStudyView({
+    ui, state, CURRICULUM, REFERENCE_APPENDIX, getBookPageMeta, getDayById,
+    renderTabHeroBanner, escapeHtml, renderTheoryPagePanel, renderExercisePagePanel,
+    renderNotesPanel, renderQuickCapturePanel
+  });
 }
 
 function splitOutsideParens(str, splitChars) {
@@ -7216,15 +6978,7 @@ function renderVocabExercises(deck) {
   if (!deck.length) {
     return `<div class="card" style="text-align:center;padding:44px 20px;"><h3 style="margin:0 0 12px;">Không có từ nào khớp bộ lọc để tạo bài tập!</h3><button type="button" id="fc-reset-filter-btn" class="btn-3d btn-indigo btn-sm">Xem tất cả từ</button></div>`;
   }
-  const activeMode = ui.fcExerciseMode === 'ai_exam'
-    ? 'ai_exam'
-    : ui.fcExerciseMode === 'mastered_review'
-      ? 'mastered_review'
-      : ui.fcExerciseMode === 'essay'
-        ? 'essay'
-        : ui.fcExerciseMode === 'smart_5m'
-          ? 'smart_5m'
-          : 'mix';
+  const activeMode = ['ai_exam', 'mastered_review', 'essay', 'smart_5m', 'dictation', 'shadowing', 'mini_b1'].includes(ui.fcExerciseMode) ? ui.fcExerciseMode : 'mix';
   const masteredUniqueCount = getAllVocab().filter(v => getVocabStatus(v.id) === 'mastered').length;
   const modes = [
     { id: 'mix', label: '🎲 Hỗn hợp phản xạ' },
@@ -7271,15 +7025,34 @@ function renderVocabExercises(deck) {
     </div>` : '';
 
   const modeBar = `
-    <div class="fc-ex-modes is-quad-mode" role="group" aria-label="Chọn chế độ luyện tập">
-      ${modes.map(m => `<button type="button" class="fc-ex-mode-btn ${activeMode === m.id ? 'active' : ''}" data-fc-ex-mode="${m.id}">${m.label}</button>`).join('')}
-    </div>
-    <div class="fc-ex-quick-bar">
-      <div class="fc-ex-quick-left">
-        <button type="button" class="fc-ex-quick-pill is-smart ${activeMode === 'smart_5m' ? 'active' : ''}" data-fc-ex-mode="smart_5m" title="Gom tự động 10 câu ưu tiên từ hay sai + SRS + 2 câu tự luận (~5 phút)">⚡ Ôn nhanh 5p (10 câu)</button>
-        <button type="button" class="fc-ex-quick-pill ${ui.fcShowSkillStats ? 'active' : ''}" id="fc-ex-stats-toggle-btn" title="Xem thống kê lỗi theo từng kỹ năng và xuất từ hay sai">📊 Thống kê kỹ năng</button>
+    <div class="fc-ex-hub" role="region" aria-label="Phân loại chế độ bài tập">
+      <div class="fc-ex-hub-groups">
+        <div class="fc-ex-hub-group is-practice">
+          <div class="fc-ex-hub-label">⚡ LUYỆN TẬP &amp; PHẢN XẠ</div>
+          <div class="fc-ex-hub-pills">
+            <button type="button" class="fc-ex-pill ${activeMode === 'mix' ? 'active' : ''}" data-fc-ex-mode="mix">🎲 Hỗn hợp phản xạ</button>
+            <button type="button" class="fc-ex-pill is-smart ${activeMode === 'smart_5m' ? 'active' : ''}" data-fc-ex-mode="smart_5m" title="Gom tự động 10 câu ưu tiên từ hay sai + SRS + 2 câu tự luận (~5 phút)">⚡ Ôn nhanh 5p</button>
+            <button type="button" class="fc-ex-pill ${activeMode === 'essay' ? 'active' : ''}" data-fc-ex-mode="essay">✍️ Tự luận câu</button>
+            <button type="button" class="fc-ex-pill ${activeMode === 'mastered_review' ? 'active' : ''}" data-fc-ex-mode="mastered_review">🧠 Từ đã thuộc (${masteredUniqueCount})</button>
+          </div>
+        </div>
+        <div class="fc-ex-hub-group is-audio">
+          <div class="fc-ex-hub-label">🎧 NGHE &amp; NÓI AI</div>
+          <div class="fc-ex-hub-pills">
+            <button type="button" class="fc-ex-pill ${activeMode === 'dictation' ? 'active' : ''}" data-fc-ex-mode="dictation" title="Nghe câu mẫu từ giọng AI vĩnh viễn và chép lại chính xác từng từ">🎧 Nghe chép</button>
+            <button type="button" class="fc-ex-pill ${activeMode === 'shadowing' ? 'active' : ''}" data-fc-ex-mode="shadowing" title="Nghe giọng AI mẫu rồi đọc nhại để chấm độ khớp phát âm">🎙️ Đọc nhại</button>
+          </div>
+        </div>
+        <div class="fc-ex-hub-group is-exam">
+          <div class="fc-ex-hub-label">🏆 KIỂM TRA &amp; THI THỬ</div>
+          <div class="fc-ex-hub-pills">
+            <button type="button" class="fc-ex-pill ${activeMode === 'mini_b1' ? 'active' : ''}" data-fc-ex-mode="mini_b1" title="Thi thử Mini B1 bấm giờ 15 phút theo từng chặng Review (3 Unit)">🏆 Thi thử B1</button>
+            <button type="button" class="fc-ex-pill ${activeMode === 'ai_exam' ? 'active' : ''}" data-fc-ex-mode="ai_exam">🎓 Đề thi AI (Live)</button>
+          </div>
+        </div>
       </div>
-      <div class="fc-ex-quick-right">
+      <div class="fc-ex-hub-utils">
+        <button type="button" class="fc-ex-quick-pill ${ui.fcShowSkillStats ? 'active' : ''}" id="fc-ex-stats-toggle-btn" title="Xem thống kê lỗi theo từng kỹ năng và xuất từ hay sai">📊 Thống kê kỹ năng</button>
         <button type="button" class="fc-ex-share-btn" id="fc-ex-copy-link-btn" title="Sao chép đường dẫn riêng mở thẳng trang Bài tập (#bai-tap)">🔗 Link riêng</button>
       </div>
     </div>
@@ -7287,6 +7060,9 @@ function renderVocabExercises(deck) {
 
   if (activeMode === 'ai_exam') {
     return renderLiveAiExamPanel(modeBar, deck);
+  }
+  if (activeMode === 'dictation' || activeMode === 'shadowing' || activeMode === 'mini_b1') {
+    return renderBigUpdateModePanel(activeMode, modeBar, deck);
   }
 
   if (!ui.fcExerciseRound || ui.fcExerciseRound.mode !== activeMode || (!ui.fcExerciseRound.questions?.length && activeMode !== 'mastered_review')) {
@@ -8327,50 +8103,12 @@ function autoSizeAllBkFields() {
   document.querySelectorAll('.bk-auto-grow').forEach(autoSizeBkField);
 }
 
-let pdfBoxResizeObserver = null;
-let pdfResizeTimer = null;
-let lastPdfBoxWidth = 0;
-
 function bindPdfBoxAutoFit(canvas) {
-  const box = canvas?.closest('.pdf-canvas-box');
-  if (!box || typeof ResizeObserver === 'undefined') return;
-  if (pdfBoxResizeObserver) pdfBoxResizeObserver.disconnect();
-  lastPdfBoxWidth = Math.round(box.clientWidth);
-  pdfBoxResizeObserver = new ResizeObserver(() => {
-    const curW = Math.round(box.clientWidth);
-    // v147: Ignore 15-17px scrollbar appearance/disappearance during zoom so zoom NEVER triggers a reload loop
-    if (!curW || Math.abs(curW - lastPdfBoxWidth) < 28) return;
-    lastPdfBoxWidth = curW;
-    if (pdfResizeTimer) clearTimeout(pdfResizeTimer);
-    pdfResizeTimer = setTimeout(() => {
-      if (ui.tab === 'pdfstudy' && document.getElementById('pdf-render-canvas')) {
-        renderCurrentPdfCanvas({ silent: true });
-      }
-    }, 180);
-  });
-  pdfBoxResizeObserver.observe(box);
+  return bindPdfBoxAutoFitCore(canvas, { isPdfStudyActive: () => ui.tab === 'pdfstudy', onSilentRerender: () => renderCurrentPdfCanvas({ silent: true }) });
 }
 
 async function renderCurrentPdfCanvas({ silent = false } = {}) {
-  const canvas = document.getElementById('pdf-render-canvas');
-  if (!canvas) return;
-  const loader = document.getElementById('pdf-loading-badge');
-  // v147: Never flash loading badge during silent zoom/resize — offscreen double-buffer swaps seamlessly
-  if (loader && !silent) loader.style.display = 'inline-flex';
-  bindPdfBoxAutoFit(canvas);
-  const isBuiltin = !ui.pdfMeta || !!ui.pdfMeta.builtin;
-  const target = isBuiltin ? Math.max(1, Math.min(256, ui.currentPage)) : Math.max(1, ui.currentPage + (state.pdfOffset || 0));
-  try {
-    const res = await renderPdfPageToCanvas(canvas, target, state.pdfZoom || 1.0);
-    if (res.rendered && res.totalPages !== ui.pdfTotalPages) ui.pdfTotalPages = res.totalPages;
-    if (loader && !res.cancelled) loader.style.display = 'none';
-  } catch (err) {
-    if (loader) {
-      loader.style.display = 'inline-flex';
-      loader.textContent = '⚠️ Chưa tải được trang sách. Hãy đảm bảo đã upload 2 file trong assets/books/ hoặc bấm Nạp PDF riêng.';
-    }
-    showToast('⚠️ Không thể hiển thị trang PDF này.');
-  }
+  return renderCurrentPdfCanvasCore({ silent, ui, state, renderPdfPageToCanvas, showToast, onSilentRerender: () => renderCurrentPdfCanvas({ silent: true }) });
 }
 
 document.addEventListener('click', async e => {
@@ -10592,7 +10330,7 @@ function applyExerciseRouteFromUrl({ shouldRender = false } = {}) {
     const isExRoute = normHash === 'bai-tap' || normHash === 'exercises' || searchParams.get('tab') === 'exercises';
     if (!isExRoute) return false;
     const reqMode = (hashParams.get('mode') || searchParams.get('mode') || '').trim();
-    const validModes = ['mix', 'essay', 'mastered_review', 'ai_exam', 'smart_5m'];
+    const validModes = ['mix', 'essay', 'mastered_review', 'ai_exam', 'smart_5m', 'dictation', 'shadowing', 'mini_b1'];
     ui.tab = 'exercises';
     if (validModes.includes(reqMode)) {
       ui.fcExerciseMode = reqMode;
@@ -11027,7 +10765,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-183" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-186" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
@@ -12426,4 +12164,458 @@ function hinoDiag(scope, err) {
 if (typeof window !== 'undefined') {
   window.__hinoDiagLog = __hinoDiagLog;
   window.__hinoDiag = hinoDiag;
+}
+
+// ============================================================================
+// BIG UPDATE v184: Dictation (Nghe chép), Shadowing (Đọc nhại), Mini B1 Exam
+// ============================================================================
+const buState = {
+  dictation: { items: [], idx: 0, input: '', result: null, revealed: false, score: 0, done: false },
+  shadowing: { items: [], idx: 0, listening: false, transcript: '', result: null, score: 0, done: false },
+  miniB1: { stageId: 'all', exam: null, report: null, timerId: null }
+};
+
+function stopMiniB1Timer() {
+  if (buState.miniB1.timerId) {
+    clearInterval(buState.miniB1.timerId);
+    buState.miniB1.timerId = null;
+  }
+}
+
+function startMiniB1Timer() {
+  stopMiniB1Timer();
+  buState.miniB1.timerId = setInterval(() => {
+    const ex = buState.miniB1.exam;
+    if (!ex || ex.finished || ui.tab !== 'exercises' || ui.fcExerciseMode !== 'mini_b1') {
+      stopMiniB1Timer();
+      return;
+    }
+    ex.remainingSec = Math.max(0, (ex.remainingSec || 0) - 1);
+    const el = document.getElementById('bu-exam-timer-val');
+    if (el) {
+      const m = String(Math.floor(ex.remainingSec / 60)).padStart(2, '0');
+      const s = String(ex.remainingSec % 60).padStart(2, '0');
+      el.textContent = `${m}:${s}`;
+    }
+    if (ex.remainingSec <= 0) finishMiniB1ExamNow();
+  }, 1000);
+}
+
+function finishMiniB1ExamNow() {
+  stopMiniB1Timer();
+  const ex = buState.miniB1.exam;
+  if (!ex || ex.finished) return;
+  ex.finished = true;
+  const rep = gradeMiniB1Exam(ex);
+  buState.miniB1.report = rep;
+  if (!Array.isArray(state.miniB1History)) state.miniB1History = [];
+  state.miniB1History.unshift({
+    date: new Date().toISOString().slice(0, 10),
+    stageId: ex.stageId,
+    stageLabel: ex.stageLabel,
+    pct: rep.pct,
+    correct: rep.correct,
+    total: rep.total,
+    band: rep.band.code
+  });
+  if (state.miniB1History.length > 20) state.miniB1History.length = 20;
+  awardXp(Math.max(15, rep.correct * 4));
+  saveState();
+  if (rep.pct >= 75) launchConfetti();
+  if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true }); // v186-b1
+  updateExerciseInPlace();
+}
+
+function ensureBuPool(mode, deck) {
+  const st = buState[mode];
+  if (!st.items.length) {
+    st.items = buildListeningSpeakingPool(deck, ALL_COMM_LESSONS, 8);
+    st.idx = 0;
+    st.score = 0;
+    st.done = false;
+    st.result = null;
+    st.input = '';
+    st.transcript = '';
+    st.revealed = false;
+  }
+  return st;
+}
+
+function renderDiffTokensHtml(tokens = []) {
+  return `<div class="bu-diff-chips">${tokens.map(t => `<span class="bu-diff-chip is-${t.status}">${escapeHtml(t.word)}</span>`).join('')}</div>`;
+}
+
+function renderBigUpdateModePanel(activeMode, modeBar, deck) {
+  if (activeMode === 'dictation') {
+    const st = ensureBuPool('dictation', deck);
+    if (st.done || !st.items.length) {
+      const pct = st.items.length ? Math.round((st.score / st.items.length) * 100) : 0;
+      return `
+        <section class="card fc-ex-card stack-md">
+          ${modeBar}
+          <div class="bu-panel bu-summary">
+            <div style="font-size:38px;">🎧</div>
+            <h3>Hoàn thành phiên Nghe chép chính tả!</h3>
+            <p class="muted">Đạt <strong>${st.score}/${st.items.length}</strong> câu chuẩn (${pct}%). Giọng mẫu đã lưu sẵn trong máy để nghe lại siêu nhanh.</p>
+            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-dict-restart-btn">🔄 Luyện 8 câu mới</button>
+          </div>
+        </section>`;
+    }
+    const item = st.items[st.idx];
+    return `
+      <section class="card fc-ex-card stack-md">
+        ${modeBar}
+        <div class="bu-panel stack-sm">
+          <div class="bu-head">
+            <span class="badge badge-indigo">🎧 Nghe chép · Câu ${st.idx + 1}/${st.items.length}</span>
+            <span class="badge badge-slate">${escapeHtml(item.source)}</span>
+          </div>
+          <div class="bu-audio-row">
+            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-dict-play-btn">🔊 Nghe câu mẫu</button>
+            <button type="button" class="fc-ex-quick-pill" id="bu-dict-slow-btn">🐢 Nghe chậm 0.75x</button>
+            <button type="button" class="fc-ex-quick-pill" id="bu-dict-reveal-btn">${st.revealed ? '🙈 Ẩn gợi ý' : '💡 Gợi ý nghĩa'}</button>
+          </div>
+          ${st.revealed && item.vi ? `<div class="bu-hint-box">Nghĩa tiếng Việt: <strong>${escapeHtml(item.vi)}</strong></div>` : ''}
+          <textarea id="bu-dict-input" class="bu-textarea" rows="2" placeholder="Gõ lại chính xác câu tiếng Anh bạn vừa nghe...">${escapeHtml(st.input)}</textarea>
+          <div class="bu-actions">
+            <button type="button" class="btn-3d btn-green btn-sm" id="bu-dict-check-btn">✓ Kiểm tra</button>
+            <button type="button" class="fc-ex-quick-pill" id="bu-dict-next-btn">${st.idx + 1 >= st.items.length ? 'Hoàn thành →' : 'Câu tiếp →'}</button>
+          </div>
+          ${st.result ? `
+            <div class="bu-feedback is-${st.result.passed ? 'good' : 'warn'}">
+              <div><strong>${st.result.passed ? '✅ Chuẩn xác!' : '⚡ Gần đúng rồi:'}</strong> Khớp ${st.result.matchedCount}/${st.result.totalCount} từ (${st.result.scorePct}%)</div>
+              ${renderDiffTokensHtml(st.result.tokens)}
+              <div class="bu-answer-line">Câu gốc: <strong>${escapeHtml(item.en)}</strong>${item.vi ? ` — <em>${escapeHtml(item.vi)}</em>` : ''}</div>
+            </div>` : ''}
+        </div>
+      </section>`;
+  }
+
+  if (activeMode === 'shadowing') {
+    const st = ensureBuPool('shadowing', deck);
+    const micSupported = isSpeechRecSupported();
+    if (st.done || !st.items.length) {
+      const pct = st.items.length ? Math.round((st.score / st.items.length) * 100) : 0;
+      return `
+        <section class="card fc-ex-card stack-md">
+          ${modeBar}
+          <div class="bu-panel bu-summary">
+            <div style="font-size:38px;">🎙️</div>
+            <h3>Hoàn thành phiên Đọc nhại (Shadowing)!</h3>
+            <p class="muted">Đạt <strong>${st.score}/${st.items.length}</strong> câu phát âm rõ (${pct}%).</p>
+            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-shad-restart-btn">🔄 Luyện 8 câu mới</button>
+          </div>
+        </section>`;
+    }
+    const item = st.items[st.idx];
+    return `
+      <section class="card fc-ex-card stack-md">
+        ${modeBar}
+        <div class="bu-panel stack-sm">
+          <div class="bu-head">
+            <span class="badge badge-indigo">🎙️ Đọc nhại · Câu ${st.idx + 1}/${st.items.length}</span>
+            <span class="badge badge-slate">${escapeHtml(item.source)}</span>
+          </div>
+          <div class="bu-target-card">
+            <div class="bu-target-en">${escapeHtml(item.en)}</div>
+            ${item.vi ? `<div class="bu-target-vi">${escapeHtml(item.vi)}</div>` : ''}
+          </div>
+          <div class="bu-audio-row">
+            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-shad-play-btn">🔊 Nghe giọng mẫu</button>
+            <button type="button" class="fc-ex-quick-pill" id="bu-shad-slow-btn">🐢 Chậm 0.75x</button>
+            <button type="button" class="bu-mic-btn ${st.listening ? 'is-recording' : ''}" id="bu-shad-mic-btn" ${micSupported ? '' : 'disabled'}>
+              ${st.listening ? '⏹️ Đang nghe... (bấm để dừng)' : '🎙️ Bấm để đọc nhại'}
+            </button>
+          </div>
+          ${!micSupported ? '<div class="bu-hint-box">⚠️ Trình duyệt hiện tại chưa hỗ trợ nhận diện giọng nói (Web Speech API). Sếp dùng Chrome hoặc Safari bản mới để bấm mic đọc nhại nhé.</div>' : ''}
+          ${st.transcript ? `<div class="bu-transcript-box">Máy nghe được: <strong>"${escapeHtml(st.transcript)}"</strong></div>` : ''}
+          ${st.result ? `
+            <div class="bu-feedback is-${st.result.passed ? 'good' : 'warn'}">
+              <div><strong>${st.result.passed ? '✅ Phát âm rất rõ!' : '⚡ Đọc lại chậm hơn chút nhé:'}</strong> Độ khớp ${st.result.scorePct}% (${st.result.matchedCount}/${st.result.totalCount} từ)</div>
+              ${renderDiffTokensHtml(st.result.tokens)}
+            </div>` : ''}
+          <div class="bu-actions">
+            <button type="button" class="fc-ex-quick-pill" id="bu-shad-next-btn">${st.idx + 1 >= st.items.length ? 'Hoàn thành →' : 'Câu tiếp →'}</button>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  const mb = buState.miniB1;
+  const ex = mb.exam;
+  if (!ex) {
+    const recent = (state.miniB1History || []).slice(0, 3);
+    return `
+      <section class="card fc-ex-card stack-md">
+        ${modeBar}
+        <div class="bu-panel stack-sm">
+          <div class="bu-head">
+            <span class="badge badge-indigo">🏆 Thi thử Mini B1 · 15 câu · 15 phút</span>
+          </div>
+          <p class="muted" style="margin:0;">Đề tổng hợp 3 kỹ năng (Từ vựng · Ngữ cảnh Collocation · Tự luận câu B1) theo đúng từng chặng Review 3 Unit của <em>Destination B1</em>.</p>
+          <div class="bu-stage-row">
+            <label for="bu-b1-stage-select" style="font-weight:700;font-size:13px;">Chọn chặng Review:</label>
+            <select id="bu-b1-stage-select" class="bu-select">
+              ${REVIEW_STAGES.map(s => `<option value="${s.id}" ${mb.stageId === s.id ? 'selected' : ''}>${escapeHtml(s.label)}</option>`).join('')}
+            </select>
+            <button type="button" class="btn-3d btn-green btn-sm" id="bu-b1-start-btn">🚀 Bắt đầu thi (15:00)</button>
+          </div>
+          ${recent.length ? `
+            <div class="bu-history-box">
+              <div style="font-size:12px;font-weight:700;margin-bottom:6px;">📜 Kết quả gần đây:</div>
+              ${recent.map(h => `<div class="bu-history-row"><span>${escapeHtml(h.stageLabel)} (${h.date})</span><strong>${h.correct}/${h.total} · ${h.pct}% · ${escapeHtml(h.band)}</strong></div>`).join('')}
+            </div>` : ''}
+        </div>
+      </section>`;
+  }
+
+  if (ex.finished && mb.report) {
+    const rep = mb.report;
+    return `
+      <section class="card fc-ex-card stack-md">
+        ${modeBar}
+        <div class="bu-panel stack-sm">
+          <div class="bu-head">
+            <span class="badge badge-indigo">${escapeHtml(ex.stageLabel)}</span>
+            <span class="badge badge-${rep.band.tone === 'good' ? 'green' : rep.band.tone === 'ok' ? 'indigo' : 'amber'}">${escapeHtml(rep.band.code)}</span>
+          </div>
+          <h3 style="margin:4px 0;">Kết quả: ${rep.correct} / ${rep.total} câu đúng (${rep.pct}%)</h3>
+          <div class="bu-skill-list">
+            ${rep.skills.map(sk => `<div class="bu-skill-pill">${escapeHtml(sk.skill)}: <strong>${sk.correct}/${sk.total}</strong></div>`).join('')}
+          </div>
+          ${rep.wrongList.length ? `
+            <div class="bu-wrong-review">
+              <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🔍 Câu cần ôn lại (${rep.wrongList.length}):</div>
+              ${rep.wrongList.slice(0, 8).map(w => `
+                <div class="bu-wrong-item">
+                  <div class="bu-wrong-q">${escapeHtml(w.prompt)}</div>
+                  <div class="bu-wrong-a">Bạn chọn/viết: <span class="is-bad">${escapeHtml(w.userAns)}</span> → Đáp án: <strong class="is-ok">${escapeHtml(w.answer)}</strong></div>
+                </div>`).join('')}
+            </div>` : '<div class="bu-feedback is-good"><strong>🎉 Tuyệt đối 100%! Không sai câu nào.</strong></div>'}
+          <div class="bu-actions">
+            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-b1-reset-btn">🔄 Chọn chặng thi mới</button>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  const q = ex.questions[ex.idx];
+  const curAns = ex.answers[q.id] || '';
+  const mm = String(Math.floor((ex.remainingSec || 0) / 60)).padStart(2, '0');
+  const ss = String((ex.remainingSec || 0) % 60).padStart(2, '0');
+  return `
+    <section class="card fc-ex-card stack-md">
+      ${modeBar}
+      <div class="bu-panel stack-sm">
+        <div class="bu-head">
+          <span class="badge badge-indigo">Câu ${ex.idx + 1}/${ex.questions.length} · ${escapeHtml(q.skill)}</span>
+          <span class="bu-exam-timer">⏱️ <strong id="bu-exam-timer-val">${mm}:${ss}</strong></span>
+        </div>
+        <div class="bu-target-card">
+          <div class="bu-target-en">${escapeHtml(q.prompt)}</div>
+          ${q.sub ? `<div class="bu-target-vi">${escapeHtml(q.sub)}</div>` : ''}
+        </div>
+        ${q.kind === 'mcq' ? `
+          <div class="bu-mcq-grid">
+            ${q.options.map((opt, oi) => `<button type="button" class="bu-mcq-opt ${curAns === opt ? 'is-selected' : ''}" data-bu-b1-opt="${oi}">${escapeHtml(opt)}</button>`).join('')}
+          </div>` : `
+          <input type="text" id="bu-b1-text-input" class="bu-text-input" value="${escapeHtml(curAns)}" placeholder="${q.kind === 'fill' ? 'Nhập từ tiếng Anh...' : 'Viết câu tiếng Anh hoàn chỉnh...'}" autocomplete="off" />`}
+        <div class="bu-actions">
+          <button type="button" class="fc-ex-quick-pill" id="bu-b1-prev-btn" ${ex.idx === 0 ? 'disabled' : ''}>← Câu trước</button>
+          ${ex.idx + 1 < ex.questions.length
+            ? '<button type="button" class="btn-3d btn-indigo btn-sm" id="bu-b1-next-btn">Câu tiếp →</button>'
+            : '<button type="button" class="btn-3d btn-green btn-sm" id="bu-b1-submit-btn">✓ Nộp bài &amp; Chấm điểm</button>'}
+          <button type="button" class="fc-ex-quick-pill" id="bu-b1-submit-early-btn">Nộp sớm</button>
+        </div>
+      </div>
+    </section>`;
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (!t || ui.tab !== 'exercises') return;
+
+  if (t.closest('#bu-dict-play-btn')) {
+    const it = buState.dictation.items[buState.dictation.idx];
+    if (it) speakEnglish(it.en, state.speechRate || ENGLISH_SPEECH_RATE);
+    return;
+  }
+  if (t.closest('#bu-dict-slow-btn')) {
+    const it = buState.dictation.items[buState.dictation.idx];
+    if (it) speakEnglish(it.en, 0.75);
+    return;
+  }
+  if (t.closest('#bu-dict-reveal-btn')) {
+    buState.dictation.input = document.getElementById('bu-dict-input')?.value || buState.dictation.input;
+    buState.dictation.revealed = !buState.dictation.revealed;
+    updateExerciseInPlace();
+    return;
+  }
+  if (t.closest('#bu-dict-check-btn')) {
+    const it = buState.dictation.items[buState.dictation.idx];
+    if (!it) return;
+    const val = document.getElementById('bu-dict-input')?.value || '';
+    buState.dictation.input = val;
+    const wasChecked = !!buState.dictation.result;
+    const res = compareSpeechOrDictation(val, it.en);
+    buState.dictation.result = res;
+    if (!wasChecked && res.passed) {
+      buState.dictation.score += 1;
+      awardXp(8);
+      playSound('correct', state.soundEnabled);
+    } else if (!res.passed) {
+      playSound('wrong', state.soundEnabled);
+    }
+    updateExerciseInPlace();
+    return;
+  }
+  if (t.closest('#bu-dict-next-btn')) {
+    const st = buState.dictation;
+    if (st.idx + 1 >= st.items.length) { st.done = true; saveState(); if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true }); } // v186-bu-done
+    else { st.idx += 1; st.input = ''; st.result = null; st.revealed = false; }
+    updateExerciseInPlace();
+    if (!st.done && st.items[st.idx]) speakEnglish(st.items[st.idx].en, state.speechRate || ENGLISH_SPEECH_RATE);
+    return;
+  }
+  if (t.closest('#bu-dict-restart-btn')) {
+    buState.dictation.items = [];
+    updateExerciseInPlace();
+    return;
+  }
+
+  if (t.closest('#bu-shad-play-btn')) {
+    const it = buState.shadowing.items[buState.shadowing.idx];
+    if (it) speakEnglish(it.en, state.speechRate || ENGLISH_SPEECH_RATE);
+    return;
+  }
+  if (t.closest('#bu-shad-slow-btn')) {
+    const it = buState.shadowing.items[buState.shadowing.idx];
+    if (it) speakEnglish(it.en, 0.75);
+    return;
+  }
+  if (t.closest('#bu-shad-mic-btn')) {
+    const st = buState.shadowing;
+    const it = st.items[st.idx];
+    if (!it || !isSpeechRecSupported()) return;
+    if (st.listening) {
+      try { stopVoiceCapture(); } catch (__e) { globalThis.__hinoDiag?.('shadowing', __e); }
+      st.listening = false;
+      updateExerciseInPlace();
+      return;
+    }
+    st.listening = true;
+    st.transcript = '';
+    updateExerciseInPlace();
+    startVoiceCapture({
+      lang: 'en-US',
+      onInterim: (txt) => { st.transcript = txt; const b = document.querySelector('.bu-transcript-box strong'); if (b) b.textContent = `"${txt}"`; },
+      onFinal: (txt) => {
+        st.listening = false;
+        st.transcript = txt || st.transcript;
+        const wasPassed = st.result?.passed;
+        st.result = compareSpeechOrDictation(st.transcript, it.en);
+        if (!wasPassed && st.result.passed) {
+          st.score += 1;
+          awardXp(10);
+          playSound('correct', state.soundEnabled);
+        }
+        updateExerciseInPlace();
+      },
+      onError: (err) => {
+        globalThis.__hinoDiag?.('shadowing-mic', err);
+        st.listening = false;
+        showToast('⚠️ Chưa thu được giọng nói — kiểm tra quyền Micro rồi thử lại.');
+        updateExerciseInPlace();
+      }
+    });
+    return;
+  }
+  if (t.closest('#bu-shad-next-btn')) {
+    const st = buState.shadowing;
+    if (st.listening) { try { stopVoiceCapture(); } catch (__e) { globalThis.__hinoDiag?.('shadowing', __e); } st.listening = false; }
+    if (st.idx + 1 >= st.items.length) { st.done = true; saveState(); if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true }); } // v186-bu-done
+    else { st.idx += 1; st.transcript = ''; st.result = null; }
+    updateExerciseInPlace();
+    return;
+  }
+  if (t.closest('#bu-shad-restart-btn')) {
+    buState.shadowing.items = [];
+    updateExerciseInPlace();
+    return;
+  }
+
+  if (t.closest('#bu-b1-start-btn')) {
+    const sel = document.getElementById('bu-b1-stage-select');
+    if (sel) buState.miniB1.stageId = sel.value;
+    buState.miniB1.exam = buildMiniB1Exam(buState.miniB1.stageId, expandVocabToSenseItems(getAllVocab()), 15);
+    buState.miniB1.report = null;
+    startMiniB1Timer();
+    updateExerciseInPlace();
+    return;
+  }
+  const b1Opt = t.closest('[data-bu-b1-opt]');
+  if (b1Opt && buState.miniB1.exam && !buState.miniB1.exam.finished) {
+    const ex = buState.miniB1.exam;
+    const q = ex.questions[ex.idx];
+    const optVal = q?.options?.[Number(b1Opt.dataset.buB1Opt)];
+    if (q && optVal !== undefined) {
+      ex.answers[q.id] = optVal;
+      playSound('click', state.soundEnabled);
+      updateExerciseInPlace();
+    }
+    return;
+  }
+  if (t.closest('#bu-b1-prev-btn') && buState.miniB1.exam) {
+    const ex = buState.miniB1.exam;
+    const inp = document.getElementById('bu-b1-text-input');
+    if (inp) ex.answers[ex.questions[ex.idx].id] = inp.value;
+    ex.idx = Math.max(0, ex.idx - 1);
+    updateExerciseInPlace();
+    return;
+  }
+  if (t.closest('#bu-b1-next-btn') && buState.miniB1.exam) {
+    const ex = buState.miniB1.exam;
+    const inp = document.getElementById('bu-b1-text-input');
+    if (inp) ex.answers[ex.questions[ex.idx].id] = inp.value;
+    ex.idx = Math.min(ex.questions.length - 1, ex.idx + 1);
+    updateExerciseInPlace();
+    return;
+  }
+  if (t.closest('#bu-b1-submit-btn') || t.closest('#bu-b1-submit-early-btn')) {
+    const ex = buState.miniB1.exam;
+    if (ex) {
+      const inp = document.getElementById('bu-b1-text-input');
+      if (inp) ex.answers[ex.questions[ex.idx].id] = inp.value;
+      finishMiniB1ExamNow();
+    }
+    return;
+  }
+  if (t.closest('#bu-b1-reset-btn')) {
+    stopMiniB1Timer();
+    buState.miniB1.exam = null;
+    buState.miniB1.report = null;
+    updateExerciseInPlace();
+    return;
+  }
+});
+
+// v184: Initialize bilingual VI/EN UI Chrome Switcher
+try { initUiI18n(); } catch (__e) { globalThis.__hinoDiag?.('ui-i18n-init', __e); }
+
+// v186-pageshow-cloud-pull: Wake-up sync for iPhone Safari / Zalo WebView BFCache + UI lang sync
+if (typeof window !== 'undefined') {
+  window.addEventListener('pageshow', (ev) => {
+    if (ev.persisted && activeAccount?.mode === 'cloud') {
+      triggerAccountCloudPull(true);
+    }
+  });
+  document.getElementById('header-lang-btn')?.addEventListener('click', () => {
+    setTimeout(() => {
+      try {
+        state.uiLang = getUiLang();
+        saveState();
+        if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
+      } catch (__e) { globalThis.__hinoDiag?.('lang-cloud-sync', __e); }
+    }, 30);
+  });
 }
