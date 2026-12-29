@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-188';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-188';
+} from './ai-coach.js?v=fix-189';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-189';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-188';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-188';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-189';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-189';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-188';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-188';
+} from './cloud-auth.js?v=fix-189';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-189';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,8 +38,8 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-188';
-import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-188';
+} from './big-update-kit.js?v=fix-189';
+import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-189';
 import {
   REVIEW_STAGES,
   compareSpeechOrDictation,
@@ -47,8 +47,8 @@ import {
   buildMiniB1Exam,
   gradeMiniB1Exam,
   computePaceForecast
-} from './big-update-modes.js?v=fix-188';
-import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-188';
+} from './big-update-modes.js?v=fix-189';
+import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-189';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -267,6 +267,36 @@ const STUDY_FOCUS_IDS = new Set([
   'comm-search-input', 'fc-search-input', 'idiom-search-input'
 ]);
 
+function isGenericLegacyVocabTip(tip) {
+  const t = String(tip || '').trim();
+  if (!t) return false;
+  return /ghép vào 1 câu|bằng cách đặt câu|Thường đứng sau mạo từ a\/an\/the|Thường đứng sau "be" hoặc trước danh từ|học nguyên cụm kèm 1 ví dụ ngắn/i.test(t);
+}
+
+function sanitizeLegacyVocabTips(merged) {
+  let cleanedCount = 0;
+  const cleanItem = (obj) => {
+    if (!obj || typeof obj !== 'object') return;
+    if (isGenericLegacyVocabTip(obj.tip)) {
+      obj.tip = '';
+      cleanedCount++;
+    }
+    if (Array.isArray(obj.senses)) {
+      obj.senses.forEach(s => {
+        if (s && isGenericLegacyVocabTip(s.tip)) {
+          s.tip = '';
+          cleanedCount++;
+        }
+      });
+    }
+  };
+  if (Array.isArray(merged.customVocab)) merged.customVocab.forEach(cleanItem);
+  if (merged.vocabOverrides && typeof merged.vocabOverrides === 'object') {
+    Object.values(merged.vocabOverrides).forEach(cleanItem);
+  }
+  return cleanedCount;
+}
+
 function normalizeLoadedState(rawObj) {
   const base = createDefaultState();
   if (!rawObj || typeof rawObj !== 'object') return base;
@@ -286,6 +316,8 @@ function normalizeLoadedState(rawObj) {
   merged.unitNotes = merged.unitNotes && typeof merged.unitNotes === 'object' ? merged.unitNotes : {};
   merged.bookDrafts = merged.bookDrafts && typeof merged.bookDrafts === 'object' ? merged.bookDrafts : {};
   merged.pageScores = merged.pageScores && typeof merged.pageScores === 'object' ? merged.pageScores : {};
+  const _cleanedLegacyTips = sanitizeLegacyVocabTips(merged);
+  if (_cleanedLegacyTips > 0) merged._legacyTipsCleaned = _cleanedLegacyTips;
   const rawAi = merged.aiConfig && typeof merged.aiConfig === 'object' ? merged.aiConfig : {};
   merged.aiConfig = {
     geminiApiKey: String(rawAi.geminiApiKey || '').trim(),
@@ -2661,8 +2693,10 @@ function smoothSwapCapyImg(imgEl, nextSrc) {
 
   const commitSwap = () => {
     if (imgEl.dataset.targetSrc !== nextSrc) return;
+    const shellEl = imgEl.closest('.capy-stage-shell');
     const accEl = imgEl.parentElement?.querySelector('.capy-acc-overlay');
     imgEl.classList.add('is-swapping');
+    shellEl?.classList.add('is-swapping');
     accEl?.classList.add('is-swapping');
     clearTimeout(imgEl._swapTimer);
     imgEl._swapTimer = setTimeout(() => {
@@ -2673,9 +2707,10 @@ function smoothSwapCapyImg(imgEl, nextSrc) {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           imgEl.classList.remove('is-swapping');
+          shellEl?.classList.remove('is-swapping');
         });
       });
-    }, 300);
+    }, 220);
   };
 
   if (preloader.complete) commitSwap();
@@ -2926,7 +2961,7 @@ function renderDailyQuestsCard() {
         <div class="compact-daily-block">
           <button type="button" id="claim-daily-chest-btn" class="home-chest-mini ${canClaim ? 'is-ready' : ''} ${claimedToday ? 'is-claimed' : ''}" ${!canClaim ? 'disabled' : ''}>
             <span class="chest-mini-left">
-              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-188" alt="Rương Kho Báu 3D" /></span>
+              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-189" alt="Rương Kho Báu 3D" /></span>
               <span>
                 <strong>Rương kho báu</strong>
                 <small>+50 XP &amp; 1 huy hiệu mới</small>
@@ -3894,7 +3929,7 @@ function renderDailyPath() {
             <div class="hero-left-col">
               <div class="hero-masthead">
                 <div class="mast-left">
-                  <h1 id="home-title">Học tiếng Anh<br><span class="hero-title-accent">mỗi ngày.</span></h1>
+                  <h1 id="home-title">Học tiếng Anh <span class="hero-title-accent">mỗi ngày.</span></h1>
                 </div>
                 <div class="streak-strip" title="${finished ? 'Đã hoàn thành lộ trình B1!' : greeting}">
                   <button type="button" class="streak-fire" data-open-streak-popover="1" data-streak-tier="${getStreakTier(state.streak || 0).id}" title="Bấm xem các dạng tiến hóa chuỗi Streak">${renderStreakFlameSvg(getStreakTier(state.streak || 0), 20)}<span>${state.streak || 0} ngày</span><span class="streak-caret" aria-hidden="true">▾</span></button>
@@ -3966,34 +4001,6 @@ function renderDailyPath() {
               <span class="capy-xp-pill">⚡ +${dailyXp} / ${state.dailyGoal} XP</span>
             </div>
           </div>
-
-          <div class="bright-stats-row is-fullwidth-dock" aria-label="Tóm tắt tiến độ nhanh">
-            <div class="bstat-tile">
-              <span class="bstat-ico is-xp" aria-hidden="true">⚡</span>
-              <div>
-                <span>TỔNG ĐIỂM XP</span>
-                <strong>${(state.xp || 0).toLocaleString('vi-VN')} XP</strong>
-              </div>
-            </div>
-            <div class="bstat-tile">
-              <span class="bstat-ico is-day" aria-hidden="true">✓</span>
-              <div>
-                <span>LỘ TRÌNH B1</span>
-                <strong>${completedDays.size} / ${DAILY_PLAN.length} ngày</strong>
-                ${(() => {
-                  const fc = computePaceForecast(completedDays.size, DAILY_PLAN.length, state.dailyHistory || {});
-                  return `<small class="bstat-forecast is-${fc.tone}">${escapeHtml(fc.etaLabel)} · ${escapeHtml(fc.statusLabel)}</small>`;
-                })()}
-              </div>
-            </div>
-            <div class="bstat-tile">
-              <span class="bstat-ico is-rank" aria-hidden="true"><img src="${RANK_3D_ASSETS[rank.level] || RANK_3D_ASSETS[1]}" alt="" /></span>
-              <div>
-                <span>DANH HIỆU</span>
-                <strong>${escapeHtml(rank.current.title)}</strong>
-              </div>
-            </div>
-          </div>
         </section>
 
         <section class="card hino-world-map-card" aria-label="Bản đồ Thế giới 360 độ Destination B1">
@@ -4016,8 +4023,8 @@ function renderDailyPath() {
                   </div>
                 </div>
                 <div class="hino-wm-stage" id="hino-world-map-stage">
-                  <img src="assets/big-update/world-map-4realms.webp?v=fix-188" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
-                  <svg class="hino-wm-color-svg" viewBox="0 0 1400 1050" preserveAspectRatio="none" aria-hidden="true">
+                  <img src="assets/big-update/world-map-4realms.webp?v=fix-189" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
+                  <svg class="hino-wm-color-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                     <defs>
                       <radialGradient id="hinoFogBrush">
                         <stop offset="0%" stop-color="white" stop-opacity="1"/>
@@ -4026,13 +4033,13 @@ function renderDailyPath() {
                         <stop offset="100%" stop-color="white" stop-opacity="0"/>
                       </radialGradient>
                       <mask id="hinoFogMask">
-                        <rect width="1400" height="1050" fill="black"/>
+                        <rect width="1600" height="900" fill="black"/>
                         <g id="hino-wm-fog-circles"></g>
                       </mask>
                     </defs>
-                    <image href="assets/big-update/world-map-4realms.webp?v=fix-188" width="1400" height="1050" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
+                    <image href="assets/big-update/world-map-4realms.webp?v=fix-189" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
                   </svg>
-                  <svg class="hino-wm-trail-svg" viewBox="0 0 1400 1050" preserveAspectRatio="none" aria-hidden="true">
+                  <svg class="hino-wm-trail-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                     <path id="hino-wm-trail-locked" fill="none" stroke="rgba(148,163,184,0.68)" stroke-width="8" stroke-dasharray="14 12" stroke-linecap="round" stroke-linejoin="round" />
                     <path id="hino-wm-trail-unlocked" fill="none" stroke="#facc15" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 10px rgba(250,204,21,0.9));" />
                   </svg>
@@ -4168,12 +4175,58 @@ function renderDailyPath() {
         </section>
       </div>
 
-      <div class="home-discover">
-        ${renderHomeShortcuts(allVocab.length)}
+      <div class="home-discover is-v189-balanced">
+        <section class="card hino-v189-realm-summary" aria-label="Tóm tắt 4 Vùng Đất 12 Chặng">
+          ${(() => {
+            const totalDays = Math.max(1, DAILY_PLAN.length);
+            const doneCount = completedDays.size;
+            const pct = Math.round((doneCount / totalDays) * 100);
+            const fc = computePaceForecast(doneCount, totalDays, state.dailyHistory || {});
+            const realms = [
+              { id: 1, name: 'Vùng 1 · Thung lũng A2+', chs: [1,2,3], tone: 'emerald' },
+              { id: 2, name: 'Vùng 2 · Cao nguyên B1', chs: [4,5,6,7,8], tone: 'amber' },
+              { id: 3, name: 'Vùng 3 · Đỉnh Tuyết B1+', chs: [9,10,11,12], tone: 'sky' },
+              { id: 4, name: 'Vùng 4 · Thành Trì 5.0', chs: [12], tone: 'violet', isGoal: true }
+            ];
+            return `
+              <div class="v189-rs-head">
+                <div>
+                  <span class="v189-rs-kicker">TÓM TẮT LỘ TRÌNH 121 NGÀY</span>
+                  <h3>4 Vùng Đất Chinh Phục · ${doneCount}/${totalDays} ngày (${pct}%)</h3>
+                </div>
+                <span class="v189-rs-eta">${escapeHtml(fc.etaLabel)} · ${escapeHtml(fc.statusLabel)}</span>
+              </div>
+              <div class="v189-rs-grid">
+                ${realms.map(rm => {
+                  let rDone = 0, rTot = 0;
+                  rm.chs.forEach(c => {
+                    const b = chapterBounds.get(c);
+                    if (b) { rDone += (b.done || 0); rTot += (b.last.day - b.first.day + 1); }
+                  });
+                  const rPct = rTot ? Math.round((rDone / rTot) * 100) : 0;
+                  return `
+                    <div class="v189-rs-card is-${rm.tone}">
+                      <div class="v189-rs-top">
+                        <strong>${rm.name}</strong>
+                        <span>${rPct}%</span>
+                      </div>
+                      <div class="v189-rs-pills">
+                        ${rm.chs.map(c => {
+                          const b = chapterBounds.get(c);
+                          const cnt = b ? (b.last.day - b.first.day + 1) : 10;
+                          const d = b ? (b.done || 0) : 0;
+                          const stCls = d >= cnt && cnt > 0 ? 'is-done' : c === curDay.chapter ? 'is-cur' : '';
+                          return `<button type="button" class="v189-ch-pill ${stCls}" data-jump-chapter="${c}">${rm.isGoal ? '🏆 5.0' : 'C' + c}</button>`;
+                        }).join('')}
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>
+            `;
+          })()}
+        </section>
         ${renderDailyQuestsCard()}
       </div>
-
-      ${renderHomeVipBannerRow(allVocab.length)}
 
       <section class="home-path" aria-labelledby="home-path-title">
         ${(() => {
@@ -7464,43 +7517,91 @@ function renderFlashcards() {
   `;
 }
 
+function formatVocabPosVi(pos) {
+  const raw = String(pos || '').trim();
+  const low = raw.toLowerCase();
+  const map = {
+    'v': 'v. / động từ',
+    'v.': 'v. / động từ',
+    'n': 'n. / danh từ',
+    'n.': 'n. / danh từ',
+    'adj': 'adj. / tính từ',
+    'adj.': 'adj. / tính từ',
+    'adv': 'adv. / trạng từ',
+    'adv.': 'adv. / trạng từ',
+    'prep': 'prep. / giới từ',
+    'conj': 'conj. / liên từ',
+    'phr': 'phr. / cụm từ',
+    'phr v': 'phr.v / cụm động từ',
+    'idiom': 'idiom / thành ngữ'
+  };
+  return map[low] || raw || 'từ vựng';
+}
+
 function renderFlashcardInnerHtml(card) {
   const st = getVocabStatus(card.parentId ?? card.id);
+  const srsMeta = st === 'mastered'
+    ? { ratio: '3/3', pct: 100, label: 'Thuộc', cls: 'is-mastered' }
+    : st === 'learning'
+      ? { ratio: '2/3', pct: 66, label: 'Đang nhớ', cls: 'is-learning' }
+      : { ratio: '0/3', pct: 14, label: 'Mới học', cls: 'is-new' };
+  const posFull = formatVocabPosVi(card.pos);
+  const unitLabel = card.unit ? escapeHtml(card.unit) : 'Destination B1';
+  const senseTag = card.isMultiSense ? ` · Nghĩa ${card.senseIdx + 1}/${card.senseCount}` : '';
   return `
     <div class="flashcard-inner ${ui.fcFlipped ? 'flipped' : ''}">
-      <div class="flashcard-face">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <span class="badge badge-indigo">STT ${card.displayNo || card.parentId} · ${escapeHtml(card.pos || '')}${card.isMultiSense ? ` · Nghĩa ${card.senseIdx + 1}/${card.senseCount}` : ''}</span>
+      <div class="flashcard-face flashcard-front is-v189-front">
+        <div class="fc-v189-top">
+          <div class="fc-v189-pills">
+            <span class="fc-v189-badge">STT ${card.displayNo || card.parentId} · ${unitLabel}${senseTag}</span>
           </div>
-          ${statusBadgeHtml(st)}
+          <div class="fc-srs-ring-wrap ${srsMeta.cls}" title="Mức ghi nhớ SRS: ${srsMeta.label}">
+            <div class="fc-srs-ring" style="--srs-pct:${srsMeta.pct}%;">
+              <span>${srsMeta.ratio}</span>
+            </div>
+            <small>${srsMeta.label}</small>
+          </div>
         </div>
-        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:4px 0 18px;">
-          <div class="fc-word en-text">${escapeHtml(card.word)}</div>
-          ${card.ipa ? `<div class="fc-ipa">${escapeHtml(card.ipa)}</div>` : ''}
-          <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(card.word)}" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}"><i data-lucide="volume-2" width="16" height="16"></i> Nghe phát âm</button>
+
+        <div class="fc-v189-front-body">
+          <div class="fc-word fc-v189-word en-text">${escapeHtml(card.word)}</div>
+          <div class="fc-v189-meta-row">
+            ${card.ipa ? `<span class="fc-ipa fc-v189-ipa">${escapeHtml(card.ipa)}</span>` : ''}
+            <span class="fc-v189-pos-pill">${escapeHtml(posFull)}</span>
+          </div>
         </div>
-        <div style="text-align:center;font-size:13px;font-weight:700;color:var(--text-muted);">👆 Chạm vào thẻ để lật xem nghĩa & mẹo nhớ</div>
+
+        <div class="fc-v189-bottom-bar">
+          <div class="fc-v189-audio-group">
+            <button type="button" class="btn-3d btn-sky fc-v189-audio-btn" data-speak="${escapeHtml(card.word)}" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}">🔊 Giọng AI chuẩn</button>
+            <button type="button" class="fc-v189-slow-btn" data-speak="${escapeHtml(card.word)}" data-speak-rate="0.75" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}" title="Nghe chậm 0.75x">🐢 0.75x</button>
+          </div>
+          <span class="fc-v189-flip-hint">⇅ Chạm để lật dọc</span>
+        </div>
       </div>
-      <div class="flashcard-face flashcard-back">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <span class="badge badge-indigo en-text">${escapeHtml(card.word)} ${escapeHtml(card.cue || `(${card.pos})`)}</span>
-          <button type="button" class="btn-3d btn-white btn-sm" data-speak="${escapeHtml(card.example || card.word)}"><i data-lucide="volume-2" width="15" height="15"></i> Nghe ví dụ</button>
-        </div>
-        <div style="text-align:center;margin:10px 0;">
-          <div style="font-size:24px;font-weight:900;">
-            <span class="vocab-pos-pill">${escapeHtml(card.pos)}</span>${escapeHtml(card.meaning)}
+
+      <div class="flashcard-face flashcard-back is-v189-back">
+        <div class="fc-v189-top">
+          <span class="fc-v189-back-pill">💡 Nghĩa &amp; Ví dụ</span>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <button type="button" class="fc-v189-back-audio" data-speak="${escapeHtml(card.example || card.word)}">🔊 Nghe ví dụ</button>
+            <span class="fc-v189-flip-hint is-light">⇅ Lật lại</span>
           </div>
+        </div>
+
+        <div class="fc-v189-back-body">
+          <div class="fc-v189-back-word-row">
+            <span class="fc-v189-back-word en-text">${escapeHtml(card.word)}</span>
+            <span class="fc-v189-back-pos">${escapeHtml(card.pos || '')}</span>
+          </div>
+          <div class="fc-v189-back-meaning">${escapeHtml(card.meaning)}</div>
           ${card.example ? `
-            <div style="margin-top:8px;padding:9px 13px;border-radius:14px;background:var(--surface);border:1.5px solid var(--border);font-size:13px;color:var(--text-secondary);">
-              <div class="en-text" style="font-style:italic;">"${escapeHtml(card.example)}"</div>
-              ${card.exampleVi ? `<div style="margin-top:3px;font-size:12px;font-weight:700;color:var(--indigo-text);font-style:normal;">→ ${escapeHtml(card.exampleVi)}</div>` : ''}
+            <div class="fc-v189-example-box">
+              <div class="fc-v189-ex-en en-text">"${escapeHtml(card.example)}"</div>
+              ${card.exampleVi ? `<div class="fc-v189-ex-vi">→ ${escapeHtml(card.exampleVi)}</div>` : ''}
             </div>
           ` : ''}
-        </div>
-        <div class="stack-md" style="gap:7px;">
-          ${card.tip ? `<div style="padding:9px 13px;border-radius:14px;background:var(--amber-soft);color:var(--amber-text);font-size:12px;font-weight:700;">💡 ${escapeHtml(card.tip)}</div>` : ''}
-          
+          ${card.tip ? `<div class="fc-v189-tip-line">✨ Mẹo nhớ: ${escapeHtml(card.tip)}</div>` : ''}
         </div>
       </div>
     </div>
@@ -7548,27 +7649,36 @@ function renderFlashcardStage(card, total, pct) {
   }
   const realWordId = card.parentId ?? card.id;
   return `
-    <div class="flashcard-stage stack-md">
+    <div class="flashcard-stage is-v189-stage stack-md">
       <div class="fc-stage-topbar">
         <span id="fc-counter-label" class="fc-stage-counter" title="${escapeHtml(card.unit || 'Tự thêm')}">Thẻ <strong>${ui.fcIndex + 1} / ${total}</strong> · ${escapeHtml(card.unit || 'Tự thêm')}</span>
-        <span class="fc-stage-shortcuts">Space: lật · ←/→: chuyển thẻ · 1/2/3: đánh giá · S: nghe</span>
+        <span class="fc-stage-shortcuts">Space: lật dọc · ←/→: chuyển thẻ · 1/2/3: đánh giá · S: nghe</span>
       </div>
-      <div class="progress-track" style="height:10px;background:var(--border);"><div id="fc-progress-fill" class="progress-fill" style="width:${pct}%"></div></div>
-      <div class="perspective-scene" id="flashcard-flip-zone">
-        ${renderFlashcardInnerHtml(card)}
-      </div>
-      <div class="srs-grid">
-        <button type="button" class="btn-3d btn-rose" data-srs-rate="new" data-card-id="${realWordId}">1 · Chưa thuộc</button>
-        <button type="button" class="btn-3d btn-amber" data-srs-rate="learning" data-card-id="${realWordId}">2 · Hơi nhớ (+5 XP)</button>
-        <button type="button" class="btn-3d btn-green" data-srs-rate="mastered" data-card-id="${realWordId}">3 · Thuộc rồi! (+10 XP)</button>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <button type="button" id="fc-prev-btn" class="btn-3d btn-white btn-sm" ${ui.fcIndex <= 0 ? 'disabled' : ''}>← Thẻ trước</button>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="fc-edit-current-btn" class="btn-3d btn-white btn-sm" data-edit-word="${realWordId}">✏️ Sửa từ</button>
-          <button type="button" id="fc-delete-current-btn" class="btn-3d btn-white btn-sm" style="color:var(--rose-text);" data-delete-word="${realWordId}" title="Đã thuộc và không muốn ôn lại từ này nữa">🗑️ Xóa khỏi ôn</button>
+      <div class="progress-track" style="height:8px;background:rgba(255,255,255,0.65);"><div id="fc-progress-fill" class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="fc-deck-carousel">
+        <button type="button" id="fc-prev-btn" class="fc-side-arrow is-prev" aria-label="Thẻ trước" title="Thẻ trước (←)" ${ui.fcIndex <= 0 ? 'disabled' : ''}>‹</button>
+        <div class="perspective-scene fc-stacked-deck" id="flashcard-flip-zone">
+          ${renderFlashcardInnerHtml(card)}
         </div>
-        <button type="button" id="fc-next-btn" class="btn-3d btn-white btn-sm">Thẻ sau →</button>
+        <button type="button" id="fc-next-btn" class="fc-side-arrow is-next" aria-label="Thẻ sau" title="Thẻ sau (→)">›</button>
+      </div>
+      <div class="srs-grid is-v189-3d">
+        <button type="button" class="fc-srs-btn is-forgot" data-srs-rate="new" data-card-id="${realWordId}">
+          <strong>😟 Quên</strong>
+          <small>1 · Ôn lại ngay</small>
+        </button>
+        <button type="button" class="fc-srs-btn is-hard" data-srs-rate="learning" data-card-id="${realWordId}">
+          <strong>😐 Hơi nhớ</strong>
+          <small>2 · +5 XP · Ôn sớm</small>
+        </button>
+        <button type="button" class="fc-srs-btn is-good" data-srs-rate="mastered" data-card-id="${realWordId}">
+          <strong>✅ Thuộc lòng</strong>
+          <small>3 · +10 XP · Đã thuộc</small>
+        </button>
+      </div>
+      <div class="fc-v189-tools-row">
+        <button type="button" id="fc-edit-current-btn" class="btn-3d btn-white btn-sm" data-edit-word="${realWordId}">✏️ Sửa từ</button>
+        <button type="button" id="fc-delete-current-btn" class="btn-3d btn-white btn-sm" style="color:var(--rose-text);" data-delete-word="${realWordId}" title="Đã thuộc và không muốn ôn lại từ này nữa">🗑️ Xóa khỏi ôn</button>
       </div>
     </div>
   `;
@@ -9366,7 +9476,7 @@ document.addEventListener('click', async e => {
   if (target.closest('#accent-toggle-btn')) { state.accent = state.accent === 'en-GB' ? 'en-US' : 'en-GB'; saveState(); render(); return; }
   if (target.closest('#fc-shuffle-btn')) { ui.fcOrderIds = shuffleArr(getAllVocab().map(v => v.id)); ui.fcIndex = 0; ui.fcFlipped = false; if (ui.fcView === 'cards') updateFlashcardInPlace('next'); else render(); return; }
   if (target.closest('#fc-reset-filter-btn')) { ui.fcBatch = 'all'; ui.fcStatus = 'all'; ui.fcSearch = ''; ui.fcIndex = 0; render(); return; }
-  if (target.closest('#flashcard-flip-zone')) {
+  if (target.closest('#flashcard-flip-zone') && !target.closest('[data-speak], button')) {
     // Zero-flicker direct DOM vertical flip ONLY — NEVER re-render the page!
     ui.fcFlipped = !ui.fcFlipped;
     playSound('flip', state.soundEnabled);
@@ -12718,66 +12828,69 @@ function initHomeWorldMap360() {
   const trailLocked = document.getElementById('hino-wm-trail-locked');
   if (!vp || !stage || !nodesWrap || !fogGroup) return;
 
+  const W = 1600, H = 900;
   const unlockedCh = Math.max(1, parseInt(vp.dataset.unlockedCh || '1', 10));
+  // 13 logical stone-pad coordinates along the continuous S-curve road across 4 distinct biomes
   const NODES = [
-    { ch: 1, label: 'C1', realm: 'Vùng 1 · Thung lũng A2+', x: 165, y: 845, r: 220 },
-    { ch: 2, label: 'C2', realm: 'Vùng 1 · Thung lũng A2+', x: 265, y: 745, r: 220 },
-    { ch: 3, label: 'C3', realm: 'Vùng 1 · Thung lũng A2+', x: 210, y: 610, r: 220 },
-    { ch: 4, label: 'C4', realm: 'Vùng 1 · Thung lũng A2+', x: 350, y: 495, r: 220 },
-    { ch: 5, label: 'C5', realm: 'Vùng 2 · Núi Tuyết B1', x: 545, y: 660, r: 230 },
-    { ch: 6, label: 'C6', realm: 'Vùng 2 · Núi Tuyết B1', x: 715, y: 725, r: 230 },
-    { ch: 7, label: 'C7', realm: 'Vùng 2 · Núi Tuyết B1', x: 890, y: 625, r: 230 },
-    { ch: 8, label: 'C8', realm: 'Vùng 2 · Núi Tuyết B1', x: 1055, y: 520, r: 230 },
-    { ch: 9, label: 'C9', realm: 'Vùng 3 · Đỉnh Đá B1+', x: 1185, y: 385, r: 230 },
-    { ch: 10, label: 'C10', realm: 'Vùng 3 · Đỉnh Đá B1+', x: 1030, y: 270, r: 230 },
-    { ch: 11, label: 'C11', realm: 'Vùng 3 · Đỉnh Đá B1+', x: 855, y: 210, r: 230 },
-    { ch: 12, label: 'C12', realm: 'Vùng 4 · Thành Trì 5.0', x: 675, y: 185, r: 240 },
-    { ch: 13, label: '5.0', realm: 'Vùng 4 · Thành Trì 5.0', x: 545, y: 145, r: 240, isGoal: true }
+    { ch: 1,  label: 'C1',  realm: 'Vùng 1 · Thung lũng Xanh A2+',     x: 222,  y: 785, r: 235 },
+    { ch: 2,  label: 'C2',  realm: 'Vùng 1 · Thung lũng Xanh A2+',     x: 540,  y: 585, r: 235 },
+    { ch: 3,  label: 'C3',  realm: 'Vùng 1 · Thung lũng Xanh A2+',     x: 704,  y: 642, r: 235 },
+    { ch: 4,  label: 'C4',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 822,  y: 730, r: 240 },
+    { ch: 5,  label: 'C5',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1002, y: 774, r: 240 },
+    { ch: 6,  label: 'C6',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1372, y: 598, r: 240 },
+    { ch: 7,  label: 'C7',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1192, y: 496, r: 240 },
+    { ch: 8,  label: 'C8',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1012, y: 500, r: 240 },
+    { ch: 9,  label: 'C9',  realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 740,  y: 416, r: 245 },
+    { ch: 10, label: 'C10', realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 560,  y: 302, r: 245 },
+    { ch: 11, label: 'C11', realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 768,  y: 198, r: 245 },
+    { ch: 12, label: 'C12', realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 920,  y: 252, r: 245 },
+    { ch: 13, label: '5.0', realm: 'Vùng 4 · Thành Trì Hoàng Kim 5.0', x: 1168, y: 364, r: 265, isGoal: true }
   ];
 
-  // Fog-of-war organic circles
   fogGroup.innerHTML = NODES.filter(n => n.ch <= unlockedCh).map(n =>
     `<circle cx="${n.x}" cy="${n.y}" r="${n.r}" fill="url(#hinoFogBrush)" />`
   ).join('');
 
-  // Connected trail paths
   const toPath = (arr) => arr.length < 2 ? '' : 'M ' + arr.map(n => `${n.x} ${n.y}`).join(' L ');
   if (trailLocked) trailLocked.setAttribute('d', toPath(NODES));
   if (trailUnlocked) trailUnlocked.setAttribute('d', toPath(NODES.filter(n => n.ch <= unlockedCh)));
 
-  // Render chapter nodes
   nodesWrap.innerHTML = NODES.map(n => {
     const isDone = n.ch < unlockedCh;
     const isCur = n.ch === unlockedCh;
     const cls = isDone ? 'is-done' : isCur ? 'is-cur' : 'is-lock';
     const icon = n.isGoal ? '🏆' : isDone ? '✓' : isCur ? '★' : '🔒';
     return `
-      <button type="button" class="hino-wm-node ${cls}" data-wm-ch="${n.ch}" data-jump-chapter="${Math.min(12, n.ch)}" style="left:${(n.x / 1400) * 100}%;top:${(n.y / 1050) * 100}%;" title="${n.label} · ${n.realm}">
+      <button type="button" class="hino-wm-node ${cls}" data-wm-ch="${n.ch}" data-jump-chapter="${Math.min(12, n.ch)}" style="left:${(n.x / W) * 100}%;top:${(n.y / H) * 100}%;" title="${n.label} · ${n.realm}">
         <span class="hino-wm-tile">${icon}</span>
         <span class="hino-wm-lbl">${n.label}</span>
       </button>
     `;
   }).join('');
 
-  // Pan & Zoom state
-  let scale = 0.78;
-  let tx = 0;
-  let ty = 0;
+  // Fit full map cleanly on initial view, still allowing 360° pan + zoom!
+  const getFitScale = () => {
+    const vw = vp.clientWidth || 760;
+    const vh = vp.clientHeight || 420;
+    return Math.max(vw / W, vh / H);
+  };
+  let scale = getFitScale();
+  let tx = 0, ty = 0;
   const focusNode = NODES.find(n => n.ch === unlockedCh) || NODES[0];
   const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
   const applyTransform = () => {
-    const vw = vp.clientWidth || 720;
+    const vw = vp.clientWidth || 760;
     const vh = vp.clientHeight || 420;
-    const minScale = Math.max(vw / 1400, vh / 1050, 0.58);
-    scale = clamp(scale, minScale, 1.45);
-    const minX = Math.min(0, vw - 1400 * scale);
-    const minY = Math.min(0, vh - 1050 * scale);
+    const minScale = getFitScale();
+    scale = clamp(scale, minScale, 1.6);
+    const minX = Math.min(0, vw - W * scale);
+    const minY = Math.min(0, vh - H * scale);
     tx = clamp(tx, minX, 0);
     ty = clamp(ty, minY, 0);
     stage.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
   };
   const centerOn = (node) => {
-    const vw = vp.clientWidth || 720;
+    const vw = vp.clientWidth || 760;
     const vh = vp.clientHeight || 420;
     tx = vw / 2 - node.x * scale;
     ty = vh / 2 - node.y * scale;
@@ -12800,6 +12913,7 @@ function initHomeWorldMap360() {
     applyTransform();
   };
   const onUp = () => { dragging = false; };
+
   if (window._hinoWmAbort) window._hinoWmAbort.abort();
   const ac = new AbortController();
   window._hinoWmAbort = ac;
@@ -12812,11 +12926,11 @@ function initHomeWorldMap360() {
   vp.addEventListener('touchend', onUp, { signal: sig });
   vp.addEventListener('wheel', (e) => {
     e.preventDefault();
-    scale += e.deltaY < 0 ? 0.1 : -0.1;
+    scale += e.deltaY < 0 ? 0.12 : -0.12;
     applyTransform();
-  }, { passive: false });
+  }, { passive: false, signal: sig });
 
-  document.getElementById('hino-wm-zoom-in')?.addEventListener('click', () => { scale += 0.14; applyTransform(); });
-  document.getElementById('hino-wm-zoom-out')?.addEventListener('click', () => { scale -= 0.14; applyTransform(); });
-  document.getElementById('hino-wm-reset')?.addEventListener('click', () => { scale = 0.82; centerOn(focusNode); });
+  document.getElementById('hino-wm-zoom-in')?.addEventListener('click', () => { scale += 0.16; applyTransform(); }, { signal: sig });
+  document.getElementById('hino-wm-zoom-out')?.addEventListener('click', () => { scale -= 0.16; applyTransform(); }, { signal: sig });
+  document.getElementById('hino-wm-reset')?.addEventListener('click', () => { scale = getFitScale(); centerOn(focusNode); }, { signal: sig });
 }

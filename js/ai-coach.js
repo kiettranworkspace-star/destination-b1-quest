@@ -767,16 +767,7 @@ function buildOfflineTipFallback(word) {
   for (const [re, hint] of COMMON_COLLOCATION_HINTS) {
     if (re.test(clean)) return hint;
   }
-  if (/\s+(up|out|off|in|on|away|down|over|back|through|after|into|for|with)\b/i.test(clean)) {
-    return `Cụm động từ (Phrasal verb) "${clean}" — học nguyên cụm kèm 1 ví dụ ngắn để nhớ giới từ đi kèm.`;
-  }
-  if (/tion$|sion$|ment$|ness$|ity$/i.test(clean)) {
-    return `Danh từ (đuôi ${clean.match(/(tion|sion|ment|ness|ity)$/i)[0]}) · Thường đứng sau mạo từ a/an/the hoặc tính từ.`;
-  }
-  if (/ous$|ful$|less$|able$|ible$|ive$|al$/i.test(clean)) {
-    return `Tính từ (đuôi ${clean.match(/(ous|ful|less|able|ible|ive|al)$/i)[0]}) · Thường đứng sau "be" hoặc trước danh từ.`;
-  }
-  return `Ghi nhớ "${clean}" bằng cách ghép vào 1 câu thật về bản thân (lưu ý viết HOA "I" trong tiếng Anh).`;
+  return '';
 }
 
 const VALID_POS_CODES = new Set(['n', 'v', 'adj', 'adv', 'phr v', 'phr', 'prep', 'conj', 'idiom']);
@@ -916,7 +907,7 @@ Quy tắc QUAN TRỌNG:
      Sai: "Bộ phận của cây có màu sắc, thường có hương thơm", "Phát triển, nở rộ hoặc đạt đến giai đoạn tốt nhất".
   4. "example": 1 câu ví dụ tiếng Anh-Mỹ tự nhiên, trình độ B1 sử dụng đúng "${cleanWord}" theo đúng loại từ/nghĩa đó (luôn viết HOA đại từ "I").
   5. "exampleVi": Bản dịch tiếng Việt tự nhiên, sát nghĩa của chính câu "example" đó.
-  6. "tip": 1 mẹo nhớ / giới từ / ngữ cảnh dùng siêu ngắn gọn (8–16 từ tiếng Việt, viết HOA giới từ như depend ON, + V-ing).
+  6. "tip": ĐỂ TRỐNG "" nếu từ thông thường, dễ hiểu. CHỈ điền mẹo nhớ ngắn gọn (6–16 từ tiếng Việt) khi từ thực sự quan trọng/khó nhớ, có giới từ bắt buộc (vd: depend ON, apply FOR, + V-ing/+ to V) hoặc dễ nhầm nghĩa. TUYỆT ĐỐI KHÔNG viết câu chung chung kiểu "Ghi nhớ từ bằng cách ghép vào 1 câu".
   7. "unrelated": boolean, true chỉ cho nghĩa bổ sung cùng từ loại vượt qua quy tắc nghĩa hoàn toàn độc lập ở trên. Dùng false cho thẻ đầu tiên của mỗi từ loại.
 
 Trả về ONLY valid JSON (không markdown):
@@ -939,7 +930,7 @@ Trả về ONLY valid JSON (không markdown):
         meaning: String(s?.meaning || '').trim().replace(/[.。]+$/, ''),
         example: String(s?.example || '').trim(),
         exampleVi: String(s?.exampleVi || '').trim(),
-        tip: String(s?.tip || '').trim() || buildOfflineTipFallback(cleanWord),
+        tip: (/ghép vào 1 câu|bằng cách đặt câu/i.test(String(s?.tip || '')) ? '' : String(s?.tip || '').trim()) || buildOfflineTipFallback(cleanWord),
         unrelated: s?.unrelated === true
       }))
       .filter(s => {
