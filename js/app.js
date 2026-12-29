@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-163';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-163';
+} from './ai-coach.js?v=fix-164';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-164';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-163';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-163';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-164';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-164';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,7 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-163';
+} from './cloud-auth.js?v=fix-164';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-164';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -113,6 +114,7 @@ function createDefaultState() {
     rememberedIdiomIds: [], // ['id-001', ...] marked as remembered (sinks to bottom & available in Quick Review)
     vocabStatus: {},
     vocabMasteryStats: {},
+    dailyHistory: {},
     customVocab: [],
     vocabOverrides: {}, // { [id]: { word, pos, ipa, meaning, example, tip } }
     deletedVocabIds: [], // [id, ...]
@@ -652,7 +654,6 @@ function updateAccountHeaderUi() {
   const btn = document.getElementById('header-account-btn');
   const avatarEl = document.getElementById('header-account-avatar');
   const labelEl = document.getElementById('header-account-label');
-  const autoPill = document.getElementById('header-autosave-pill');
   const autoText = document.getElementById('header-autosave-text');
   if (!btn || !labelEl) return;
 
@@ -2253,7 +2254,15 @@ function awardXp(amount, anchorEl = null) {
   if (ui.tab === 'flashcards' || ui.tab === 'exercises' || amount === 10) {
     state.todayVocabActions = (state.todayVocabActions || 0) + 1;
   }
-  state.lastActiveDate = todayKey();
+  const dKey = todayKey();
+  state.lastActiveDate = dKey;
+  if (!state.dailyHistory || typeof state.dailyHistory !== 'object') state.dailyHistory = {};
+  const prevDay = state.dailyHistory[dKey] || { xp: 0, exercises: 0, words: 0 };
+  state.dailyHistory[dKey] = {
+    xp: Math.max(Number(prevDay.xp) || 0, Number(state.dailyXp) || 0),
+    exercises: Number(prevDay.exercises) || 0,
+    words: Number(prevDay.words) || 0
+  };
   saveState();
   updateHeaderStats();
   spawnXpBubble(amount, anchorEl);
@@ -2821,6 +2830,64 @@ function renderDailyQuestsCard() {
         </div>
       </div>
     </section>`;
+}
+
+
+function renderWeeklyProgressChart() {
+  const days = [];
+  const goal = Math.max(10, Number(state.dailyGoal) || 100);
+  const hist = (state.dailyHistory && typeof state.dailyHistory === 'object') ? state.dailyHistory : {};
+  const now = new Date();
+  const wk = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  let maxXp = goal;
+  let total7Xp = 0;
+  let total7Ex = 0;
+  const tKey = todayKey();
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(now.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const entry = hist[key] || {};
+    const xpVal = key === tKey
+      ? Math.max(Number(entry.xp) || 0, Number(state.dailyXp) || 0)
+      : (Number(entry.xp) || 0);
+    const exVal = Number(entry.exercises) || 0;
+    if (xpVal > maxXp) maxXp = xpVal;
+    total7Xp += xpVal;
+    total7Ex += exVal;
+    days.push({
+      key,
+      label: wk[d.getDay()],
+      dateLabel: `${d.getDate()}/${d.getMonth() + 1}`,
+      xp: xpVal,
+      exercises: exVal,
+      isToday: key === tKey,
+      hitGoal: xpVal >= goal
+    });
+  }
+
+  return `
+    <div class="home-week-chart" aria-label="Biểu đồ tiến độ 7 ngày gần nhất">
+      <div class="home-week-head">
+        <span>7 ngày gần đây</span>
+        <strong>${total7Xp.toLocaleString('vi-VN')} XP · ${total7Ex} câu</strong>
+      </div>
+      <div class="home-week-bars">
+        ${days.map(d => {
+          const pct = d.xp > 0 ? Math.max(10, Math.round((d.xp / maxXp) * 100)) : 4;
+          const cls = `home-week-bar-fill${d.hitGoal ? ' is-goal' : ''}${d.isToday ? ' is-today' : ''}`;
+          return `
+            <div class="home-week-col" title="${d.dateLabel}: ${d.xp} XP · ${d.exercises} câu bài tập">
+              <span class="home-week-val">${d.xp > 0 ? d.xp : ''}</span>
+              <div class="home-week-track">
+                <div class="${cls}" style="height:${pct}%"></div>
+              </div>
+              <span class="home-week-lbl${d.isToday ? ' is-today' : ''}">${d.label}</span>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>`;
 }
 
 function renderHomeMetric({ icon, label, value, total, tone }) {
@@ -3909,6 +3976,7 @@ function renderDailyPath() {
             <div class="home-metric-text"><span>Mục tiêu hôm nay</span><strong>${dailyXp}<small> / ${state.dailyGoal} XP</small></strong></div>
             <progress value="${Math.min(dailyXp, state.dailyGoal)}" max="${state.dailyGoal}" aria-label="Mục tiêu XP hôm nay"></progress>
           </div>
+          ${renderWeeklyProgressChart()}
           <details class="home-settings" ${ui.homeSettingsOpen ? 'open' : ''}>
             <summary><i data-lucide="sliders-horizontal" aria-hidden="true"></i> Tùy chỉnh &amp; Sao lưu <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
             <div class="home-settings-fields">
@@ -5891,7 +5959,10 @@ function getFilteredVocab() {
   const all = getAllVocab();
   let list = all.filter(item => {
     const st = getVocabStatus(item.id);
-    if (ui.fcStatus !== 'all' && st !== ui.fcStatus) return false;
+    if (ui.fcStatus === 'weak') {
+      const mStat = getVocabMasteryStat(item.id);
+      if (!((Number(mStat.totalWrong) || 0) > 0 || (Number(mStat.masteredReviewWrongs) || 0) > 0)) return false;
+    } else if (ui.fcStatus !== 'all' && st !== ui.fcStatus) return false;
     if (ui.fcSearch.trim()) {
       const q = ui.fcSearch.trim().toLowerCase();
       if (!`${item.word} ${item.meaning} ${item.tip || ''} ${item.unit || ''}`.toLowerCase().includes(q)) return false;
@@ -5903,6 +5974,13 @@ function getFilteredVocab() {
     list.sort((a, b) => (orderMap.get(a.id) ?? -1) - (orderMap.get(b.id) ?? -1));
   } else if (ui.fcSort === 'oldest') {
     list.sort((a, b) => a.id - b.id);
+  } else if (ui.fcStatus === 'weak') {
+    list.sort((a, b) => {
+      const sa = getVocabMasteryStat(a.id), sb = getVocabMasteryStat(b.id);
+      const wa = (Number(sa.totalWrong) || 0) + (Number(sa.masteredReviewWrongs) || 0) * 2;
+      const wb = (Number(sb.totalWrong) || 0) + (Number(sb.masteredReviewWrongs) || 0) * 2;
+      return wb - wa || b.id - a.id;
+    });
   } else {
     list.sort((a, b) => b.id - a.id);
   }
@@ -6170,196 +6248,6 @@ function buildScrambleQuestion(card, idx) {
   return q;
 }
 
-
-// v162: Full-Sentence Essay Translation Exercise (Vietnamese → English, contractions + synonyms + AI semantic check)
-function expandEnglishContractions(raw) {
-  let s = String(raw || '').toLowerCase()
-    .replace(/[’‘`]/g, "'")
-    .replace(/[“”"]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  const rules = [
-    [/\bwon't\b/g, 'will not'],
-    [/\bcan't\b/g, 'cannot'],
-    [/\bshan't\b/g, 'shall not'],
-    [/\bain't\b/g, 'is not'],
-    [/\blet's\b/g, 'let us'],
-    [/\bi'm\b/g, 'i am'],
-    [/\byou're\b/g, 'you are'],
-    [/\bwe're\b/g, 'we are'],
-    [/\bthey're\b/g, 'they are'],
-    [/\bhe's\b/g, 'he is'],
-    [/\bshe's\b/g, 'she is'],
-    [/\bit's\b/g, 'it is'],
-    [/\bthat's\b/g, 'that is'],
-    [/\bthere's\b/g, 'there is'],
-    [/\bhere's\b/g, 'here is'],
-    [/\bwhat's\b/g, 'what is'],
-    [/\bwho's\b/g, 'who is'],
-    [/\bwhere's\b/g, 'where is'],
-    [/\bdon't\b/g, 'do not'],
-    [/\bdoesn't\b/g, 'does not'],
-    [/\bdidn't\b/g, 'did not'],
-    [/\bisn't\b/g, 'is not'],
-    [/\baren't\b/g, 'are not'],
-    [/\bwasn't\b/g, 'was not'],
-    [/\bweren't\b/g, 'were not'],
-    [/\bhaven't\b/g, 'have not'],
-    [/\bhasn't\b/g, 'has not'],
-    [/\bhadn't\b/g, 'had not'],
-    [/\bwouldn't\b/g, 'would not'],
-    [/\bshouldn't\b/g, 'should not'],
-    [/\bcouldn't\b/g, 'could not'],
-    [/\bmustn't\b/g, 'must not'],
-    [/\bi've\b/g, 'i have'],
-    [/\byou've\b/g, 'you have'],
-    [/\bwe've\b/g, 'we have'],
-    [/\bthey've\b/g, 'they have'],
-    [/\bi'll\b/g, 'i will'],
-    [/\byou'll\b/g, 'you will'],
-    [/\bwe'll\b/g, 'we will'],
-    [/\bthey'll\b/g, 'they will'],
-    [/\bhe'll\b/g, 'he will'],
-    [/\bshe'll\b/g, 'she will'],
-    [/\bit'll\b/g, 'it will'],
-    [/\bi'd\b/g, 'i would'],
-    [/\byou'd\b/g, 'you would'],
-    [/\bwe'd\b/g, 'we would'],
-    [/\bthey'd\b/g, 'they would'],
-    [/\bhe'd\b/g, 'he would'],
-    [/\bshe'd\b/g, 'she would'],
-    [/\bgonna\b/g, 'going to'],
-    [/\bwanna\b/g, 'want to'],
-    [/\bcannot\b/g, 'can not'],
-    [/\ba lot of\b/g, 'lots of'],
-    [/\bcolour\b/g, 'color'],
-    [/\bfavour\b/g, 'favor'],
-    [/\brealise\b/g, 'realize'],
-    [/\borganise\b/g, 'organize'],
-    [/\bmemorise\b/g, 'memorize'],
-    [/\bprogramme\b/g, 'program'],
-    [/\bcentre\b/g, 'center'],
-    [/\btravelling\b/g, 'traveling'],
-    [/\bcancelled\b/g, 'canceled'],
-    [/\bapologise\b/g, 'apologize'],
-    [/\bpractise\b/g, 'practice'],
-    [/\bautumn\b/g, 'fall'],
-    [/\bflat\b/g, 'apartment']
-  ];
-  for (const [re, rep] of rules) s = s.replace(re, rep);
-  return s.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-}
-
-const ESSAY_SYNONYM_GROUPS = [
-  ['big', 'large', 'huge'],
-  ['small', 'little', 'tiny'],
-  ['fast', 'quick', 'rapid'],
-  ['buy', 'purchase'],
-  ['help', 'assist', 'support'],
-  ['ask', 'request'],
-  ['good', 'great', 'nice'],
-  ['bad', 'terrible', 'awful'],
-  ['start', 'begin'],
-  ['finish', 'complete'],
-  ['very', 'really', 'extremely'],
-  ['many', 'numerous'],
-  ['recommend', 'suggest', 'advise'],
-  ['fix', 'repair'],
-  ['use', 'utilize'],
-  ['show', 'display'],
-  ['smart', 'clever', 'intelligent'],
-  ['happy', 'glad', 'pleased'],
-  ['angry', 'mad', 'upset'],
-  ['afraid', 'scared'],
-  ['important', 'essential', 'crucial'],
-  ['difficult', 'hard', 'tough'],
-  ['easy', 'simple'],
-  ['job', 'work'],
-  ['shop', 'store'],
-  ['photo', 'picture', 'image'],
-  ['house', 'home'],
-  ['movie', 'film'],
-  ['kids', 'children'],
-  ['car', 'vehicle', 'automobile'],
-  ['almost', 'nearly'],
-  ['also', 'too'],
-  ['maybe', 'perhaps'],
-  ['often', 'frequently'],
-  ['usually', 'normally'],
-  ['need', 'require'],
-  ['like', 'enjoy'],
-  ['understand', 'comprehend'],
-  ['talk', 'speak', 'chat'],
-  ['give', 'provide', 'offer'],
-  ['get', 'receive', 'obtain'],
-  ['choose', 'select', 'pick'],
-  ['keep', 'maintain'],
-  ['change', 'modify', 'alter'],
-  ['improve', 'enhance'],
-  ['reduce', 'decrease', 'lower'],
-  ['increase', 'raise', 'boost'],
-  ['problem', 'issue'],
-  ['idea', 'thought'],
-  ['answer', 'reply', 'respond'],
-  ['trip', 'journey'],
-  ['holiday', 'vacation'],
-  ['check', 'verify'],
-  ['postpone', 'delay'],
-  ['immediately', 'instantly'],
-  ['speak', 'talk']
-];
-const ESSAY_SYNONYM_MAP = (() => {
-  const m = new Map();
-  ESSAY_SYNONYM_GROUPS.forEach((grp, idx) => {
-    const canon = grp[0];
-    grp.forEach(w => m.set(w, canon));
-  });
-  return m;
-})();
-
-function canonicalizeEssayTokens(expandedStr) {
-  return String(expandedStr || '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .map(w => ESSAY_SYNONYM_MAP.get(w) || w);
-}
-
-function evaluateEssayLocally(userRaw, targetRaw) {
-  const uNorm = expandEnglishContractions(userRaw);
-  const tNorm = expandEnglishContractions(targetRaw);
-  if (!uNorm) return { matched: false, correct: false, noteVi: '', similarity: 0 };
-
-  if (uNorm === tNorm) {
-    const rawExact = String(userRaw || '').trim().toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-    const tgtExact = String(targetRaw || '').trim().toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-    return {
-      matched: true,
-      correct: true,
-      noteVi: rawExact === tgtExact ? '' : 'Chấp nhận dạng viết tắt / chính tả Anh–Mỹ tương đương!',
-      similarity: 1
-    };
-  }
-
-  const uCanon = canonicalizeEssayTokens(uNorm);
-  const tCanon = canonicalizeEssayTokens(tNorm);
-  if (uCanon.join(' ') === tCanon.join(' ')) {
-    return {
-      matched: true,
-      correct: true,
-      noteVi: 'Chính xác! Chấp nhận từ đồng nghĩa / cách diễn đạt tương đương.',
-      similarity: 0.98
-    };
-  }
-
-  // Soft bag-of-words similarity for offline fallback when no Gemini API key is configured
-  const tSet = new Set(tCanon);
-  const uSet = new Set(uCanon);
-  let overlap = 0;
-  for (const w of uSet) if (tSet.has(w)) overlap++;
-  const denom = Math.max(tSet.size, uSet.size, 1);
-  const similarity = overlap / denom;
-  return { matched: false, correct: false, noteVi: '', similarity };
-}
 
 function buildEssayQuestion(card, idx) {
   let rawEn = String(card?.example || '').trim().replace(/^["']|["']$/g, '');
@@ -6642,6 +6530,18 @@ function recordVocabExerciseOutcome(q, isCorrect, roundMode = 'mix') {
   if (pid === undefined || pid === null) return;
   const now = new Date().toISOString();
   const stat = getVocabMasteryStat(pid);
+  // v164: Track daily exercise activity in dailyHistory (synced across devices)
+  const exDayKey = todayKey();
+  if (!state.dailyHistory || typeof state.dailyHistory !== 'object') state.dailyHistory = {};
+  const prevExDay = state.dailyHistory[exDayKey] || { xp: 0, exercises: 0, words: 0 };
+  state.dailyHistory[exDayKey] = {
+    xp: Math.max(Number(prevExDay.xp) || 0, Number(state.dailyXp) || 0),
+    exercises: (Number(prevExDay.exercises) || 0) + 1,
+    words: (Number(prevExDay.words) || 0) + (isCorrect ? 1 : 0)
+  };
+  if (!isCorrect) {
+    setVocabMasteryStat(pid, { totalWrong: (Number(stat.totalWrong) || 0) + 1 });
+  }
 
   if (roundMode === 'mastered_review') {
     if (isCorrect) {
@@ -7500,6 +7400,7 @@ function renderFlashcards() {
               <option value="new" ${ui.fcStatus === 'new' ? 'selected' : ''}>Chưa thuộc</option>
               <option value="learning" ${ui.fcStatus === 'learning' ? 'selected' : ''}>Đang nhớ</option>
               <option value="mastered" ${ui.fcStatus === 'mastered' ? 'selected' : ''}>Đã thuộc</option>
+              <option value="weak" ${ui.fcStatus === 'weak' ? 'selected' : ''}>⚠️ Từ hay sai (${getAllVocab().filter(v => { const m = getVocabMasteryStat(v.id); return (Number(m.totalWrong) || 0) > 0 || (Number(m.masteredReviewWrongs) || 0) > 0; }).length})</option>
             </select>
             <select id="fc-sort-select" class="select-field fc-select-v94" title="Sắp xếp thứ tự từ vựng">
               <option value="newest" ${ui.fcSort === 'newest' ? 'selected' : ''}>🆕 Mới nhất → Cũ nhất</option>

@@ -717,6 +717,22 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
     };
   }
 
+  // v164: Merge dailyHistory (7-day+ XP & exercise chart) keeping the higher count per date key
+  const mergedDailyHistory = {};
+  const dKeys = new Set([
+    ...Object.keys(older.dailyHistory || {}),
+    ...Object.keys(newer.dailyHistory || {})
+  ]);
+  for (const dk of dKeys) {
+    const oD = older.dailyHistory?.[dk] || {};
+    const nD = newer.dailyHistory?.[dk] || {};
+    mergedDailyHistory[dk] = {
+      xp: Math.max(Number(oD.xp) || 0, Number(nD.xp) || 0),
+      exercises: Math.max(Number(oD.exercises) || 0, Number(nD.exercises) || 0),
+      words: Math.max(Number(oD.words) || 0, Number(nD.words) || 0)
+    };
+  }
+
   // Merge unitNotes (keep non-empty notes from both; newer wins if both non-empty)
   const mergedUnitNotes = { ...(older.unitNotes || {}) };
   for (const [k, note] of Object.entries(newer.unitNotes || {})) {
@@ -801,6 +817,7 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
     vocabStatus: mergedVocabStatus,
     vocabOverrides: mergedVocabOverrides,
     vocabMasteryStats: mergedMasteryStats,
+    dailyHistory: mergedDailyHistory,
     unitNotes: mergedUnitNotes,
     bookDrafts: mergedBookDrafts,
     studySession: latestSession || null,
