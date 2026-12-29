@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-192';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-192';
+} from './ai-coach.js?v=fix-193';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-193';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-192';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-192';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-193';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-193';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-192';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-192';
+} from './cloud-auth.js?v=fix-193';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-193';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,8 +38,8 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-192';
-import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-192';
+} from './big-update-kit.js?v=fix-193';
+import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-193';
 import {
   REVIEW_STAGES,
   compareSpeechOrDictation,
@@ -47,8 +47,8 @@ import {
   buildMiniB1Exam,
   gradeMiniB1Exam,
   computePaceForecast
-} from './big-update-modes.js?v=fix-192';
-import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-192';
+} from './big-update-modes.js?v=fix-193';
+import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-193';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -1024,7 +1024,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-192';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-193';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -1044,7 +1044,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-192',
+        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-193',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -1079,7 +1079,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.webp?v=fix-192`,
+        src: `assets/streaks/${t.id}.webp?v=fix-193`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -1104,7 +1104,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-192'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-193'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -1119,7 +1119,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-192'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-193'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -2533,13 +2533,13 @@ function updateHeaderStats() {
 
 const TAB_CAPY_MOOD = {
   path: 'assets/capy-laptop-nobg.png',
-  pdfstudy: 'assets/capy-study-nobg.png',
+  pdfstudy: 'assets/capy-idle/08-hoc-bai.webp?v=fix-117',
   comm: 'assets/capy-laptop-nobg.png',
   idioms: 'assets/capy-camera-nobg.png',
   flashcards: 'assets/capy-camera-nobg.png',
-  exercises: 'assets/capy-study-nobg.png',
+  exercises: 'assets/capy-idle/08-hoc-bai.webp?v=fix-117',
   practice: 'assets/capy-chef-nobg.png',
-  errors: 'assets/capy-study-nobg.png'
+  errors: 'assets/capy-idle/08-hoc-bai.webp?v=fix-117'
 };
 
 const CAPY_GALLERY = [
@@ -2837,7 +2837,7 @@ function owlSvgMarkup() {
    ============================================================================ */
 const CAPY_STICKERS = {
   laptop: 'assets/capy-laptop-nobg.png',
-  study: 'assets/capy-study-nobg.png',
+  study: 'assets/capy-idle/08-hoc-bai.webp?v=fix-117',
   camera: 'assets/capy-camera-nobg.png',
   chef: 'assets/capy-chef-nobg.png'
 };
@@ -2901,7 +2901,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-192'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-193'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2932,7 +2932,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-192'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-193'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -3086,20 +3086,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.webp?v=fix-192',
-  2: 'assets/ranks/rank-shield.webp?v=fix-192',
-  3: 'assets/ranks/rank-target.webp?v=fix-192',
-  4: 'assets/ranks/rank-flame.webp?v=fix-192',
-  5: 'assets/ranks/rank-bolt.webp?v=fix-192',
-  6: 'assets/ranks/rank-crown.webp?v=fix-192',
-  7: 'assets/ranks/ach-laurel.webp?v=fix-192',
-  8: 'assets/ranks/ach-grad.webp?v=fix-192',
-  9: 'assets/ranks/ach-gem.webp?v=fix-192',
-  10: 'assets/ranks/ach-rocket.webp?v=fix-192',
-  11: 'assets/ranks/rank-trophy.webp?v=fix-192',
-  12: 'assets/ranks/ach-star.webp?v=fix-192',
-  13: 'assets/ranks/ach-dragon.webp?v=fix-192',
-  14: 'assets/ranks/ach-capyking.webp?v=fix-192'
+  1: 'assets/ranks/ach-capy.webp?v=fix-193',
+  2: 'assets/ranks/rank-shield.webp?v=fix-193',
+  3: 'assets/ranks/rank-target.webp?v=fix-193',
+  4: 'assets/ranks/rank-flame.webp?v=fix-193',
+  5: 'assets/ranks/rank-bolt.webp?v=fix-193',
+  6: 'assets/ranks/rank-crown.webp?v=fix-193',
+  7: 'assets/ranks/ach-laurel.webp?v=fix-193',
+  8: 'assets/ranks/ach-grad.webp?v=fix-193',
+  9: 'assets/ranks/ach-gem.webp?v=fix-193',
+  10: 'assets/ranks/ach-rocket.webp?v=fix-193',
+  11: 'assets/ranks/rank-trophy.webp?v=fix-193',
+  12: 'assets/ranks/ach-star.webp?v=fix-193',
+  13: 'assets/ranks/ach-dragon.webp?v=fix-193',
+  14: 'assets/ranks/ach-capyking.webp?v=fix-193'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3233,7 +3233,7 @@ function renderHomeVipBannerRow(vocabCount) {
         <div class="ex-vip-foot">
           <span class="ex-cta">Làm bài tập ngay <i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
         </div>
-        <img class="ex-capy-corner" src="assets/capy-study-nobg.png" alt="" aria-hidden="true" />
+        <img class="ex-capy-corner" src="assets/capy-idle/08-hoc-bai.webp?v=fix-117" alt="" aria-hidden="true" />
       </button>
 
       <div class="skill-hero-wrap is-vip-card">
@@ -4027,7 +4027,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-192" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-193" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -10798,7 +10798,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-192" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-193" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
@@ -11009,7 +11009,9 @@ function startLiveAiExamTimer() {
 async function triggerLiveAiExamGeneration(deck = []) {
   if (liveAiExamState.loading) return;
   stopLiveAiExamTimer();
+  const reqId = (liveAiExamState.reqSeq = (liveAiExamState.reqSeq || 0) + 1);
   liveAiExamState.loading = true;
+  liveAiExamState.loadSec = 0;
   liveAiExamState.error = '';
   liveAiExamState.exam = null;
   liveAiExamState.answers = {};
@@ -11017,11 +11019,24 @@ async function triggerLiveAiExamGeneration(deck = []) {
   liveAiExamState.remainingSec = AI_EXAM_MAX_SECONDS;
   liveAiExamState.finished = false;
   liveAiExamState.timedOut = false;
+  if (liveAiExamState.loadTimerId) clearInterval(liveAiExamState.loadTimerId);
+  liveAiExamState.loadTimerId = setInterval(() => {
+    if (!liveAiExamState.loading || liveAiExamState.reqSeq !== reqId) {
+      clearInterval(liveAiExamState.loadTimerId);
+      liveAiExamState.loadTimerId = null;
+      return;
+    }
+    liveAiExamState.loadSec = (liveAiExamState.loadSec || 0) + 1;
+    const el = document.getElementById('ai-exam-load-sec');
+    if (el) el.textContent = `${liveAiExamState.loadSec}s`;
+  }, 1000);
   render();
 
   try {
     const words = (deck || []).map(c => c?.word).filter(Boolean);
     const exam = await generateLiveIeltsToeicExam({ vocabWords: words, count: 5 });
+    if (liveAiExamState.reqSeq !== reqId) return;
+    if (liveAiExamState.loadTimerId) { clearInterval(liveAiExamState.loadTimerId); liveAiExamState.loadTimerId = null; }
     liveAiExamState.exam = exam;
     liveAiExamState.loading = false;
     liveAiExamState.remainingSec = AI_EXAM_MAX_SECONDS;
@@ -11032,6 +11047,8 @@ async function triggerLiveAiExamGeneration(deck = []) {
       prefetchEnglishSpeech(exam.questions[0].audioText);
     }
   } catch (err) {
+    if (liveAiExamState.reqSeq !== reqId) return;
+    if (liveAiExamState.loadTimerId) { clearInterval(liveAiExamState.loadTimerId); liveAiExamState.loadTimerId = null; }
     liveAiExamState.loading = false;
     liveAiExamState.error = err?.message || 'Không thể kết nối Gemini AI lúc này. Sếp kiểm tra lại API Key nhé!';
     render();
@@ -11073,10 +11090,14 @@ function renderLiveAiExamPanel(modeBar, deck) {
     return `
       <section class="card fc-ex-card stack-md">
         ${modeBar}
-        <div class="ai-exam-loading">
-          <div class="ai-exam-spinner" aria-hidden="true"></div>
-          <div class="ai-exam-loading-title">✨ Gemini AI đang ra đề thi IELTS / TOEIC trực tiếp...</div>
-          <div class="ai-exam-loading-sub">Đề hoàn toàn mới theo xu hướng ra đề mới nhất · Làm bài thoải mái, không giới hạn thời gian.</div>
+        <div class="ai-exam-loading is-studio-v193">
+          <div class="ai-exam-load-visual">
+            <img class="ai-exam-load-capy" src="assets/capy-idle/09-laptop-va-ly.webp?v=fix-117" alt="" aria-hidden="true" />
+            <div class="ai-exam-spinner" aria-hidden="true"></div>
+          </div>
+          <div class="ai-exam-loading-title">✨ Gemini AI đang biên soạn 5 câu IELTS / TOEIC...</div>
+          <div class="ai-exam-loading-sub">Chế độ siêu tốc (không thinking) · Đã chạy <strong id="ai-exam-load-sec">${liveAiExamState.loadSec || 0}s</strong></div>
+          <button type="button" class="bu-studio-pill" id="ai-exam-cancel-btn">✕ Hủy tạo đề</button>
         </div>
       </section>`;
   }
@@ -11214,6 +11235,15 @@ document.addEventListener('click', (e) => {
     stopLiveAiExamTimer();
   }
 
+  if (e.target.closest('#ai-exam-cancel-btn')) {
+    e.preventDefault();
+    liveAiExamState.reqSeq = (liveAiExamState.reqSeq || 0) + 1;
+    if (liveAiExamState.loadTimerId) { clearInterval(liveAiExamState.loadTimerId); liveAiExamState.loadTimerId = null; }
+    liveAiExamState.loading = false;
+    liveAiExamState.error = '';
+    render();
+    return;
+  }
   if (e.target.closest('#ai-exam-start-btn')) {
     e.preventDefault();
     playSound('click', state.soundEnabled);
@@ -12501,8 +12531,9 @@ function renderBigUpdateModePanel(activeMode, modeBar, deck) {
               </div>
             </div>
             <div class="bu-b1-hero-art" aria-hidden="true">
-              <img class="bu-b1-trophy" src="assets/ranks/rank-trophy.webp?v=fix-192" alt="" />
-              <img class="bu-b1-capy" src="assets/capy-study-nobg.png" alt="" />
+              <div class="bu-b1-art-halo">
+                <img class="bu-b1-capy" src="assets/capy-idle/08-hoc-bai.webp?v=fix-117" alt="" />
+              </div>
             </div>
           </div>
 
@@ -12758,7 +12789,7 @@ document.addEventListener('click', (e) => {
     startVoiceCapture({
       lang: 'en-US',
       onInterim: (txt) => { st.transcript = txt; const b = document.querySelector('.bu-transcript-box strong'); if (b) b.textContent = `"${txt}"`; },
-      onFinal: (txt) => {
+      onResult: (txt) => {
         st.listening = false;
         st.transcript = txt || st.transcript;
         const wasPassed = st.result?.passed;

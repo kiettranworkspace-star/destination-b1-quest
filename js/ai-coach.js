@@ -1217,48 +1217,34 @@ export async function generateLiveIeltsToeicExam({ vocabWords = [], count = 5 } 
   const sampleVocab = (vocabWords || [])
     .filter(Boolean)
     .sort(() => Math.random() - 0.5)
-    .slice(0, 14)
+    .slice(0, 8)
     .join(', ');
   const seed = Math.floor(100000 + Math.random() * 900000);
 
-  const prompt = `You are a senior IELTS & TOEIC exam writer creating a LIVE, brand-new ${count}-question mock test for a Vietnamese B1 learner aiming for IELTS 5.0 / TOEIC 550–650 as of ${monthYear}.
-Randomization seed: #${seed} (every call MUST produce completely fresh scenarios, sentences, and questions — never repeat clichés).
-Learner's active B1 vocabulary pool (weave 2–3 of these naturally if helpful): ${sampleVocab || 'affect, ensure, consistently, schedule, deadline, policy, budget, trend'}.
+  const prompt = `Create a fresh ${count}-question IELTS/TOEIC B1 mini-test (${monthYear}, seed #${seed}). Optionally weave 2 words from: ${sampleVocab || 'affect, ensure, schedule, deadline, policy, budget'}.
+5 formats in order:
+1) "TOEIC Part 5 · Ngữ pháp & Từ loại" (workplace sentence with _____)
+2) "TOEIC Part 5 · Collocation & Giới từ" (office collocation/phrasal verb with _____)
+3) "TOEIC Part 2 · Phản xạ Nghe" (1-sentence spoken question in "audioText", short instruction in "prompt", 4 short spoken replies in "options")
+4) "TOEIC Part 6 · Email ngắn" (2-sentence office notice with _____ in "passage", short question in "prompt")
+5) "IELTS Reading · Mini Passage" (2–3 sentence ${now.getFullYear()} trend passage in "passage", 1 paraphrase MCQ in "prompt")
 
-Generate EXACTLY ${count} questions covering these 5 high-yield ${now.getFullYear()} IELTS & TOEIC formats:
-1. Question 1: "TOEIC Part 5 · Ngữ pháp & Từ loại" (realistic workplace/business incomplete sentence with 4 close distractors).
-2. Question 2: "TOEIC Part 5 · Collocation & Giới từ" (high-frequency B1 collocation/phrasal verb in modern office/remote-work context).
-3. Question 3: "TOEIC Part 2 · Phản xạ Nghe (Best Response)" — provide a short realistic spoken question/statement in "audioText" (1 sentence), put a brief listening instruction in "prompt", and provide 4 short natural spoken responses in "options" (only 1 fits naturally, no obvious word-repeat traps).
-4. Question 4: "TOEIC Part 6 · Email / Thông báo ngắn" — provide a crisp 2–3 sentence modern workplace email/notice with a blank "_____" in "passage", and ask which word/phrase best completes it.
-5. Question 5: "IELTS Reading · Mini Passage (MCQ)" — provide a concise 3-sentence academic/everyday trend passage (technology, environment, urban life, or study habits in ${now.getFullYear()}) in "passage", and 1 comprehension/paraphrase question in "prompt".
+Keep all text crisp. Each item needs: format, passage ("" if unused), audioText ("" if unused), prompt, options (4 concise strings), answer (0-3), explainVi (1 concise Vietnamese sentence), examTrapVi (1 short Vietnamese trap tip).
+Return ONLY raw JSON:
+{"examTitle":"Đề thi nhanh IELTS / TOEIC Live · ${monthYear}","questions":[{"format":"","passage":"","audioText":"","prompt":"","options":["","","",""],"answer":0,"explainVi":"","examTrapVi":""}]}`;
 
-RULES:
-- Return EXACTLY ${count} items inside "questions" — never fewer than ${count}!
-- Every question MUST have a non-empty "prompt", exactly 4 concise "options", and 1 unambiguously correct "answer" index (0, 1, 2, or 3).
-- Keep passages concise (2–3 sentences max) and natural.
-- "explainVi" and "examTrapVi" MUST be sharp, concise Vietnamese (1–2 sentences) explaining why the answer is right and what common exam trap to avoid.
-
-Return ONLY valid JSON (no markdown fences, no commentary):
-{
-  "examTitle": "Đề thi nhanh IELTS / TOEIC Live · ${monthYear}",
-  "questions": [
-    {
-      "format": "TOEIC Part 5 · Ngữ pháp & Từ loại",
-      "passage": "",
-      "audioText": "",
-      "prompt": "The regional manager asked the team to _____ the quarterly report before Friday afternoon.",
-      "options": ["submit", "submission", "submitted", "submitting"],
-      "answer": 0,
-      "explainVi": "Cấu trúc 'ask somebody to + V-infinitive' nên cần động từ nguyên mẫu 'submit'.",
-      "examTrapVi": "Hay nhầm với danh từ 'submission' nếu đọc lướt không nhìn chữ 'to'."
-    }
-  ]
-}`;
+  const cachedFast = loadCachedFastGraderModels() || [];
+  const savedModel = getSavedGeminiModel() || DEFAULT_GEMINI_MODEL;
+  const preferredModel = cachedFast[0] || savedModel;
+  const fallbackModels = [...new Set([...cachedFast, savedModel])].filter(m => m && m !== preferredModel);
 
   const raw = await callGeminiWithAutoFallback(prompt, apiKey, {
-    timeoutMs: 26000,
-    maxOutputTokens: 2800,
-    thinkingBudget: 128
+    preferredModel,
+    fallbackModels,
+    fastLane: true,
+    timeoutMs: 12000,
+    maxOutputTokens: 1500,
+    thinkingBudget: 0
   });
 
   if (!raw || !Array.isArray(raw.questions) || !raw.questions.length) {

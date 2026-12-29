@@ -2821,3 +2821,68 @@ html[data-theme="dark"] .bu-transcript-box.is-studio {
     text-align: center;
   }
 }
+
+/* === v193 Crisp Hero Art Halo & Live AI Exam Studio Loading === */
+.bu-b1-hero-art {
+  width: 108px !important;
+  height: 108px !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.bu-b1-art-halo {
+  width: 102px;
+  height: 102px;
+  border-radius: 26px;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 70%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.bu-b1-capy {
+  width: 88px !important;
+  height: 88px !important;
+  object-fit: contain;
+  image-rendering: auto;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.28));
+}
+.ai-exam-loading.is-studio-v193 {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 26px 20px;
+  margin: 6px 20px 20px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #f8fafc 0%, #eef2ff 100%);
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  box-shadow: 0 10px 24px -12px rgba(79, 70, 229, 0.2);
+}
+html[data-theme="dark"] .ai-exam-loading.is-studio-v193 {
+  background: rgba(30, 41, 59, 0.86);
+  border-color: rgba(129, 140, 248, 0.26);
+}
+.ai-exam-load-visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+}
+.ai-exam-load-capy {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 12px rgba(15, 23, 42, 0.2));
+}
+.ai-exam-load-visual .ai-exam-spinner {
+  position: absolute;
+  inset: 0;
+  width: 88px !important;
+  height: 88px !important;
+  margin: 0 !important;
+}
