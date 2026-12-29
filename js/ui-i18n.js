@@ -68,6 +68,8 @@ export const UI_DICT = new Map([
   ['LUYỆN TẬP & PHẢN XẠ', 'PRACTICE & REFLEX'],
   ['NGHE & NÓI AI', 'AI LISTENING & SPEAKING'],
   ['KIỂM TRA & THI THỬ', 'TESTS & EXAMS'],
+  ['TỪ VỰNG CHUYÊN SÂU', 'VOCABULARY FOCUS'],
+  ['Từ hay sai', 'Weak Words'],
   ['Ôn nhanh 5p', 'Quick 5m'],
   ['Tự luận câu', 'Essay Writing'],
   ['Hỗn hợp phản xạ', 'Mixed Reflex'],

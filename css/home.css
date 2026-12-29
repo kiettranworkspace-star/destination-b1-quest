@@ -12811,86 +12811,242 @@ html[data-theme="dark"] .ai-exam-err {
 }
 
 
-/* === v187 HOME COMPACT HERO + 3D DEPTH + LTR SHIMMER === */
+/* === v188 BIG UPDATE 3D HOME (COMPACT HERO + 360 WORLD MAP + OBSIDIAN PRESTIGE + 3D CHEST) === */
 @keyframes hinoShimmerLTR {
   0% { background-position: 200% 0; }
   100% { background-position: 0% 0; }
 }
-.hero-bright-v53 {
-  padding: 14px 20px !important;
-  min-height: 0 !important;
-  border-radius: 22px !important;
-  box-shadow: 0 18px 40px -14px rgba(30, 58, 138, 0.36), inset 0 1.5px 1px rgba(255, 255, 255, 0.52) !important;
+@keyframes hinoChestFloat {
+  0%, 100% { transform: translateY(0px) rotate(-2deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
 }
+.home-overview {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr) !important;
+  gap: 16px !important;
+  align-items: stretch !important;
+}
+.hero-bright-v53 {
+  grid-column: 1 / -1 !important;
+  background-image: linear-gradient(105deg, rgba(14, 165, 233, 0.14) 0%, rgba(30, 58, 138, 0.42) 55%, rgba(49, 46, 129, 0.72) 100%),
+                    url('../assets/big-update/hero-capy-banner.webp?v=fix-188') !important;
+  background-size: cover !important;
+  background-position: left center !important;
+  padding: 12px 18px !important;
+  min-height: 0 !important;
+  border-radius: 24px !important;
+  box-shadow: 0 20px 44px -14px rgba(30, 58, 138, 0.42), inset 0 1.5px 1px rgba(255, 255, 255, 0.55) !important;
+}
+.hero-bright-v53 .hero-bg-art { display: none !important; }
+.hero-bright-v53 .bright-stats-row { display: none !important; }
 .hero-bento-stage {
   gap: 12px !important;
   align-items: center !important;
 }
-.hero-masthead {
-  margin-bottom: 8px !important;
-}
+.hero-masthead { margin-bottom: 6px !important; }
 #home-title {
-  font-size: clamp(20px, 2.2vw, 26px) !important;
-  line-height: 1.15 !important;
+  font-size: clamp(19px, 2vw, 24px) !important;
+  line-height: 1.12 !important;
+  color: #ffffff !important;
+  text-shadow: 0 2px 10px rgba(15, 23, 62, 0.45) !important;
 }
 .day-ticket {
-  padding: 12px 15px !important;
-  gap: 8px !important;
+  background: linear-gradient(145deg, rgba(15, 23, 62, 0.46) 0%, rgba(30, 58, 138, 0.36) 55%, rgba(67, 56, 202, 0.42) 100%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.34) !important;
+  padding: 10px 14px !important;
+  gap: 6px !important;
   border-radius: 18px !important;
   backdrop-filter: blur(14px) !important;
   -webkit-backdrop-filter: blur(14px) !important;
-  box-shadow: 0 14px 32px -12px rgba(15, 23, 62, 0.34), inset 0 1.5px 1px rgba(255, 255, 255, 0.45) !important;
+  color: #ffffff !important;
+  box-shadow: 0 14px 32px -12px rgba(15, 23, 62, 0.45), inset 0 1.5px 1px rgba(255, 255, 255, 0.45) !important;
 }
-.day-ticket .ticket-top {
-  gap: 10px !important;
-}
-.day-ticket .ticket-copy h2 {
-  font-size: clamp(15px, 1.5vw, 18px) !important;
-  line-height: 1.22 !important;
-  margin: 2px 0 !important;
-}
-.day-ticket .ticket-copy p {
-  font-size: 12px !important;
-  margin: 0 !important;
-}
-.day-ticket .seg-track {
-  margin: 2px 0 !important;
-}
-.day-ticket .ticket-actions {
-  gap: 8px !important;
-  margin-top: 2px !important;
-}
+.day-ticket .ticket-copy h2 { color: #ffffff !important; font-size: clamp(15px, 1.4vw, 18px) !important; line-height: 1.2 !important; margin: 1px 0 !important; }
+.day-ticket .ticket-copy p,
+.day-ticket .ticket-kicker { color: rgba(224, 242, 254, 0.92) !important; font-size: 11.5px !important; margin: 0 !important; }
+.day-ticket .seg-track { margin: 2px 0 !important; }
+.day-ticket .ticket-actions { gap: 8px !important; margin-top: 2px !important; }
 .btn-launch.home-cta {
-  padding: 9px 16px !important;
+  padding: 8px 16px !important;
   border-radius: 14px !important;
-  box-shadow: 0 5px 0 rgba(3, 105, 161, 0.85), 0 12px 24px rgba(14, 165, 233, 0.42), inset 0 1.5px 2px rgba(255, 255, 255, 0.65) !important;
+  background: linear-gradient(180deg, #7dd3fc 0%, #0ea5e9 46%, #0284c7 100%) !important;
+  color: #ffffff !important;
+  border: 1.5px solid rgba(224, 242, 254, 0.85) !important;
+  box-shadow: 0 5px 0 #0369a1, 0 12px 24px rgba(14, 165, 233, 0.48), inset 0 1.5px 2px rgba(255, 255, 255, 0.72) !important;
   transition: transform 0.14s ease, box-shadow 0.14s ease !important;
 }
 .btn-launch.home-cta:hover { transform: translateY(-1.5px); }
 .btn-launch.home-cta:active { transform: translateY(3px); }
 .btn-drill.hero-quick-btn {
-  padding: 9px 14px !important;
+  padding: 8px 14px !important;
   border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.36) !important;
 }
-.hero-daily-bar {
-  margin-top: 8px !important;
-  padding: 7px 12px !important;
-}
+.hero-daily-bar { margin-top: 6px !important; padding: 6px 12px !important; }
 .sday.is-done {
-  box-shadow: 0 3px 0 #92400e, 0 5px 10px rgba(245, 158, 11, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.7) !important;
+  background: radial-gradient(circle at 32% 24%, #fef9c3 0%, #fde047 36%, #f59e0b 82%, #d97706 100%) !important;
+  color: #451a03 !important;
+  box-shadow: 0 3px 0 #92400e, 0 5px 10px rgba(245, 158, 11, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.8) !important;
 }
-.progress-fill {
+.progress-fill,
+.honor-bar > i,
+.vault-bar > i {
   background-size: 200% 100% !important;
   animation: hinoShimmerLTR 2.8s linear infinite !important;
 }
-.honor-3d-aura {
-  filter: drop-shadow(0 8px 18px rgba(245, 158, 11, 0.35));
+
+/* 360° Seamless World Map Card */
+.hino-world-map-card {
+  padding: 10px !important;
+  border-radius: 24px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 2px solid rgba(255, 255, 255, 0.96) !important;
+  box-shadow: 0 20px 44px -14px rgba(37, 99, 235, 0.2) !important;
 }
-@media (max-width: 768px) {
-  .hero-bright-v53 {
-    padding: 12px 14px !important;
-  }
-  .day-ticket {
-    padding: 10px 12px !important;
-  }
+.hino-wm-viewport {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 390px;
+  height: clamp(390px, calc(100vh - 300px), 510px);
+  border-radius: 18px;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  background: #cbd5e1;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+}
+.hino-wm-viewport:active { cursor: grabbing; }
+.hino-wm-stage {
+  position: absolute;
+  top: 0; left: 0;
+  width: 1400px; height: 1050px;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.hino-wm-img, .hino-wm-color-svg, .hino-wm-trail-svg, .hino-wm-nodes {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.hino-wm-img { object-fit: cover; pointer-events: none; }
+.hino-wm-img.is-gray { filter: grayscale(100%) brightness(0.76) contrast(0.92); }
+.hino-wm-color-svg, .hino-wm-trail-svg { pointer-events: none; }
+.hino-wm-topbar {
+  position: absolute; top: 10px; left: 10px; right: 10px; z-index: 25;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  pointer-events: none;
+}
+.hino-wm-title-pill {
+  pointer-events: auto;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid #ffffff;
+  border-radius: 14px;
+  padding: 6px 12px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+  display: flex; flex-direction: column;
+}
+.hino-wm-title-pill strong { font-size: 13px; font-weight: 900; color: #0f172a; line-height: 1.2; }
+.hino-wm-title-pill span { font-size: 10.5px; font-weight: 700; color: #4338ca; }
+.hino-wm-controls { display: flex; gap: 6px; pointer-events: auto; }
+.hino-wm-ctrl-btn {
+  width: 32px; height: 32px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.95); border: 1.5px solid #ffffff;
+  color: #0f172a; font-weight: 900; font-size: 14px; cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+}
+.hino-wm-node {
+  position: absolute; transform: translate(-50%, -50%);
+  background: none; border: 0; padding: 0; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  z-index: 20; transition: transform 0.18s ease;
+}
+.hino-wm-node:hover { transform: translate(-50%, -58%) scale(1.1); z-index: 30; }
+.hino-wm-tile {
+  width: 52px; height: 36px; border-radius: 13px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 900; color: #ffffff;
+}
+.hino-wm-node.is-done .hino-wm-tile {
+  background: linear-gradient(180deg, #4ade80 0%, #10b981 100%);
+  box-shadow: 0 6px 0 #047857, 0 12px 18px rgba(16, 185, 129, 0.45);
+}
+.hino-wm-node.is-cur .hino-wm-tile {
+  width: 58px; height: 40px;
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+  color: #78350f;
+  box-shadow: 0 7px 0 #b45309, 0 0 24px rgba(250, 204, 21, 0.9);
+}
+.hino-wm-node.is-lock .hino-wm-tile {
+  background: linear-gradient(180deg, #cbd5e1 0%, #64748b 100%);
+  box-shadow: 0 5px 0 #334155;
+}
+.hino-wm-lbl {
+  background: rgba(255, 255, 255, 0.96); color: #0f172a;
+  font-size: 10.5px; font-weight: 900; padding: 1px 7px; border-radius: 999px;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.22);
+}
+.hino-wm-bottombar {
+  position: absolute; bottom: 10px; left: 10px; right: 10px; z-index: 25;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  pointer-events: none;
+}
+.hino-wm-legend {
+  pointer-events: auto;
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255, 255, 255, 0.95); border-radius: 999px;
+  padding: 5px 12px; font-size: 10.5px; font-weight: 800; color: #1e293b;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+}
+.hino-wm-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.hino-wm-legend .dot-done { background: #10b981; }
+.hino-wm-legend .dot-cur { background: #f59e0b; }
+.hino-wm-legend .dot-lock { background: #94a3b8; }
+.hino-wm-hint {
+  background: rgba(15, 23, 42, 0.76); color: #ffffff;
+  border-radius: 999px; padding: 4px 10px; font-size: 10px; font-weight: 700;
+}
+.hino-wm-actionbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; border-radius: 16px;
+  background: linear-gradient(90deg, #eef2ff 0%, #f0f9ff 55%, #ffffff 100%);
+  border: 1.5px solid #c7d2fe;
+}
+.hino-wm-action-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hino-wm-star {
+  width: 36px; height: 36px; border-radius: 12px; flex-shrink: 0;
+  background: linear-gradient(180deg, #fde047, #f59e0b); color: #78350f;
+  display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900;
+  box-shadow: 0 4px 10px rgba(245, 158, 11, 0.35);
+}
+.hino-wm-action-info strong { display: block; font-size: 13px; color: #0f172a; }
+.hino-wm-action-info small { display: block; font-size: 11px; color: #475569; }
+
+/* Royal Obsidian & Molten Gold Honor Prestige */
+.home-honor-board.is-featured {
+  background: radial-gradient(circle at 22% 10%, rgba(16, 185, 129, 0.22) 0%, transparent 42%),
+              radial-gradient(circle at 82% 14%, rgba(251, 191, 36, 0.28) 0%, transparent 46%),
+              linear-gradient(162deg, #1b1730 0%, #111322 52%, #23180c 100%) !important;
+  border: 2px solid rgba(251, 191, 36, 0.6) !important;
+  box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.45), inset 0 1.5px 1px rgba(254, 240, 138, 0.42) !important;
+}
+.chest-mini-ic.is-3d-chest {
+  width: 44px !important; height: 44px !important;
+  display: inline-flex !important; align-items: center; justify-content: center;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.32), transparent 70%);
+}
+.chest-mini-ic.is-3d-chest img {
+  width: 42px; height: 42px; object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+  animation: hinoChestFloat 3.2s ease-in-out infinite;
+}
+
+@media (max-width: 1024px) {
+  .home-overview { grid-template-columns: 1fr !important; }
+  .hino-wm-viewport { min-height: 340px; height: 380px; }
 }

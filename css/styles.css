@@ -5431,13 +5431,16 @@ html:not([data-theme="dark"]) .hino-unified-header[data-tab-theme="situations"]:
 }
 
 
-/* === v187 FLASHCARD VERTICAL FLIP + BALANCED UPWARD ALIGNMENT === */
+/* === v188 FLASHCARD 3D VERTICAL FLIP + BALANCED SPACING (NO TOP EDGE STICK) === */
+.flashcard-stage {
+  padding-top: 14px !important;
+}
 .perspective-scene {
-  min-height: 318px !important;
+  min-height: 312px !important;
   perspective: 1300px !important;
 }
 .flashcard-inner {
-  min-height: 318px !important;
+  min-height: 312px !important;
   transform-style: preserve-3d !important;
   transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
@@ -5446,22 +5449,14 @@ html:not([data-theme="dark"]) .hino-unified-header[data-tab-theme="situations"]:
 }
 .flashcard-face {
   padding: 20px 24px 18px !important;
-  justify-content: flex-start !important;
-  gap: 10px !important;
+  justify-content: space-between !important;
 }
 .flashcard-back {
   transform: rotateX(180deg) !important;
 }
-.flashcard-face > :last-child {
-  margin-top: auto;
-  padding-top: 10px;
-}
 @media (max-width: 520px) {
+  .flashcard-stage { padding-top: 10px !important; }
   .perspective-scene,
-  .flashcard-inner {
-    min-height: 292px !important;
-  }
-  .flashcard-face {
-    padding: 16px 18px 14px !important;
-  }
+  .flashcard-inner { min-height: 290px !important; }
+  .flashcard-face { padding: 16px 18px 14px !important; }
 }
