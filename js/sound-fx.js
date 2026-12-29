@@ -94,7 +94,8 @@ function playTone(ctx, freq, startTime, duration, wave, gainVal) {
 const GEMINI_KEY_STORAGE = 'destination_b1_gemini_api_key';
 const GEMINI_TTS_MODEL_CACHE_KEY = 'dest_b1_gemini_tts_model_v2';
 export const GEMINI_TTS_MODELS = [
-  'gemini-3.1-flash-tts-preview',
+  'gemini-3.8-flash-lite-tts',
+  'gemini-3.8-flash-tts',
   'gemini-2.5-flash-preview-tts',
   'gemini-2.5-pro-preview-tts'
 ];
@@ -215,12 +216,14 @@ function parseSampleRateFromMime(mimeType) {
   return Number.isFinite(n) && n >= 8000 && n <= 96000 ? n : 24000;
 }
 
-async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 2800 } = {}) {
+async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500 } = {}) {
   const apiKey = getSavedGeminiApiKey();
   if (!apiKey) return null;
 
   const now = Date.now();
-  const candidates = GEMINI_TTS_MODELS.filter(m => (modelCooldownUntil.get(m) || 0) <= now);
+  const preferred = getSavedTtsModel();
+  const orderedModels = [preferred, ...GEMINI_TTS_MODELS.filter(m => m !== preferred)];
+  const candidates = orderedModels.filter(m => (modelCooldownUntil.get(m) || 0) <= now);
   if (!candidates.length) return null;
 
   const body = {
@@ -231,7 +234,6 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 2800 } = {}) {
       responseModalities: ['AUDIO'],
       temperature: 1.0,
       speechConfig: {
-        languageCode: 'en-US',
         voiceConfig: {
           prebuiltVoiceConfig: {
             voiceName: AI_MALE_VOICE_NAME
@@ -255,13 +257,13 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 2800 } = {}) {
       if (timer) clearTimeout(timer);
 
       if (!res.ok) {
-        if (res.status === 404 || res.status === 400) {
-          // Model unavailable on this key -> cool down for 10 min and try next Gemini TTS model immediately
+        if (res.status === 404) {
+          // Model retired/unavailable on this key -> cool down 10 min & try next model immediately
           modelCooldownUntil.set(modelId, Date.now() + 600000);
         } else if (res.status === 429) {
           modelCooldownUntil.set(modelId, Date.now() + 45000);
         } else {
-          modelCooldownUntil.set(modelId, Date.now() + 12000);
+          modelCooldownUntil.set(modelId, Date.now() + 15000);
         }
         continue;
       }
@@ -320,7 +322,7 @@ async function resolveAiAudioBuffer(preparedText, { isPrefetch = false } = {}) {
     if (isPrefetch && activePrefetchCount >= 2) return null;
     if (isPrefetch) activePrefetchCount++;
     try {
-      const wavBuf = await fetchGeminiAiTtsWav(preparedText, { timeoutMs: isPrefetch ? 4500 : 2800 });
+      const wavBuf = await fetchGeminiAiTtsWav(preparedText, { timeoutMs: isPrefetch ? 8000 : 6500 });
       if (!wavBuf) return null;
       idbPutClip(key, wavBuf.slice(0)); // fire-and-forget persistent cache
       const decoded = await ctx.decodeAudioData(wavBuf.slice(0));
@@ -610,7 +612,7 @@ function playDecodedAiBuffer(audioBuffer, rate, mySeq, onEnded) {
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const src = ctx.createBufferSource();
     src.buffer = audioBuffer;
-    const safeRate = Math.max(0.84, Math.min(1.2, Number(rate) || ENGLISH_SPEECH_RATE));
+    const safeRate = Math.max(0.65, Math.min(1.25, Number(rate) || ENGLISH_SPEECH_RATE));
     src.playbackRate.value = safeRate;
 
     const gainNode = ctx.createGain();
@@ -665,7 +667,7 @@ function runBrowserFallbackUtterance(preparedText, rate, mySeq, useLocalSystemOn
   } else {
     utt.lang = 'en-US';
   }
-  const safeRate = Math.max(0.84, Math.min(1.15, Number(rate) || ENGLISH_SPEECH_RATE));
+  const safeRate = Math.max(0.65, Math.min(1.2, Number(rate) || ENGLISH_SPEECH_RATE));
   utt.rate = safeRate;
   utt.pitch = (voice && isFemaleVoice(voice)) ? 0.86 : 1.0;
   utt.volume = computeSpeechUtteranceVolume();
@@ -782,6 +784,8 @@ export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE, opts = {}) {
   if (!text) return Promise.resolve();
   const preparedText = verifyAndPrepareEnglishSpeech(text, opts);
   if (!preparedText || voiceVolume <= 0.005) return Promise.resolve();
+  // v172: Unlock WebAudio synchronously inside user gesture (critical for iOS Safari & Zalo in-app browser)
+  try { const ctx = getCtx(); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch (_) {}
   stopSpeaking();
   const mySeq = speechSeq;
   return new Promise(resolve => {
