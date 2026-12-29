@@ -5902,3 +5902,9 @@ html:not([data-theme="dark"]) .hino-unified-header[data-tab-theme="situations"]:
   .fc-srs-btn strong { font-size: 13.5px; }
   .fc-srs-btn small { font-size: 10px; }
 }
+
+/* H4 V190: Smooth scroll runway so user can position Flashcard / Exercise at exact eye level */
+.flashcard-stage.is-v189-stage,
+.game-arena {
+  padding-bottom: 42vh !important;
+}

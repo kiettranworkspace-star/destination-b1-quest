@@ -1584,3 +1584,44 @@ h3.has-ui-vi-sub .ui-i18n-stack,
   .fc-ex-hub { margin-top: 8px !important; padding: 12px !important; }
   .bu-panel { padding: 14px 14px !important; gap: 14px !important; }
 }
+
+/* H6 V190: Larger, Luxurious White-to-Signature-Color Gradient Titles on 4 Exercise Cards */
+.fc-ex-hub-label {
+  font-size: 14.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.03em !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  line-height: 1.25 !important;
+  margin-bottom: 10px !important;
+  padding-bottom: 9px !important;
+}
+.fc-ex-hub-ico {
+  font-size: 16px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.28));
+}
+.fc-ex-hub-title-txt {
+  background: linear-gradient(180deg, #ffffff 18%, #e0e7ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 5px rgba(15, 23, 42, 0.26));
+}
+.fc-ex-hub-group.is-practice .fc-ex-hub-title-txt {
+  background: linear-gradient(180deg, #ffffff 20%, #c7d2fe 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.fc-ex-hub-group.is-audio .fc-ex-hub-title-txt {
+  background: linear-gradient(180deg, #ffffff 20%, #a7f3d0 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.fc-ex-hub-group.is-exam .fc-ex-hub-title-txt {
+  background: linear-gradient(180deg, #ffffff 20%, #fde68a 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.fc-ex-hub-group.is-vocab .fc-ex-hub-title-txt {
+  background: linear-gradient(180deg, #ffffff 20%, #fecdd3 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
