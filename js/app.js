@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-170';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-170';
+} from './ai-coach.js?v=fix-171';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-171';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-170';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-170';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-171';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-171';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-170';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-170';
+} from './cloud-auth.js?v=fix-171';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-171';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,7 +38,7 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-170';
+} from './big-update-kit.js?v=fix-171';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -7454,7 +7454,7 @@ function renderVocabExercises(deck) {
 
       ${q.type === 'essay' ? `
         <form id="fc-ex-essay-form" class="fc-essay-wrap">
-          <textarea id="fc-essay-input" class="input-field en-text fc-essay-textarea" rows="3" placeholder="Viết câu tiếng Anh của sếp tại đây... (Enter để nộp chấm câu · Shift + Enter xuống dòng)" autocomplete="off" ${q.answered || q.grading ? 'disabled' : ''}>${escapeHtml(q.userInput || '')}</textarea>
+          <textarea id="fc-essay-input" class="input-field en-text fc-essay-textarea" rows="1" placeholder="Viết câu tiếng Anh tại đây... (Enter nộp · Shift+Enter xuống dòng)" autocomplete="off" ${q.answered || q.grading ? 'disabled' : ''}>${escapeHtml(q.userInput || '')}</textarea>
           ${!q.answered ? `
             <div class="fc-sc-actions">
               <button type="button" class="btn-3d btn-white btn-sm" id="fc-ex-hint-btn" ${q.grading ? 'disabled' : ''}>💡 Gợi ý nhẹ</button>
@@ -12383,5 +12383,30 @@ document.addEventListener('click', (ev) => {
     });
   } else {
     showToast(`🔗 Link riêng: ${exUrl}`);
+  }
+});
+// v171: Auto-grow answer textareas on mobile (compact 1-line start, expands smoothly as answer grows)
+function autoGrowMobileTextarea(el) {
+  if (!el || el.tagName !== 'TEXTAREA') return;
+  if (typeof window !== 'undefined' && window.innerWidth > 768) return;
+  el.style.height = 'auto';
+  const nextH = Math.min(180, Math.max(42, el.scrollHeight));
+  el.style.height = `${nextH}px`;
+  el.style.overflowY = el.scrollHeight > 180 ? 'auto' : 'hidden';
+}
+
+document.addEventListener('input', (ev) => {
+  const el = ev.target;
+  if (!el || el.tagName !== 'TEXTAREA') return;
+  if (el.id === 'fc-essay-input' || el.id === 'scenario-reply-input' || el.id === 'ai-reply-input' || el.id === 'write-answer-input') {
+    autoGrowMobileTextarea(el);
+  }
+});
+
+document.addEventListener('focusin', (ev) => {
+  const el = ev.target;
+  if (!el || el.tagName !== 'TEXTAREA') return;
+  if (el.id === 'fc-essay-input' || el.id === 'scenario-reply-input' || el.id === 'ai-reply-input' || el.id === 'write-answer-input') {
+    autoGrowMobileTextarea(el);
   }
 });

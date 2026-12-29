@@ -1,5 +1,10 @@
-/* HiNo English — Dedicated Exercises Quick Bar, Skill Analytics & Mobile-Only Layout (v170)
-   Desktop (> 768px) keeps its existing flexible layout intact; mobile rules live strictly inside @media queries. */
+/* HiNo English — Exercises Quick Bar, Skill Analytics & Full Mobile Ultra-Compact UI (v171)
+   Desktop (> 768px) keeps its existing flexible layout intact; ALL mobile rules live strictly inside @media queries. */
+
+/* Desktop essay textarea keeps comfortable 3-line height */
+.fc-essay-textarea {
+  min-height: 78px;
+}
 
 /* Compact quick toolbar for Smart 5m, Skill Stats & Dedicated Link */
 .fc-ex-quick-bar {
@@ -196,168 +201,397 @@
 }
 
 /* ============================================================================
-   MOBILE-ONLY OPTIMIZATION FOR BÀI TẬP TAB (<= 768px & <= 420px)
-   Desktop (> 768px) is completely unaffected by these media queries.
+   MOBILE-ONLY ULTRA-COMPACT OPTIMIZATION (<= 768px & <= 420px)
+   Desktop / Laptop (> 768px) is 100% untouched.
    ============================================================================ */
 @media (max-width: 768px) {
+  /* 1. ULTRA-SLIM SINGLE-ROW HEADER (~46px instead of 3-row 165px) */
+  #hino-unified-header.hino-unified-header {
+    padding: 0 !important;
+    min-height: 0 !important;
+  }
+  #hino-unified-header .hino-header-inner {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 5px 10px !important;
+    min-height: 46px !important;
+    max-width: 100% !important;
+  }
+  #hino-unified-header .hino-brand-wrap {
+    gap: 6px !important;
+    min-width: 0 !important;
+    flex: 0 1 auto !important;
+    padding: 0 !important;
+  }
+  #hino-unified-header .hino-chibi-logo {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    border-radius: 9px !important;
+    padding: 1px !important;
+  }
+  #hino-unified-header .hino-brand-title {
+    font-size: 14px !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+  }
+  #hino-unified-header .hino-brand-tagline {
+    display: none !important;
+  }
+  /* Hide seasonal switcher & speed button on mobile header to free ~115px vertically */
+  #hino-unified-header .hino-eyebrow,
+  #hino-unified-header #speed-toggle-btn {
+    display: none !important;
+  }
+  #hino-unified-header .hino-header-stats {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 4px !important;
+    width: auto !important;
+    margin: 0 0 0 auto !important;
+    padding: 0 !important;
+  }
+  #hino-unified-header .hino-stat-pill {
+    padding: 3px 6px !important;
+    font-size: 10.5px !important;
+    min-height: 26px !important;
+    gap: 2px !important;
+    border-radius: 999px !important;
+    white-space: nowrap !important;
+  }
+  #hino-unified-header .hino-icon-btn {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+  }
+  #hino-unified-header .hino-icon-btn svg {
+    width: 15px !important;
+    height: 15px !important;
+  }
+  /* Account button becomes a clean compact avatar circle on mobile (no clipped "HiNo ...") */
+  #hino-unified-header #header-account-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    padding: 2px !important;
+    border-radius: 999px !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+  #hino-unified-header #header-account-label {
+    display: none !important;
+  }
+  #hino-unified-header #header-account-avatar {
+    margin: 0 !important;
+    width: 26px !important;
+    height: 26px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* Slimmer mobile bottom navigation bar */
+  .mobile-nav {
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+    min-height: 52px !important;
+  }
+  .mobile-nav button,
+  .mobile-nav .mobile-nav-btn {
+    padding: 4px 2px !important;
+    gap: 2px !important;
+    font-size: 10px !important;
+  }
+
+  /* Maximize interactive workspace across ALL tabs */
+  main.app-main {
+    padding: 8px 8px 66px !important;
+  }
+
+  /* 2. BÀI TẬP TAB — MAXIMUM INTERACTIVE SPACE & AUTO-GROW INPUTS */
+  body[data-screen="exercises"] main.app-main {
+    padding: 6px 7px 64px !important;
+  }
+  /* Hide floating "5 từ" button on exercises mobile so it never covers dropzones/inputs */
+  body[data-screen="exercises"] #margin-vocab-left {
+    display: none !important;
+  }
   body[data-screen="exercises"] .tab-hero-banner,
   body[data-screen="exercises"] .hero-banner-v2,
   body[data-screen="exercises"] section[class*="tab-hero"] {
-    padding: 14px 14px !important;
-    margin-bottom: 10px !important;
-    border-radius: 18px !important;
+    display: none !important;
   }
-  body[data-screen="exercises"] .tab-hero-banner p,
-  body[data-screen="exercises"] section[class*="tab-hero"] p {
-    font-size: 12.5px !important;
-    line-height: 1.4 !important;
-  }
-  body[data-screen="exercises"] .tab-hero-banner h1,
-  body[data-screen="exercises"] .tab-hero-banner h2,
-  body[data-screen="exercises"] section[class*="tab-hero"] h2 {
-    font-size: 17px !important;
-    line-height: 1.28 !important;
-  }
-
   .fc-ex-card {
-    padding: 14px 12px !important;
-    border-radius: 18px !important;
+    padding: 10px 9px !important;
+    border-radius: 16px !important;
     min-height: 0 !important;
     max-width: 100% !important;
+    gap: 8px !important;
   }
   .fc-ex-modes.is-quad-mode {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-    padding: 8px !important;
+    gap: 5px !important;
+    padding: 5px !important;
+    border-radius: 13px !important;
   }
   .fc-ex-mode-btn {
-    min-height: 44px !important;
-    padding: 8px 8px !important;
-    font-size: 12px !important;
-    line-height: 1.25 !important;
+    min-height: 36px !important;
+    padding: 5px 6px !important;
+    font-size: 11.5px !important;
+    line-height: 1.2 !important;
     justify-content: center !important;
     text-align: center !important;
   }
   .fc-ex-quick-bar {
-    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    gap: 5px !important;
+    padding: 0 !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .fc-ex-quick-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .fc-ex-quick-left,
+  .fc-ex-quick-right {
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+    flex-shrink: 0 !important;
   }
   .fc-ex-quick-pill,
   .fc-ex-share-btn {
-    min-height: 38px !important;
-    padding: 6px 11px !important;
-    font-size: 12px !important;
+    min-height: 30px !important;
+    padding: 4px 9px !important;
+    font-size: 11px !important;
   }
+  /* Compact single/two-pill inline meta bar (saves ~42px vs 3-row stack) */
   .fc-ex-meta {
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    gap: 6px !important;
-    font-size: 12.5px !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+    font-size: 11.5px !important;
   }
   .fc-ex-meta-right {
-    width: 100% !important;
+    width: auto !important;
     display: flex !important;
     flex-wrap: wrap !important;
-    gap: 5px !important;
+    gap: 4px !important;
     align-items: center !important;
   }
+  .fc-ex-meta .badge {
+    font-size: 10.5px !important;
+    padding: 2px 7px !important;
+  }
   .fc-ex-prompt {
-    padding: 16px 12px !important;
-    border-radius: 14px !important;
+    padding: 10px 10px !important;
+    border-radius: 12px !important;
   }
   .fc-ex-prompt-kicker {
-    font-size: 12.5px !important;
-    line-height: 1.4 !important;
+    font-size: 11.5px !important;
+    line-height: 1.32 !important;
+    margin-bottom: 4px !important;
   }
   .fc-ex-prompt-main {
-    font-size: clamp(17px, 5vw, 22px) !important;
-    line-height: 1.38 !important;
+    font-size: clamp(15.5px, 4.4vw, 19px) !important;
+    line-height: 1.32 !important;
     word-break: break-word !important;
   }
+  .fc-ex-listen-row {
+    margin: 4px 0 2px !important;
+    gap: 6px !important;
+  }
   .fc-ex-prompt [data-speak] {
-    min-height: 48px !important;
-    padding: 10px 16px !important;
-    font-size: 14px !important;
+    min-height: 40px !important;
+    padding: 7px 13px !important;
+    font-size: 13.5px !important;
     justify-content: center !important;
   }
   .fc-ex-slow-btn {
-    min-height: 48px !important;
-    padding: 10px 14px !important;
-    font-size: 13.5px !important;
+    min-height: 40px !important;
+    padding: 7px 11px !important;
+    font-size: 12.5px !important;
   }
 
-  /* 1-column thumb targets for MCQ options */
+  /* Crisp 1-column MCQ options that fit cleanly with the prompt */
   .fc-ex-options {
     grid-template-columns: 1fr !important;
-    gap: 8px !important;
+    gap: 6px !important;
   }
   .fc-ex-opt {
-    min-height: 52px !important;
-    padding: 12px 13px !important;
-    gap: 10px !important;
-    border-radius: 13px !important;
+    min-height: 44px !important;
+    padding: 9px 11px !important;
+    gap: 9px !important;
+    border-radius: 12px !important;
     text-align: left !important;
   }
   .fc-ex-opt-text {
-    font-size: 14.5px !important;
-    line-height: 1.38 !important;
+    font-size: 13.5px !important;
+    line-height: 1.32 !important;
   }
 
-  /* Fill-in & Essay: 16px font prevents iOS Safari auto-zoom */
+  /* Compact 1-line inputs that auto-grow vertically ONLY when text wraps longer */
   .fc-ex-fill-row {
     flex-direction: column !important;
     align-items: stretch !important;
-    gap: 8px !important;
+    gap: 6px !important;
   }
-  #fc-ex-input,
+  #fc-ex-input {
+    font-size: 16px !important;
+    min-height: 42px !important;
+    padding: 8px 11px !important;
+    width: 100% !important;
+  }
   #fc-essay-input,
   .fc-essay-textarea {
     font-size: 16px !important;
-    min-height: 48px !important;
+    min-height: 42px !important;
+    height: 42px;
+    max-height: 180px !important;
+    padding: 9px 11px !important;
+    line-height: 1.38 !important;
     width: 100% !important;
-  }
-  .fc-essay-textarea {
-    min-height: 98px !important;
+    resize: none !important;
+    overflow-y: hidden !important;
   }
   .fc-sc-actions {
-    flex-direction: column-reverse !important;
-    align-items: stretch !important;
-    gap: 8px !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
   }
-  .fc-sc-actions .btn-3d,
+  .fc-sc-actions .btn-3d {
+    flex: 1 1 auto !important;
+    min-height: 42px !important;
+    padding: 8px 12px !important;
+    justify-content: center !important;
+    font-size: 13.5px !important;
+  }
   .fc-ex-fill-row .btn-3d,
   .fc-ex-actions .btn-3d {
     width: 100% !important;
-    min-height: 48px !important;
+    min-height: 42px !important;
     justify-content: center !important;
-    font-size: 14.5px !important;
+    font-size: 13.5px !important;
   }
 
-  /* Scramble chips comfortable for thumb tapping */
-  .fc-sc-dropzone,
+  /* Compact Scramble dropzone: starts 1-line slim and expands naturally as chips are added */
+  .fc-sc-dropzone {
+    min-height: 44px !important;
+    padding: 7px 9px !important;
+    gap: 5px !important;
+    border-radius: 12px !important;
+    font-size: 12.5px !important;
+  }
   .fc-sc-bank {
-    gap: 7px !important;
-    padding: 11px !important;
+    gap: 6px !important;
+    padding: 8px 9px !important;
+    border-radius: 12px !important;
   }
   .fc-sc-chip {
-    min-height: 40px !important;
-    padding: 8px 12px !important;
-    font-size: 14px !important;
+    min-height: 34px !important;
+    padding: 6px 10px !important;
+    font-size: 13px !important;
+    border-radius: 10px !important;
   }
 
-  /* Feedback card */
+  /* Compact feedback card */
   .fc-ex-feedback {
-    padding: 13px 12px !important;
-    font-size: 13.5px !important;
-    line-height: 1.48 !important;
+    padding: 10px 10px !important;
+    font-size: 13px !important;
+    line-height: 1.42 !important;
+    border-radius: 12px !important;
+  }
+
+  /* 3. ALL OTHER TABS ON MOBILE — MAXIMIZE CONTENT & INTERACTION AREA */
+  /* Home / Path */
+  body[data-screen="path"] .home-overview {
+    gap: 10px !important;
+  }
+  body[data-screen="path"] .home-hero,
+  body[data-screen="path"] .home-panel,
+  body[data-screen="path"] .card {
+    padding: 12px 11px !important;
+    border-radius: 16px !important;
+  }
+  body[data-screen="path"] .home-hero-title {
+    font-size: 20px !important;
+    line-height: 1.22 !important;
+  }
+  body[data-screen="path"] .home-hero-sub {
+    font-size: 12.5px !important;
+  }
+
+  /* PDF Book Study: edge-to-edge reading canvas & compact toolbar */
+  body[data-screen="pdfstudy"] main.app-main {
+    padding: 4px 4px 64px !important;
+  }
+  body[data-screen="pdfstudy"] .card,
+  body[data-screen="pdfstudy"] .pdf-toolbar,
+  body[data-screen="pdfstudy"] .study-toolbar {
+    padding: 8px 8px !important;
+    border-radius: 14px !important;
+    gap: 6px !important;
+  }
+  body[data-screen="pdfstudy"] #margin-vocab-left {
+    display: none !important;
+  }
+
+  /* Flashcards / Vocab: compact command bar so cards take center stage */
+  body[data-screen="flashcards"] .fc-cmd-bar,
+  body[data-screen="flashcards"] .card {
+    padding: 10px 10px !important;
+    border-radius: 16px !important;
+  }
+  body[data-screen="flashcards"] .fc-cmd-row {
+    gap: 6px !important;
+  }
+  body[data-screen="flashcards"] #fc-search-input,
+  body[data-screen="flashcards"] select {
+    font-size: 16px !important;
+    min-height: 38px !important;
+    padding: 6px 10px !important;
+  }
+
+  /* Communication & Situations: tighter chat shell + auto-grow reply inputs */
+  body[data-screen="comm"] .card,
+  body[data-screen="situations"] .card,
+  body[data-screen="idioms"] .card {
+    padding: 11px 10px !important;
+    border-radius: 16px !important;
+  }
+  #scenario-reply-input,
+  #ai-reply-input,
+  #write-answer-input {
+    font-size: 16px !important;
+    min-height: 40px !important;
+    max-height: 160px !important;
+    line-height: 1.38 !important;
   }
 }
 
 @media (max-width: 420px) {
+  #hino-unified-header #header-streak-pill {
+    display: none !important;
+  }
+  #hino-unified-header .hino-brand-title {
+    font-size: 13.5px !important;
+  }
   .fc-ex-card {
-    padding: 12px 10px !important;
+    padding: 8px 8px !important;
   }
   .fc-ex-mode-btn {
-    font-size: 11.5px !important;
-    padding: 7px 6px !important;
+    font-size: 11px !important;
+    padding: 5px 4px !important;
   }
 }
