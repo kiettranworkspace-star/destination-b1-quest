@@ -1223,12 +1223,13 @@ export async function generateLiveIeltsToeicExam({ vocabWords = [], count = 5 } 
 
   const prompt = `Create a fresh ${count}-question IELTS/TOEIC B1 mini-test (${monthYear}, seed #${seed}). Optionally weave 2 words from: ${sampleVocab || 'affect, ensure, schedule, deadline, policy, budget'}.
 5 formats in order:
-1) "TOEIC Part 5 · Ngữ pháp & Từ loại" (workplace sentence with _____)
-2) "TOEIC Part 5 · Collocation & Giới từ" (office collocation/phrasal verb with _____)
-3) "TOEIC Part 2 · Phản xạ Nghe" (1-sentence spoken question in "audioText", short instruction in "prompt", 4 short spoken replies in "options")
-4) "TOEIC Part 6 · Email ngắn" (2-sentence office notice with _____ in "passage", short question in "prompt")
-5) "IELTS Reading · Mini Passage" (2–3 sentence ${now.getFullYear()} trend passage in "passage", 1 paraphrase MCQ in "prompt")
+1) "TOEIC Part 5 · Ngữ pháp & Từ loại": 1 workplace sentence in "prompt" with EXACTLY ONE blank "_____" replacing the answer word (NEVER write the answer word in the sentence!).
+2) "TOEIC Part 5 · Collocation & Giới từ": 1 office sentence in "prompt" with EXACTLY ONE blank "_____" replacing the answer word/phrase.
+3) "TOEIC Part 2 · Phản xạ Nghe": 1-sentence spoken question in "audioText", short instruction in "prompt", 4 short spoken replies in "options".
+4) "TOEIC Part 6 · Email ngắn": 2-sentence office email in "passage" with EXACTLY ONE blank "_____" replacing the answer word, and a short question in "prompt" (e.g. "Chọn từ phù hợp nhất điền vào chỗ trống _____ trong email trên.").
+5) "IELTS Reading · Mini Passage": 2–3 sentence ${now.getFullYear()} trend passage in "passage", 1 paraphrase MCQ question in "prompt".
 
+CRITICAL: For Q1, Q2, and Q4, the correct option MUST be removed and replaced with "_____". Example Q1: "The manager asked the team to _____ the report by Friday." with options ["submit","submission","submitted","submitting"], answer 0.
 Keep all text crisp. Each item needs: format, passage ("" if unused), audioText ("" if unused), prompt, options (4 concise strings), answer (0-3), explainVi (1 concise Vietnamese sentence), examTrapVi (1 short Vietnamese trap tip).
 Return ONLY raw JSON:
 {"examTitle":"Đề thi nhanh IELTS / TOEIC Live · ${monthYear}","questions":[{"format":"","passage":"","audioText":"","prompt":"","options":["","","",""],"answer":0,"explainVi":"","examTrapVi":""}]}`;
@@ -1251,7 +1252,35 @@ Return ONLY raw JSON:
     throw new Error('AI chưa trả về đúng định dạng đề thi. Sếp bấm tạo lại đề giúp em nhé!');
   }
 
-  const normalized = raw.questions.slice(0, count).map((q, idx) => ({
+  const escapeRe = (s) => String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const ensureBlankForCloze = (item) => {
+    const isCloze = /part\s*[56]|ngữ pháp|collocation|điền từ|email/i.test(item.format) && !item.audioText;
+    if (!isCloze) return item;
+    const hasBlank = (s) => /_{3,}|\[\s*blank\s*\]|\(\s*\.{2,}\s*\)/i.test(s || '');
+    if (hasBlank(item.prompt) || hasBlank(item.passage)) {
+      item.prompt = item.prompt.replace(/_{3,}|\[\s*blank\s*\]/gi, '_____');
+      item.passage = item.passage.replace(/_{3,}|\[\s*blank\s*\]/gi, '_____');
+      return item;
+    }
+    // Auto-heal when LLM accidentally left the answer word inside the sentence instead of "_____"
+    const correctOpt = String(item.options[item.answer] || '').trim();
+    const candidates = [correctOpt, ...item.options.filter(o => o && o !== correctOpt)];
+    for (const cand of candidates) {
+      if (!cand || cand.length < 2) continue;
+      const re = new RegExp(`\\b${escapeRe(cand)}\\b`, 'i');
+      if (re.test(item.prompt)) {
+        item.prompt = item.prompt.replace(re, '_____');
+        return item;
+      }
+      if (item.passage && re.test(item.passage)) {
+        item.passage = item.passage.replace(re, '_____');
+        return item;
+      }
+    }
+    return item;
+  };
+
+  const normalized = raw.questions.slice(0, count).map((q, idx) => ensureBlankForCloze({
     id: `aiq_${seed}_${idx}`,
     format: String(q.format || `IELTS / TOEIC #${idx + 1}`).trim(),
     passage: String(q.passage || '').trim(),
