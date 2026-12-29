@@ -232,6 +232,10 @@ export const UI_DICT = new Map([
   ['Đang có Gemini API Key (đồng bộ cùng tài khoản).', 'Gemini API Key active (synced with your account).'],
 
   // Exercises Modes & Quick Bar
+  ['Luyện tập', 'Practice'],
+  ['Nghe & Nói', 'Listen & Speak'],
+  ['Thi thử', 'Exams'],
+  ['Thống kê', 'Stats'],
   ['LUYỆN TẬP & PHẢN XẠ', 'PRACTICE & REFLEX'],
   ['NGHE & NÓI AI', 'AI LISTENING & SPEAKING'],
   ['KIỂM TRA & THI THỬ', 'TESTS & EXAMS'],
@@ -402,10 +406,7 @@ const UI_CHROME_SELECTOR = [
   '.ex-title',
   '.skill-hero-title',
   '.fc-ex-mode-btn',
-  '.fc-ex-pill',
   '.fc-ex-hub-label',
-  '.fc-ex-quick-pill',
-  '.fc-ex-share-btn',
   '.bu-panel .bu-audio-row button',
   '.bu-panel .bu-actions button',
   '.bu-panel .bu-stage-row label',
@@ -511,6 +512,9 @@ const INLINE_SWAP_SELECTOR = [
   '.auth-pro-meta-row .badge',
   '.auth-guide-reopen-btn small',
   '.auth-bs-chip > span',
+  '.fc-ex-cat-tab',
+  '.fc-ex-pill',
+  '.fc-ex-quick-pill',
   '.auth-coll-pill'
 ].join(', ');
 
@@ -652,13 +656,18 @@ function applyToElement(el, lang, mode = 'stack') {
       el.innerHTML = el.dataset.i18nOrigHtml;
       delete el.dataset.i18nOrigHtml;
       delete el.dataset.i18nApplied;
+      delete el.dataset.i18nEnText;
       el.classList.remove('has-ui-vi-sub');
     }
     return;
   }
 
-  // CRITICAL GUARD: never re-translate an element already translated or inside a translated wrapper!
-  if (el.dataset.i18nApplied === 'en' || isInsideTranslatedTree(el)) return;
+  // CRITICAL GUARD: never re-translate inside a translated wrapper; allow re-translating if app dynamically overwrote textContent back to Vietnamese!
+  if (isInsideTranslatedTree(el)) return;
+  if (el.dataset.i18nApplied === 'en') {
+    if (mode === 'stack' && el.querySelector('.ui-vi-sub')) return;
+    if (mode === 'inline' && el.dataset.i18nEnText && (el.textContent || '').replace(/\s+/g, ' ').trim() === el.dataset.i18nEnText) return;
+  }
 
   // Preserve leading icon elements (<i>, <svg>, <img>) if present inside buttons/nav items
   const leadingIcons = [];
@@ -700,7 +709,9 @@ function applyToElement(el, lang, mode = 'stack') {
   const trailHtml = trailingIcons.length ? `<span class="ui-i18n-ico">${trailingIcons.join('')}</span>` : '';
 
   if (mode === 'inline') {
-    el.innerHTML = `${leadHtml}${escapeI18nHtml(translated.prefix + translated.en)}${trailHtml}`;
+    const enOut = translated.prefix + translated.en;
+    el.dataset.i18nEnText = enOut.replace(/\s+/g, ' ').trim();
+    el.innerHTML = `${leadHtml}${escapeI18nHtml(enOut)}${trailHtml}`;
     return;
   }
 
