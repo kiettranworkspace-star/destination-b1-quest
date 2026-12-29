@@ -824,3 +824,93 @@
 #settings-gemini-tier-select {
   min-width: 158px;
 }
+/* v180: Balanced mobile-only layout guards for Giao tiếp, Tình huống & Thành ngữ (<= 768px) */
+@media (max-width: 768px) {
+  /* Giao tiếp (comm) */
+  body[data-screen="comm"] .comm-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  body[data-screen="comm"] .comm-v95-banner {
+    padding: 12px 11px !important;
+    border-radius: 14px !important;
+  }
+  body[data-screen="comm"] .comm-v95-banner-top {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+  }
+  body[data-screen="comm"] .toolbar-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  body[data-screen="comm"] .toolbar-row .segmented {
+    width: 100% !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    flex-wrap: nowrap !important;
+  }
+  body[data-screen="comm"] .toolbar-row .input-field {
+    font-size: 16px !important;
+    width: 100% !important;
+  }
+
+  /* Tình huống (situations) */
+  body[data-screen="situations"] .capy-rp-topbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  body[data-screen="situations"] .scenario-header-actions {
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+  body[data-screen="situations"] .scenario-header-actions > button {
+    flex: 1 1 130px !important;
+    min-height: 38px !important;
+    justify-content: center !important;
+  }
+  body[data-screen="situations"] .scenario-key-box {
+    padding: 11px 10px !important;
+    border-radius: 13px !important;
+  }
+  body[data-screen="situations"] .scenario-key-form {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  body[data-screen="situations"] .scenario-key-form .input-field {
+    font-size: 16px !important;
+    width: 100% !important;
+  }
+
+  /* Thành ngữ (idioms) */
+  body[data-screen="idioms"] .idiom-v98-stage {
+    padding: 12px 11px !important;
+    border-radius: 15px !important;
+  }
+  body[data-screen="idioms"] .idiom-v98-phrase {
+    font-size: clamp(18px, 5vw, 23px) !important;
+    line-height: 1.28 !important;
+    word-break: break-word !important;
+  }
+  body[data-screen="idioms"] .idiom-v98-meaning {
+    font-size: 14px !important;
+    line-height: 1.42 !important;
+  }
+  body[data-screen="idioms"] .idiom-v98-foot {
+    flex-wrap: wrap !important;
+    gap: 7px !important;
+  }
+  body[data-screen="idioms"] .idiom-v98-foot > button {
+    flex: 1 1 auto !important;
+    min-height: 38px !important;
+    justify-content: center !important;
+  }
+  body[data-screen="idioms"] #idiom-search-input {
+    font-size: 16px !important;
+  }
+}

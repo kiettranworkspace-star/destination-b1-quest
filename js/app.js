@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-179';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-179';
+} from './ai-coach.js?v=fix-180';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-180';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-179';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-179';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-180';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-180';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-179';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-179';
+} from './cloud-auth.js?v=fix-180';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-180';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,7 +38,7 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-179';
+} from './big-update-kit.js?v=fix-180';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -181,7 +181,7 @@ const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
   birthdayQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.png?v=fix-117',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.webp?v=fix-117',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -2511,16 +2511,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.png?v=fix-117',
-  'assets/capy-idle/02-an-ga.png?v=fix-117',
-  'assets/capy-idle/03-nang-ly.png?v=fix-117',
-  'assets/capy-idle/04-lap-lanh.png?v=fix-117',
-  'assets/capy-idle/05-ve.png?v=fix-117',
-  'assets/capy-idle/06-deo-tai-nghe.png?v=fix-117',
-  'assets/capy-idle/07-lam-banh.png?v=fix-117',
-  'assets/capy-idle/08-hoc-bai.png?v=fix-117',
-  'assets/capy-idle/09-laptop-va-ly.png?v=fix-117',
-  'assets/capy-idle/10-chup-anh.png?v=fix-117'
+  'assets/capy-idle/01-uong-nuoc.webp?v=fix-117',
+  'assets/capy-idle/02-an-ga.webp?v=fix-117',
+  'assets/capy-idle/03-nang-ly.webp?v=fix-117',
+  'assets/capy-idle/04-lap-lanh.webp?v=fix-117',
+  'assets/capy-idle/05-ve.webp?v=fix-117',
+  'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-117',
+  'assets/capy-idle/07-lam-banh.webp?v=fix-117',
+  'assets/capy-idle/08-hoc-bai.webp?v=fix-117',
+  'assets/capy-idle/09-laptop-va-ly.webp?v=fix-117',
+  'assets/capy-idle/10-chup-anh.webp?v=fix-117'
 ];
 
 let heroCapyTimerId = null;
@@ -3652,12 +3652,12 @@ function renderSituations() {
   const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
 
   const capyImg = scenarioRuntime.listening
-    ? 'assets/capy-idle/06-deo-tai-nghe.png?v=fix-117'
+    ? 'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-117'
     : (scenarioRuntime.loading || scenarioRuntime.evaluating)
-      ? 'assets/capy-idle/08-hoc-bai.png?v=fix-117'
+      ? 'assets/capy-idle/08-hoc-bai.webp?v=fix-117'
       : sess.finished
-        ? 'assets/capy-idle/04-lap-lanh.png?v=fix-117'
-        : 'assets/capy-idle/09-laptop-va-ly.png?v=fix-117';
+        ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-117'
+        : 'assets/capy-idle/09-laptop-va-ly.webp?v=fix-117';
 
   const capyStatusText = scenarioRuntime.listening
     ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'
@@ -3754,7 +3754,7 @@ function renderSituations() {
               if (m.role === 'partner') {
                 return `
                   <div class="capy-msg-row is-partner">
-                    <img src="assets/capy-idle/09-laptop-va-ly.png" alt="" class="capy-msg-mini-avt" aria-hidden="true">
+                    <img src="assets/capy-idle/09-laptop-va-ly.webp" alt="" class="capy-msg-mini-avt" aria-hidden="true">
                     <div class="scenario-bubble capy-bubble-partner capy-v84-bubble-p">
                       <div class="capy-v84-bhead">
                         <span class="scenario-speaker">${m.turn ? `Capy · Lượt ${m.turn}` : 'Capy · Kết thúc'}</span>
@@ -3779,7 +3779,7 @@ function renderSituations() {
 
             ${scenarioRuntime.loading ? `
               <div class="capy-msg-row is-partner">
-                <img src="assets/capy-idle/08-hoc-bai.png" alt="" class="capy-msg-mini-avt" aria-hidden="true">
+                <img src="assets/capy-idle/08-hoc-bai.webp" alt="" class="capy-msg-mini-avt" aria-hidden="true">
                 <div class="scenario-bubble scenario-loading-bubble capy-bubble-partner capy-v84-bubble-p" role="status">
                   <span class="scenario-speaker">Capy Coach</span>
                   <div class="capy-v84-typing"><span></span><span></span><span></span> Đang nghĩ câu đáp lại bạn...</div>
@@ -3788,7 +3788,7 @@ function renderSituations() {
 
             ${scenarioRuntime.evaluating ? `
               <div class="capy-msg-row is-partner">
-                <img src="assets/capy-idle/04-lap-lanh.png" alt="" class="capy-msg-mini-avt" aria-hidden="true">
+                <img src="assets/capy-idle/04-lap-lanh.webp" alt="" class="capy-msg-mini-avt" aria-hidden="true">
                 <div class="scenario-bubble scenario-loading-bubble capy-bubble-partner capy-v84-bubble-p" role="status">
                   <span class="scenario-speaker">✨ Capy AI Coach</span>
                   <div>⏳ Đang chấm điểm &amp; tổng kết toàn bộ ${maxTurns} lượt hội thoại...</div>
@@ -12413,3 +12413,17 @@ document.addEventListener('focusin', (ev) => {
     autoGrowMobileTextarea(el);
   }
 });
+// v180: Silent-by-default diagnostic ring buffer (set localStorage.hino_debug='1' to print to console)
+const __hinoDiagLog = [];
+function hinoDiag(scope, err) {
+  const entry = { ts: new Date().toISOString(), scope, msg: String(err?.message || err || 'unknown') };
+  __hinoDiagLog.push(entry);
+  if (__hinoDiagLog.length > 30) __hinoDiagLog.shift();
+  try {
+    if (localStorage.getItem('hino_debug') === '1') console.warn('[HiNo:' + scope + ']', err);
+  } catch (_) {}
+}
+if (typeof window !== 'undefined') {
+  window.__hinoDiagLog = __hinoDiagLog;
+  window.__hinoDiag = hinoDiag;
+}
