@@ -1,7 +1,7 @@
 // HiNo English — Big Update v184: Dictation, Shadowing, Mini B1 Review Exam & 121-Day Pace Forecast
 // Pure ES module (zero DOM side effects in core logic; safe for Node ESM unit testing)
 
-import { expandEnglishContractions } from './essay-grader.js?v=fix-217';
+import { expandEnglishContractions } from './essay-grader.js?v=fix-218';
 
 export const REVIEW_STAGES = [
   { id: 'all', label: '🌟 Tổng hợp theo tiến độ', units: [] },

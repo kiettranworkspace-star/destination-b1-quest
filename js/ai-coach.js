@@ -3,16 +3,20 @@
 
 const GEMINI_KEY_STORAGE = 'destination_b1_gemini_api_key';
 const GEMINI_MODEL_STORAGE = 'destination_b1_gemini_model';
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
 const DEFAULT_MODEL = DEFAULT_GEMINI_MODEL;
 
 export const PRESET_GEMINI_MODELS = [
-  { id: 'gemini-3.5-flash-lite', tier: 'recommended', badge: '⭐ Đề xuất', desc: 'Nhanh, ổn định · Chạy ăn ngay cho Key mới' },
-  { id: 'gemini-3.8-flash', tier: 'new', badge: '🆕 Mới nhất', desc: 'Thông minh, tốc độ cao · Thế hệ mới' },
-  { id: 'gemini-3.0-flash', tier: 'stable', badge: '✅ Ổn định', desc: 'Cân bằng tốc độ & chất lượng' },
-  { id: 'gemini-2.5-flash', tier: 'legacy', badge: '🕰️ Cũ', desc: 'Chỉ hỗ trợ project AI Studio cũ' },
-  { id: 'gemini-2.5-pro', tier: 'legacy', badge: '🕰️ Cũ', desc: 'Chuyên sâu · Chỉ hỗ trợ Key cũ' }
+  { id: 'gemini-2.5-flash', tier: 'recommended', badge: '⭐ Đề xuất', desc: 'Nhanh, ổn định · Chuẩn Google AI Studio' },
+  { id: 'gemini-2.5-flash-lite', tier: 'fast', badge: '⚡ Siêu nhanh', desc: 'Nhẹ, quota cao · Tối ưu gợi ý từ & chấm bài' },
+  { id: 'gemini-2.5-pro', tier: 'pro', badge: '🧠 Chuyên sâu', desc: 'Thông minh nhất · Hội thoại & chấm bài nâng cao' },
+  { id: 'gemini-2.0-flash', tier: 'stable', badge: '✅ Dự phòng', desc: 'Ổn định cao · Tự dự phòng khi 2.5 quá tải' }
 ];
+
+export function isInvalidPresetGeminiModel(modelId) {
+  const id = String(modelId || '').trim().toLowerCase();
+  return /^gemini-(?:3\.5|3\.8)(?:-|$)/.test(id) || id === 'gemini-3.0-flash';
+}
 
 export function getSavedGeminiKey() {
   try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (_) { return ''; }
@@ -28,19 +32,30 @@ export function saveGeminiKey(key) {
 
 export function getSavedGeminiModel() {
   try {
-    if (!localStorage.getItem('hino_gemini_model_v129_migrated')) {
-      localStorage.setItem('hino_gemini_model_v129_migrated', '1');
+    if (!localStorage.getItem('hino_gemini_model_v218_migrated')) {
+      localStorage.setItem('hino_gemini_model_v218_migrated', '1');
+      localStorage.removeItem('dest_b1_gemini_fast_grader_v1');
+      try { sessionStorage.removeItem('hino_ai_model_health_v1'); } catch (_) {}
       const cur = (localStorage.getItem(GEMINI_MODEL_STORAGE) || '').trim();
-      if (!cur || cur === 'gemini-2.5-flash' || cur === 'gemini-2.0-flash') {
+      if (!cur || isInvalidPresetGeminiModel(cur)) {
         localStorage.setItem(GEMINI_MODEL_STORAGE, DEFAULT_MODEL);
       }
     }
-    return localStorage.getItem(GEMINI_MODEL_STORAGE) || DEFAULT_MODEL;
+    const saved = (localStorage.getItem(GEMINI_MODEL_STORAGE) || '').trim();
+    if (!saved || isInvalidPresetGeminiModel(saved)) {
+      localStorage.setItem(GEMINI_MODEL_STORAGE, DEFAULT_MODEL);
+      return DEFAULT_MODEL;
+    }
+    return saved;
   } catch (_) { return DEFAULT_MODEL; }
 }
 
 export function saveGeminiModel(model) {
-  try { localStorage.setItem(GEMINI_MODEL_STORAGE, model || DEFAULT_MODEL); } catch (__e) { globalThis.__hinoDiag?.('ai-coach', __e); }
+  try {
+    const clean = String(model || '').trim();
+    const safe = (!clean || isInvalidPresetGeminiModel(clean)) ? DEFAULT_MODEL : clean;
+    localStorage.setItem(GEMINI_MODEL_STORAGE, safe);
+  } catch (__e) { globalThis.__hinoDiag?.('ai-coach', __e); }
 }
 
 export function isSpeechRecSupported() {
@@ -290,20 +305,28 @@ async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 14000, ma
     body: buildBody(wantBudget0, true)
   }, timeoutMs);
 
-  if (!res.ok && res.status === 400 && wantBudget0) {
-    modelsRejectingThinkingBudget.add(model);
-    res = await fetchWithTimeout(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: buildBody(false, false)
-    }, timeoutMs);
+  if (!res.ok && res.status === 400) {
+    let firstErrMsg = '';
+    try {
+      const errJson = await res.clone().json();
+      firstErrMsg = String(errJson?.error?.message || '');
+    } catch (_) {}
+    if (!isInvalidKeyError(firstErrMsg)) {
+      if (wantBudget0) modelsRejectingThinkingBudget.add(model);
+      res = await fetchWithTimeout(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: buildBody(false, false)
+      }, timeoutMs);
+    }
   }
 
   if (!res.ok) {
     let errDetail = `HTTP ${res.status}`;
     try {
       const errJson = await res.json();
-      errDetail = errJson?.error?.message || errDetail;
+      const apiMsg = String(errJson?.error?.message || '').trim();
+      if (apiMsg) errDetail = `HTTP ${res.status}: ${apiMsg}`;
     } catch (__e) { globalThis.__hinoDiag?.('ai-coach', __e); }
     throw new Error(errDetail);
   }
@@ -329,20 +352,22 @@ async function pingGeminiModel(apiKey, model) {
 const EXCLUDED_MODEL_RE = /embedding|imagen|veo|aqa|tts|audio|image|robotics|computer-use|deep-research|learnlm|gemma|bison|gecko|banana|lyria|thinking|live|native/i;
 
 function rankGeminiModels(modelNames) {
-  const unique = [...new Set(modelNames.filter(n => /^gemini-/i.test(n) && !EXCLUDED_MODEL_RE.test(n)))];
+  const unique = [...new Set(modelNames.filter(n => /^gemini-/i.test(n) && !EXCLUDED_MODEL_RE.test(n) && !isInvalidPresetGeminiModel(n)))];
   const score = name => {
     const lower = name.toLowerCase();
     let s = 0;
-    // v179: Pure realtime version ranking (no hardcoded older-model bias)
+    const isPreviewOrExp = lower.includes('preview') || lower.includes('exp');
+    // v218: Always prefer stable GA models over preview/exp (preview models often have 0 free-tier quota)
+    if (!isPreviewOrExp) s += 1200;
     const verMatch = lower.match(/^gemini-(\d+(?:\.\d+)?)/);
     if (verMatch) {
-      s += Math.round(parseFloat(verMatch[1]) * 1000);
+      s += Math.round(parseFloat(verMatch[1]) * 500);
     } else if (lower.includes('-latest')) {
-      s += 3000;
+      s += 1300;
     }
     if (lower.includes('flash') && !lower.includes('flash-lite')) s += 180;
-    else if (lower.includes('pro')) s += 160;
-    else if (lower.includes('flash-lite')) s += 120;
+    else if (lower.includes('flash-lite')) s += 150;
+    else if (lower.includes('pro')) s += 120;
 
     if (lower.includes('preview')) s -= 220;
     if (lower.includes('exp')) s -= 280;
@@ -440,7 +465,9 @@ function isInvalidKeyError(errMsg) {
 }
 
 function isRetryableModelError(errMsg) {
-  return /no longer available|not found|not supported|deprecated|is not enabled|404|Hết thời gian chờ|timeout|overloaded|high demand|try again later|temporarily|capacity|busy|503|429|500|502|504|quota|RESOURCE_EXHAUSTED|exceeded|rate.?limit|unavailable|JSON/i.test(String(errMsg || ''));
+  const s = String(errMsg || '');
+  if (isInvalidKeyError(s)) return false;
+  return /no longer available|not found|not supported|deprecated|is not enabled|404|400|INVALID_ARGUMENT|Hết thời gian chờ|timeout|overloaded|high demand|try again later|temporarily|capacity|busy|503|429|500|502|504|quota|RESOURCE_EXHAUSTED|exceeded|rate.?limit|unavailable|JSON|không trả về nội dung/i.test(s);
 }
 
 export async function resolveAndTestGeminiKey(apiKey, onStatus, excludeModels = []) {
@@ -522,11 +549,10 @@ export function rankFastestCurrentGenModels(modelNames = []) {
   const usable = [...new Set(
     (modelNames || [])
       .map(n => String(n || '').replace(/^models\//, '').trim())
-      .filter(n => /^gemini-/i.test(n) && !EXCLUDED_MODEL_RE.test(n) && !/deprecated|legacy|tts|image|embedding|live/i.test(n))
+      .filter(n => /^gemini-/i.test(n) && !EXCLUDED_MODEL_RE.test(n) && !isInvalidPresetGeminiModel(n) && !/deprecated|legacy|tts|image|embedding|live/i.test(n))
   )];
   if (!usable.length) return [];
 
-  // Parse generation major.minor; keep only current top generation band (within 0.3 of max live version)
   const parsed = usable.map(id => {
     const lower = id.toLowerCase();
     const m = lower.match(/^gemini-(\d+(?:\.\d+)?)/);
@@ -535,25 +561,18 @@ export function rankFastestCurrentGenModels(modelNames = []) {
     const isFlash = /flash/.test(lower) && !isLite;
     const isStable = !/preview|exp/.test(lower) && !/-\d{2,4}(?:-\d{2,4})?$/.test(lower);
     return { id, ver, isLite, isFlash, isStable };
-  }).filter(x => x.ver > 0);
+  }).filter(x => x.ver >= 2.0);
 
   if (!parsed.length) return usable;
-  const maxVer = Math.max(...parsed.map(x => x.ver));
-  // Only allow models from the active top generation (never fall back to obsolete 2.0/2.5 if 3.x exists)
-  const currentGen = parsed.filter(x => x.ver >= maxVer - 0.8);
-  const pool = currentGen.length ? currentGen : parsed;
-
-  pool.sort((a, b) => {
-    // Speed priority within current generation: flash-lite > flash > pro
+  // v218: Never let preview 3.x lock out stable 2.5-flash / 2.5-flash-lite
+  parsed.sort((a, b) => {
+    if (a.isStable !== b.isStable) return a.isStable ? -1 : 1;
     const speedA = a.isLite ? 3 : (a.isFlash ? 2 : 1);
     const speedB = b.isLite ? 3 : (b.isFlash ? 2 : 1);
     if (speedA !== speedB) return speedB - speedA;
-    // Prefer stable GA over preview/exp
-    if (a.isStable !== b.isStable) return a.isStable ? -1 : 1;
-    // Within same speed tier, prefer higher version
     return b.ver - a.ver;
   });
-  return pool.map(x => x.id);
+  return parsed.map(x => x.id);
 }
 
 function loadCachedFastGraderModels() {
@@ -670,15 +689,16 @@ export function resetAiModelHealth() {
 function buildSmartModelPool(preferredModel, fallbackModels = [], { fastLane = false } = {}) {
   if (!liveFastGraderModels.length) loadCachedFastGraderModels();
   const saved = getSavedGeminiModel() || DEFAULT_GEMINI_MODEL;
+  const safeLive = (liveFastGraderModels || []).filter(m => m && !isInvalidPresetGeminiModel(m));
   const baseOrder = fastLane
-    ? [preferredModel, ...liveFastGraderModels, saved, 'gemini-2.5-flash-lite', 'gemini-2.5-flash', ...fallbackModels]
-    : [preferredModel, saved, ...fallbackModels, ...liveFastGraderModels, 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
-  const unique = [...new Set(baseOrder.filter(Boolean))];
+    ? [preferredModel, 'gemini-2.5-flash-lite', 'gemini-2.5-flash', saved, ...safeLive, 'gemini-2.0-flash', ...fallbackModels]
+    : [preferredModel, saved, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', ...fallbackModels, ...safeLive, 'gemini-2.0-flash'];
+  const unique = [...new Set(baseOrder.filter(m => m && !isInvalidPresetGeminiModel(m)))];
   const healthy = unique.filter(isModelHealthy);
-  // Always keep at least 1 candidate even if all are cooling down (pick earliest cooldown expiry)
-  if (healthy.length) return healthy.slice(0, 4);
+  // v218: Keep up to 6 healthy models so stable 2.5-flash / 2.5-flash-lite / 2.0-flash are never sliced off
+  if (healthy.length) return healthy.slice(0, 6);
   unique.sort((a, b) => (modelHealthMap.get(a)?.cooldownUntil || 0) - (modelHealthMap.get(b)?.cooldownUntil || 0));
-  return unique.slice(0, 2);
+  return unique.slice(0, 3);
 }
 
 function getCachedVocabAi(key) {
@@ -728,15 +748,15 @@ async function callGeminiWithAutoFallback(promptText, apiKey, opts = {}) {
     }
   }
 
-  // Last-resort discovery only for deep non-fastLane tasks if all cached models failed
-  if (!isFastLane && lastErr && isRetryableModelError(lastErr?.message)) {
+  // v218: Last-resort live model discovery if all pooled models failed with retryable errors
+  if (lastErr && isRetryableModelError(lastErr?.message)) {
     try {
       const nextModel = await resolveAndTestGeminiKey(apiKey, null, tried);
       if (nextModel && !tried.includes(nextModel)) {
         saveGeminiModel(nextModel);
         const res = await callGeminiJson(promptText, apiKey, nextModel, {
           ...opts,
-          timeoutMs: Math.max(opts.timeoutMs || 12000, 14000)
+          timeoutMs: Math.max(opts.timeoutMs || 12000, isFastLane ? 9500 : 14000)
         });
         recordModelSuccess(nextModel);
         return res;
@@ -746,6 +766,10 @@ async function callGeminiWithAutoFallback(promptText, apiKey, opts = {}) {
     }
   }
 
+  const finalMsg = String(lastErr?.message || '');
+  if (/429|quota|RESOURCE_EXHAUSTED|rate.?limit/i.test(finalMsg)) {
+    throw new Error(`API Key đã chạm giới hạn lượt gọi miễn phí (HTTP 429) trên các model (${tried.slice(0, 3).join(', ')}). Chờ 1 phút hoặc đổi API Key khác trong ⚙️ Cài đặt.`);
+  }
   throw lastErr || new Error('Không thể kết nối Gemini AI lúc này.');
 }
 

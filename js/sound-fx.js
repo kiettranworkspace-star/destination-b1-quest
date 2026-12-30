@@ -175,7 +175,7 @@ let liveTtsSyncPromise = null;
 export function scoreTtsModelId(modelId = '') {
   const id = String(modelId || '').trim().toLowerCase();
   if (!id || !/tts/.test(id)) return -1;
-  if (/deprecated|legacy/.test(id)) return -1;
+  if (/deprecated|legacy|gemini-3\.[58]/.test(id)) return -1;
   const verMatch = id.match(/gemini-(\d+)(?:\.(\d+))?/);
   const major = verMatch ? Number(verMatch[1]) || 0 : 0;
   const minor = verMatch && verMatch[2] ? Number(verMatch[2]) || 0 : 0;
@@ -546,7 +546,7 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500, forceFresh 
   const liveList = await syncRealtimeTtsModels(apiKey, { force: forceFresh });
   const now = Date.now();
   const orderedModels = [...new Set([...(liveList || []), ...GEMINI_TTS_MODELS])]
-    .filter(m => !/gemini-3\.8/i.test(m));
+    .filter(m => !/gemini-3\.[58]/i.test(m));
   const candidates = forceFresh
     ? orderedModels
     : orderedModels.filter(m => (modelCooldownUntil.get(m) || 0) <= now);
