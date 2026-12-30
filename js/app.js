@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestEnglishFromVietnamese, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation, resetAiModelHealth
-} from './ai-coach.js?v=fix-223';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel, resetAiTtsCooldown, reactivateAiTts, muteAiTtsFallbackNotice } from './sound-fx.js?v=fix-223';
+} from './ai-coach.js?v=fix-224';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel, resetAiTtsCooldown, reactivateAiTts, muteAiTtsFallbackNotice } from './sound-fx.js?v=fix-224';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories, renderSeasonVectorIcon } from './living-world.js?v=fix-223';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-223';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories, renderSeasonVectorIcon } from './living-world.js?v=fix-224';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-224';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-223';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-223';
+} from './cloud-auth.js?v=fix-224';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-224';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,8 +38,8 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-223';
-import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-223';
+} from './big-update-kit.js?v=fix-224';
+import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-224';
 import {
   REVIEW_STAGES,
   compareSpeechOrDictation,
@@ -47,17 +47,17 @@ import {
   buildMiniB1Exam,
   gradeMiniB1Exam,
   computePaceForecast
-} from './big-update-modes.js?v=fix-223';
-import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-223';
-import { initTelemetry } from './modules/telemetry.js?v=fix-223';
-import { registerDocClick } from './modules/event-router.js?v=fix-223';
-import { buildSafeCloudAiConfig } from './modules/state-store.js?v=fix-223';
-import { initPdfHandPanAndWheelZoom } from './modules/book-pan-zoom.js?v=fix-223';
-import { createCommUi } from './modules/comm-ui.js?v=fix-223';
-import { createVocabUi } from './modules/vocab-ui.js?v=fix-223';
-import { createExercisesUi } from './modules/exercises-ui.js?v=fix-223';
-import { createSettingsUi } from './modules/settings-ui.js?v=fix-223';
-import { createHomeBookUi } from './modules/home-book-ui.js?v=fix-223';
+} from './big-update-modes.js?v=fix-224';
+import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-224';
+import { initTelemetry } from './modules/telemetry.js?v=fix-224';
+import { registerDocClick } from './modules/event-router.js?v=fix-224';
+import { buildSafeCloudAiConfig } from './modules/state-store.js?v=fix-224';
+import { initPdfHandPanAndWheelZoom } from './modules/book-pan-zoom.js?v=fix-224';
+import { createCommUi } from './modules/comm-ui.js?v=fix-224';
+import { createVocabUi } from './modules/vocab-ui.js?v=fix-224';
+import { createExercisesUi } from './modules/exercises-ui.js?v=fix-224';
+import { createSettingsUi } from './modules/settings-ui.js?v=fix-224';
+import { createHomeBookUi } from './modules/home-book-ui.js?v=fix-224';
 initTelemetry();
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
@@ -201,7 +201,7 @@ const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
   birthdayQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.webp?v=fix-223',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.webp?v=fix-224',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -1386,16 +1386,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.webp?v=fix-223',
-  'assets/capy-idle/02-an-ga.webp?v=fix-223',
-  'assets/capy-idle/03-nang-ly.webp?v=fix-223',
-  'assets/capy-idle/04-lap-lanh.webp?v=fix-223',
-  'assets/capy-idle/05-ve.webp?v=fix-223',
-  'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-223',
-  'assets/capy-idle/07-lam-banh.webp?v=fix-223',
-  'assets/capy-idle/08-hoc-bai.webp?v=fix-223',
-  'assets/capy-idle/09-laptop-va-ly.webp?v=fix-223',
-  'assets/capy-idle/10-chup-anh.webp?v=fix-223'
+  'assets/capy-idle/01-uong-nuoc.webp?v=fix-224',
+  'assets/capy-idle/02-an-ga.webp?v=fix-224',
+  'assets/capy-idle/03-nang-ly.webp?v=fix-224',
+  'assets/capy-idle/04-lap-lanh.webp?v=fix-224',
+  'assets/capy-idle/05-ve.webp?v=fix-224',
+  'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-224',
+  'assets/capy-idle/07-lam-banh.webp?v=fix-224',
+  'assets/capy-idle/08-hoc-bai.webp?v=fix-224',
+  'assets/capy-idle/09-laptop-va-ly.webp?v=fix-224',
+  'assets/capy-idle/10-chup-anh.webp?v=fix-224'
 ];
 
 let heroCapyTimerId = null;
@@ -1759,20 +1759,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.webp?v=fix-223',
-  2: 'assets/ranks/rank-shield.webp?v=fix-223',
-  3: 'assets/ranks/rank-target.webp?v=fix-223',
-  4: 'assets/ranks/rank-flame.webp?v=fix-223',
-  5: 'assets/ranks/rank-bolt.webp?v=fix-223',
-  6: 'assets/ranks/rank-crown.webp?v=fix-223',
-  7: 'assets/ranks/ach-laurel.webp?v=fix-223',
-  8: 'assets/ranks/ach-grad.webp?v=fix-223',
-  9: 'assets/ranks/ach-gem.webp?v=fix-223',
-  10: 'assets/ranks/ach-rocket.webp?v=fix-223',
-  11: 'assets/ranks/rank-trophy.webp?v=fix-223',
-  12: 'assets/ranks/ach-star.webp?v=fix-223',
-  13: 'assets/ranks/ach-dragon.webp?v=fix-223',
-  14: 'assets/ranks/ach-capyking.webp?v=fix-223'
+  1: 'assets/ranks/ach-capy.webp?v=fix-224',
+  2: 'assets/ranks/rank-shield.webp?v=fix-224',
+  3: 'assets/ranks/rank-target.webp?v=fix-224',
+  4: 'assets/ranks/rank-flame.webp?v=fix-224',
+  5: 'assets/ranks/rank-bolt.webp?v=fix-224',
+  6: 'assets/ranks/rank-crown.webp?v=fix-224',
+  7: 'assets/ranks/ach-laurel.webp?v=fix-224',
+  8: 'assets/ranks/ach-grad.webp?v=fix-224',
+  9: 'assets/ranks/ach-gem.webp?v=fix-224',
+  10: 'assets/ranks/ach-rocket.webp?v=fix-224',
+  11: 'assets/ranks/rank-trophy.webp?v=fix-224',
+  12: 'assets/ranks/ach-star.webp?v=fix-224',
+  13: 'assets/ranks/ach-dragon.webp?v=fix-224',
+  14: 'assets/ranks/ach-capyking.webp?v=fix-224'
 };
 
 // [v222 modularized -> js/modules/home-book-ui.js: renderHonorShieldSvg]
@@ -5229,7 +5229,17 @@ const __hinoAppCtx = {
   get upsertVocabWordWithSenses() { return upsertVocabWordWithSenses; },
   get validatePassword() { return validatePassword; },
   get validateUsername() { return validateUsername; },
-  get writeStudyFields() { return writeStudyFields; }
+  get writeStudyFields() { return writeStudyFields; },
+  get LAST_BACKUP_KEY() { return LAST_BACKUP_KEY; }, set LAST_BACKUP_KEY(val) { LAST_BACKUP_KEY = val; },
+  get SEVEN_DAYS_MS() { return SEVEN_DAYS_MS; }, set SEVEN_DAYS_MS(val) { SEVEN_DAYS_MS = val; },
+  get deferredPwaPrompt() { return deferredPwaPrompt; }, set deferredPwaPrompt(val) { deferredPwaPrompt = val; },
+  get cachedGeminiModelCatalog() { return cachedGeminiModelCatalog; }, set cachedGeminiModelCatalog(val) { cachedGeminiModelCatalog = val; },
+  get GEMINI_TIER_ORDER() { return GEMINI_TIER_ORDER; }, set GEMINI_TIER_ORDER(val) { GEMINI_TIER_ORDER = val; },
+  get lastCloudFocusPullAt() { return lastCloudFocusPullAt; }, set lastCloudFocusPullAt(val) { lastCloudFocusPullAt = val; },
+  get cloudPullTimerId() { return cloudPullTimerId; }, set cloudPullTimerId(val) { cloudPullTimerId = val; },
+  get compactHeaderActive() { return compactHeaderActive; }, set compactHeaderActive(val) { compactHeaderActive = val; },
+  get compactHeaderRaf() { return compactHeaderRaf; }, set compactHeaderRaf(val) { compactHeaderRaf = val; },
+  get compactHeaderLockUntil() { return compactHeaderLockUntil; }, set compactHeaderLockUntil(val) { compactHeaderLockUntil = val; }
 };
 const { stopScenarioVoice, createSituationSession, ensureSituationSession, pickRandomSituation, buildOfflineSituationEvaluation, runSituationTurnRequest, submitScenarioAnswer, startScenarioVoiceRecording, renderScenarioEvaluation, renderSituations, renderCommReviewDetail, getCommCrystalWatermarkSvg, getCommLuxuryIconSvg, renderComm, getIdiomReviewItems, getIdiomCatMeta, renderIdioms, renderAiCoachSection, renderCommDetail, handleAiUserReply } = createCommUi(__hinoAppCtx);
 const { upsertVocabWordWithSenses, upsertVocabWordOrSense, removeExtraSenseFromWord, getAllVocab, getTipDom, syncNwPrimaryBadge, renderNwExtraSensePanels, renderPosChips, setTipSubmitBusy, flashFilledField, runAiTipSuggestion, runReverseViToEnSuggestion, scheduleReverseViToEnSuggestion, runRegenerateTipOnly, scheduleAiTipSuggestion, pickNextGhostSuggestion, applyGhostPlaceholders, nwLevenshtein, findDuplicateVocabMatches, renderNwDupSidePanel, openCaptureConfirmModal, openWordModal, getFilteredVocab, statusBadgeHtml, getFlashcardDeck, persistAutoExampleViToCustomVocab, hydrateScrambleQuestionVi, buildScrambleQuestion, buildEssayQuestion, makeExamQuestion, makeErrorQuestion, normalizeExText, buildClozeSentence, renderClozeBlankSlots, formatClozeLengthMeta, renderClozeSentenceHtml, renderExamPromptHtml, getVocabMasteryStat, setVocabMasteryStat, markWordManuallyMastered, getAdaptiveVocabWeight, pickWeightedUniqueVocab, renderFlashcardInnerHtml, updateFlashcardInPlace, renderFlashcardStage, renderVocabTable, shuffleArr, getPracticePool, pickFairPracticeWords, initQuizRound, initWriteRound, initMatchRound, renderPractice, renderQuizGame, renderWriteGame, renderMatchGame, renderErrors, normalizeAnswer, expandContractions, expandOptionalParens, matchBookAnswer, hasLowercaseEnglishPronounI, gradeExercisePage } = createVocabUi(__hinoAppCtx);

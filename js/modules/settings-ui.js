@@ -89,7 +89,7 @@ export function createSettingsUi(ctx) {
         const lv = i + 1;
         const isCurrent = lv === curRankNow.level;
         const isUnlocked = curXpNum >= rk.min;
-        const src = (typeof ctx.RANK_3D_ASSETS !== 'undefined' && ctx.RANK_3D_ASSETS[lv]) ? ctx.RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-223';
+        const src = (typeof ctx.RANK_3D_ASSETS !== 'undefined' && ctx.RANK_3D_ASSETS[lv]) ? ctx.RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-224';
         return renderStageCard({
           src,
           alt: rk.title,
@@ -109,7 +109,7 @@ export function createSettingsUi(ctx) {
       const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
         const isOwn = unlockedSet.has(b.id);
         return renderStageCard({
-          src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-223',
+          src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-224',
           alt: b.name || '',
           kicker: b.tier || 'Thành tựu',
           title: b.name || b.title || b.id,
@@ -144,7 +144,7 @@ export function createSettingsUi(ctx) {
         const isCurrent = t.id === streakTierNow.id;
         const isUnlocked = bestStreakNum >= t.min;
         return renderStageCard({
-          src: `assets/streaks/${t.id}.webp?v=fix-223`,
+          src: `assets/streaks/${t.id}.webp?v=fix-224`,
           alt: t.name,
           kicker: t.badge,
           title: t.name,
@@ -169,7 +169,7 @@ export function createSettingsUi(ctx) {
       const badgesListHtml = unlockedBadges.length
         ? unlockedBadges.map(b => `
             <div class="auth-badge-item is-unlocked">
-              <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-223'}" alt="${ctx.escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+              <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-224'}" alt="${ctx.escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
               <div class="auth-badge-copy">
                 <div class="auth-badge-name">${ctx.escapeHtml(b.name || b.title || b.id)}</div>
                 <div class="auth-badge-desc">${ctx.escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -184,7 +184,7 @@ export function createSettingsUi(ctx) {
              <div class="auth-badge-list is-locked-list">
                ${lockedBadges.map(b => `
                  <div class="auth-badge-item is-locked">
-                   <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-223'}" alt="${ctx.escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                   <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-224'}" alt="${ctx.escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                    <div class="auth-badge-copy">
                      <div class="auth-badge-name">${ctx.escapeHtml(b.name || b.title || b.id)}</div>
                      <div class="auth-badge-desc">${ctx.escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -427,7 +427,7 @@ export function createSettingsUi(ctx) {
 
   function renderStreakFlameSvg(tier, size = 20) {
     const s = Math.max(16, Math.round(size * 1.15));
-    return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-223" alt="" loading="lazy" decoding="async" /></span>`;
+    return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-224" alt="" loading="lazy" decoding="async" /></span>`;
   }
 
   function closeStreakEvolutionPopover() {
@@ -650,7 +650,7 @@ export function createSettingsUi(ctx) {
 
   function getLastBackupTimestamp() {
     try {
-      const lsTs = Date.parse(localStorage.getItem(LAST_BACKUP_KEY) || '') || 0;
+      const lsTs = Date.parse(localStorage.getItem(ctx.LAST_BACKUP_KEY) || '') || 0;
       const stTs = Date.parse(ctx.state?.lastBackupAt || '') || 0;
       return Math.max(lsTs, stTs);
     } catch (_) {
@@ -663,7 +663,7 @@ export function createSettingsUi(ctx) {
     const statusEl = document.getElementById('settings-backup-status');
     const lastTs = getLastBackupTimestamp();
     const daysAgo = lastTs ? Math.floor((Date.now() - lastTs) / (24 * 60 * 60 * 1000)) : null;
-    const overdue = !lastTs || (Date.now() - lastTs >= SEVEN_DAYS_MS);
+    const overdue = !lastTs || (Date.now() - lastTs >= ctx.SEVEN_DAYS_MS);
     if (dot) dot.classList.toggle('hidden', !overdue);
     if (statusEl) {
       if (!lastTs) {
@@ -682,7 +682,7 @@ export function createSettingsUi(ctx) {
   function updateGeminiModelQuickNote(modelId) {
     const noteEl = document.getElementById('settings-gemini-model-note');
     if (!noteEl) return;
-    const item = cachedGeminiModelCatalog.find(m => m.id === modelId);
+    const item = ctx.cachedGeminiModelCatalog.find(m => m.id === modelId);
     if (item) {
       noteEl.textContent = `${item.badge} · ${item.desc || 'Model Gemini khả dụng'}`;
     } else {
@@ -694,8 +694,8 @@ export function createSettingsUi(ctx) {
     const modelSel = document.getElementById('settings-gemini-model-select');
     const inp = document.getElementById('settings-gemini-model');
     if (!modelSel) return;
-    const filtered = cachedGeminiModelCatalog.filter(m => (m.tier || 'legacy') === tierKey);
-    const items = filtered.length ? filtered : cachedGeminiModelCatalog;
+    const filtered = ctx.cachedGeminiModelCatalog.filter(m => (m.tier || 'legacy') === tierKey);
+    const items = filtered.length ? filtered : ctx.cachedGeminiModelCatalog;
     modelSel.innerHTML = items.map(m => `<option value="${ctx.escapeHtml(m.id)}">${ctx.escapeHtml(m.id)}</option>`).join('');
     const chosen = (preferModelId && items.some(m => m.id === preferModelId))
       ? preferModelId
@@ -711,24 +711,24 @@ export function createSettingsUi(ctx) {
     const baseList = Array.isArray(models) && models.length ? models : ctx.PRESET_GEMINI_MODELS;
     const current = String(selectedModel || ctx.getSavedGeminiModel() || ctx.DEFAULT_GEMINI_MODEL).trim();
     const hasCurrent = baseList.some(m => m.id === current);
-    cachedGeminiModelCatalog = hasCurrent
+    ctx.cachedGeminiModelCatalog = hasCurrent
       ? [...baseList]
       : [{ id: current, tier: 'recommended', badge: '⚙️ Đang dùng', desc: 'Model tùy chỉnh hiện tại' }, ...baseList];
 
     if (tierSel) {
-      const activeTiers = GEMINI_TIER_ORDER
-        .map(t => ({ ...t, count: cachedGeminiModelCatalog.filter(m => (m.tier || 'legacy') === t.key).length }))
+      const activeTiers = ctx.GEMINI_TIER_ORDER
+        .map(t => ({ ...t, count: ctx.cachedGeminiModelCatalog.filter(m => (m.tier || 'legacy') === t.key).length }))
         .filter(t => t.count > 0);
       tierSel.innerHTML = activeTiers
         .map(t => `<option value="${t.key}">${t.label} (${t.count})</option>`)
         .join('');
-      const curItem = cachedGeminiModelCatalog.find(m => m.id === current);
+      const curItem = ctx.cachedGeminiModelCatalog.find(m => m.id === current);
       const curTier = curItem?.tier || activeTiers[0]?.key || 'recommended';
       tierSel.value = curTier;
       populateModelsForTier(curTier, current);
     }
     if (dl) {
-      dl.innerHTML = cachedGeminiModelCatalog.map(m => `<option value="${ctx.escapeHtml(m.id)}"></option>`).join('');
+      dl.innerHTML = ctx.cachedGeminiModelCatalog.map(m => `<option value="${ctx.escapeHtml(m.id)}"></option>`).join('');
     }
   }
 
@@ -773,7 +773,7 @@ export function createSettingsUi(ctx) {
         ? '✅ Đang có Gemini API Key (lưu cục bộ bảo mật trên trình duyệt này).'
         : 'ℹ️ Chưa nhập Key — nhập Key để mở Capy Coach & tải danh sách model live.';
     }
-    if (pwaBtn) pwaBtn.classList.toggle('hidden', !deferredPwaPrompt);
+    if (pwaBtn) pwaBtn.classList.toggle('hidden', !ctx.deferredPwaPrompt);
     updateSettingsBackupUi();
     modal.classList.remove('hidden');
     if (ctx.getSavedGeminiKey()) refreshRealtimeGeminiModels({ silent: true });
@@ -808,8 +808,8 @@ export function createSettingsUi(ctx) {
   async function triggerAccountCloudPull(force = false) {
     if (!ctx.activeAccount || ctx.activeAccount.mode !== 'cloud') return;
     const now = Date.now();
-    if (!force && now - lastCloudFocusPullAt < 30000) return;
-    lastCloudFocusPullAt = now;
+    if (!force && now - ctx.lastCloudFocusPullAt < 30000) return;
+    ctx.lastCloudFocusPullAt = now;
     try {
       if (ctx.hasUnsavedChanges) {
         await ctx.commitActiveAccountNow({ silent: true, forcePull: false });
@@ -834,21 +834,21 @@ export function createSettingsUi(ctx) {
   }
 
   function syncCompactHeaderState() {
-    compactHeaderRaf = 0;
+    ctx.compactHeaderRaf = 0;
     const hdr = document.getElementById('hino-unified-header');
     if (!hdr) return;
     const now = performance.now();
-    if (now < compactHeaderLockUntil) return;
+    if (now < ctx.compactHeaderLockUntil) return;
     const y = window.scrollY || document.documentElement.scrollTop || 0;
     const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     // v154: Only compact header when page actually has >= 160px scrollable room (prevents sticky-header height reflow from clamping scrollY back to 0 and causing infinite 60fps jitter!)
-    if (!compactHeaderActive && y > 72 && maxScroll >= 160) {
-      compactHeaderActive = true;
-      compactHeaderLockUntil = now + 260;
+    if (!ctx.compactHeaderActive && y > 72 && maxScroll >= 160) {
+      ctx.compactHeaderActive = true;
+      ctx.compactHeaderLockUntil = now + 260;
       hdr.classList.add('is-compact-header');
-    } else if (compactHeaderActive && y <= 4) {
-      compactHeaderActive = false;
-      compactHeaderLockUntil = now + 260;
+    } else if (ctx.compactHeaderActive && y <= 4) {
+      ctx.compactHeaderActive = false;
+      ctx.compactHeaderLockUntil = now + 260;
       hdr.classList.remove('is-compact-header');
     }
   }

@@ -1,6 +1,11 @@
 # HiNo English — Lịch sử phiên bản (CHANGELOG)
 
 
+## v224 — Vá dứt điểm 10 biến `var` trong `settings-ui.js` & gộp đủ bản vá v223 (30/12/2026)
+- **Vá triệt để 10 biến khai báo `var`** (`compactHeaderRaf`, `compactHeaderActive`, `compactHeaderLockUntil`, `lastCloudFocusPullAt`, `cloudPullTimerId`, `LAST_BACKUP_KEY`, `SEVEN_DAYS_MS`, `deferredPwaPrompt`, `cachedGeminiModelCatalog`, `GEMINI_TIER_ORDER`): đưa đủ cả 10 biến vào cầu nối `__hinoAppCtx` và sửa 21 dòng trong `js/modules/settings-ui.js`, dứt điểm 100% lỗi `compactHeaderRaf is not defined` và `lastCloudFocusPullAt is not defined` trên Console.
+- **Bao gồm trọn bộ bản vá v223**: sửa đủ 9 lỗi spread thiếu `ctx.` (`...ctx.INITIAL_VOCAB`, `...ctx.state.*`, `...ctx.COLLECTIBLE_STICKERS`), tối ưu `renderNav()` / `applyTheme()` / `updateSoundBtn()` không vẽ lại DOM thừa và tối ưu `renderFlashcards()`.
+
+
 ## v223 — Vá nóng lỗi kẹt chuyển tab Từ vựng & tối ưu phản hồi tức thì (30/12/2026)
 - **Vá triệt để 9 lỗi toán tử spread (`...`) thiếu `ctx.`**: Sửa 7 vị trí trong `js/modules/vocab-ui.js` (`...ctx.INITIAL_VOCAB`, `...ctx.state.customVocab`, `...ctx.state.vocabOverrides`, `...ctx.ui.fcOrderIds`) và 2 vị trí trong `js/modules/home-book-ui.js` (`...ctx.COLLECTIBLE_STICKERS`) — nguyên nhân trực tiếp gây lỗi `ReferenceError` khi bấm sang tab **Từ vựng** làm nội dung kẹt ở tab cũ và 2 nút icon header bị trắng.
 - **Tối ưu chuyển tab mượt tức thì & hết nháy trống icon**: `renderNav()`, `applyTheme()` và `updateSoundBtn()` trong `js/app.js` chỉ cập nhật class `.active` tại chỗ, không phá hủy/tạo lại DOM thanh điều hướng và nút loa/giao diện trên mỗi lần bấm; `renderFlashcards()` bỏ 2 lượt quét trùng `getAllVocab()` / `expandVocabToSenseItems()`.
