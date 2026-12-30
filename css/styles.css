@@ -6041,18 +6041,24 @@ html[data-theme="dark"] .capy-studio-v84 .scenario-key-box {
   -webkit-backface-visibility: hidden !important;
   overflow: hidden !important;
 }
-/* Prevent iOS Safari / Zalo WebView from bleeding front "0/3" ring through flipped back face */
-.flashcard-inner.is-flipped .flashcard-front {
+/* Prevent iOS Safari / Zalo WebView from bleeding front "0/3" ring through flipped back face (v205: match real .flipped class) */
+.flashcard-inner.flipped .flashcard-front {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
   transition: opacity 0.12s ease, visibility 0.12s ease !important;
 }
-.flashcard-inner:not(.is-flipped) .flashcard-back {
+.flashcard-inner:not(.flipped) .flashcard-back {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
   transition: opacity 0.12s ease, visibility 0.12s ease !important;
+}
+.flashcard-inner.flipped .flashcard-back,
+.flashcard-inner:not(.flipped) .flashcard-front {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
 }
 
 @media (max-width: 680px) {
