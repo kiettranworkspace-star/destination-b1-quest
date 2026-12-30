@@ -6163,3 +6163,148 @@ html[data-theme="dark"] .hino-ai-fallback-inline {
     border-color: #0f172a;
   }
 }
+
+/* v230: Yellow near-match warning + POS & multi-sense examples in Vocab Drill & Fill */
+@layer components {
+  .fc-drill-input.is-near,
+  #fc-ex-input.is-near {
+    border-color: #f59e0b;
+    background: #fffbeb;
+    color: #92400e;
+  }
+  .fc-drill-feedback.is-near,
+  .fc-ex-feedback.warn {
+    background: #fffbeb;
+    border-color: #f59e0b;
+    color: #92400e;
+  }
+  .fc-drill-fb-near-note {
+    font-size: 13px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .fc-drill-fb-near-sub {
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.92;
+  }
+  .fc-drill-fb-pos {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    background: rgba(79, 70, 229, 0.12);
+    color: #3730a3;
+  }
+  .fc-drill-fb-multi-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    background: rgba(15, 23, 42, 0.08);
+    color: inherit;
+  }
+  .fc-drill-fb-example,
+  .fc-drill-fb-senses {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .fc-drill-fb-example {
+    padding: 9px 12px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+  }
+  .fc-drill-fb-sense-item {
+    padding: 9px 12px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .fc-drill-fb-sense-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 13.5px;
+  }
+  .fc-drill-fb-sense-num {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    opacity: 0.75;
+  }
+  .fc-drill-fb-sense-mean {
+    font-weight: 700;
+  }
+  .fc-drill-fb-ex-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .fc-drill-fb-ex-en {
+    font-size: 13.5px;
+    font-style: italic;
+    line-height: 1.45;
+  }
+  .fc-drill-fb-ex-vi {
+    font-size: 12.5px;
+    font-weight: 600;
+    opacity: 0.88;
+    line-height: 1.4;
+  }
+  .fc-drill-ex-speak {
+    border: 1px solid rgba(15, 23, 42, 0.14);
+    background: rgba(255, 255, 255, 0.88);
+    border-radius: 8px;
+    padding: 2px 7px;
+    font-size: 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+}
+
+@layer dark {
+  [data-theme="dark"] .fc-drill-input.is-near,
+  [data-theme="dark"] #fc-ex-input.is-near {
+    border-color: #fbbf24;
+    background: rgba(245, 158, 11, 0.16);
+    color: #fde68a;
+  }
+  [data-theme="dark"] .fc-drill-feedback.is-near,
+  [data-theme="dark"] .fc-ex-feedback.warn {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(251, 191, 36, 0.55);
+    color: #fde68a;
+  }
+  [data-theme="dark"] .fc-drill-fb-pos {
+    background: rgba(129, 140, 248, 0.22);
+    color: #c7d2fe;
+  }
+  [data-theme="dark"] .fc-drill-fb-example,
+  [data-theme="dark"] .fc-drill-fb-sense-item {
+    background: rgba(15, 23, 42, 0.55);
+    border-color: rgba(148, 163, 184, 0.2);
+  }
+  [data-theme="dark"] .fc-drill-ex-speak {
+    background: rgba(30, 41, 59, 0.85);
+    border-color: rgba(148, 163, 184, 0.25);
+    color: #f8fafc;
+  }
+}

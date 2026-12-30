@@ -49,12 +49,16 @@ export function createExercisesUi(ctx) {
       } else {
         const nextWrongs = stat.masteredReviewWrongs + 1;
         if (nextWrongs > ctx.MASTERED_MAX_ALLOWED_WRONGS) {
+          if (q.nearMatch) q.nearDemoted = true;
           // Unified wrong reset: demote and reset BOTH sides (Exercise 0/5 & Drill 0/10)
           ctx.resetWordBothSidesOnWrong(pid, q.card.word);
           return;
         } else {
           ctx.setVocabMasteryStat(pid, { masteredReviewWrongs: nextWrongs });
-          ctx.showToast(`⚠️ "${q.card.word}" sai lần ${nextWrongs}/${ctx.MASTERED_MAX_ALLOWED_WRONGS} (sai quá ${ctx.MASTERED_MAX_ALLOWED_WRONGS} lần sẽ quay về Chưa thuộc)`);
+          if (q.nearMatch) {
+            q.nearNote = `Cảnh báo mục Đã thuộc (lần ${nextWrongs}/${ctx.MASTERED_MAX_ALLOWED_WRONGS}) · Vượt quá ${ctx.MASTERED_MAX_ALLOWED_WRONGS} lần sẽ trả về cả 2 bên về 0.`;
+          }
+          ctx.showToast(`⚠️ "${q.card.word}" ${q.nearMatch ? 'gần nghĩa nhưng chưa đúng từ' : 'sai'} lần ${nextWrongs}/${ctx.MASTERED_MAX_ALLOWED_WRONGS} (quá ${ctx.MASTERED_MAX_ALLOWED_WRONGS} lần sẽ quay về Chưa thuộc)`);
         }
       }
       ctx.saveState();
@@ -86,6 +90,13 @@ export function createExercisesUi(ctx) {
         }
       }
       ctx.setVocabMasteryStat(pid, patch);
+    } else if (q.nearMatch) {
+      const prevExStreak = Math.max(0, Number(stat.correctStreak) || 0);
+      const nextExStreak = Math.max(0, prevExStreak - 1);
+      ctx.setVocabMasteryStat(pid, { correctStreak: nextExStreak });
+      q.nearNote = prevExStreak > 0
+        ? `Lùi tiến độ Bài tập lại 1 bước (${prevExStreak} → ${nextExStreak}/${ctx.AUTO_MASTER_STREAK_TARGET}), không reset về 0.`
+        : `Chưa cộng tiến độ Bài tập (0/${ctx.AUTO_MASTER_STREAK_TARGET}), bên Ôn thuộc từ giữ nguyên.`;
     } else {
       // Unified wrong-answer rule: return word to BOTH sides and restart from 0/5 & 0/10
       ctx.resetWordBothSidesOnWrong(pid, q.card.word);
@@ -392,12 +403,17 @@ export function createExercisesUi(ctx) {
     }
 
     clearFcExAutoTimer();
-    const normUser = ctx.normalizeExText(clean);
-    const normExp = ctx.normalizeExText(q.expectedAnswer);
-    const normAlt = ctx.normalizeExText(q.altAnswer);
+    const evalRes = ctx.evaluateVocabNearMatch
+      ? ctx.evaluateVocabNearMatch(clean, q.card, ctx.getAllVocab(), {
+          allowSynonyms: true,
+          expectedAnswer: q.expectedAnswer,
+          altAnswer: q.altAnswer
+        })
+      : { status: (ctx.normalizeExText(clean) === ctx.normalizeExText(q.expectedAnswer) || ctx.normalizeExText(clean) === ctx.normalizeExText(q.altAnswer)) ? 'exact' : 'wrong' };
     q.userInput = clean;
     q.answered = true;
-    q.correct = normUser === normExp || normUser === normAlt;
+    q.correct = evalRes.status === 'exact';
+    q.nearMatch = evalRes.status === 'near';
 
     recordVocabExerciseOutcome(q, q.correct, round.mode);
     if (q.correct) {
@@ -920,7 +936,7 @@ export function createExercisesUi(ctx) {
           </form>
         ` : q.type === 'fill' ? `
           <form id="fc-ex-fill-form" class="fc-ex-fill-row">
-            <input id="fc-ex-input" class="input-field en-text" type="text" placeholder="Gõ từ tiếng Anh tại đây..." autocomplete="off" value="${ctx.escapeHtml(q.userInput || '')}" ${q.answered ? 'disabled' : ''}>
+            <input id="fc-ex-input" class="input-field en-text ${q.answered ? (q.correct ? 'is-correct' : (q.nearMatch ? 'is-near' : 'is-wrong')) : ''}" type="text" placeholder="Gõ từ tiếng Anh tại đây..." autocomplete="off" value="${ctx.escapeHtml(q.userInput || '')}" ${q.answered ? 'disabled' : ''}>
             ${!q.answered ? `
               <button type="button" class="btn-3d btn-white btn-sm" id="fc-ex-hint-btn">💡 Gợi ý</button>
               <button type="submit" class="btn-3d btn-green">Kiểm tra</button>
@@ -967,9 +983,9 @@ export function createExercisesUi(ctx) {
         `}
 
         ${q.answered ? `
-          <div class="fc-ex-feedback ${q.correct ? 'ok' : 'bad'}">
+          <div class="fc-ex-feedback ${q.correct ? 'ok' : (q.nearMatch ? 'warn' : 'bad')}">
             <div class="fc-ex-feedback-head">
-              <strong>${q.correct ? (q.acceptedNoteVi ? `✅ Chính xác! <span style="font-weight:600;font-size:12.5px;">(${ctx.escapeHtml(q.acceptedNoteVi)})</span>` : '✅ Chính xác!') : `❌ Chưa đúng — Câu mẫu: ${ctx.escapeHtml(q.type === 'exam' ? q.examItem.options[q.examItem.answer] : q.type === 'error' ? q.errorItem.options[q.errorItem.answer] : (q.type === 'scramble' || q.type === 'essay') ? q.targetSentence : q.type === 'fill' ? q.expectedAnswer : q.type === 'en2vi' ? card.meaning : card.word)}`}</strong>
+              <strong>${q.correct ? (q.acceptedNoteVi ? `✅ Chính xác! <span style="font-weight:600;font-size:12.5px;">(${ctx.escapeHtml(q.acceptedNoteVi)})</span>` : '✅ Chính xác!') : q.nearMatch ? `🟡 Đúng nghĩa nhưng chưa phải từ cần ôn — Từ cần học: ${ctx.escapeHtml(q.expectedAnswer)}${q.nearNote ? ` <span style="font-weight:600;font-size:12px;">(${ctx.escapeHtml(q.nearNote)})</span>` : ''}` : `❌ Chưa đúng — Câu mẫu: ${ctx.escapeHtml(q.type === 'exam' ? q.examItem.options[q.examItem.answer] : q.type === 'error' ? q.errorItem.options[q.errorItem.answer] : (q.type === 'scramble' || q.type === 'essay') ? q.targetSentence : q.type === 'fill' ? q.expectedAnswer : q.type === 'en2vi' ? card.meaning : card.word)}`}</strong>
               <button type="button" class="icon-btn" data-speak="${ctx.escapeHtml((q.type === 'essay' || q.type === 'scramble') ? (q.targetSentence || card.example || card.word) : (card.example || card.word))}" aria-label="Nghe ví dụ"><i data-lucide="volume-2" width="16" height="16"></i></button>
             </div>
             ${card.example ? `<div class="en-text" style="font-style:italic;font-size:13px;">"${ctx.escapeHtml(card.example)}"${card.exampleVi ? ` <span style="font-style:normal;color:var(--indigo-text);font-weight:700;">→ ${ctx.escapeHtml(card.exampleVi)}</span>` : ''}</div>` : ''}

@@ -1,5 +1,13 @@
 # HiNo English — Lịch sử phiên bản (CHANGELOG)
 
+## v230 (2026-12-30)
+- **Cảnh báo màu vàng cho từ đúng/sát nghĩa nhưng chưa đúng từ cần ôn (`js/modules/vocab-drill-ui.js`, `js/modules/exercises-ui.js`, `css/styles.css`)**:
+  - Áp dụng cho biến thể số ít/số nhiều, Anh–Mỹ (`crossroad` ↔ `crossroads`, `colour` ↔ `color`) và nhóm đồng nghĩa sát nghĩa chặt (`crossroad` ↔ `intersection` / `junction`, đồng nghĩa cùng nghĩa Việt trong kho từ vựng).
+  - Ô nhập và khung phản hồi chuyển màu **vàng**, hiển thị rõ từ cần học; lùi tiến độ đúng lại **1 bước** (không reset về 0, không đụng bên kia).
+  - Với từ đã ở mục **Đã thuộc**: vẫn hiện màu vàng và tăng đếm cảnh báo theo số lần quy định (`MASTERED_MAX_ALLOWED_WRONGS = 3`); vượt quá giới hạn buộc trả về cả 2 bên về lại `0/10` & `0/5`.
+- **Bổ sung đầy đủ Từ loại & Câu ví dụ sát nghĩa trong khung đáp án Ôn thuộc từ**:
+  - Hiện badge từ loại + câu ví dụ tiếng Anh (kèm nút nghe 🔊 & nghĩa tiếng Việt); tự động hiển thị đầy đủ 2+ câu ví dụ khi từ có 2+ nghĩa.
+
 ## v229 (2026-12-30)
 - **Sửa lỗi không tắt được bảng Tiến độ học thông minh (`js/modules/ai-quota-hud.js`)**:
   - Xóa dòng `if (expanded)` thừa trước `renderHud()` khiến bấm nút `✕` hoặc icon Capy chỉ mở mà không đóng lại được.
