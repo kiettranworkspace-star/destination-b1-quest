@@ -984,15 +984,20 @@ function runBrowserFallbackUtterance(preparedText, rate, mySeq, useLocalSystemOn
     } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
   }, 10000);
 
-  const estMs = Math.max(2200, Math.round((preparedText.length / 9.8) * (1000 / safeRate)) + 2600);
+  const estMs = Math.max(5500, Math.round((preparedText.length / 6.5) * (1000 / safeRate)) + 5000);
+  let silentTicks = 0;
   speakPollTimer = setInterval(() => {
     if (settled || mySeq !== speechSeq) { clearSpeakGuards(); return; }
     if (synth.speaking) {
       sawSpeaking = true;
-    } else if ((sawSpeaking && Date.now() - startedAt > 350) || Date.now() - startedAt > 2200) {
-      if (!synth.pending) done();
+      silentTicks = 0;
+    } else if (sawSpeaking && Date.now() - startedAt > 450 && !synth.pending) {
+      silentTicks++;
+      if (silentTicks >= 2) done();
+    } else if (!sawSpeaking && Date.now() - startedAt > 5500 && !synth.pending) {
+      done();
     }
-  }, 180);
+  }, 220);
   speakMaxTimer = setTimeout(done, estMs);
 }
 

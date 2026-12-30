@@ -248,7 +248,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
   }
 }
 
-let disableThinkingMode = 'none'; // v140: omit thinkingConfig by default so all Gemini 2.5/3.x models never throw 400 invalid argument
+const modelsRejectingThinkingBudget = new Set(); // v206: per-model cache so fast-lane grading uses thinkingBudget:0 (~0.8s) without 400 penalties
 
 function extractJsonFromText(raw) {
   const cleaned = String(raw || '')
@@ -267,19 +267,17 @@ function extractJsonFromText(raw) {
   }
 }
 
-async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 14000, maxOutputTokens = 700, thinkingBudget = 0 } = {}) {
+async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 14000, maxOutputTokens = 700, thinkingBudget = null, fastLane = false, temperature = 0.5 } = {}) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const wantBudget0 = (fastLane || thinkingBudget === 0) && !modelsRejectingThinkingBudget.has(model);
 
-  const buildBody = mode => {
+  const buildBody = (useBudget0, useJsonMime = true) => {
     const generationConfig = {
-      temperature: 0.5,
+      temperature: fastLane ? 0.1 : temperature,
       maxOutputTokens
     };
-    if (mode === 'budget0') {
-      generationConfig.thinkingConfig = { thinkingBudget };
-    } else if (mode === 'minimal') {
-      generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
-    }
+    if (useJsonMime) generationConfig.responseMimeType = 'application/json';
+    if (useBudget0) generationConfig.thinkingConfig = { thinkingBudget: 0 };
     return JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: promptText }] }],
       generationConfig
@@ -289,15 +287,15 @@ async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 14000, ma
   let res = await fetchWithTimeout(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: buildBody(disableThinkingMode)
+    body: buildBody(wantBudget0, true)
   }, timeoutMs);
 
-  if (!res.ok && res.status === 400 && disableThinkingMode !== 'none') {
-    disableThinkingMode = 'none';
+  if (!res.ok && res.status === 400 && wantBudget0) {
+    modelsRejectingThinkingBudget.add(model);
     res = await fetchWithTimeout(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: buildBody('none')
+      body: buildBody(false, false)
     }, timeoutMs);
   }
 
@@ -576,8 +574,8 @@ export async function getFastestGraderModelCandidates(apiKey) {
   const key = String(apiKey || getSavedGeminiKey() || '').trim();
   if (!liveFastGraderModels.length) loadCachedFastGraderModels();
   if (key && (!liveFastGraderModels.length || Date.now() - liveFastGraderSyncedAt >= FAST_GRADER_TTL_MS)) {
-    try {
-      const res = await fetchRealtimeGeminiModels(key);
+    // v206: Refresh live model list in background so grading NEVER stalls waiting for /models!
+    fetchRealtimeGeminiModels(key).then(res => {
       if (res?.live && Array.isArray(res.models) && res.models.length) {
         const rankedFast = rankFastestCurrentGenModels(res.models.map(m => m.id));
         if (rankedFast.length) {
@@ -588,10 +586,10 @@ export async function getFastestGraderModelCandidates(apiKey) {
           } catch (__e) { globalThis.__hinoDiag?.('ai-coach', __e); }
         }
       }
-    } catch (__e) { globalThis.__hinoDiag?.('ai-coach', __e); }
+    }).catch(() => {});
   }
   const saved = getSavedGeminiModel() || DEFAULT_GEMINI_MODEL;
-  return [...new Set([...liveFastGraderModels, saved])].slice(0, 3);
+  return [...new Set([...liveFastGraderModels, saved, 'gemini-2.5-flash-lite', 'gemini-2.5-flash'])].filter(Boolean).slice(0, 3);
 }
 
 async function callGeminiWithAutoFallback(promptText, apiKey, opts = {}) {
@@ -1306,14 +1304,11 @@ Return ONLY valid JSON (no markdown fences, no commentary):
 
   try {
     const fastCandidates = await getFastestGraderModelCandidates(apiKey);
-    const raw = await callGeminiWithAutoFallback(prompt, apiKey, {
-      preferredModel: fastCandidates[0],
-      fallbackModels: fastCandidates.slice(1),
-      fastLane: true,
-      timeoutMs: 4500,
-      maxOutputTokens: 220,
-      thinkingBudget: 0
-    });
+    const racePool = fastCandidates.slice(0, 2);
+    const callOpts = { fastLane: true, timeoutMs: 5500, maxOutputTokens: 200, thinkingBudget: 0 };
+    const raw = racePool.length > 1
+      ? await Promise.any(racePool.map(m => callGeminiJson(prompt, apiKey, m, callOpts)))
+      : await callGeminiJson(prompt, apiKey, racePool[0] || DEFAULT_GEMINI_MODEL, callOpts);
     if (!raw || typeof raw.correct !== 'boolean') {
       return { skipped: true, reason: 'bad_format' };
     }
