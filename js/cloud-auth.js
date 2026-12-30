@@ -1039,6 +1039,10 @@ export async function commitAccountProgress(session, progressObj, { skipRemoteMe
             const approxBytes = JSON.stringify(rawClone).length;
             if (approxBytes > 750000) rawClone.userAvatar = '';
           }
+          // v222: Defense-in-depth — never push plaintext geminiApiKey to Firestore (matches firestore.rules)
+          if (rawClone.aiConfig && typeof rawClone.aiConfig === 'object') {
+            rawClone.aiConfig.geminiApiKey = '';
+          }
           const cleanSnapshot = encodeForFirestore(rawClone);
           // v144 Fix BUG B: Atomic write of already-merged snapshot (no deep-merge ghost keys)
           await fb.mods.fsMod.setDoc(ref, {

@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestEnglishFromVietnamese, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation, resetAiModelHealth
-} from './ai-coach.js?v=fix-221';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel, resetAiTtsCooldown, reactivateAiTts, muteAiTtsFallbackNotice } from './sound-fx.js?v=fix-221';
+} from './ai-coach.js?v=fix-222';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel, resetAiTtsCooldown, reactivateAiTts, muteAiTtsFallbackNotice } from './sound-fx.js?v=fix-222';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories, renderSeasonVectorIcon } from './living-world.js?v=fix-221';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-221';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories, renderSeasonVectorIcon } from './living-world.js?v=fix-222';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-222';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-221';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-221';
+} from './cloud-auth.js?v=fix-222';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-222';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,8 +38,8 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-221';
-import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-221';
+} from './big-update-kit.js?v=fix-222';
+import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-222';
 import {
   REVIEW_STAGES,
   compareSpeechOrDictation,
@@ -47,12 +47,17 @@ import {
   buildMiniB1Exam,
   gradeMiniB1Exam,
   computePaceForecast
-} from './big-update-modes.js?v=fix-221';
-import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-221';
-import { initTelemetry } from './modules/telemetry.js?v=fix-221';
-import { registerDocClick } from './modules/event-router.js?v=fix-221';
-import { buildSafeCloudAiConfig } from './modules/state-store.js?v=fix-221';
-import { initPdfHandPanAndWheelZoom } from './modules/book-pan-zoom.js?v=fix-221';
+} from './big-update-modes.js?v=fix-222';
+import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-222';
+import { initTelemetry } from './modules/telemetry.js?v=fix-222';
+import { registerDocClick } from './modules/event-router.js?v=fix-222';
+import { buildSafeCloudAiConfig } from './modules/state-store.js?v=fix-222';
+import { initPdfHandPanAndWheelZoom } from './modules/book-pan-zoom.js?v=fix-222';
+import { createCommUi } from './modules/comm-ui.js?v=fix-222';
+import { createVocabUi } from './modules/vocab-ui.js?v=fix-222';
+import { createExercisesUi } from './modules/exercises-ui.js?v=fix-222';
+import { createSettingsUi } from './modules/settings-ui.js?v=fix-222';
+import { createHomeBookUi } from './modules/home-book-ui.js?v=fix-222';
 initTelemetry();
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
@@ -196,7 +201,7 @@ const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
   birthdayQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.webp?v=fix-221',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.webp?v=fix-222',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -956,428 +961,7 @@ function closeAccountAuthModal() {
   authModalBusy = false;
 }
 
-function renderAccountAuthModal({ prefillUsername = '' } = {}) {
-  const body = document.getElementById('account-auth-body');
-  if (!body) return;
-
-  if (activeAccount) {
-    const initial = (activeAccount.displayName || activeAccount.username || 'U').trim().charAt(0).toUpperCase();
-    const modeBadge = activeAccount.mode === 'cloud'
-      ? '<span class="badge badge-indigo">☁️ Đồng bộ Cloud đa thiết bị</span>'
-      : '<span class="badge badge-green">💻 Lưu tự động theo tài khoản</span>';
-    const syncBadge = (activeAccount.mode === 'cloud' && !lastCloudSyncOk)
-      ? `<span class="badge badge-amber" title="${escapeHtml(lastCloudSyncError)}">⚠️ Chỉ mới lưu trên máy (chưa lên Cloud)</span>`
-      : hasUnsavedChanges
-        ? '<span class="badge badge-amber">🟡 Đang đồng bộ thay đổi...</span>'
-        : `<span class="badge badge-green">${activeAccount.mode === 'cloud' ? '☁️ Đã đồng bộ Cloud' : '✓ Đã lưu'} ${escapeHtml(formatTimeShort(lastCommittedAt) || 'vừa xong')}</span>`;
-    const vocabMastered = Object.values(state.vocabStatus || {}).filter(v => v === 'mastered').length;
-    const errorHtml = authModalError ? `<div class="auth-error-box">⚠️ ${escapeHtml(authModalError)}</div>` : '';
-    const unlockedIds = Array.isArray(state.unlockedStickers) ? state.unlockedStickers : [];
-    const unlockedSet = new Set(unlockedIds);
-    if (!state.stickerUnlockedAt || typeof state.stickerUnlockedAt !== 'object') {
-      state.stickerUnlockedAt = {};
-    }
-    const nowIso = new Date().toISOString();
-    let tsAdded = false;
-    for (const id of unlockedIds) {
-      if (!state.stickerUnlockedAt[id]) {
-        state.stickerUnlockedAt[id] = nowIso;
-        tsAdded = true;
-      }
-    }
-    if (tsAdded) {
-      try { saveState(); } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
-    }
-    const unlockedBadges = COLLECTIBLE_STICKERS.filter(s => unlockedSet.has(s.id));
-    const lockedBadges = COLLECTIBLE_STICKERS.filter(s => !unlockedSet.has(s.id));
-    const formatBadgeTime = (iso) => {
-      if (!iso) return 'Đã mở khóa';
-      try {
-        const d = new Date(iso);
-        if (Number.isNaN(d.getTime())) return 'Đã mở khóa';
-        const dd = String(d.getDate()).padStart(2, '0');
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const yyyy = d.getFullYear();
-        const hh = String(d.getHours()).padStart(2, '0');
-        const mi = String(d.getMinutes()).padStart(2, '0');
-        return `${dd}/${mm}/${yyyy} · ${hh}:${mi}`;
-      } catch (_) { return 'Đã mở khóa'; }
-    };
-    const streakTierNow = getStreakTier(state.streak || 0);
-    const curRankNow = getRankInfo(state.xp || 0);
-    const activeProfileTab = window.__hinoProfileModalTab || 'profile';
-    const activeCollTab = window.__hinoCollSubTab || 'badges';
-    if (!state.rankUnlockedAt || typeof state.rankUnlockedAt !== 'object') {
-      state.rankUnlockedAt = {};
-    }
-    let rankTsAdded = false;
-    const curXpNum = Number(state.xp || 0);
-    RANKS.forEach((rk, i) => {
-      const lv = i + 1;
-      if (curXpNum >= rk.min && !state.rankUnlockedAt[lv]) {
-        state.rankUnlockedAt[lv] = nowIso;
-        rankTsAdded = true;
-      }
-    });
-    if (rankTsAdded) {
-      try { saveState(); } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
-    }
-    const unlockedRanksCount = RANKS.filter(rk => curXpNum >= rk.min).length;
-    const renderStageCard = ({ src, alt, kicker, title, desc, timeText, stateCls, pillHtml }) => `
-      <div class="hst-card ${stateCls}">
-        <div class="hst-beam" aria-hidden="true"></div>
-        <div class="hst-pedestal-wrap">
-          <img class="hst-trophy-img" src="${src}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" />
-          <div class="hst-pedestal" aria-hidden="true"></div>
-        </div>
-        <div class="hst-info">
-          <div class="hst-kicker">${escapeHtml(kicker)}</div>
-          <div class="hst-title">${escapeHtml(title)}</div>
-          <div class="hst-desc">${desc}</div>
-          ${timeText ? `<div class="hst-time">🕒 ${escapeHtml(timeText)}</div>` : ''}
-          <div class="hst-pill-row">${pillHtml}</div>
-        </div>
-      </div>`;
-
-    const rankStageItems = RANKS.map((rk, i) => {
-      const lv = i + 1;
-      const isCurrent = lv === curRankNow.level;
-      const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-221';
-      return renderStageCard({
-        src,
-        alt: rk.title,
-        kicker: `LV.${lv} / ${RANKS.length}`,
-        title: rk.title,
-        desc: `Mốc: <strong>${rk.min.toLocaleString('vi-VN')} XP</strong>`,
-        timeText: isUnlocked ? formatBadgeTime(state.rankUnlockedAt[lv]) : '',
-        stateCls: isCurrent ? 'is-current' : isUnlocked ? 'is-unlocked' : 'is-locked',
-        pillHtml: isCurrent
-          ? '<span class="hst-pill is-cur">👑 Đang giữ</span>'
-          : isUnlocked
-            ? '<span class="hst-pill is-ok">✓ Đã đạt</span>'
-            : `<span class="hst-pill is-lock">🔒 +${(rk.min - curXpNum).toLocaleString('vi-VN')} XP</span>`
-      });
-    }).join('');
-    // Duplicate track once for seamless infinite slow marquee loop
-    const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
-      const isOwn = unlockedSet.has(b.id);
-      return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-221',
-        alt: b.name || '',
-        kicker: b.tier || 'Thành tựu',
-        title: b.name || b.title || b.id,
-        desc: escapeHtml(b.desc || b.requirement || 'Thành tựu HiNo English'),
-        timeText: isOwn ? formatBadgeTime(state.stickerUnlockedAt[b.id]) : '',
-        stateCls: isOwn ? 'is-unlocked' : 'is-locked',
-        pillHtml: isOwn
-          ? '<span class="hst-pill is-ok">✓ Đã mở</span>'
-          : '<span class="hst-pill is-lock">🔒 Chưa mở</span>'
-      });
-    }).join('');
-    const badgesStageHtml = `
-      <div class="hst-stage" aria-label="Sân khấu 20 huy hiệu">
-        <div class="hst-stage-glow" aria-hidden="true"></div>
-        <div class="hst-viewport">
-          <div class="hst-track is-badges-track">${badgeStageItems}${badgeStageItems}</div>
-        </div>
-        <div class="hst-hint">✨ Tự cuộn chậm · Rê chuột để dừng xem chi tiết huy hiệu</div>
-      </div>`;
-    const ranksListHtml = `
-      <div class="hst-stage" aria-label="Sân khấu 14 danh hiệu">
-        <div class="hst-stage-glow" aria-hidden="true"></div>
-        <div class="hst-viewport">
-          <div class="hst-track is-ranks-track">${rankStageItems}${rankStageItems}</div>
-        </div>
-        <div class="hst-hint">✨ Tự cuộn chậm · Rê chuột để dừng ngắm từng danh hiệu</div>
-      </div>`;
-    const streakDaysNum = Math.max(0, Number(state.streak || 0));
-    const bestStreakNum = Math.max(streakDaysNum, Number(state.bestStreak || streakDaysNum));
-    const unlockedStreaksCount = STREAK_EVOLUTION_TIERS.filter(t => bestStreakNum >= t.min).length;
-    const streakStageItems = STREAK_EVOLUTION_TIERS.map(t => {
-      const isCurrent = t.id === streakTierNow.id;
-      const isUnlocked = bestStreakNum >= t.min;
-      return renderStageCard({
-        src: `assets/streaks/${t.id}.webp?v=fix-221`,
-        alt: t.name,
-        kicker: t.badge,
-        title: t.name,
-        desc: escapeHtml(t.desc),
-        timeText: isCurrent ? `Hiện tại: ${streakDaysNum} ngày` : isUnlocked ? `Đã vượt mốc ${t.min} ngày` : '',
-        stateCls: isCurrent ? 'is-current' : isUnlocked ? 'is-unlocked' : 'is-locked',
-        pillHtml: isCurrent
-          ? '<span class="hst-pill is-cur">🔥 Đang giữ</span>'
-          : isUnlocked
-            ? '<span class="hst-pill is-ok">✓ Đã đạt</span>'
-            : `<span class="hst-pill is-lock">🔒 Cần ${t.min} ngày</span>`
-      });
-    }).join('');
-    const streaksStageHtml = `
-      <div class="hst-stage" aria-label="Sân khấu 8 ngọn lửa Streak 3D">
-        <div class="hst-stage-glow" aria-hidden="true"></div>
-        <div class="hst-viewport">
-          <div class="hst-track is-streaks-track">${streakStageItems}${streakStageItems}</div>
-        </div>
-        <div class="hst-hint">✨ Tự cuộn chậm · Rê chuột để dừng ngắm 8 ngọn lửa 3D</div>
-      </div>`;
-    const badgesListHtml = unlockedBadges.length
-      ? unlockedBadges.map(b => `
-          <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-221'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
-            <div class="auth-badge-copy">
-              <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
-              <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
-              <div class="auth-badge-time">🕒 Đạt được: <strong>${escapeHtml(formatBadgeTime(state.stickerUnlockedAt[b.id]))}</strong></div>
-            </div>
-            <span class="auth-badge-pill">Đã mở</span>
-          </div>`).join('')
-      : `<div class="auth-badge-empty">Chưa có huy hiệu nào được mở khóa. Hoàn thành 1 mục tiêu ngày hôm nay để nhận huy hiệu đầu tiên nhé!</div>`;
-    const lockedListHtml = lockedBadges.length
-      ? `<details class="auth-locked-details">
-           <summary>🔒 Chưa mở khóa (${lockedBadges.length} huy hiệu)</summary>
-           <div class="auth-badge-list is-locked-list">
-             ${lockedBadges.map(b => `
-               <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-221'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
-                 <div class="auth-badge-copy">
-                   <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
-                   <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
-                 </div>
-               </div>`).join('')}
-           </div>
-         </details>`
-      : '';
-
-    document.querySelector('#account-auth-modal .modal-box')?.classList.toggle('is-stage-wide', activeProfileTab === 'badges');
-    body.innerHTML = `
-      <div class="auth-mini-tabs" role="tablist">
-        <button type="button" class="auth-mini-tab ${activeProfileTab === 'profile' ? 'is-active' : ''}" data-profile-subtab="profile">👤 Hồ sơ</button>
-        <button type="button" class="auth-mini-tab ${activeProfileTab === 'badges' ? 'is-active' : ''}" data-profile-subtab="badges">🎖️ Huy hiệu &amp; Thành tựu <span>${unlockedBadges.length}/${COLLECTIBLE_STICKERS.length}</span></button>
-      </div>
-
-      <div class="auth-subpane" data-profile-pane="badges" style="${activeProfileTab === 'badges' ? '' : 'display:none;'}">
-        <div class="auth-badge-summary">
-          <div class="auth-bs-chip"><span>🎖️ Đã thu thập</span><strong>${unlockedBadges.length} / ${COLLECTIBLE_STICKERS.length}</strong></div>
-          <div class="auth-bs-chip"><span>🏆 Danh hiệu V1</span><strong>${escapeHtml(curRankNow?.current?.title || 'Cấp ' + (curRankNow?.level || 1))}</strong></div>
-          <div class="auth-bs-chip"><span>🔥 Dạng Streak</span><strong style="display:inline-flex;align-items:center;gap:4px;">${renderStreakFlameSvg(streakTierNow, 15)}${escapeHtml(streakTierNow.name)}</strong></div>
-        </div>
-        <div class="auth-coll-pills is-triple" role="tablist">
-          <button type="button" class="auth-coll-pill ${activeCollTab === 'badges' ? 'is-active' : ''}" data-coll-subtab="badges">🎖️ Huy hiệu (${unlockedBadges.length}/${COLLECTIBLE_STICKERS.length})</button>
-          <button type="button" class="auth-coll-pill ${activeCollTab === 'ranks' ? 'is-active' : ''}" data-coll-subtab="ranks">🏆 Danh hiệu (${unlockedRanksCount}/${RANKS.length})</button>
-          <button type="button" class="auth-coll-pill ${activeCollTab === 'streaks' ? 'is-active' : ''}" data-coll-subtab="streaks">🔥 BST Streak (${unlockedStreaksCount}/${STREAK_EVOLUTION_TIERS.length})</button>
-        </div>
-        <div data-coll-pane="badges" style="${activeCollTab === 'badges' ? '' : 'display:none;'}">
-          ${badgesStageHtml}
-        </div>
-        <div data-coll-pane="ranks" style="${activeCollTab === 'ranks' ? '' : 'display:none;'}">
-          ${ranksListHtml}
-        </div>
-        <div data-coll-pane="streaks" style="${activeCollTab === 'streaks' ? '' : 'display:none;'}">
-          ${streaksStageHtml}
-        </div>
-      </div>
-
-      <div class="auth-subpane" data-profile-pane="profile" style="${activeProfileTab === 'profile' ? '' : 'display:none;'}">
-      <div class="auth-account-card">
-        <div class="auth-avatar-upload-wrap" id="account-avatar-trigger" title="Bấm để tải ảnh đại diện của bạn">
-          <div class="auth-avatar-circle">
-            ${getDisplayUserAvatarSrc() ? `<img src="${getDisplayUserAvatarSrc()}" alt="Avatar" />` : escapeHtml(initial)}
-          </div>
-          <span class="auth-avatar-cam-badge" aria-hidden="true">📷</span>
-          <input type="file" id="account-avatar-file-input" accept="image/*" hidden />
-        </div>
-        <div style="min-width:0;flex:1;">
-          <div style="font-weight:900;font-size:15.5px;color:var(--text-primary);">${escapeHtml(activeAccount.displayName || activeAccount.username)}</div>
-          <div style="font-size:12.5px;color:var(--indigo-text);font-weight:800;word-break:break-all;">@${escapeHtml(activeAccount.username)}</div>
-          <div class="auth-pro-meta-row">
-            ${syncBadge || modeBadge}
-          </div>
-          <div class="auth-avatar-actions is-compact">
-            <button type="button" id="account-avatar-upload-btn" class="auth-avt-btn">📷 Đổi ảnh</button>
-            ${state.userAvatar ? '<button type="button" id="account-avatar-remove-btn" class="auth-avt-btn is-remove">🗑️ Xóa</button>' : ''}
-          </div>
-        </div>
-      </div>
-
-      <div class="auth-stats-grid is-kpi-pro">
-        <div class="auth-kpi-tile is-kpi-route">
-          <span class="auth-kpi-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="1.9"/><circle cx="17.5" cy="6.5" r="2.5" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="1.9"/><path d="M9 17.5h3.5a3.5 3.5 0 0 0 0-7H11a3.5 3.5 0 0 1 0-7h4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span>
-          <div class="auth-kpi-meta"><span class="auth-kpi-lbl">LỘ TRÌNH</span><strong class="auth-kpi-val">${(state.completedDays || []).length}/${DAILY_PLAN.length} ngày</strong></div>
-        </div>
-        <div class="auth-kpi-tile is-kpi-xp">
-          <span class="auth-kpi-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.4 5.2 5.6.7-4.1 3.9 1 5.7L12 15.8l-4.9 2.7 1-5.7-4.1-3.9 5.6-.7z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
-          <div class="auth-kpi-meta"><span class="auth-kpi-lbl">KINH NGHIỆM</span><strong class="auth-kpi-val">${(state.xp || 0).toLocaleString('vi-VN')} XP</strong></div>
-        </div>
-        <div class="auth-kpi-tile is-kpi-streak">
-          <span class="auth-kpi-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12.5 3.2c.6 2.8-.6 4.7-2 6.2-1.2 1.2-2.5 2.5-2.5 4.8a5.5 5.5 0 0 0 11 0c0-3.2-2-5.4-3.3-6.8-.3 1.5-1.1 2.3-2 2.6.5-2.2.3-4.8-1.2-6.8z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
-          <div class="auth-kpi-meta"><span class="auth-kpi-lbl">STREAK</span><strong class="auth-kpi-val">${state.streak || 1} ngày</strong></div>
-        </div>
-        <div class="auth-kpi-tile is-kpi-vocab">
-          <span class="auth-kpi-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h11.5v15H7a2.5 2.5 0 0 0-2.5 2.5z" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 11.2l1.8 1.8 3.6-3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          <div class="auth-kpi-meta"><span class="auth-kpi-lbl">ĐÃ THUỘC</span><strong class="auth-kpi-val">${vocabMastered} từ</strong></div>
-        </div>
-      </div>
-
-      <div class="auth-pro-sync-note"><span class="auth-sync-vico" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7.5 18h9.8a4.2 4.2 0 0 0 .7-8.3A5.8 5.8 0 0 0 6.8 8.2 4.5 4.5 0 0 0 7.5 18z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.8 13.2l1.6 1.6 3.2-3.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Tự động lưu &amp; đồng bộ cho <strong>@${escapeHtml(activeAccount.username)}</strong></div>
-
-      ${errorHtml}
-
-      <div class="auth-pro-actions">
-        <button type="button" id="account-save-now-btn" class="btn-3d btn-green btn-sm" style="flex:1;">💾 Lưu ngay</button>
-        <button type="button" id="account-signout-btn" class="btn-3d btn-amber btn-sm" style="flex:1;">🚪 Đăng xuất</button>
-      </div>
-
-      <button type="button" id="account-open-onboarding-btn" class="auth-guide-reopen-btn is-compact">
-        <span>📖</span>
-        <span><strong>Hướng dẫn thiết lập</strong><small>API Key, sách PDF &amp; lưu ý nhanh</small></span>
-        <span aria-hidden="true">→</span>
-      </button>
-
-      <details class="auth-pro-pass-box">
-        <summary>🔐 Đổi mật khẩu</summary>
-        <form id="account-change-pass-form" class="stack-sm" style="margin-top:10px;">
-          <div>
-            <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Mật khẩu hiện tại</label>
-            <div class="auth-pass-wrap">
-              <input id="auth-cur-pass" type="password" class="input-field" required minlength="6" autocomplete="current-password" placeholder="Nhập mật khẩu hiện tại">
-              <button type="button" class="auth-pass-toggle" data-toggle-pass="auth-cur-pass" aria-label="Hiện/ẩn mật khẩu">👁️</button>
-            </div>
-          </div>
-          <div>
-            <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Mật khẩu mới (ít nhất 6 ký tự)</label>
-            <div class="auth-pass-wrap">
-              <input id="auth-new-pass" type="password" class="input-field" required minlength="6" autocomplete="new-password" placeholder="Nhập mật khẩu mới">
-              <button type="button" class="auth-pass-toggle" data-toggle-pass="auth-new-pass" aria-label="Hiện/ẩn mật khẩu">👁️</button>
-            </div>
-          </div>
-          <button type="submit" class="btn-3d btn-sky btn-sm" style="width:100%;">Cập nhật mật khẩu</button>
-        </form>
-      </details>
-      </div>
-    `;
-    body.querySelectorAll('[data-profile-subtab]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const tab = btn.dataset.profileSubtab;
-        window.__hinoProfileModalTab = tab;
-        body.querySelectorAll('[data-profile-subtab]').forEach(b => b.classList.toggle('is-active', b.dataset.profileSubtab === tab));
-        body.querySelectorAll('[data-profile-pane]').forEach(p => { p.style.display = p.dataset.profilePane === tab ? '' : 'none'; });
-        document.querySelector('#account-auth-modal .modal-box')?.classList.toggle('is-stage-wide', tab === 'badges');
-      });
-    });
-    body.querySelectorAll('[data-coll-subtab]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const sub = btn.dataset.collSubtab;
-        window.__hinoCollSubTab = sub;
-        body.querySelectorAll('[data-coll-subtab]').forEach(b => b.classList.toggle('is-active', b.dataset.collSubtab === sub));
-        body.querySelectorAll('[data-coll-pane]').forEach(p => { p.style.display = p.dataset.collPane === sub ? '' : 'none'; });
-      });
-    });
-    return;
-  }
-
-  document.querySelector('#account-auth-modal .modal-box')?.classList.remove('is-stage-wide');
-  const knownAccounts = listKnownDeviceAccounts();
-  const hasGuestData = hasMeaningfulProgress(state);
-  const errorHtml = authModalError ? `<div class="auth-error-box">⚠️ ${escapeHtml(authModalError)}</div>` : '';
-
-  const tabsHtml = `
-    <div class="auth-tabs" role="tablist">
-      <button type="button" role="tab" aria-selected="${authModalTab === 'login'}" class="auth-tab-btn ${authModalTab === 'login' ? 'is-active' : ''}" data-auth-tab="login">
-        🔑 Đăng nhập
-      </button>
-      <button type="button" role="tab" aria-selected="${authModalTab === 'register'}" class="auth-tab-btn ${authModalTab === 'register' ? 'is-active' : ''}" data-auth-tab="register">
-        ✨ Tạo tài khoản mới
-      </button>
-    </div>
-  `;
-
-  if (authModalTab === 'register') {
-    const preserveBanner = hasGuestData ? `
-      <div class="auth-preserve-banner">
-        🎉 <strong>Giữ nguyên tiến độ hiện tại trên thiết bị!</strong><br>
-        Thiết bị này đang có <strong>${(state.completedDays || []).length} ngày hoàn thành · ${state.xp || 0} XP</strong>. Khi bạn tạo tài khoản mới ngay bây giờ, toàn bộ tiến độ này sẽ được chuyển nguyên vẹn vào tài khoản của bạn!
-      </div>
-    ` : `
-      <div style="padding:10px 12px;border-radius:12px;background:var(--indigo-soft);border:1.5px solid #a5b4fc;font-size:12.5px;line-height:1.55;color:var(--indigo-text);font-weight:700;">
-        ✨ Tạo tài khoản web bằng <strong>Tên đăng nhập + Mật khẩu</strong> (không cần Gmail). Mọi tiến độ học tập sẽ được lưu riêng cho tài khoản của bạn!
-      </div>
-    `;
-
-    body.innerHTML = `
-      ${tabsHtml}
-      ${preserveBanner}
-      ${errorHtml}
-      <form id="account-register-form" class="stack-sm">
-        <div>
-          <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Tên đăng nhập *</label>
-          <input id="auth-reg-username" type="text" class="input-field" style="width:100%;" required minlength="3" maxlength="32" autocomplete="username" placeholder="VD: kiettran, minh_anh01 (không dấu, không cách)">
-        </div>
-        <div>
-          <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Tên hiển thị (tùy chọn)</label>
-          <input id="auth-reg-name" type="text" class="input-field" style="width:100%;" maxlength="40" value="${escapeHtml(state.userName || '')}" placeholder="VD: Kiệt Trần">
-        </div>
-        <div>
-          <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Mật khẩu * (tối thiểu 6 ký tự)</label>
-          <div class="auth-pass-wrap">
-            <input id="auth-reg-password" type="password" class="input-field" required minlength="6" maxlength="128" autocomplete="new-password" placeholder="Nhập mật khẩu">
-            <button type="button" class="auth-pass-toggle" data-toggle-pass="auth-reg-password" aria-label="Hiện/ẩn mật khẩu">👁️</button>
-          </div>
-        </div>
-        <div>
-          <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Nhập lại mật khẩu *</label>
-          <div class="auth-pass-wrap">
-            <input id="auth-reg-password2" type="password" class="input-field" required minlength="6" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu để xác nhận">
-            <button type="button" class="auth-pass-toggle" data-toggle-pass="auth-reg-password2" aria-label="Hiện/ẩn mật khẩu">👁️</button>
-          </div>
-        </div>
-        <button type="submit" id="auth-register-submit" class="btn-3d btn-green" style="width:100%;" ${authModalBusy ? 'disabled' : ''}>
-          ${authModalBusy ? '⏳ Đang tạo tài khoản...' : (hasGuestData ? '✨ Tạo tài khoản & Giữ nguyên tiến độ' : '✨ Tạo tài khoản mới')}
-        </button>
-      </form>
-    `;
-    return;
-  }
-
-  const knownListHtml = knownAccounts.length ? `
-    <div class="stack-sm">
-      <div style="font-size:12px;font-weight:800;color:var(--text-secondary);">Tài khoản đã đăng nhập trên thiết bị này (chọn để điền nhanh tên đăng nhập):</div>
-      ${knownAccounts.map(acc => `
-        <div class="auth-saved-item">
-          <div style="min-width:0;">
-            <div style="font-weight:800;color:var(--text-primary);word-break:break-all;">👤 @${escapeHtml(acc.username)} ${acc.displayName && acc.displayName !== acc.username ? `<span style="font-weight:600;color:var(--text-muted);">(${escapeHtml(acc.displayName)})</span>` : ''}</div>
-            <div style="font-size:11.5px;color:var(--text-muted);">${acc.daysDone} ngày · ${acc.xp} XP${acc.savedAt ? ` · lưu ${formatTimeShort(acc.savedAt)}` : ''}</div>
-          </div>
-          <button type="button" class="btn-3d btn-white btn-sm" data-prefill-username="${escapeHtml(acc.username)}">Chọn</button>
-        </div>
-      `).join('')}
-    </div>
-  ` : '';
-
-    body.innerHTML = `
-    ${tabsHtml}
-    <div style="padding:10px 12px;border-radius:12px;background:var(--indigo-soft);border:1.5px solid #a5b4fc;font-size:12.5px;line-height:1.55;color:var(--indigo-text);font-weight:700;">
-      🔑 Chỉ cần nhập đúng <strong>Tên đăng nhập</strong> và <strong>Mật khẩu</strong> — hệ thống sẽ tự mở đúng tiến độ học của tài khoản đó (không cần Gmail)!
-    </div>
-    ${errorHtml}
-    <form id="account-login-form" class="stack-sm">
-      <div>
-        <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Tên đăng nhập *</label>
-        <input id="auth-login-username" type="text" class="input-field" style="width:100%;" required autocomplete="username" value="${escapeHtml(prefillUsername)}" placeholder="Nhập tên đăng nhập của bạn">
-      </div>
-      <div>
-        <label style="display:block;font-size:12px;font-weight:800;margin-bottom:4px;">Mật khẩu *</label>
-        <div class="auth-pass-wrap">
-          <input id="auth-login-password" type="password" class="input-field" required minlength="6" autocomplete="current-password" placeholder="Nhập mật khẩu">
-          <button type="button" class="auth-pass-toggle" data-toggle-pass="auth-login-password" aria-label="Hiện/ẩn mật khẩu">👁️</button>
-        </div>
-      </div>
-      <button type="submit" id="auth-login-submit" class="btn-3d btn-green" style="width:100%;" ${authModalBusy ? 'disabled' : ''}>
-        ${authModalBusy ? '⏳ Đang kiểm tra...' : '🔑 Đăng nhập & Học đúng tiến độ'}
-      </button>
-    </form>
-    ${knownListHtml}
-  `;
-}
+// [v222 modularized -> js/modules/settings-ui.js: renderAccountAuthModal]
 
 // v131: Loại bỏ hoàn toàn đồng bộ/nhận diện theo IP thiết bị — chỉ đồng bộ duy nhất qua tài khoản Cloud!
 async function detectDeviceIp() {
@@ -1513,165 +1097,13 @@ function expandVocabToSenseItems(vocabList) {
   return out;
 }
 
-function upsertVocabWordWithSenses({ word, senses, sourceUnit = 'Tự thêm', editId = null }) {
-  const cleanWord = String(word || '').trim();
-  const cleanSenses = (senses || [])
-    .map(s => ({
-      pos: String(s?.pos || 'phr').trim().toLowerCase(),
-      ipa: String(s?.ipa || '').trim(),
-      meaning: String(s?.meaning || '').trim(),
-      example: String(s?.example || '').trim(),
-      exampleVi: String(s?.exampleVi || '').trim(),
-      tip: String(s?.tip || '').trim()
-    }))
-    .filter(s => s.meaning);
+// [v222 modularized -> js/modules/vocab-ui.js: upsertVocabWordWithSenses]
 
-  if (!cleanWord || !cleanSenses.length) return null;
+// [v222 modularized -> js/modules/vocab-ui.js: upsertVocabWordOrSense]
 
-  const primary = cleanSenses[0];
-  const extras = cleanSenses.slice(1);
+// [v222 modularized -> js/modules/vocab-ui.js: removeExtraSenseFromWord]
 
-  if (editId !== null && editId !== undefined && String(editId).trim() !== '') {
-    const numId = Number(editId);
-    const customIdx = (state.customVocab || []).findIndex(v => v.id === numId);
-    if (customIdx >= 0) {
-      state.customVocab[customIdx] = {
-        ...state.customVocab[customIdx],
-        word: cleanWord,
-        pos: primary.pos,
-        ipa: primary.ipa,
-        meaning: primary.meaning,
-        example: primary.example,
-        exampleVi: primary.exampleVi,
-        tip: primary.tip,
-        extraSenses: extras
-      };
-      return { merged: false, edited: true, item: state.customVocab[customIdx], senseCount: cleanSenses.length };
-    }
-    if (!state.vocabOverrides) state.vocabOverrides = {};
-    state.vocabOverrides[numId] = {
-      word: cleanWord,
-      pos: primary.pos,
-      ipa: primary.ipa,
-      meaning: primary.meaning,
-      example: primary.example,
-      exampleVi: primary.exampleVi,
-      tip: primary.tip,
-      extraSenses: extras
-    };
-    return { merged: false, edited: true, item: { id: numId, word: cleanWord, ...state.vocabOverrides[numId] }, senseCount: cleanSenses.length };
-  }
-
-  const existing = getAllVocab().find(v => v.word.toLowerCase() === cleanWord.toLowerCase());
-  if (existing) {
-    const allExisting = getWordAllSenses(existing);
-    for (const incoming of cleanSenses) {
-      const sameIdx = allExisting.findIndex(
-        e => e.pos === incoming.pos && e.meaning.toLowerCase() === incoming.meaning.toLowerCase()
-      );
-      if (sameIdx >= 0) {
-        allExisting[sameIdx] = { ...allExisting[sameIdx], ...incoming };
-      } else {
-        allExisting.push(incoming);
-      }
-    }
-    const mergedPrimary = allExisting[0];
-    const mergedExtras = allExisting.slice(1);
-    const updatedItem = {
-      ...existing,
-      pos: mergedPrimary.pos,
-      ipa: mergedPrimary.ipa,
-      meaning: mergedPrimary.meaning,
-      example: mergedPrimary.example,
-      exampleVi: mergedPrimary.exampleVi,
-      tip: mergedPrimary.tip,
-      extraSenses: mergedExtras
-    };
-    const customIdx = (state.customVocab || []).findIndex(v => v.id === existing.id);
-    if (customIdx >= 0) {
-      state.customVocab[customIdx] = { ...state.customVocab[customIdx], ...updatedItem };
-    } else {
-      if (!state.vocabOverrides) state.vocabOverrides = {};
-      state.vocabOverrides[existing.id] = {
-        word: updatedItem.word,
-        pos: updatedItem.pos,
-        ipa: updatedItem.ipa,
-        meaning: updatedItem.meaning,
-        example: updatedItem.example,
-        exampleVi: updatedItem.exampleVi,
-        tip: updatedItem.tip,
-        extraSenses: updatedItem.extraSenses
-      };
-    }
-    return { merged: true, edited: false, item: updatedItem, senseCount: allExisting.length };
-  }
-
-  const maxId = [...INITIAL_VOCAB, ...(state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65);
-  const newId = maxId + 1;
-  const newItem = {
-    id: newId,
-    batch: 0,
-    unit: sourceUnit,
-    word: cleanWord,
-    pos: primary.pos,
-    ipa: primary.ipa,
-    meaning: primary.meaning,
-    example: primary.example,
-    exampleVi: primary.exampleVi,
-    tip: primary.tip,
-    extraSenses: extras,
-    isCustom: true
-  };
-  state.customVocab.unshift(newItem);
-  if (ui.fcOrderIds && ui.fcOrderIds.length) ui.fcOrderIds = [newId, ...ui.fcOrderIds];
-  return { merged: false, edited: false, item: newItem, senseCount: cleanSenses.length };
-}
-
-function upsertVocabWordOrSense({ word, pos, ipa, meaning, example, exampleVi, tip, sourceUnit = 'Tự thêm' }) {
-  const res = upsertVocabWordWithSenses({
-    word,
-    senses: [{ pos, ipa, meaning, example, exampleVi, tip }],
-    sourceUnit
-  });
-  return { merged: !!res?.merged, item: res?.item, pos: String(pos || 'phr').trim().toLowerCase() };
-}
-
-function removeExtraSenseFromWord(wordId, senseIdx) {
-  const item = getAllVocab().find(v => v.id === wordId);
-  if (!item || !Array.isArray(item.extraSenses) || senseIdx < 0 || senseIdx >= item.extraSenses.length) return;
-  const nextExtra = item.extraSenses.filter((_, i) => i !== senseIdx);
-  const customIdx = (state.customVocab || []).findIndex(v => v.id === wordId);
-  if (customIdx >= 0) {
-    state.customVocab[customIdx] = { ...state.customVocab[customIdx], extraSenses: nextExtra };
-  } else {
-    if (!state.vocabOverrides) state.vocabOverrides = {};
-    state.vocabOverrides[wordId] = {
-      ...(state.vocabOverrides[wordId] || {}),
-      word: item.word,
-      pos: item.pos,
-      ipa: item.ipa,
-      meaning: item.meaning,
-      example: item.example,
-      exampleVi: item.exampleVi,
-      tip: item.tip,
-      extraSenses: nextExtra
-    };
-  }
-  saveState();
-  render();
-}
-
-function getAllVocab() {
-  const deleted = new Set(state.deletedVocabIds || []);
-  const overrides = state.vocabOverrides || {};
-  const active = [...(state.customVocab || []), ...INITIAL_VOCAB]
-    .filter(item => !deleted.has(item.id))
-    .map(item => (overrides[item.id] ? { ...item, ...overrides[item.id] } : { ...item }));
-  // Assign continuous displayNo (1..N) from oldest -> newest so deleting words never leaves STT gaps
-  const orderedAsc = [...active].sort((a, b) => a.id - b.id);
-  const noMap = new Map(orderedAsc.map((it, idx) => [it.id, idx + 1]));
-  return active.map(it => ({ ...it, displayNo: noMap.get(it.id) || it.id }));
-}
+// [v222 modularized -> js/modules/vocab-ui.js: getAllVocab]
 
 const aiTipState = {
   nw: { timer: null, seq: 0, manualMeaning: false, manualTip: false, manualIpa: false, manualExample: false, manualExampleVi: false, lastWord: '', tipHistory: [], loading: false },
@@ -1690,37 +1122,7 @@ const POS_LABEL_VI = {
   idiom: 'Thành ngữ'
 };
 
-function getTipDom(kind) {
-  if (kind === 'nw') {
-    const isEdit = !!(document.getElementById('nw-edit-id')?.value || '').trim();
-    return {
-      wordEl: document.getElementById('nw-word'),
-      posEl: document.getElementById('nw-pos'),
-      posChipsEl: document.getElementById('nw-pos-chips'),
-      ipaEl: document.getElementById('nw-ipa'),
-      meaningEl: document.getElementById('nw-meaning'),
-      exampleEl: document.getElementById('nw-example'),
-      exampleViEl: document.getElementById('nw-example-vi'),
-      tipEl: document.getElementById('nw-tip'),
-      statusEl: document.getElementById('nw-tip-ai-status'),
-      submitEl: document.getElementById('add-word-submit-btn'),
-      defaultSubmitText: isEdit ? '💾 Lưu thay đổi' : '+ Lưu từ (+10 XP)'
-    };
-  }
-  return {
-    wordEl: document.getElementById('cap-word'),
-    posEl: document.getElementById('cap-pos'),
-    posChipsEl: document.getElementById('cap-pos-chips'),
-    ipaEl: document.getElementById('cap-ipa'),
-    meaningEl: document.getElementById('cap-meaning'),
-    exampleEl: document.getElementById('cap-example'),
-    exampleViEl: document.getElementById('cap-example-vi'),
-    tipEl: document.getElementById('cap-tip'),
-    statusEl: document.getElementById('cap-tip-ai-status'),
-    submitEl: document.getElementById('pdf-capture-submit-btn'),
-    defaultSubmitText: '+ Lưu vào Kho Từ Vựng (+10 XP)'
-  };
-}
+// [v222 modularized -> js/modules/vocab-ui.js: getTipDom]
 
 let nwExtraSenses = []; // Extra independent sense cards rendered beside Primary Panel in #add-word-modal
 
@@ -1736,466 +1138,25 @@ const NW_POS_OPTIONS = [
   ['idiom', 'idiom (thành ngữ)']
 ];
 
-function syncNwPrimaryBadge() {
-  const posVal = document.getElementById('nw-pos')?.value || 'v';
-  const wordVal = (document.getElementById('nw-word')?.value || '').trim();
-  const badge = document.getElementById('nw-primary-badge');
-  const chk = document.getElementById('nw-primary-checked');
-  const card = document.getElementById('nw-primary-sense-card');
-  const total = 1 + nwExtraSenses.length;
-  const isSynMode = nwExtraSenses.some(s => String(s?.word || '').trim());
-  if (badge) {
-    const vi = POS_LABEL_VI[posVal] || posVal;
-    if (isSynMode && total > 1) {
-      badge.textContent = `Từ 1${wordVal ? ` · ${wordVal}` : ''} · ${vi}`;
-    } else {
-      badge.textContent = `${total > 1 ? 'Nghĩa 1' : 'Nghĩa chính'} · ${vi}`;
-    }
-  }
-  if (chk) chk.style.display = total > 1 ? '' : 'none';
-  if (card && chk) card.classList.toggle('is-unchecked', total > 1 && !chk.checked);
-}
+// [v222 modularized -> js/modules/vocab-ui.js: syncNwPrimaryBadge]
 
-function renderNwExtraSensePanels() {
-  const grid = document.getElementById('nw-senses-grid');
-  const box = document.getElementById('add-word-modal-box');
-  if (!grid) return;
+// [v222 modularized -> js/modules/vocab-ui.js: renderNwExtraSensePanels]
 
-  // Remove previously rendered extra sense cards (keep #nw-primary-sense-card intact!)
-  grid.querySelectorAll('.nw-extra-sense-card').forEach(el => el.remove());
+// [v222 modularized -> js/modules/vocab-ui.js: renderPosChips]
 
-  const total = 1 + nwExtraSenses.length;
-  grid.classList.toggle('cols-2', total === 2);
-  grid.classList.toggle('cols-3', total >= 3);
-  if (box) {
-    box.classList.toggle('is-multi-2', total === 2);
-    box.classList.toggle('is-multi-3', total >= 3);
-  }
-  syncNwPrimaryBadge();
+// [v222 modularized -> js/modules/vocab-ui.js: setTipSubmitBusy]
 
-  nwExtraSenses.forEach((s, idx) => {
-    const card = document.createElement('div');
-    card.className = `nw-sense-card nw-extra-sense-card ${s.checked === false ? 'is-unchecked' : ''}`;
-    card.dataset.nwExtraIdx = String(idx);
-    const pos = s.pos || 'n';
-    const vi = POS_LABEL_VI[pos] || pos;
-    const synWord = String(s.word || '').trim();
-    const isSynCard = !!synWord;
-    card.innerHTML = `
-      <div class="nw-sense-card-head">
-        <label class="nw-sense-check">
-          <input type="checkbox" data-nw-extra-check="${idx}" ${s.checked === false ? '' : 'checked'}>
-          <span class="badge badge-green">${isSynCard ? `Từ ${idx + 2} · ${escapeHtml(synWord)} · ${escapeHtml(vi)}` : `Nghĩa ${idx + 2} · ${escapeHtml(vi)}`}</span>
-        </label>
-        <div style="display:flex;align-items:center;gap:5px;">
-          <select class="select-field" style="padding:5px 8px;font-size:12px;min-width:124px;" data-nw-extra-field="pos" data-nw-extra-idx="${idx}">
-            ${NW_POS_OPTIONS.map(([val, lbl]) => `<option value="${val}" ${pos === val ? 'selected' : ''}>${lbl}</option>`).join('')}
-          </select>
-          <button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--rose);" data-nw-remove-extra="${idx}" title="${isSynCard ? 'Bỏ từ đồng nghĩa này' : 'Bỏ nghĩa này'}">✕</button>
-        </div>
-      </div>
-      ${isSynCard ? `
-      <div>
-        <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Từ / Cụm tiếng Anh đồng nghĩa *</label>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <input class="input-field en-text" style="flex:1;min-width:0;font-weight:800;" data-nw-extra-field="word" data-nw-extra-idx="${idx}" value="${escapeHtml(synWord)}" placeholder="Nhập từ tiếng Anh...">
-          <button type="button" class="icon-btn" style="width:34px;height:34px;flex-shrink:0;" data-speak="${escapeHtml(synWord)}" title="Nghe phát âm"><i data-lucide="volume-2" width="16" height="16"></i></button>
-        </div>
-      </div>` : ''}
-      <div>
-        <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Phiên âm IPA Anh-Mỹ</label>
-        <input class="input-field" style="width:100%;" data-nw-extra-field="ipa" data-nw-extra-idx="${idx}" value="${escapeHtml(s.ipa || '')}" placeholder="VD: /rɪˈɡrɛt/">
-      </div>
-      <div>
-        <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Nghĩa tiếng Việt *</label>
-        <input class="input-field" style="width:100%;" data-nw-extra-field="meaning" data-nw-extra-idx="${idx}" value="${escapeHtml(s.meaning || '')}" placeholder="Nhập nghĩa tiếng Việt...">
-      </div>
-      <div>
-        <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Câu ví dụ tiếng Anh & Dịch nghĩa</label>
-        <textarea class="input-field nw-example-field en-text" rows="2" aria-label="Ví dụ cho nghĩa ${idx + 2}" data-nw-extra-field="example" data-nw-extra-idx="${idx}" placeholder="Câu ví dụ tiếng Anh...">${escapeHtml(s.example || '')}</textarea>
-        <textarea class="input-field nw-example-field" rows="2" aria-label="Bản dịch cho nghĩa ${idx + 2}" data-nw-extra-field="exampleVi" data-nw-extra-idx="${idx}" placeholder="→ Dịch nghĩa câu ví dụ">${escapeHtml(s.exampleVi || '')}</textarea>
-      </div>
-      <div>
-        <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Mẹo nhớ / Giới từ đi kèm</label>
-        <input class="input-field" style="width:100%;" data-nw-extra-field="tip" data-nw-extra-idx="${idx}" value="${escapeHtml(s.tip || '')}" placeholder="Mẹo nhớ hoặc giới từ đi kèm...">
-      </div>
-    `;
-    grid.appendChild(card);
-  });
-  if (window.lucide && typeof window.lucide.createIcons === 'function' && grid.querySelector('i[data-lucide]')) {
-    window.lucide.createIcons();
-  }
-}
+// [v222 modularized -> js/modules/vocab-ui.js: flashFilledField]
 
-function renderPosChips(kind, posList, selectedPos) {
-  const { posChipsEl } = getTipDom(kind);
-  if (!posChipsEl) return;
-  if (kind === 'nw') {
-    // In Add Word modal, multi-POS/multi-meaning words already render as full side-by-side cards!
-    posChipsEl.classList.add('hidden');
-    posChipsEl.innerHTML = '';
-    return;
-  }
-  if (!Array.isArray(posList) || posList.length === 0) {
-    posChipsEl.classList.add('hidden');
-    posChipsEl.innerHTML = '';
-    return;
-  }
-  posChipsEl.classList.remove('hidden');
-  const title = posList.length > 1
-    ? `✨ Từ này có ${posList.length} loại từ — chọn loại bạn muốn lưu:`
-    : '✨ AI đề xuất loại từ phù hợp:';
-  posChipsEl.innerHTML = `
-    <div style="font-size:11.5px;font-weight:900;color:var(--indigo-text);">${title}</div>
-    <div class="pos-suggest-row">
-      ${posList.map(item => {
-        const isActive = item.pos === selectedPos;
-        const viLabel = POS_LABEL_VI[item.pos] || item.pos;
-        return `
-          <button type="button" class="pos-chip-btn ${isActive ? 'active' : ''}" data-pick-pos="${escapeHtml(item.pos)}" data-pick-pos-note="${escapeHtml(item.note || '')}" data-pick-pos-kind="${kind}">
-            <span>${escapeHtml(item.pos)}</span>
-            <span style="opacity:0.9;font-weight:700;">· ${escapeHtml(viLabel)}${item.note ? ` (${escapeHtml(item.note)})` : ''}</span>
-          </button>
-        `;
-      }).join('')}
-    </div>
-  `;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: runAiTipSuggestion]
 
-function setTipSubmitBusy(kind, busy) {
-  const st = aiTipState[kind];
-  const { submitEl, defaultSubmitText } = getTipDom(kind);
-  st.loading = busy;
-  if (!submitEl) return;
-  submitEl.disabled = busy;
-  submitEl.textContent = busy ? '⏳ AI đang điền Nghĩa, Loại từ, IPA, Ví dụ & Mẹo...' : defaultSubmitText;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: runReverseViToEnSuggestion]
 
-function flashFilledField(el) {
-  if (!el) return;
-  el.style.borderColor = 'var(--green)';
-  setTimeout(() => { if (el) el.style.borderColor = ''; }, 1400);
-}
+// [v222 modularized -> js/modules/vocab-ui.js: scheduleReverseViToEnSuggestion]
 
-async function runAiTipSuggestion(kind, force = false, targetPos = '') {
-  const st = aiTipState[kind];
-  const { wordEl, posEl, ipaEl, meaningEl, exampleEl, exampleViEl, tipEl, statusEl } = getTipDom(kind);
-  if (!wordEl || !tipEl) return;
-  const word = wordEl.value.trim();
-  const meaning = st.manualMeaning ? (meaningEl?.value || '').trim() : '';
+// [v222 modularized -> js/modules/vocab-ui.js: runRegenerateTipOnly]
 
-  if (word.length < 2) {
-    if (statusEl) statusEl.textContent = '';
-    renderPosChips(kind, [], '');
-    setTipSubmitBusy(kind, false);
-    return;
-  }
-  const allManuallyFilled = st.manualMeaning && st.manualTip && st.manualIpa && st.manualExample;
-  if (!force && allManuallyFilled) {
-    setTipSubmitBusy(kind, false);
-    return;
-  }
-  if (!force && word.toLowerCase() === st.lastWord.toLowerCase() && tipEl.value.trim()) {
-    setTipSubmitBusy(kind, false);
-    return;
-  }
-
-  const reqSeq = ++st.seq;
-  const wordChanged = (st.lastWord || '').trim().toLowerCase() !== word.toLowerCase();
-  st.lastWord = word;
-  if (wordChanged) {
-    // v209: Clear stale fields from previous word immediately so old Vietnamese translations NEVER bleed into the new word!
-    if (ipaEl && !st.manualIpa) ipaEl.value = '';
-    if (meaningEl && !st.manualMeaning) meaningEl.value = '';
-    if (exampleEl && !st.manualExample) exampleEl.value = '';
-    if (exampleViEl && !st.manualExampleVi) exampleViEl.value = '';
-    if (tipEl && !st.manualTip) tipEl.value = '';
-  }
-  if (kind === 'nw' && nwExtraSenses.length) { nwExtraSenses = []; renderNwExtraSensePanels(); } // bỏ thẻ nghĩa của từ cũ
-  if (statusEl) {
-    statusEl.textContent = targetPos
-      ? `✨ AI đang điền thông tin cho loại từ (${targetPos})...`
-      : '✨ AI đang điền Nghĩa, Loại từ, IPA, Ví dụ & Mẹo...';
-    statusEl.style.color = 'var(--indigo-text)';
-  }
-  setTipSubmitBusy(kind, true);
-
-  try {
-    const res = await suggestVocabMemoryTip(word, meaning, targetPos);
-    if (reqSeq !== st.seq) return;
-    if (Array.isArray(res?.posList) && res.posList.length > 0) {
-      const chosenPos = res.posList[0].pos;
-      if (posEl) {
-        if (![...posEl.options].some(o => o.value === chosenPos)) {
-          const opt = document.createElement('option');
-          opt.value = chosenPos;
-          opt.textContent = chosenPos;
-          posEl.appendChild(opt);
-        }
-        posEl.value = chosenPos;
-        flashFilledField(posEl);
-      }
-      renderPosChips(kind, res.posList, posEl ? posEl.value : chosenPos);
-    }
-    if (meaningEl && res?.meaning && (force || !st.manualMeaning)) {
-      meaningEl.value = res.meaning;
-      flashFilledField(meaningEl);
-    }
-    if (ipaEl && res?.ipa && (force || !st.manualIpa)) {
-      ipaEl.value = res.ipa;
-      flashFilledField(ipaEl);
-    }
-    if (exampleEl && res?.example && (force || !st.manualExample)) {
-      exampleEl.value = res.example;
-      flashFilledField(exampleEl);
-    }
-    if (exampleViEl && (force || !st.manualExampleVi)) {
-      if (res?.exampleVi) {
-        exampleViEl.value = res.exampleVi;
-        flashFilledField(exampleViEl);
-      } else if (wordChanged || force) {
-        exampleViEl.value = '';
-      }
-    }
-    if (res?.tip && (force || !st.manualTip)) {
-      tipEl.value = res.tip;
-      if (!Array.isArray(st.tipHistory)) st.tipHistory = [];
-      if (!st.tipHistory.includes(res.tip)) st.tipHistory.push(res.tip);
-      flashFilledField(tipEl);
-    }
-    // For Add Word modal: auto-split multi-POS / multi-meaning words into independent side-by-side panels!
-    if (kind === 'nw') {
-      const aiSenses = Array.isArray(res?.senses) ? res.senses : [];
-      if (aiSenses.length > 1) {
-        nwExtraSenses = aiSenses.slice(1).map(s => ({
-          checked: true,
-          pos: s.pos || 'n',
-          ipa: s.ipa || '',
-          meaning: s.meaning || '',
-          example: s.example || '',
-          exampleVi: s.exampleVi || '',
-          tip: s.tip || ''
-        }));
-      } else {
-        nwExtraSenses = [];
-      }
-      renderNwExtraSensePanels();
-    }
-    if (statusEl) {
-      const senseCount = res?.senses?.length || 0;
-      const posCount = res?.posList?.length || 0;
-      const posLabel = posCount === 1 ? ` (${POS_LABEL_VI[res.posList[0].pos] || res.posList[0].pos})` : '';
-      if (res?.source === 'error' || !senseCount) {
-        statusEl.innerHTML = `<span class="hino-ai-fallback-inline">⚠️ Đang dùng dự phòng (${escapeHtml(res?.error || 'chưa gọi được Gemini')}) <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-tip="${escapeHtml(kind)}">🧠 Gọi lại não AI</button></span>`;
-        statusEl.style.color = '#dc2626';
-      } else if (res?.source === 'dict' || res?.source === 'offline') {
-        statusEl.innerHTML = `<span class="hino-ai-fallback-inline">⚠️ Đang dùng từ điển dự phòng (${senseCount} nghĩa · ${posCount} từ loại${escapeHtml(posLabel)}) <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-tip="${escapeHtml(kind)}">🧠 Gọi lại não AI</button></span>`;
-        statusEl.style.color = '#b45309';
-      } else {
-        statusEl.textContent = kind === 'nw' && senseCount
-          ? `✨ AI gợi ý ${senseCount} nghĩa · ${posCount} từ loại${posLabel}${senseCount > 1 ? '. Bỏ chọn nghĩa bạn không muốn lưu.' : '.'}`
-          : '✨ AI đã điền thông tin.';
-        statusEl.style.color = 'var(--green-text)';
-      }
-    }
-  } finally {
-    if (reqSeq === st.seq) setTipSubmitBusy(kind, false);
-  }
-}
-
-async function runReverseViToEnSuggestion(kind = 'nw', force = false) {
-  const st = aiTipState[kind];
-  const { wordEl, posEl, ipaEl, meaningEl, exampleEl, exampleViEl, tipEl, statusEl } = getTipDom(kind);
-  if (!wordEl || !meaningEl || !tipEl) return;
-  const viMeaning = meaningEl.value.trim();
-  if (viMeaning.length < 2) {
-    if (statusEl) statusEl.textContent = '';
-    setTipSubmitBusy(kind, false);
-    return;
-  }
-  const normVi = viMeaning.normalize('NFC').toLowerCase();
-  if (!force && normVi === (st.lastViMeaning || '').toLowerCase() && wordEl.value.trim()) {
-    setTipSubmitBusy(kind, false);
-    return;
-  }
-
-  const reqSeq = ++st.seq;
-  st.reverseMode = true;
-  st.lastViMeaning = viMeaning;
-  if (kind === 'nw' && nwExtraSenses.length) {
-    nwExtraSenses = [];
-    renderNwExtraSensePanels();
-  }
-  if (statusEl) {
-    statusEl.textContent = '✨ AI đang tìm từ tiếng Anh, đồng nghĩa, IPA & ví dụ...';
-    statusEl.style.color = 'var(--indigo-text)';
-  }
-  setTipSubmitBusy(kind, true);
-
-  try {
-    const res = await suggestEnglishFromVietnamese(viMeaning);
-    if (reqSeq !== st.seq) return;
-    const words = Array.isArray(res?.words) ? res.words : [];
-    if (words.length) {
-      const first = words[0];
-      wordEl.value = first.word || '';
-      st.lastWord = first.word || '';
-      flashFilledField(wordEl);
-      if (kind === 'nw') renderNwDupSidePanel(first.word || '');
-      if (posEl && first.pos) {
-        if (![...posEl.options].some(o => o.value === first.pos)) {
-          const opt = document.createElement('option');
-          opt.value = first.pos;
-          opt.textContent = first.pos;
-          posEl.appendChild(opt);
-        }
-        posEl.value = first.pos;
-        flashFilledField(posEl);
-      }
-      if (ipaEl) { ipaEl.value = first.ipa || ''; if (first.ipa) flashFilledField(ipaEl); }
-      if (exampleEl) { exampleEl.value = first.example || ''; if (first.example) flashFilledField(exampleEl); }
-      if (exampleViEl) { exampleViEl.value = first.exampleVi || ''; if (first.exampleVi) flashFilledField(exampleViEl); }
-      if (tipEl) { tipEl.value = first.tip || ''; if (first.tip) flashFilledField(tipEl); }
-
-      if (kind === 'nw') {
-        if (words.length > 1) {
-          nwExtraSenses = words.slice(1).map(w => ({
-            checked: true,
-            word: w.word || '',
-            pos: w.pos || 'phr',
-            ipa: w.ipa || '',
-            meaning: w.meaning || viMeaning,
-            example: w.example || '',
-            exampleVi: w.exampleVi || '',
-            tip: w.tip || ''
-          }));
-        } else {
-          nwExtraSenses = [];
-        }
-        renderNwExtraSensePanels();
-      }
-    }
-
-    if (statusEl) {
-      if (res?.source === 'error' || !words.length) {
-        statusEl.innerHTML = `<span class="hino-ai-fallback-inline">⚠️ Chưa tìm được từ tiếng Anh (${escapeHtml(res?.error || 'chưa gọi được Gemini')}) <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-vi2en="${escapeHtml(kind)}">🧠 Gọi lại não AI</button></span>`;
-        statusEl.style.color = '#dc2626';
-      } else if (res?.source === 'dict') {
-        statusEl.innerHTML = `<span class="hino-ai-fallback-inline">⚠️ Đang dùng dịch dự phòng ("${escapeHtml(words[0].word)}") <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-vi2en="${escapeHtml(kind)}">🧠 Gọi lại não AI</button></span>`;
-        statusEl.style.color = '#b45309';
-      } else {
-        const names = words.map(w => `"${w.word}"`).join(', ');
-        statusEl.textContent = words.length > 1
-          ? `✨ AI gợi ý ${words.length} từ tiếng Anh đồng nghĩa (${names}). Bỏ chọn từ bạn không muốn lưu.`
-          : `✨ AI gợi ý từ tiếng Anh: "${words[0].word}" (${POS_LABEL_VI[words[0].pos] || words[0].pos}).`;
-        statusEl.style.color = 'var(--green-text)';
-      }
-    }
-  } finally {
-    if (reqSeq === st.seq) setTipSubmitBusy(kind, false);
-  }
-}
-
-function scheduleReverseViToEnSuggestion(kind = 'nw', force = false) {
-  const st = aiTipState[kind];
-  if (st.timer) clearTimeout(st.timer);
-  const { meaningEl, statusEl } = getTipDom(kind);
-  const viMeaning = (meaningEl?.value || '').trim();
-  if (viMeaning.length < 2) {
-    st.seq++;
-    if (statusEl) statusEl.textContent = '';
-    setTipSubmitBusy(kind, false);
-    return;
-  }
-  st.timer = setTimeout(() => {
-    st.timer = null;
-    runReverseViToEnSuggestion(kind, force);
-  }, force ? 60 : 650);
-}
-
-async function runRegenerateTipOnly(kind) {
-  const st = aiTipState[kind];
-  const { wordEl, meaningEl, tipEl, statusEl } = getTipDom(kind);
-  if (!wordEl || !tipEl) return;
-  const word = wordEl.value.trim();
-  const meaning = (meaningEl?.value || '').trim();
-  if (word.length < 2) {
-    showToast('Nhập từ tiếng Anh trước để AI đề xuất mẹo nhớ nhé!');
-    return;
-  }
-
-  // If this word hasn't been scanned at all yet, run the full 5-field auto-fill first
-  if (word.toLowerCase() !== (st.lastWord || '').toLowerCase() || !tipEl.value.trim()) {
-    st.manualMeaning = false;
-    st.manualTip = false;
-    st.manualIpa = false;
-    st.manualExample = false;
-    st.tipHistory = [];
-    resetAiModelHealth();
-    scheduleAiTipSuggestion(kind, true);
-    return;
-  }
-
-  if (st.timer) { clearTimeout(st.timer); st.timer = null; }
-  const reqSeq = ++st.seq;
-  if (!Array.isArray(st.tipHistory)) st.tipHistory = [];
-  const curTip = tipEl.value.trim();
-  if (curTip && !st.tipHistory.includes(curTip)) st.tipHistory.push(curTip);
-
-  st.manualTip = false;
-  if (statusEl) {
-    statusEl.textContent = '✨ Đang đổi mẹo nhớ khác...';
-    statusEl.style.color = 'var(--indigo-text)';
-  }
-  setTipSubmitBusy(kind, true);
-  try {
-    const res = await suggestAnotherVocabTip(word, meaning, st.tipHistory);
-    if (reqSeq !== st.seq) return;
-    if (res?.tip) {
-      tipEl.value = res.tip;
-      if (!st.tipHistory.includes(res.tip)) st.tipHistory.push(res.tip);
-      flashFilledField(tipEl);
-      if (statusEl) {
-        if (res?.source === 'offline' || res?.source === 'error') {
-          statusEl.innerHTML = `<span class="hino-ai-fallback-inline">⚠️ Đang dùng mẹo dự phòng (chưa gọi được AI) <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-tip-only="${escapeHtml(kind)}">🧠 Gọi lại não AI</button></span>`;
-          statusEl.style.color = '#b45309';
-        } else {
-          statusEl.textContent = `✨ Đã đổi mẹo khác (#${st.tipHistory.length})!`;
-          statusEl.style.color = 'var(--green-text)';
-        }
-      }
-    }
-  } finally {
-    if (reqSeq === st.seq) setTipSubmitBusy(kind, false);
-  }
-}
-
-function scheduleAiTipSuggestion(kind, force = false, targetPos = '') {
-  const st = aiTipState[kind];
-  if (st.timer) clearTimeout(st.timer);
-  const { wordEl, statusEl } = getTipDom(kind);
-  const word = (wordEl?.value || '').trim();
-  if (word.length < 2) {
-    st.seq++;
-    if (statusEl) statusEl.textContent = '';
-    renderPosChips(kind, [], '');
-    setTipSubmitBusy(kind, false);
-    return;
-  }
-  if (!force && st.manualMeaning && st.manualTip && st.manualIpa && st.manualExample) return;
-
-  if (statusEl) {
-    statusEl.textContent = targetPos
-      ? `✨ Chuẩn bị quét loại từ (${targetPos})...`
-      : '✨ Chuẩn bị quét từ mới...';
-    statusEl.style.color = 'var(--indigo-text)';
-  }
-  setTipSubmitBusy(kind, true);
-  st.timer = setTimeout(() => {
-    st.timer = null;
-    runAiTipSuggestion(kind, force, targetPos);
-  }, force ? 0 : 520);
-}
+// [v222 modularized -> js/modules/vocab-ui.js: scheduleAiTipSuggestion]
 
 const B1_B2_GHOST_SUGGESTIONS = [
   { word: 'figure out', pos: 'phr v', ipa: '/ˈfɪɡ.jər aʊt/', meaning: 'tìm ra, hiểu ra cách giải quyết', example: 'I finally figured out how to solve this problem.', exampleVi: 'Cuối cùng tôi đã tìm ra cách giải quyết vấn đề này.', tip: 'Cụm giao tiếp cực phổ biến: figure OUT + vấn đề/cách làm.' },
@@ -2232,298 +1193,21 @@ const B1_B2_GHOST_SUGGESTIONS = [
 
 let currentGhostSuggestion = B1_B2_GHOST_SUGGESTIONS[0];
 
-function pickNextGhostSuggestion() {
-  const existingWords = new Set(getAllVocab().map(v => v.word.toLowerCase()));
-  const freshPool = B1_B2_GHOST_SUGGESTIONS.filter(g => !existingWords.has(g.word.toLowerCase()) && g.word !== currentGhostSuggestion?.word);
-  const pool = freshPool.length ? freshPool : B1_B2_GHOST_SUGGESTIONS.filter(g => g.word !== currentGhostSuggestion?.word);
-  currentGhostSuggestion = pool[Math.floor(Math.random() * pool.length)] || B1_B2_GHOST_SUGGESTIONS[0];
-  return currentGhostSuggestion;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: pickNextGhostSuggestion]
 
-function applyGhostPlaceholders(ghost) {
-  if (!ghost) return;
-  const wordEl = document.getElementById('nw-word');
-  const ipaEl = document.getElementById('nw-ipa');
-  const meaningEl = document.getElementById('nw-meaning');
-  const exampleEl = document.getElementById('nw-example');
-  const exampleViEl = document.getElementById('nw-example-vi');
-  const tipEl = document.getElementById('nw-tip');
-  const ghostLbl = document.getElementById('nw-ghost-word-label');
-
-  if (wordEl) wordEl.placeholder = `VD: ${ghost.word}`;
-  if (ipaEl) ipaEl.placeholder = `VD: ${ghost.ipa} (AI tự điền)`;
-  if (meaningEl) meaningEl.placeholder = `VD: ${ghost.meaning} (AI tự điền)`;
-  if (exampleEl) exampleEl.placeholder = `VD: ${ghost.example}`;
-  if (tipEl) tipEl.placeholder = `VD: ${ghost.tip}`;
-  if (ghostLbl) ghostLbl.textContent = `${ghost.word} (${ghost.meaning})`;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: applyGhostPlaceholders]
 
 
 // v167: Side-panel live duplicate & typo checker inside #add-word-modal
-function nwLevenshtein(a, b) {
-  const s = String(a || '');
-  const t = String(b || '');
-  if (s === t) return 0;
-  if (!s.length) return t.length;
-  if (!t.length) return s.length;
-  const prev = Array.from({ length: t.length + 1 }, (_, j) => j);
-  const curr = new Array(t.length + 1);
-  for (let i = 1; i <= s.length; i++) {
-    curr[0] = i;
-    for (let j = 1; j <= t.length; j++) {
-      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
-      curr[j] = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
-    }
-    for (let j = 0; j <= t.length; j++) prev[j] = curr[j];
-  }
-  return prev[t.length];
-}
+// [v222 modularized -> js/modules/vocab-ui.js: nwLevenshtein]
 
-function findDuplicateVocabMatches(rawWord, excludeId = null) {
-  const q = String(rawWord || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  if (q.length < 2) return [];
-  const exIdStr = excludeId !== null && excludeId !== undefined && String(excludeId).trim() !== '' ? String(excludeId).trim() : '';
-  const all = getAllVocab();
-  const hits = [];
-  for (const item of all) {
-    if (!item || !item.word) continue;
-    if (exIdStr && String(item.id) === exIdStr) continue;
-    const w = String(item.word).trim().toLowerCase().replace(/\s+/g, ' ');
-    if (!w) continue;
-    if (w === q) {
-      hits.push({ item, matchType: 'exact', dist: 0 });
-      continue;
-    }
-    const maxDist = q.length >= 5 ? 2 : (q.length >= 3 ? 1 : 0);
-    const dist = nwLevenshtein(q, w);
-    const isSub = q.length >= 3 && (w.includes(q) || (w.length >= 3 && q.includes(w)));
-    if ((maxDist > 0 && dist <= maxDist) || isSub) {
-      hits.push({ item, matchType: 'similar', dist: isSub ? Math.min(dist, 2) : dist });
-    }
-  }
-  hits.sort((a, b) => {
-    if (a.matchType !== b.matchType) return a.matchType === 'exact' ? -1 : 1;
-    return a.dist - b.dist;
-  });
-  return hits.slice(0, 5);
-}
+// [v222 modularized -> js/modules/vocab-ui.js: findDuplicateVocabMatches]
 
-function renderNwDupSidePanel(rawWord) {
-  const panel = document.getElementById('nw-dup-side-panel');
-  if (!panel) return;
-  const editId = document.getElementById('nw-edit-id')?.value || '';
-  const q = String(rawWord || '').trim();
-  const matches = findDuplicateVocabMatches(q, editId);
-  if (!matches.length) {
-    panel.classList.add('hidden');
-    panel.innerHTML = '';
-    return;
-  }
-  const hasExact = matches.some(m => m.matchType === 'exact');
-  panel.classList.remove('hidden');
-  panel.classList.toggle('is-exact-dup', hasExact);
-  panel.innerHTML = `
-    <div class="nw-dup-head">
-      <div class="nw-dup-title">${hasExact ? '⚠️ Đã có trong danh sách!' : '🔎 Phát hiện từ gần giống'}</div>
-      <div class="nw-dup-sub">Đang khớp ${matches.length} từ với "<strong>${escapeHtml(q)}</strong>" — rà soát trước khi lưu để tránh trùng lặp.</div>
-    </div>
-    <div class="nw-dup-list">
-      ${matches.map(({ item, matchType }) => {
-        const st = getVocabStatus(item.id);
-        const stLabel = st === 'mastered' ? 'Đã thuộc' : st === 'learning' ? 'Đang nhớ' : 'Chưa thuộc';
-        const stCls = st === 'mastered' ? 'is-mastered' : st === 'learning' ? 'is-learning' : 'is-new';
-        const senses = getWordAllSenses(item);
-        const posText = [...new Set(senses.map(s => s.pos).filter(Boolean))].join(', ') || item.pos || '';
-        const meanText = senses.map(s => s.meaning).filter(Boolean).slice(0, 2).join(' · ') || item.meaning || '';
-        return `
-          <div class="nw-dup-card ${matchType === 'exact' ? 'is-exact' : ''}">
-            <div class="nw-dup-card-top">
-              <strong class="en-text">${escapeHtml(item.word)}</strong>
-              <span class="nw-dup-tag ${matchType === 'exact' ? 'is-exact' : 'is-sim'}">${matchType === 'exact' ? 'Trùng 100%' : 'Gần giống'}</span>
-            </div>
-            <div class="nw-dup-meta">
-              <span>STT ${escapeHtml(String(item.displayNo || item.id))}</span>
-              ${posText ? `<span>· ${escapeHtml(posText)}</span>` : ''}
-              ${item.ipa ? `<span class="en-text">· ${escapeHtml(item.ipa)}</span>` : ''}
-              <span class="nw-dup-st ${stCls}">${stLabel}</span>
-            </div>
-            <div class="nw-dup-mean">${escapeHtml(meanText)}</div>
-            <button type="button" class="nw-dup-edit-btn" data-nw-open-existing="${escapeHtml(String(item.id))}">✏️ Mở sửa từ này</button>
-          </div>`;
-      }).join('')}
-    </div>
-  `;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: renderNwDupSidePanel]
 
-function openCaptureConfirmModal({ word, pos = 'phr', ipa = '', meaning = '', unitLabel = 'Tự thêm', addPosMode = false }) {
-  const modal = document.getElementById('add-word-modal');
-  const titleEl = document.getElementById('add-word-title');
-  const submitBtn = document.getElementById('add-word-submit-btn');
-  const editIdEl = document.getElementById('nw-edit-id');
-  const sourceEl = document.getElementById('nw-source-unit');
-  const ghostBar = document.getElementById('nw-ghost-bar');
-  const wordEl = document.getElementById('nw-word');
-  const posEl = document.getElementById('nw-pos');
-  const ipaEl = document.getElementById('nw-ipa');
-  const meaningEl = document.getElementById('nw-meaning');
-  const exampleEl = document.getElementById('nw-example');
-  const exampleViEl = document.getElementById('nw-example-vi');
-  const tipEl = document.getElementById('nw-tip');
-  const statusEl = document.getElementById('nw-tip-ai-status');
-  if (!modal) return;
+// [v222 modularized -> js/modules/vocab-ui.js: openCaptureConfirmModal]
 
-  const existingWord = getAllVocab().find(v => v.word.toLowerCase() === String(word || '').trim().toLowerCase());
-  const isAddingPos = addPosMode || !!existingWord;
-
-  if (aiTipState.nw.timer) clearTimeout(aiTipState.nw.timer);
-  aiTipState.nw = {
-    timer: null,
-    seq: aiTipState.nw.seq + 1,
-    manualMeaning: false,
-    manualTip: false,
-    manualIpa: false,
-    manualExample: false,
-    manualExampleVi: false,
-    lastWord: '',
-    tipHistory: [],
-    loading: false
-  };
-  document.getElementById('add-word-form')?.reset();
-  if (ghostBar) ghostBar.style.display = 'none';
-  if (titleEl) {
-    titleEl.textContent = isAddingPos
-      ? `➕ Bổ sung loại từ (${pos}) cho "${word}"`
-      : `⚡ Xác nhận bắt từ (${pos}) vào Kho Từ Vựng`;
-  }
-  if (submitBtn) {
-    submitBtn.textContent = isAddingPos ? '✓ Bổ sung loại từ (+10 XP)' : '✓ Xác nhận & Lưu từ (+10 XP)';
-    submitBtn.disabled = false;
-  }
-  if (editIdEl) editIdEl.value = '';
-  if (sourceEl) sourceEl.value = unitLabel || 'Tự thêm';
-  if (wordEl) wordEl.value = word || '';
-  if (posEl) {
-    if (!Array.from(posEl.options).some(o => o.value === pos)) {
-      const opt = document.createElement('option');
-      opt.value = pos;
-      opt.textContent = pos;
-      posEl.appendChild(opt);
-    }
-    posEl.value = pos;
-  }
-  if (ipaEl) ipaEl.value = ipa || '';
-  if (meaningEl) meaningEl.value = meaning || '';
-  if (exampleEl) exampleEl.value = '';
-  if (exampleViEl) exampleViEl.value = '';
-  if (tipEl) tipEl.value = '';
-  if (statusEl) statusEl.textContent = '';
-  renderPosChips('nw', [], '');
-  nwExtraSenses = [];
-  const pChk = document.getElementById('nw-primary-checked');
-  if (pChk) pChk.checked = true;
-  renderNwExtraSensePanels();
-
-  modal.classList.remove('hidden');
-  renderNwDupSidePanel(word || '');
-  scheduleAiTipSuggestion('nw', true, pos);
-}
-
-function openWordModal(editItem = null, opts = {}) {
-  const modal = document.getElementById('add-word-modal');
-  const titleEl = document.getElementById('add-word-title');
-  const submitBtn = document.getElementById('add-word-submit-btn');
-  const editIdEl = document.getElementById('nw-edit-id');
-  const wordEl = document.getElementById('nw-word');
-  const posEl = document.getElementById('nw-pos');
-  const ipaEl = document.getElementById('nw-ipa');
-  const meaningEl = document.getElementById('nw-meaning');
-  const exampleEl = document.getElementById('nw-example');
-  const exampleViEl = document.getElementById('nw-example-vi');
-  const tipEl = document.getElementById('nw-tip');
-  const statusEl = document.getElementById('nw-tip-ai-status');
-  if (!modal) return;
-  if (aiTipState.nw.timer) clearTimeout(aiTipState.nw.timer);
-  aiTipState.nw = {
-    timer: null,
-    seq: aiTipState.nw.seq + 1,
-    manualMeaning: !!(editItem && editItem.meaning),
-    manualTip: !!(editItem && editItem.tip),
-    manualIpa: !!(editItem && editItem.ipa),
-    manualExample: !!(editItem && editItem.example),
-    manualExampleVi: !!(editItem && editItem.exampleVi),
-    lastWord: editItem?.word || '',
-    loading: false
-  };
-  if (statusEl) statusEl.textContent = '';
-  renderPosChips('nw', [], '');
-  if (submitBtn) submitBtn.disabled = false;
-
-  const ghostBar = document.getElementById('nw-ghost-bar');
-  if (editItem) {
-    if (ghostBar) ghostBar.style.display = 'none';
-    if (titleEl) titleEl.textContent = `✏️ Chỉnh sửa từ STT ${editItem.displayNo || editItem.id}`;
-    if (submitBtn) submitBtn.textContent = '✓ Lưu thay đổi';
-    if (editIdEl) editIdEl.value = String(editItem.id);
-    if (wordEl) wordEl.value = editItem.word || '';
-    if (posEl) {
-      if (!Array.from(posEl.options).some(o => o.value === editItem.pos)) {
-        const opt = document.createElement('option');
-        opt.value = editItem.pos || 'phr';
-        opt.textContent = editItem.pos || 'phr';
-        posEl.appendChild(opt);
-      }
-      posEl.value = editItem.pos || 'v';
-    }
-    if (ipaEl) ipaEl.value = editItem.ipa || '';
-    if (meaningEl) meaningEl.value = editItem.meaning || '';
-    if (exampleEl) exampleEl.value = editItem.example || '';
-    if (exampleViEl) exampleViEl.value = editItem.exampleVi || '';
-    if (tipEl) tipEl.value = editItem.tip || '';
-    nwExtraSenses = Array.isArray(editItem.extraSenses)
-      ? editItem.extraSenses.map(s => ({
-          checked: true,
-          pos: s.pos || 'n',
-          ipa: s.ipa || '',
-          meaning: s.meaning || '',
-          example: s.example || '',
-          exampleVi: s.exampleVi || '',
-          tip: s.tip || ''
-        }))
-      : [];
-    if (opts.appendBlankSense && nwExtraSenses.length < 3) {
-      nwExtraSenses.push({
-        checked: true,
-        pos: opts.nextPos || 'n',
-        ipa: editItem.ipa || '',
-        meaning: '',
-        example: '',
-        exampleVi: '',
-        tip: ''
-      });
-    }
-  } else {
-    document.getElementById('add-word-form')?.reset();
-    if (ghostBar) ghostBar.style.display = 'flex';
-    const ghost = pickNextGhostSuggestion();
-    applyGhostPlaceholders(ghost);
-    if (titleEl) titleEl.textContent = '✨ Thêm từ vựng mới';
-    if (submitBtn) submitBtn.textContent = '+ Lưu từ (+10 XP)';
-    if (editIdEl) editIdEl.value = '';
-    const sourceEl = document.getElementById('nw-source-unit');
-    if (sourceEl) sourceEl.value = '';
-    nwExtraSenses = [];
-  }
-  const pChk2 = document.getElementById('nw-primary-checked');
-  if (pChk2) pChk2.checked = true;
-  renderNwExtraSensePanels();
-  modal.classList.remove('hidden');
-  if (opts.appendBlankSense && nwExtraSenses.length > 0) {
-    const newIdx = nwExtraSenses.length - 1;
-    const focusEl = modal.querySelector(`[data-nw-extra-idx="${newIdx}"][data-nw-extra-field="meaning"]`);
-    if (focusEl) { focusEl.focus(); return; }
-  }
-  wordEl?.focus();
-}
+// [v222 modularized -> js/modules/vocab-ui.js: openWordModal]
 
 function getVocabStatus(id) {
   return state.vocabStatus[id] || 'new';
@@ -2696,16 +1380,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.webp?v=fix-221',
-  'assets/capy-idle/02-an-ga.webp?v=fix-221',
-  'assets/capy-idle/03-nang-ly.webp?v=fix-221',
-  'assets/capy-idle/04-lap-lanh.webp?v=fix-221',
-  'assets/capy-idle/05-ve.webp?v=fix-221',
-  'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-221',
-  'assets/capy-idle/07-lam-banh.webp?v=fix-221',
-  'assets/capy-idle/08-hoc-bai.webp?v=fix-221',
-  'assets/capy-idle/09-laptop-va-ly.webp?v=fix-221',
-  'assets/capy-idle/10-chup-anh.webp?v=fix-221'
+  'assets/capy-idle/01-uong-nuoc.webp?v=fix-222',
+  'assets/capy-idle/02-an-ga.webp?v=fix-222',
+  'assets/capy-idle/03-nang-ly.webp?v=fix-222',
+  'assets/capy-idle/04-lap-lanh.webp?v=fix-222',
+  'assets/capy-idle/05-ve.webp?v=fix-222',
+  'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-222',
+  'assets/capy-idle/07-lam-banh.webp?v=fix-222',
+  'assets/capy-idle/08-hoc-bai.webp?v=fix-222',
+  'assets/capy-idle/09-laptop-va-ly.webp?v=fix-222',
+  'assets/capy-idle/10-chup-anh.webp?v=fix-222'
 ];
 
 let heroCapyTimerId = null;
@@ -3002,199 +1686,12 @@ const CAPY_STICKERS = {
   chef: 'assets/capy-chef-nobg.png'
 };
 
-function capyMini(type = 'laptop') {
-  return `<img class="capy-mini-sticker" src="${CAPY_STICKERS[type] || CAPY_STICKERS.laptop}" alt="" aria-hidden="true">`;
-}
+// [v222 modularized -> js/modules/home-book-ui.js: capyMini]
 
-function renderDailyQuestsCard() {
-  const today = todayKey();
-  const quests = [
-    { icon: '⚡', tone: 'amber', label: 'Kiếm 30 XP', value: state.dailyXp || 0, goal: 30, unit: 'XP' },
-    { icon: '🃏', tone: 'indigo', label: 'Ôn / thêm từ', value: state.todayVocabActions || 0, goal: 3, unit: 'từ' },
-    { icon: '📘', tone: 'sky', label: 'Bài / nói', value: state.todayStudyActions || 0, goal: 1, unit: 'lượt' }
-  ];
-  const questsDone = quests.filter(({ value, goal }) => value >= goal).length;
-  const claimedToday = state.chestClaimedDate === today;
-  const canClaim = questsDone > 0 && !claimedToday;
-  const unlocked = new Set(state.unlockedStickers || []);
-  const totalBadges = COLLECTIBLE_STICKERS.length;
-  const unlockedCount = COLLECTIBLE_STICKERS.filter(s => unlocked.has(s.id)).length;
-  const badgePct = Math.round((unlockedCount / Math.max(1, totalBadges)) * 100);
-  const nextBadge = COLLECTIBLE_STICKERS.find(s => !unlocked.has(s.id)) || null;
-  const previewBadges = [
-    ...COLLECTIBLE_STICKERS.filter(s => unlocked.has(s.id)).slice(-2),
-    ...COLLECTIBLE_STICKERS.filter(s => !unlocked.has(s.id)).slice(0, 2)
-  ].slice(0, 4);
-
-  return `
-    <section class="home-quests" aria-labelledby="home-quests-title">
-      <div class="home-section-head home-skills-head home-quests-head">
-        <div class="home-section-head-left">
-          <span class="section-emoji-badge is-emerald"><i data-lucide="award" width="17" height="17" aria-hidden="true"></i></span>
-          <div class="home-section-head-titles">
-            <h2 id="home-quests-title">Huy hiệu &amp; Target ngày</h2>
-            <span class="home-quests-kicker">Tích điểm mở khóa rương kho báu</span>
-          </div>
-        </div>
-        <span class="section-pill is-emerald">${questsDone}/${quests.length} target</span>
-      </div>
-      <div class="card home-quest-panel is-compact-quests">
-        <div class="home-badge-vault" aria-label="Bộ sưu tập huy hiệu thành tích">
-          <i class="vault-wm" data-lucide="gem" width="64" height="64" aria-hidden="true"></i>
-          <div class="vault-head">
-            <span class="vault-title">🎖️ TỦ HUY HIỆU</span>
-            <div class="vault-head-right">
-              <span class="vault-count-pill">${unlockedCount}/${totalBadges}</span>
-              <button type="button" class="vault-preview-btn" id="toggle-badge-vault-btn" aria-expanded="${ui.homeStickersOpen ? 'true' : 'false'}" title="Xem trước toàn bộ ${totalBadges} huy hiệu có thể sưu tầm">
-                <span>${ui.homeStickersOpen ? 'Thu gọn ▴' : `${totalBadges} huy hiệu ▾`}</span>
-              </button>
-            </div>
-          </div>
-          <div class="vault-showcase is-medal-rack" aria-label="4 huy hiệu thành tựu nổi bật">
-            ${previewBadges.map(st => {
-              const isOwn = unlocked.has(st.id);
-              const isNext = nextBadge && nextBadge.id === st.id;
-              const cls = isOwn ? 'is-owned' : isNext ? 'is-next' : 'is-locked';
-              const statusIcon = isOwn ? '✓' : '🔒';
-              return `
-                <div class="vault-medal ${cls}" title="${escapeHtml(st.name)} — ${escapeHtml(st.desc)}">
-                  <span class="vault-medal-emblem" aria-hidden="true">
-                    <span class="vault-medal-ribbon"></span>
-                    <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-221'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
-                    </span>
-                    <span class="vault-medal-state">${statusIcon}</span>
-                  </span>
-                  <span class="vault-medal-nm">${escapeHtml(st.name)}</span>
-                </div>`;
-            }).join('')}
-          </div>
-          <div class="vault-bar-wrap">
-            <div class="vault-bar"><i style="width:${Math.max(unlockedCount ? 6 : 0, badgePct)}%;"></i></div>
-            <div class="vault-meta">
-              <span>${nextBadge ? `Sắp mở: <strong>${nextBadge.icon} ${escapeHtml(nextBadge.name)}</strong>` : '✨ Đã sưu tầm đủ toàn bộ huy hiệu!'}</span>
-              <span><strong>${badgePct}%</strong></span>
-            </div>
-          </div>
-          <div class="vault-drawer is-floating-popover ${ui.homeStickersOpen ? 'is-open' : ''}" id="badge-vault-drawer" role="dialog" aria-label="Bộ sưu tập 20 huy hiệu thành tích" ${ui.homeStickersOpen ? '' : 'hidden'}>
-            <div class="pop-head">
-              <div>
-                <strong>Tủ 20 Huy Hiệu Thành Tích 3D</strong>
-                <small>Sưu tầm ${unlockedCount}/${totalBadges} huy hiệu qua bài học &amp; rương kho báu</small>
-              </div>
-              <button type="button" class="pop-close" id="close-badge-vault-btn" aria-label="Đóng tủ huy hiệu">✕</button>
-            </div>
-            <div class="vault-drawer-list">
-              ${COLLECTIBLE_STICKERS.map((st, idx) => {
-                const isOwn = unlocked.has(st.id);
-                const isNext = nextBadge && nextBadge.id === st.id;
-                const rowCls = isOwn ? 'is-owned' : isNext ? 'is-next' : 'is-locked';
-                const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
-                return `
-                  <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-221'}" alt="" loading="lazy" decoding="async" /></span>
-                    <div class="vault-row-body">
-                      <div class="vault-row-top">
-                        <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
-                        <span class="vault-tier">${escapeHtml(st.tier || 'Khởi đầu')}</span>
-                      </div>
-                      <div class="vault-row-sub">
-                        <span>${escapeHtml(st.desc)}</span>
-                        <span class="vault-row-st">${statusTxt}</span>
-                      </div>
-                    </div>
-                  </div>`;
-              }).join('')}
-            </div>
-          </div>
-        </div>
-
-        <div class="compact-daily-block">
-          <button type="button" id="claim-daily-chest-btn" class="home-chest-mini ${canClaim ? 'is-ready' : ''} ${claimedToday ? 'is-claimed' : ''}" ${!canClaim ? 'disabled' : ''}>
-            <span class="chest-mini-left">
-              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-221" alt="Rương Kho Báu 3D" /></span>
-              <span>
-                <strong>Rương kho báu</strong>
-                <small>+50 XP &amp; 1 huy hiệu mới</small>
-              </span>
-            </span>
-            <span class="badge ${claimedToday ? 'badge-green' : canClaim ? 'badge-amber' : 'badge-indigo'}">
-              ${claimedToday ? 'Đã nhận' : canClaim ? 'Mở ngay' : 'Cần 1 target'}
-            </span>
-          </button>
-
-          <ul class="home-quest-list is-slim">
-            ${quests.map(({ icon, tone, label, value, goal, unit }) => `
-              <li class="quest-row home-quest-row is-slim ${value >= goal ? 'done' : ''}">
-                <span class="badge badge-${value >= goal ? 'green' : tone} home-quest-icon" aria-hidden="true">${value >= goal ? '✓' : icon}</span>
-                <div class="home-quest-task">
-                  <div><span>${label}</span><strong class="badge ${value >= goal ? 'badge-green' : 'badge-slate'}">${Math.min(value, goal)}/${goal} ${unit}</strong></div>
-                  <progress value="${Math.min(value, goal)}" max="${goal}" aria-label="Tiến độ ${label}"></progress>
-                </div>
-              </li>`).join('')}
-          </ul>
-        </div>
-      </div>
-    </section>`;
-}
+// [v222 modularized -> js/modules/home-book-ui.js: renderDailyQuestsCard]
 
 
-function renderWeeklyProgressChart() {
-  const days = [];
-  const goal = Math.max(10, Number(state.dailyGoal) || 100);
-  const hist = (state.dailyHistory && typeof state.dailyHistory === 'object') ? state.dailyHistory : {};
-  const now = new Date();
-  const wk = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-  let maxXp = goal;
-  let total7Xp = 0;
-  let total7Ex = 0;
-  const tKey = todayKey();
-
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(now.getDate() - i);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const entry = hist[key] || {};
-    const xpVal = key === tKey
-      ? Math.max(Number(entry.xp) || 0, Number(state.dailyXp) || 0)
-      : (Number(entry.xp) || 0);
-    const exVal = Number(entry.exercises) || 0;
-    if (xpVal > maxXp) maxXp = xpVal;
-    total7Xp += xpVal;
-    total7Ex += exVal;
-    days.push({
-      key,
-      label: wk[d.getDay()],
-      dateLabel: `${d.getDate()}/${d.getMonth() + 1}`,
-      xp: xpVal,
-      exercises: exVal,
-      isToday: key === tKey,
-      hitGoal: xpVal >= goal
-    });
-  }
-
-  return `
-    <div class="home-week-chart" aria-label="Biểu đồ tiến độ 7 ngày gần nhất">
-      <div class="home-week-head">
-        <span>7 ngày gần đây</span>
-        <strong>${total7Xp.toLocaleString('vi-VN')} XP · ${total7Ex} câu</strong>
-      </div>
-      <div class="home-week-bars">
-        ${days.map(d => {
-          const pct = d.xp > 0 ? Math.max(10, Math.round((d.xp / maxXp) * 100)) : 4;
-          const cls = `home-week-bar-fill${d.hitGoal ? ' is-goal' : ''}${d.isToday ? ' is-today' : ''}`;
-          return `
-            <div class="home-week-col" title="${d.dateLabel}: ${d.xp} XP · ${d.exercises} câu bài tập">
-              <span class="home-week-val">${d.xp > 0 ? d.xp : ''}</span>
-              <div class="home-week-track">
-                <div class="${cls}" style="height:${pct}%"></div>
-              </div>
-              <span class="home-week-lbl${d.isToday ? ' is-today' : ''}">${d.label}</span>
-            </div>`;
-        }).join('')}
-      </div>
-    </div>`;
-}
+// [v222 modularized -> js/modules/home-book-ui.js: renderWeeklyProgressChart]
 
 const SKILL_LUXE_SVGS = {
   pdfstudy: `<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -3246,251 +1743,29 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.webp?v=fix-221',
-  2: 'assets/ranks/rank-shield.webp?v=fix-221',
-  3: 'assets/ranks/rank-target.webp?v=fix-221',
-  4: 'assets/ranks/rank-flame.webp?v=fix-221',
-  5: 'assets/ranks/rank-bolt.webp?v=fix-221',
-  6: 'assets/ranks/rank-crown.webp?v=fix-221',
-  7: 'assets/ranks/ach-laurel.webp?v=fix-221',
-  8: 'assets/ranks/ach-grad.webp?v=fix-221',
-  9: 'assets/ranks/ach-gem.webp?v=fix-221',
-  10: 'assets/ranks/ach-rocket.webp?v=fix-221',
-  11: 'assets/ranks/rank-trophy.webp?v=fix-221',
-  12: 'assets/ranks/ach-star.webp?v=fix-221',
-  13: 'assets/ranks/ach-dragon.webp?v=fix-221',
-  14: 'assets/ranks/ach-capyking.webp?v=fix-221'
+  1: 'assets/ranks/ach-capy.webp?v=fix-222',
+  2: 'assets/ranks/rank-shield.webp?v=fix-222',
+  3: 'assets/ranks/rank-target.webp?v=fix-222',
+  4: 'assets/ranks/rank-flame.webp?v=fix-222',
+  5: 'assets/ranks/rank-bolt.webp?v=fix-222',
+  6: 'assets/ranks/rank-crown.webp?v=fix-222',
+  7: 'assets/ranks/ach-laurel.webp?v=fix-222',
+  8: 'assets/ranks/ach-grad.webp?v=fix-222',
+  9: 'assets/ranks/ach-gem.webp?v=fix-222',
+  10: 'assets/ranks/ach-rocket.webp?v=fix-222',
+  11: 'assets/ranks/rank-trophy.webp?v=fix-222',
+  12: 'assets/ranks/ach-star.webp?v=fix-222',
+  13: 'assets/ranks/ach-dragon.webp?v=fix-222',
+  14: 'assets/ranks/ach-capyking.webp?v=fix-222'
 };
 
-function renderHonorShieldSvg(level, isTarget = false) {
-  const src = RANK_3D_ASSETS[level] || RANK_3D_ASSETS[6];
-  return `
-    <span class="honor-3d-stage ${isTarget ? 'is-target-3d' : 'is-current-3d'}">
-      <span class="honor-3d-aura" aria-hidden="true"></span>
-      <img class="honor-3d-img" src="${src}" alt="Huy hiệu cấp ${level}" loading="lazy" decoding="async" />
-      <span class="honor-3d-pedestal" aria-hidden="true"></span>
-      <span class="honor-3d-lv">LV.${level}</span>
-    </span>`;
-}
+// [v222 modularized -> js/modules/home-book-ui.js: renderHonorShieldSvg]
 
-function renderHomeShortcuts(vocabCount) {
-  const allVocab = getAllVocab();
-  const masteredVocab = allVocab.filter(v => getVocabStatus(v.id) === 'mastered').length;
-  const vocabPct = vocabCount ? Math.round((masteredVocab / vocabCount) * 100) : 0;
+// [v222 modularized -> js/modules/home-book-ui.js: renderHomeShortcuts]
 
-  const commDone = (state.completedComm || []).length;
-  const commTotal = ALL_COMM_LESSONS.length || 1;
-  const commPct = Math.round((commDone / commTotal) * 100);
+// [v222 modularized -> js/modules/home-book-ui.js: renderHomeVipBannerRow]
 
-  const curriculumDays = DAILY_PLAN.filter(d => d.kind === 'curriculum');
-  const completedSet = new Set(state.completedDays || []);
-  const bookDone = curriculumDays.filter(d => completedSet.has(d.id)).length;
-  const bookPct = curriculumDays.length ? Math.round((bookDone / curriculumDays.length) * 100) : 0;
-
-  const idiomDone = (state.rememberedIdiomIds || []).length;
-  const idiomTotal = IDIOMS_100.length || 1;
-  const idiomPct = Math.round((idiomDone / idiomTotal) * 100);
-
-  const coreSkills = [
-    {
-      id: 'pdfstudy',
-      corner: 'tl',
-      theme: 'indigo',
-      title: 'Trang sách B1',
-      stat: '256 trang',
-      detail: 'Lý thuyết & bài tập tự chấm',
-      cta: 'Mở sách',
-      progText: `${bookPct}%`,
-      pct: bookPct
-    },
-    {
-      id: 'comm',
-      corner: 'tr',
-      theme: 'sky',
-      title: 'Giao tiếp thực chiến',
-      stat: `${ALL_COMM_LESSONS.length} bài`,
-      detail: 'Đời sống, Văn phòng & Shadowing',
-      cta: 'Luyện nói',
-      progText: `${commDone}/${ALL_COMM_LESSONS.length}`,
-      pct: commPct
-    },
-    {
-      id: 'flashcards',
-      corner: 'bl',
-      theme: 'amber',
-      title: 'Từ vựng SRS 3D',
-      stat: `${vocabCount} thẻ`,
-      detail: 'Lật thẻ 3D & nhắc ôn hay quên',
-      cta: 'Ôn thẻ',
-      progText: `${masteredVocab}/${vocabCount}`,
-      pct: vocabPct
-    },
-    {
-      id: 'idioms',
-      corner: 'br',
-      theme: 'green',
-      title: 'Thành ngữ bản xứ',
-      stat: `${IDIOMS_100.length} cụm`,
-      detail: 'Nói tự nhiên như người bản xứ',
-      cta: 'Xem cụm',
-      progText: `${idiomDone}/${IDIOMS_100.length}`,
-      pct: idiomPct
-    }
-  ];
-
-  return `
-    <section class="home-shortcuts" aria-labelledby="home-shortcuts-title">
-      <div class="skill-quad-card is-unified" role="group" aria-label="Học theo kỹ năng">
-        <div class="skill-quad-header">
-          <div class="skill-quad-header-left">
-            <span class="skill-quad-badge-icon"><i data-lucide="compass" width="17" height="17" aria-hidden="true"></i></span>
-            <div class="skill-quad-header-text">
-              <h2 id="home-shortcuts-title">Học theo kỹ năng</h2>
-              <span class="skill-quad-kicker">Chọn 1 trong 4 chế độ để bắt đầu ngay</span>
-            </div>
-          </div>
-          <span class="skill-quad-pill">4 chế độ cốt lõi</span>
-        </div>
-        <div class="skill-quad-grid">
-          ${coreSkills.map(s => `
-            <button class="skill-quad-cell is-${s.corner} theme-${s.theme}" type="button" data-tab="${s.id}">
-              <span class="quad-corner-glow" aria-hidden="true"></span>
-              <span class="quad-wm" aria-hidden="true">${SKILL_WM_SVGS[s.id]}</span>
-              <span class="quad-top">
-                <span class="quad-icon-box">${SKILL_LUXE_SVGS[s.id]}</span>
-                <span class="quad-stat-pill">${s.stat}</span>
-              </span>
-              <span class="quad-body">
-                <strong class="quad-title">${s.title}</strong>
-                <span class="quad-sub">${s.detail}</span>
-              </span>
-              <span class="quad-foot">
-                <span class="quad-prog">
-                  <span class="quad-prog-head"><span>Tiến độ</span><strong>${s.progText}</strong></span>
-                  <span class="quad-prog-track"><i style="width:${Math.max(0, Math.min(100, s.pct))}%;"></i></span>
-                </span>
-                <span class="quad-action">${s.cta} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
-              </span>
-            </button>`).join('')}
-        </div>
-      </div>
-    </section>`;
-}
-
-function renderHomeVipBannerRow(vocabCount) {
-  return `
-    <section class="home-vip-row" aria-label="Khu vực luyện tập đặc biệt">
-      <button class="skill-card-ex is-vip-card" type="button" data-tab="exercises">
-        <div class="ex-vip-top">
-          <div class="ex-title-row">
-            <span class="ex-badge-hot">⚡ 8 DẠNG BÀI</span>
-            <span class="ex-badge">${IELTS_TOEIC_DRILLS.length} IELTS/TOEIC</span>
-            <span class="ex-badge">${ERROR_SPOT_DRILLS.length} Sửa lỗi</span>
-          </div>
-          <strong class="ex-title">Bài tập phản xạ &amp; IELTS / TOEIC</strong>
-          <p class="ex-desc">Trắc nghiệm, điền từ, nghe chọn, sửa lỗi sai &amp; đề bẫy thi thật.</p>
-        </div>
-        <div class="ex-vip-foot">
-          <span class="ex-cta">Làm bài tập ngay <i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
-        </div>
-        <img class="ex-capy-corner" src="assets/capy-study-nobg.png" alt="" aria-hidden="true" />
-      </button>
-
-      <div class="skill-hero-wrap is-vip-card">
-        <button class="skill-hero" type="button" data-tab="situations">
-          <span class="skill-hero-circuits" aria-hidden="true">
-            <svg viewBox="0 0 760 150" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <filter id="hinoNeonGlow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="2.2" result="blur"/>
-                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                </filter>
-                <linearGradient id="hinoTraceGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.9"/>
-                  <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.65"/>
-                  <stop offset="100%" stop-color="#818cf8" stop-opacity="0.95"/>
-                </linearGradient>
-              </defs>
-              <g fill="none" stroke="url(#hinoTraceGrad)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#hinoNeonGlow)">
-                <path d="M0 32 H95 L118 55 H255 L278 32 H390"/>
-                <path d="M0 118 H140 L166 92 H320 L342 114 H485 L510 88 H620"/>
-                <path d="M210 0 V24 L232 46 H360 L386 20 H530"/>
-                <path d="M440 150 V126 L466 100 H595 L622 126 H760"/>
-                <path d="M560 0 V28 L586 54 H710 L735 30 H760"/>
-              </g>
-              <g fill="#67e8f9" filter="url(#hinoNeonGlow)">
-                <circle cx="95" cy="32" r="3"/><circle cx="255" cy="55" r="3.2"/><circle cx="390" cy="32" r="3.5"/>
-                <circle cx="166" cy="92" r="3"/><circle cx="342" cy="114" r="3.2"/><circle cx="510" cy="88" r="3.5"/>
-                <circle cx="530" cy="20" r="3"/><circle cx="595" cy="100" r="3.2"/><circle cx="710" cy="54" r="3.5"/>
-              </g>
-            </svg>
-          </span>
-          <span class="skill-hero-left">
-            <span class="skill-hero-pills">
-              <span class="hero-tag-hot">
-                <img class="capy-robo-peek" src="assets/capy-robo-peek.png?v=1" alt="" aria-hidden="true" />
-                ⚡ AI TƯƠNG TÁC
-              </span>
-              <span class="hero-tag-glass">${SITUATIONS.length} tình huống</span>
-              <span class="hero-tag-glass">6 lượt</span>
-            </span>
-            <strong class="skill-hero-title">Phản xạ Tình huống 1-1 với AI</strong>
-            <span class="skill-hero-desc">Nói micro hoặc nhập câu — AI đối thoại tự nhiên &amp; chấm điểm.</span>
-          </span>
-          <span class="skill-hero-right">
-            <span class="hero-cta-btn">🎙️ Bắt đầu đối thoại <i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
-          </span>
-        </button>
-      </div>
-    </section>`;
-}
-
-function renderHomeChapter(chapter, days, current, completedDays, bounds, defaultOpenChapter) {
-  const { first, last, done } = bounds;
-  const count = last.day - first.day + 1;
-  const chapterOpen = ui.pathChapterOpen.get(chapter) ?? chapter === defaultOpenChapter;
-  const range = count === 1 ? `Ngày ${first.day}` : `Ngày ${first.day}–${last.day}`;
-  const topic = first.code === last.code ? first.code : `${first.code} → ${last.code}`;
-
-  return `
-    <details class="home-chapter" data-path-chapter="${chapter}" ${chapterOpen ? 'open' : ''}>
-      <summary class="chapter-banner chapter-tone-${(chapter - 1) % 5}">
-        <span class="home-chapter-title"><small>Chặng ${chapter} · ${range}</small><strong>${escapeHtml(topic)}</strong></span>
-        <span class="home-chapter-end"><span class="hero-pill home-chapter-count" aria-label="${done} trên ${count} ngày đã hoàn thành">${done}/${count} ngày xong</span>
-          <i class="home-chapter-chevron" data-lucide="chevron-down" aria-hidden="true"></i></span>
-      </summary>
-      <ol class="home-days duo-path-wrap">
-        ${days.map((day, offset) => {
-          const isDone = completedDays.has(day.id);
-          const isCurrent = day.id === current.id && !isDone;
-          const kind = day.kind === 'curriculum' ? day.unitType : day.code;
-          const tone = day.kind === 'comm' ? (day.category === 'office' ? 'sky' : 'amber')
-            : day.kind === 'comm-review' ? 'indigo' : ({ Vocabulary: 'green', Review: 'amber', 'Progress Test': 'rose' }[kind] || 'indigo');
-          const node = isDone ? 'done' : isCurrent ? 'current'
-            : day.kind === 'comm-review' ? 'comm-review' : day.kind === 'comm' ? (day.category === 'office' ? 'comm-office' : 'comm') : 'upcoming';
-          const icon = isDone ? '✓' : day.kind === 'comm-review' ? '🔁' : day.icon || `N${day.day}`;
-          return `
-            <li id="path-node-${day.id}" class="duo-node-row duo-offset-${offset % 4}">
-              <button type="button" class="home-day" data-open-day="${day.id}" ${isCurrent ? 'aria-current="step"' : ''}>
-                <span class="duo-node-btn node-${node}">
-                  ${isCurrent ? '<span class="duo-start-tag">BẮT ĐẦU</span>' : ''}
-                  <span class="home-day-mark" aria-hidden="true">${icon}</span><span class="home-day-label">Ngày ${day.day}</span>
-                </span>
-                <span class="duo-node-card ${isDone ? 'is-done' : isCurrent ? 'is-current' : ''}">
-                  <span class="home-day-meta">
-                    <span class="badge badge-${tone}">${escapeHtml(kind)}</span>
-                    <span class="badge badge-slate">${escapeHtml(day.pageRangeLabel)}</span>
-                    ${isDone ? '<span class="badge badge-green home-day-status">✓ Đã xong</span>' : ''}
-                  </span>
-                  <strong>${escapeHtml(day.title)}</strong>
-                  <span class="home-day-description">${escapeHtml(day.subtitle)}</span>
-                </span>
-              </button>
-            </li>`;
-        }).join('')}
-      </ol>
-    </details>`;
-}
+// [v222 modularized -> js/modules/home-book-ui.js: renderHomeChapter]
 
 const scenarioRuntime = {
   listening: false,
@@ -3504,2580 +1779,87 @@ const scenarioRuntime = {
   requestSeq: 0
 };
 
-function stopScenarioVoice(cancel = true) {
-  if (scenarioRuntime.listening) {
-    stopVoiceCapture({ cancel });
-    scenarioRuntime.listening = false;
-    scenarioRuntime.interimText = '';
-  }
-}
+// [v222 modularized -> js/modules/comm-ui.js: stopScenarioVoice]
 
-function createSituationSession(index, filter = 'all') {
-  const safeIndex = SITUATIONS[index] ? index : 0;
-  const [, exchanges] = SITUATIONS[safeIndex];
-  const [firstCue, firstReply, firstCueVi, firstReplyVi] = exchanges[0];
-  return {
-    index: safeIndex,
-    filter: filter === 'Dễ' || filter === 'Trung bình' ? filter : 'all',
-    turn: 0,
-    maxTurns: exchanges.length,
-    hintOpen: false,
-    draft: '',
-    messages: [
-      {
-        role: 'partner',
-        turn: 1,
-        en: firstCue,
-        vi: firstCueVi,
-        hintEn: firstReply,
-        hintVi: firstReplyVi
-      }
-    ],
-    finished: false,
-    evaluation: null,
-    offlineUsed: false
-  };
-}
+// [v222 modularized -> js/modules/comm-ui.js: createSituationSession]
 
-function ensureSituationSession() {
-  if (!ui.situation || !SITUATIONS[ui.situation.index] || !Array.isArray(ui.situation.messages) || !ui.situation.messages.length) {
-    ui.situation = pickRandomSituation(-1, ui.situation?.filter || 'all');
-  }
-  return ui.situation;
-}
+// [v222 modularized -> js/modules/comm-ui.js: ensureSituationSession]
 
-function pickRandomSituation(previous = -1, filter = ui.situation?.filter || 'all') {
-  const validFilter = filter === 'Dễ' || filter === 'Trung bình' ? filter : 'all';
-  const indexed = SITUATIONS.map((item, index) => ({ index, level: item[0] }));
-  const filtered = validFilter === 'all' ? indexed : indexed.filter(item => item.level === validFilter);
-  const pool = filtered.length ? filtered : indexed;
-  const withoutPrev = pool.length > 1 ? pool.filter(item => item.index !== previous) : pool;
-  const easyFirst = previous < 0 && validFilter === 'all'
-    ? withoutPrev.filter(item => item.level === 'Dễ')
-    : [];
-  const finalPool = easyFirst.length ? easyFirst : withoutPrev;
-  const picked = finalPool[Math.floor(Math.random() * finalPool.length)];
-  scenarioRuntime.requestSeq++;
-  scenarioRuntime.loading = false;
-  scenarioRuntime.evaluating = false;
-  scenarioRuntime.errorMsg = '';
-  return createSituationSession(picked.index, validFilter);
-}
+// [v222 modularized -> js/modules/comm-ui.js: pickRandomSituation]
 
-function buildOfflineSituationEvaluation(sess) {
-  const userMsgs = sess.messages.filter(m => m.role === 'user');
-  const shortCount = userMsgs.filter(m => m.text.trim().split(/\s+/).length <= 2).length;
-  const avgWords = userMsgs.length
-    ? Math.round(userMsgs.reduce((acc, m) => acc + m.text.trim().split(/\s+/).length, 0) / userMsgs.length)
-    : 0;
-  return {
-    offline: true,
-    overallScore: null,
-    summary: `Bạn đã hoàn thành đủ ${userMsgs.length}/${sess.maxTurns} lượt đối đáp (trung bình ~${avgWords} từ/câu). Hãy dán Gemini API Key (miễn phí) ở khung cài đặt để AI phản hồi thật theo từng câu bạn nói và chấm điểm chi tiết điểm mạnh, điểm yếu & câu mẫu tự nhiên hơn.`,
-    strengths: [
-      `Hoàn thành trọn vẹn ${userMsgs.length} lượt giao tiếp không bỏ dở.`,
-      userMsgs.some(m => m.viaMic) ? 'Đã chủ động dùng micro để luyện nói thành tiếng.' : 'Đã luyện phản xạ tự viết câu trả lời cho từng lượt.'
-    ],
-    weaknesses: [
-      shortCount >= 2 ? `Có ${shortCount} lượt trả lời khá ngắn (≤ 2 từ), nên mở rộng thành câu hoàn chỉnh hơn.` : 'Chưa có đánh giá ngữ pháp & độ sát ngữ cảnh sâu vì chưa kết nối Gemini API Key.'
-    ],
-    improvements: [],
-    nextTip: 'Nhập Gemini API Key (miễn phí từ Google AI Studio) ngay ở đầu mục Tình huống để bật đối thoại AI thật và nhận xét chi tiết sau mỗi bài.'
-  };
-}
+// [v222 modularized -> js/modules/comm-ui.js: buildOfflineSituationEvaluation]
 
-async function runSituationTurnRequest(sess, userText, viaMic, turnNumber) {
-  const reqId = ++scenarioRuntime.requestSeq;
-  const [level, exchanges] = SITUATIONS[sess.index];
-  const [openingCue, , openingCueVi] = exchanges[0];
-  const maxTurns = sess.maxTurns || exchanges.length || 6;
-  const isFinalTurn = turnNumber >= maxTurns;
-  const hasKey = !!getSavedGeminiKey();
+// [v222 modularized -> js/modules/comm-ui.js: runSituationTurnRequest]
 
-  if (!hasKey) {
-    sess.offlineUsed = true;
-    if (!isFinalTurn && exchanges[turnNumber]) {
-      const [nextCue, nextReply, nextCueVi, nextReplyVi] = exchanges[turnNumber];
-      sess.messages.push({
-        role: 'partner',
-        turn: turnNumber + 1,
-        en: nextCue,
-        vi: nextCueVi,
-        hintEn: nextReply,
-        hintVi: nextReplyVi
-      });
-      sess.turn = turnNumber;
-      render();
-      speakEnglish(nextCue, state.speechRate || ENGLISH_SPEECH_RATE);
-    } else {
-      sess.finished = true;
-      sess.evaluation = buildOfflineSituationEvaluation(sess);
-      render();
-    }
-    return;
-  }
+// [v222 modularized -> js/modules/comm-ui.js: submitScenarioAnswer]
 
-  scenarioRuntime.loading = true;
-  scenarioRuntime.errorMsg = '';
-  render();
+// [v222 modularized -> js/modules/comm-ui.js: startScenarioVoiceRecording]
 
-  try {
-    const res = await continueSituationTurn({
-      level,
-      openingCue,
-      openingCueVi,
-      history: sess.messages.slice(0, -1),
-      userText,
-      viaMic,
-      turnNumber,
-      maxTurns
-    });
-    if (reqId !== scenarioRuntime.requestSeq || ui.situation !== sess) return;
+// [v222 modularized -> js/modules/comm-ui.js: renderScenarioEvaluation]
 
-    const partnerEn = String(res?.partnerEn || '').trim() || (isFinalTurn ? 'Thanks for chatting! Have a great day.' : 'Got it! Could you tell me a bit more?');
-    const partnerVi = String(res?.partnerVi || '').trim();
-    const nextHintEn = isFinalTurn ? '' : String(res?.nextHintEn || '').trim();
-    const nextHintVi = isFinalTurn ? '' : String(res?.nextHintVi || '').trim();
+// [v222 modularized -> js/modules/comm-ui.js: renderSituations]
 
-    sess.messages.push({
-      role: 'partner',
-      turn: isFinalTurn ? null : turnNumber + 1,
-      en: partnerEn,
-      vi: partnerVi,
-      hintEn: nextHintEn,
-      hintVi: nextHintVi
-    });
-    scenarioRuntime.loading = false;
-
-    if (!isFinalTurn) {
-      sess.turn = turnNumber;
-      render();
-      speakEnglish(partnerEn, state.speechRate || ENGLISH_SPEECH_RATE);
-      document.getElementById('scenario-reply-input')?.focus({ preventScroll: true });
-      return;
-    }
-
-    // Final turn finished -> trigger AI overall evaluation
-    sess.finished = true;
-    scenarioRuntime.evaluating = true;
-    render();
-    speakEnglish(partnerEn, state.speechRate || ENGLISH_SPEECH_RATE);
-
-    try {
-      const evalRes = await evaluateSituationConversation({
-        level,
-        openingCue,
-        history: sess.messages
-      });
-      if (reqId !== scenarioRuntime.requestSeq || ui.situation !== sess) return;
-      sess.evaluation = {
-        overallScore: Math.max(1, Math.min(10, Number(evalRes?.overallScore) || 7)),
-        scoreRelevance: Math.max(1, Math.min(10, Number(evalRes?.scoreRelevance) || 7)),
-        scoreVocab: Math.max(1, Math.min(10, Number(evalRes?.scoreVocab) || 7)),
-        scoreGrammar: Math.max(1, Math.min(10, Number(evalRes?.scoreGrammar) || 7)),
-        summary: String(evalRes?.summary || '').trim(),
-        strengths: Array.isArray(evalRes?.strengths) ? evalRes.strengths.filter(Boolean) : [],
-        weaknesses: Array.isArray(evalRes?.weaknesses) ? evalRes.weaknesses.filter(Boolean) : [],
-        improvements: Array.isArray(evalRes?.improvements) ? evalRes.improvements.filter(it => it && (it.said || it.better)) : [],
-        nextTip: String(evalRes?.nextTip || '').trim()
-      };
-      playSound('correct', state.soundEnabled);
-    } catch (evalErr) {
-      if (reqId !== scenarioRuntime.requestSeq || ui.situation !== sess) return;
-      scenarioRuntime.errorMsg = `Chưa tải được đánh giá tổng thể: ${evalErr?.message || 'Lỗi kết nối Gemini API.'}`;
-    } finally {
-      if (reqId === scenarioRuntime.requestSeq && ui.situation === sess) {
-        scenarioRuntime.evaluating = false;
-        render();
-      }
-    }
-  } catch (err) {
-    if (reqId !== scenarioRuntime.requestSeq || ui.situation !== sess) return;
-    scenarioRuntime.loading = false;
-    scenarioRuntime.errorMsg = err?.message || 'Không thể kết nối Gemini API để phản hồi.';
-    playSound('wrong', state.soundEnabled);
-    render();
-  }
-}
-
-async function submitScenarioAnswer(rawText, viaMic = false) {
-  const sess = ensureSituationSession();
-  if (sess.finished || scenarioRuntime.loading || scenarioRuntime.evaluating) return;
-  const clean = String(rawText || '').trim();
-  if (!clean) {
-    showToast('⚠️ Hãy nói hoặc nhập câu trả lời của bạn trước khi gửi nhé!');
-    document.getElementById('scenario-reply-input')?.focus();
-    return;
-  }
-  const turnNumber = sess.turn + 1;
-  sess.messages.push({ role: 'user', turn: turnNumber, text: clean, viaMic: !!viaMic });
-  sess.hintOpen = false;
-  sess.draft = '';
-  playSound('click', state.soundEnabled);
-  await runSituationTurnRequest(sess, clean, !!viaMic, turnNumber);
-}
-
-function startScenarioVoiceRecording() {
-  const sess = ensureSituationSession();
-  if (sess.finished || scenarioRuntime.loading || scenarioRuntime.evaluating) return;
-  scenarioRuntime.listening = true;
-  scenarioRuntime.interimText = '';
-  render();
-  const applyVoiceDraftForReview = (rawText) => {
-    const clean = String(rawText || '').trim();
-    const curSess = ensureSituationSession();
-    if (clean) {
-      const prevDraft = String(curSess.draft || '').trim();
-      curSess.draft = prevDraft ? `${prevDraft} ${clean}` : clean;
-      scenarioRuntime.draftViaMic = true;
-      playSound('click', state.soundEnabled);
-    }
-    scenarioRuntime.listening = false;
-    scenarioRuntime.interimText = '';
-    render();
-    if (clean) {
-      requestAnimationFrame(() => {
-        const inp = document.getElementById('scenario-reply-input');
-        if (inp) {
-          inp.focus();
-          try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
-        }
-      });
-      showToast('🎤 Đã ghi xong — xem lại, chỉnh sửa rồi bấm Gửi ➤ nhé!');
-    }
-  };
-  startVoiceCapture({
-    lang: state.accent || 'en-US',
-    onInterim: txt => {
-      if (!scenarioRuntime.listening) return;
-      scenarioRuntime.interimText = txt;
-      const liveEl = document.getElementById('scenario-mic-live');
-      if (liveEl) {
-        liveEl.innerHTML = txt
-          ? `“${escapeHtml(txt)}”`
-          : '<span class="scenario-mic-hint">Hãy nói bằng tiếng Anh — bấm Dừng ghi âm để xem lại &amp; chỉnh sửa trước khi gửi...</span>';
-      }
-    },
-    onResult: transcript => {
-      applyVoiceDraftForReview(transcript || scenarioRuntime.interimText);
-    },
-    onError: msg => {
-      const fallbackTxt = scenarioRuntime.interimText;
-      if (fallbackTxt && fallbackTxt.trim()) {
-        applyVoiceDraftForReview(fallbackTxt);
-        return;
-      }
-      scenarioRuntime.listening = false;
-      scenarioRuntime.interimText = '';
-      showToast('⚠️ ' + msg);
-      render();
-    },
-    onEnd: () => {
-      if (scenarioRuntime.listening) {
-        applyVoiceDraftForReview(scenarioRuntime.interimText);
-      }
-    }
-  });
-}
-
-function renderScenarioEvaluation(ev) {
-  if (!ev) return '';
-  const scoreClass = n => (n >= 8 ? 'badge-green' : n >= 6 ? 'badge-amber' : 'badge-rose');
-  return `
-    <div class="scenario-eval-card">
-      <div class="scenario-eval-head">
-        <div>
-          <h3>📊 Đánh giá tổng thể từ AI</h3>
-          ${ev.summary ? `<p class="scenario-eval-summary">${escapeHtml(ev.summary)}</p>` : ''}
-        </div>
-        ${ev.overallScore ? `<div class="scenario-eval-score">${ev.overallScore}<span>/10</span></div>` : ''}
-      </div>
-      ${ev.overallScore ? `
-        <div class="scenario-eval-badges">
-          <span class="badge ${scoreClass(ev.scoreRelevance)}">Phản xạ &amp; Sát ngữ cảnh: ${ev.scoreRelevance}/10</span>
-          <span class="badge ${scoreClass(ev.scoreVocab)}">Từ vựng &amp; Tự nhiên: ${ev.scoreVocab}/10</span>
-          <span class="badge ${scoreClass(ev.scoreGrammar)}">Ngữ pháp: ${ev.scoreGrammar}/10</span>
-        </div>` : ''}
-      ${ev.strengths?.length ? `
-        <div class="scenario-eval-block">
-          <h4>✅ Điểm mạnh</h4>
-          <ul>${ev.strengths.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul>
-        </div>` : ''}
-      ${ev.weaknesses?.length ? `
-        <div class="scenario-eval-block">
-          <h4>⚠️ Điểm yếu &amp; chỗ cần lưu ý</h4>
-          <ul>${ev.weaknesses.map(w => `<li>${escapeHtml(w)}</li>`).join('')}</ul>
-        </div>` : ''}
-      ${ev.improvements?.length ? `
-        <div class="scenario-eval-block">
-          <h4>🎯 Cần cải thiện &amp; câu mẫu tự nhiên hơn</h4>
-          <div class="scenario-improve-list">
-            ${ev.improvements.map(item => `
-              <div class="scenario-improve-item">
-                ${item.said ? `<div class="scenario-improve-said"><span>Bạn đã nói:</span> <em lang="en">${escapeHtml(item.said)}</em></div>` : ''}
-                ${item.better ? `
-                  <div class="scenario-improve-better">
-                    <div><span>Nên nói:</span> <strong lang="en">${escapeHtml(item.better)}</strong></div>
-                    <button class="icon-btn" type="button" data-speak="${escapeHtml(item.better)}" aria-label="Nghe câu mẫu tự nhiên hơn"><i data-lucide="volume-2" width="16" height="16" aria-hidden="true"></i></button>
-                  </div>` : ''}
-                ${item.reason ? `<div class="scenario-improve-reason">💡 ${escapeHtml(item.reason)}</div>` : ''}
-              </div>
-            `).join('')}
-          </div>
-        </div>` : ''}
-      ${ev.nextTip ? `<div class="scenario-eval-tip">🚀 <strong>Gợi ý luyện tiếp:</strong> ${escapeHtml(ev.nextTip)}</div>` : ''}
-    </div>`;
-}
-
-function renderSituations() {
-  const sess = ensureSituationSession();
-  const activeFilter = sess.filter === 'Dễ' || sess.filter === 'Trung bình' ? sess.filter : 'all';
-  const [level, exchanges] = SITUATIONS[sess.index];
-  const maxTurns = sess.maxTurns || exchanges.length || 6;
-  const currentTurnDisplay = Math.min(sess.turn + 1, maxTurns);
-  const easyCount = SITUATIONS.filter(([lvl]) => lvl === 'Dễ').length;
-  const medCount = SITUATIONS.length - easyCount;
-  const micSupported = isSpeechRecSupported();
-  const hasKey = !!getSavedGeminiKey();
-  const lastPartner = [...sess.messages].reverse().find(m => m.role === 'partner');
-  const lastMsg = sess.messages[sess.messages.length - 1];
-  const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
-
-  const capyImg = scenarioRuntime.listening
-    ? 'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-221'
-    : (scenarioRuntime.loading || scenarioRuntime.evaluating)
-      ? 'assets/capy-idle/08-hoc-bai.webp?v=fix-221'
-      : sess.finished
-        ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-221'
-        : 'assets/capy-idle/09-laptop-va-ly.webp?v=fix-221';
-
-  const capyStatusText = scenarioRuntime.listening
-    ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'
-    : scenarioRuntime.loading
-      ? '💭 Capy đang suy nghĩ câu đáp lại...'
-      : scenarioRuntime.evaluating
-        ? '✨ Capy đang chấm điểm & góp ý cả bài...'
-        : sess.finished
-          ? '🎉 Quá đỉnh! Hoàn thành xuất sắc!'
-          : '💬 Tới lượt bạn phản xạ cùng Capy!';
-
-  const capyMoodCls = scenarioRuntime.listening
-    ? 'is-listening'
-    : (scenarioRuntime.loading || scenarioRuntime.evaluating)
-      ? 'is-thinking'
-      : sess.finished
-        ? 'is-done'
-        : 'is-ready';
-
-  return `
-    <section class="card scenario-page capy-roleplay-studio capy-studio-v84" aria-labelledby="scenario-title">
-      <div class="capy-rp-topbar">
-        <div class="capy-rp-title-wrap">
-          <span class="capy-rp-kicker">🎙️ LIVE VIDEO CALL · ĐỐI THOẠI CÙNG CAPY AI</span>
-          <h1 id="scenario-title">Luyện phản xạ giao tiếp</h1>
-        </div>
-        <div class="scenario-header-actions">
-          <button type="button" class="btn-3d btn-white btn-sm" id="scenario-key-toggle" title="Cấu hình Gemini API Key cho đối thoại AI thật">
-            ${hasKey ? '🔑 AI Đã bật' : '🔑 Bật AI tương tác'}
-          </button>
-          <button type="button" class="btn-3d btn-indigo btn-sm" id="scenario-new"><i data-lucide="shuffle" width="16" height="16" aria-hidden="true"></i> Đổi tình huống</button>
-        </div>
-      </div>
-
-      ${(!hasKey || scenarioRuntime.showKeyConfig) ? `
-        <div class="scenario-key-box">
-          <div class="scenario-key-copy">
-            <strong>${hasKey ? '🔑 Gemini API Key đang hoạt động' : '✨ Nhập Gemini API Key (miễn phí) để Capy tương tác thật theo từng câu bạn nói & chấm điểm cuối bài'}</strong>
-            <span>Key chỉ lưu riêng trên trình duyệt của bạn. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--indigo-text);font-weight:800;text-decoration:underline;">Lấy key miễn phí tại Google AI Studio ↗</a></span>
-            ${!hasKey ? `
-              <details class="scenario-key-guide">
-                <summary>📖 Hướng dẫn lấy Gemini API Key miễn phí (30 giây) ▾</summary>
-                <ol>
-                  <li>Mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio — API Keys</a> và đăng nhập Google.</li>
-                  <li>Bấm <strong>Create API key</strong> → chọn project mặc định để tạo khóa (bắt đầu bằng <code>AIza...</code>).</li>
-                  <li>Dán vào ô bên dưới rồi bấm <strong>Lưu &amp; Bật AI</strong>.</li>
-                </ol>
-              </details>` : ''}
-          </div>
-          <form id="scenario-key-form" class="scenario-key-form">
-            <input id="scenario-key-input" class="input-field" type="password" placeholder="Dán Gemini API Key (AIza...) vào đây" value="${escapeHtml(getSavedGeminiKey() || '')}" autocomplete="off">
-            <button type="submit" class="btn-3d btn-green btn-sm" ${scenarioRuntime.testingKey ? 'disabled' : ''}>${scenarioRuntime.testingKey ? 'Đang kiểm tra...' : 'Lưu & Bật AI'}</button>
-            ${hasKey ? '<button type="button" class="btn-3d btn-white btn-sm" id="scenario-key-clear">Xóa Key</button>' : ''}
-          </form>
-          ${scenarioRuntime.keyStatus ? `<div class="scenario-key-status">${escapeHtml(scenarioRuntime.keyStatus)}</div>` : ''}
-        </div>` : ''}
-
-      <div class="capy-rp-stage capy-v84-stage">
-        <aside class="capy-v84-callcard ${capyMoodCls}">
-          <div class="capy-v84-beam" aria-hidden="true"></div>
-          <div class="capy-v84-calltop">
-            <span class="capy-v84-live-pill"><span class="capy-v84-live-dot"></span>LIVE · AI VOICE</span>
-            <span class="capy-v84-lvl-pill ${level === 'Dễ' ? 'is-easy' : 'is-med'}">${level}</span>
-          </div>
-
-          <div class="capy-v84-hero-wrap">
-            <div class="capy-v84-halo" aria-hidden="true"></div>
-            <img src="${capyImg}" alt="Capy Coach đối thoại" class="capy-v84-hero-img" onerror="this.src='assets/capy-laptop-nobg.png'">
-            <div class="capy-v84-pedestal" aria-hidden="true"></div>
-          </div>
-
-          <div class="capy-v84-eq ${scenarioRuntime.listening || scenarioRuntime.loading ? 'is-active' : ''}" aria-hidden="true">
-            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-          </div>
-
-          <div class="capy-v84-name">Capy Coach</div>
-          <div class="capy-v84-status">${capyStatusText}</div>
-
-          <div class="capy-v84-progress" aria-label="Tiến độ lượt hội thoại">
-            ${Array.from({ length: maxTurns }).map((_, i) => `<span class="capy-v84-seg ${i < sess.turn ? 'is-done' : i === sess.turn && !sess.finished ? 'is-now' : ''}"></span>`).join('')}
-            <span class="capy-v84-turn">${sess.finished ? `${maxTurns}/${maxTurns}` : `${currentTurnDisplay}/${maxTurns}`}</span>
-          </div>
-
-          <div class="scenario-filters capy-v84-filters" role="group" aria-label="Lọc độ khó tình huống">
-            <button type="button" class="scenario-filter-btn ${activeFilter === 'all' ? 'active' : ''}" data-scenario-filter="all">Tất cả (${SITUATIONS.length})</button>
-            <button type="button" class="scenario-filter-btn ${activeFilter === 'Dễ' ? 'active' : ''}" data-scenario-filter="Dễ">Dễ (${easyCount})</button>
-            <button type="button" class="scenario-filter-btn ${activeFilter === 'Trung bình' ? 'active' : ''}" data-scenario-filter="Trung bình">Trung bình (${medCount})</button>
-          </div>
-        </aside>
-
-        <div class="capy-rp-chat-col">
-          <div class="scenario-conversation capy-rp-feed capy-v84-feed" data-scroll-preserve="capy-rp-feed">
-            ${sess.messages.map((m, idx) => {
-              if (m.role === 'partner') {
-                return `
-                  <div class="capy-msg-row is-partner">
-                    <img src="assets/capy-idle/09-laptop-va-ly.webp" alt="" class="capy-msg-mini-avt" aria-hidden="true">
-                    <div class="scenario-bubble capy-bubble-partner capy-v84-bubble-p">
-                      <div class="capy-v84-bhead">
-                        <span class="scenario-speaker">${m.turn ? `Capy · Lượt ${m.turn}` : 'Capy · Kết thúc'}</span>
-                        <button class="capy-v84-play-btn" type="button" data-speak="${escapeHtml(m.en)}" aria-label="Nghe câu Capy ${idx + 1}">🔊 Nghe</button>
-                      </div>
-                      <div class="capy-v84-btext" lang="en">${escapeHtml(m.en)}</div>
-                      ${m.vi ? `<details class="capy-vi-toggle"><summary>👀 Xem nghĩa tiếng Việt</summary><span>${escapeHtml(m.vi)}</span></details>` : ''}
-                    </div>
-                  </div>`;
-              }
-              return `
-                <div class="capy-msg-row is-user">
-                  <div class="scenario-bubble scenario-user-reply capy-bubble-user capy-v84-bubble-u">
-                    <div class="capy-v84-bhead">
-                      <span class="scenario-speaker">${m.viaMic ? '🎙️ Bạn nói' : '⌨️ Bạn nhập'} · Lượt ${m.turn}</span>
-                      <button class="capy-v84-play-btn is-user" type="button" data-speak="${escapeHtml(m.text)}" aria-label="Nghe lại câu bạn trả lời lượt ${m.turn}">🔊</button>
-                    </div>
-                    <div class="capy-v84-btext" lang="en">${escapeHtml(m.text)}</div>
-                  </div>
-                </div>`;
-            }).join('')}
-
-            ${scenarioRuntime.loading ? `
-              <div class="capy-msg-row is-partner">
-                <img src="assets/capy-idle/08-hoc-bai.webp" alt="" class="capy-msg-mini-avt" aria-hidden="true">
-                <div class="scenario-bubble scenario-loading-bubble capy-bubble-partner capy-v84-bubble-p" role="status">
-                  <span class="scenario-speaker">Capy Coach</span>
-                  <div class="capy-v84-typing"><span></span><span></span><span></span> Đang nghĩ câu đáp lại bạn...</div>
-                </div>
-              </div>` : ''}
-
-            ${scenarioRuntime.evaluating ? `
-              <div class="capy-msg-row is-partner">
-                <img src="assets/capy-idle/04-lap-lanh.webp" alt="" class="capy-msg-mini-avt" aria-hidden="true">
-                <div class="scenario-bubble scenario-loading-bubble capy-bubble-partner capy-v84-bubble-p" role="status">
-                  <span class="scenario-speaker">✨ Capy AI Coach</span>
-                  <div>⏳ Đang chấm điểm &amp; tổng kết toàn bộ ${maxTurns} lượt hội thoại...</div>
-                </div>
-              </div>` : ''}
-          </div>
-
-          ${sess.offlineUsed && !scenarioRuntime.errorMsg ? `
-            <div class="hino-ai-fallback-bar">
-              <span>⚠️ Đang chạy kịch bản dự phòng (chưa dùng não AI).</span>
-              ${sess.finished
-                ? '<button type="button" class="hino-ai-reactivate-btn" id="scenario-retry-eval">🧠 Chấm lại bằng não AI</button>'
-                : '<button type="button" class="hino-ai-reactivate-btn" id="scenario-reactivate-ai">🧠 Kích hoạt lại não AI</button>'}
-            </div>` : ''}
-          ${scenarioRuntime.errorMsg ? `
-            <div class="scenario-error-box hino-ai-fallback-bar">
-              <span>⚠️ ${escapeHtml(scenarioRuntime.errorMsg)}</span>
-              ${needsRetryTurn ? '<button type="button" class="hino-ai-reactivate-btn" id="scenario-retry-turn">🧠 Gọi lại não AI</button>' : ''}
-              ${sess.finished ? '<button type="button" class="hino-ai-reactivate-btn" id="scenario-retry-eval">🧠 Chấm lại bằng não AI</button>' : ''}
-            </div>` : ''}
-
-          ${!sess.finished && !scenarioRuntime.loading && !needsRetryTurn ? `
-            <div class="scenario-composer capy-rp-composer capy-v84-dock">
-              ${sess.hintOpen && lastPartner?.hintEn ? `
-                <div class="scenario-hint-box capy-v84-hint">
-                  <div class="scenario-hint-head">💡 Gợi ý mở lời (nói theo ý bạn thoải mái nhé):</div>
-                  <div class="scenario-line"><strong lang="en">${escapeHtml(lastPartner.hintEn)}</strong><button class="capy-v84-play-btn" type="button" data-speak="${escapeHtml(lastPartner.hintEn)}" aria-label="Nghe câu gợi ý">🔊 Nghe</button></div>
-                  ${lastPartner.hintVi ? `<span class="scenario-hint-vi">${escapeHtml(lastPartner.hintVi)}</span>` : ''}
-                </div>` : ''}
-              ${scenarioRuntime.listening ? `
-                <div class="scenario-mic-live-box" role="status" aria-live="polite">
-                  <span class="scenario-mic-dot" aria-hidden="true"></span>
-                  <div id="scenario-mic-live">${scenarioRuntime.interimText ? `“${escapeHtml(scenarioRuntime.interimText)}”` : '<span class="scenario-mic-hint">Hãy nói bằng tiếng Anh — bấm Dừng ghi âm để xem lại &amp; chỉnh sửa trước khi gửi...</span>'}</div>
-                </div>` : ''}
-              <form id="scenario-reply-form" class="scenario-input-row capy-v84-form">
-                ${micSupported ? `
-                  <button type="button" class="btn-3d ${scenarioRuntime.listening ? 'mic-btn-recording' : 'btn-green'} capy-v84-mic" id="scenario-mic-btn" aria-pressed="${scenarioRuntime.listening ? 'true' : 'false'}">
-                    <i data-lucide="${scenarioRuntime.listening ? 'square' : 'mic'}" width="18" height="18" aria-hidden="true"></i>
-                    ${scenarioRuntime.listening ? 'Dừng ghi âm' : 'Nói ngay'}
-                  </button>` : ''}
-                <input id="scenario-reply-input" class="input-field" type="text" placeholder="Nói hoặc gõ câu tiếng Anh trả lời Capy..." autocomplete="off" value="${escapeHtml(sess.draft || '')}" ${scenarioRuntime.listening ? 'disabled' : ''}>
-                <button type="submit" class="btn-3d btn-indigo capy-v84-send" id="scenario-submit-btn" ${scenarioRuntime.listening ? 'disabled' : ''}>Gửi ➤</button>
-              </form>
-              ${lastPartner?.hintEn ? `
-                <div class="scenario-hint-actions">
-                  <button type="button" class="btn-3d btn-white btn-sm" id="scenario-hint-toggle">
-                    ${sess.hintOpen ? '🙈 Ẩn gợi ý' : '💡 Bí từ? Xem câu gợi ý'}
-                  </button>
-                </div>` : ''}
-            </div>` : ''}
-
-          ${sess.finished && sess.evaluation ? renderScenarioEvaluation(sess.evaluation) : ''}
-
-          ${sess.finished && !scenarioRuntime.evaluating ? `
-            <div class="scenario-actions">
-              <button type="button" class="btn-3d btn-green" id="scenario-another">🔄 Luyện tình huống khác</button>
-              <button type="button" class="btn-3d btn-white" id="scenario-replay">🔁 Luyện lại tình huống này</button>
-            </div>` : ''}
-        </div>
-      </div>
-    </section>`;
-}
-
-function renderDailyPath() {
-  if (ui.heroCapySrc === getCornerCapySrc()) ui.heroCapySrc = pickNextDistinctHeroCapy(ui.heroCapySrc);
-  const curDay = getCurrentDayObj();
-  const completedDays = new Set(state.completedDays);
-  const rank = getRankInfo(state.xp);
-  const allVocab = getAllVocab();
-  const masteredVocab = allVocab.filter(v => getVocabStatus(v.id) === 'mastered').length;
-  const dailyXp = state.dailyXp || 0;
-  const finished = completedDays.size === DAILY_PLAN.length;
-  const greeting = state.userName.trim() ? `Chào ${escapeHtml(state.userName.trim())}!` : 'Chào mừng bạn!';
-  const filters = [
-    { id: 'all', label: `Tất cả (${DAILY_PLAN.length})` },
-    { id: 'curriculum', label: 'Giáo trình' },
-    { id: 'comm', label: 'Giao tiếp' },
-    { id: 'comm-review', label: 'Ôn giao tiếp' },
-    { id: 'todo', label: 'Chưa học' }
-  ];
-  const chapterBounds = new Map();
-  const chapters = new Map();
-  for (const day of DAILY_PLAN) {
-    if (!chapterBounds.has(day.chapter)) chapterBounds.set(day.chapter, { first: day, done: 0 });
-    const bounds = chapterBounds.get(day.chapter);
-    bounds.last = day;
-    if (completedDays.has(day.id)) bounds.done += 1;
-    const matches = ui.pathFilter === 'all' || ui.pathFilter === day.kind
-      || (ui.pathFilter === 'todo' && !completedDays.has(day.id));
-    if (!matches) continue;
-    if (!chapters.has(day.chapter)) chapters.set(day.chapter, []);
-    chapters.get(day.chapter).push(day);
-  }
-  const defaultOpenChapter = chapters.has(curDay.chapter) ? curDay.chapter : chapters.keys().next().value;
-
-  return `
-    <div class="hino-home">
-      <div class="home-overview">
-        <section class="home-hero hero-banner hero-flagship hero-bright-v53" id="bright-hero-stage" aria-labelledby="home-title">
-          <div class="hero-bg-art" id="hero-bg-parallax" aria-hidden="true"></div>
-          <div class="hero-bg-scrim" aria-hidden="true"></div>
-
-          <div class="hero-bento-stage">
-            <div class="hero-left-col">
-              <div class="hero-masthead">
-                <div class="mast-left">
-                  <h1 id="home-title">Học tiếng Anh <span class="hero-title-accent">mỗi ngày.</span></h1>
-                </div>
-              </div>
-              <div class="day-ticket">
-                <div class="ticket-top">
-                  <div class="day-num-badge">
-                    <small>NGÀY</small>
-                    <strong>${curDay.day}</strong>
-                  </div>
-                  <div class="ticket-copy">
-                    <div class="ticket-kicker">
-                      <span>NHIỆM VỤ HÔM NAY · DESTINATION B1</span>
-                      <span class="ticket-pct">${Math.round((completedDays.size / Math.max(1, DAILY_PLAN.length)) * 100)}% · ${completedDays.size}/${DAILY_PLAN.length}</span>
-                    </div>
-                    <h2>${escapeHtml(curDay.title)}</h2>
-                    <p>${escapeHtml(curDay.kind === 'curriculum' ? curDay.subtitle : curDay.pageRangeLabel)}</p>
-                  </div>
-                </div>
-
-                <div class="seg-track" aria-hidden="true">
-                  ${(() => {
-                    const filled = Math.max(1, Math.min(12, Math.round((completedDays.size / Math.max(1, DAILY_PLAN.length)) * 12)));
-                    return Array.from({ length: 12 }, (_, idx) => `<i class="${idx < filled ? 'is-on' : ''}"></i>`).join('');
-                  })()}
-                </div>
-
-                <div class="ticket-actions">
-                  <button class="btn-launch home-cta" type="button" data-open-day="${curDay.id}">
-                    <span aria-hidden="true">▶</span> ${finished ? 'Ôn lại' : 'Bắt đầu'} Ngày ${curDay.day}
-                  </button>
-                  <button class="btn-drill hero-quick-btn" type="button" data-tab="exercises">
-                    ⚡ Luyện bài tập
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div class="home-hero-art hero-mascot-open ${isUserAvatarSrc(ui.heroCapySrc) ? 'is-showing-user-avatar' : ''}">
-              <div class="streak-strip is-v192-top" title="${finished ? 'Đã hoàn thành lộ trình B1!' : greeting}">
-                <button type="button" class="streak-fire" data-open-streak-popover="1" data-streak-tier="${getStreakTier(state.streak || 0).id}" title="Bấm xem các dạng tiến hóa chuỗi Streak">${renderStreakFlameSvg(getStreakTier(state.streak || 0), 20)}<span>${state.streak || 0} ngày</span><span class="streak-caret" aria-hidden="true">▾</span></button>
-                <div class="streak-days" aria-label="Nhịp học 7 ngày trong tuần">
-                  ${(() => {
-                    const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-                    const todayIdx = (new Date().getDay() + 6) % 7;
-                    const sCount = Math.min(7, Math.max(0, state.streak || 0));
-                    return labels.map((lb, i) => {
-                      const cls = i === todayIdx
-                        ? 'is-today'
-                        : (i < todayIdx && (todayIdx - i) <= sCount ? 'is-done' : '');
-                      return `<span class="sday ${cls}">${lb}</span>`;
-                    }).join('');
-                  })()}
-                </div>
-              </div>
-              <button type="button" id="owl-mascot-btn" aria-label="Đổi tạo dáng HiNo Capybara">
-                <span class="capy-stage-shell ${isUserAvatarSrc(ui.heroCapySrc) ? 'is-showing-user-avatar' : ''}" data-capy-placement="hero">
-                  <img class="mascot-capy-photo hero-mascot-img ${isUserAvatarSrc(ui.heroCapySrc) ? 'is-user-avatar-mode' : ''}" id="hero-capy-parallax" src="${ui.heroCapySrc}" alt="HiNo Capybara">
-                  ${renderCapyAccessories(getActiveVietnamTheme().id, ui.heroCapySrc, 'hero')}
-                </span>
-              </button>
-              <span class="capy-xp-pill">⚡ +${dailyXp} / ${state.dailyGoal} XP</span>
-            </div>
-          </div>
-        </section>
-
-        <section class="card hino-world-map-card" aria-label="Bản đồ Thế giới 360 độ Destination B1">
-          ${(() => {
-            const chIds = Array.from(chapterBounds.keys()).sort((a, b) => a - b);
-            const unlockedCh = Math.max(1, curDay.chapter || 1);
-            const curChapBounds = chapterBounds.get(unlockedCh);
-            const curChapRange = curChapBounds ? `Ngày ${curChapBounds.first.day}–${curChapBounds.last.day}` : `Ngày ${curDay.day}`;
-            return `
-              <div class="hino-wm-viewport" id="hino-world-map-viewport" data-unlocked-ch="${unlockedCh}" data-cur-day-id="${curDay.id}">
-                <div class="hino-wm-topbar">
-                  <div class="hino-wm-title-pill">
-                    <strong>Bản đồ Thế giới 360° · Destination B1</strong>
-                    <span id="hino-wm-sub">Đang ở Chặng ${unlockedCh}/${Math.max(12, chIds.length)} (${curChapRange}) · Kéo 360° khám phá</span>
-                  </div>
-                  <div class="hino-wm-controls">
-                    <button type="button" id="hino-wm-zoom-in" class="hino-wm-ctrl-btn" title="Phóng to">+</button>
-                    <button type="button" id="hino-wm-zoom-out" class="hino-wm-ctrl-btn" title="Thu nhỏ">−</button>
-                    <button type="button" id="hino-wm-reset" class="hino-wm-ctrl-btn" title="Về chặng đang học">🎯</button>
-                  </div>
-                </div>
-                <div class="hino-wm-stage" id="hino-world-map-stage">
-                  <img src="assets/big-update/world-map-4realms.webp?v=fix-221" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
-                  <svg class="hino-wm-color-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
-                    <defs>
-                      <radialGradient id="hinoFogBrush">
-                        <stop offset="0%" stop-color="white" stop-opacity="1"/>
-                        <stop offset="68%" stop-color="white" stop-opacity="0.98"/>
-                        <stop offset="86%" stop-color="white" stop-opacity="0.45"/>
-                        <stop offset="100%" stop-color="white" stop-opacity="0"/>
-                      </radialGradient>
-                      <mask id="hinoFogMask">
-                        <rect width="1600" height="900" fill="black"/>
-                        <g id="hino-wm-fog-circles"></g>
-                      </mask>
-                    </defs>
-                    <image href="assets/big-update/world-map-4realms.webp?v=fix-221" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
-                  </svg>
-                  <svg class="hino-wm-trail-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
-                    <defs>
-                      <linearGradient id="hinoTrailGoldGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="#34d399"/>
-                        <stop offset="48%" stop-color="#fde047"/>
-                        <stop offset="100%" stop-color="#f97316"/>
-                      </linearGradient>
-                    </defs>
-                    <path id="hino-wm-trail-locked-bg" fill="none" stroke="rgba(15,23,42,0.34)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" />
-                    <path id="hino-wm-trail-locked" fill="none" stroke="rgba(241,245,249,0.88)" stroke-width="5.5" stroke-dasharray="10 14" stroke-linecap="round" stroke-linejoin="round" />
-                    <path id="hino-wm-trail-unlocked-glow" fill="none" stroke="rgba(250,204,21,0.44)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
-                    <path id="hino-wm-trail-unlocked" fill="none" stroke="url(#hinoTrailGoldGrad)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
-                    <path id="hino-wm-trail-unlocked-spark" class="hino-wm-trail-spark" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="3.5" stroke-dasharray="8 22" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                  <div id="hino-wm-nodes" class="hino-wm-nodes"></div>
-                </div>
-                <div class="hino-wm-bottombar">
-                  <div class="hino-wm-legend">
-                    <span><i class="dot-done"></i>Đã mở màu</span>
-                    <span><i class="dot-cur"></i>Đang học</span>
-                    <span><i class="dot-lock"></i>Chưa khám phá</span>
-                  </div>
-                  <span class="hino-wm-hint">✋ Kéo 360° · Cuộn để Zoom</span>
-                </div>
-              </div>
-              <div class="hino-wm-actionbar">
-                <div class="hino-wm-action-info">
-                  <span class="hino-wm-star">★</span>
-                  <div>
-                    <strong id="hino-wm-detail-title">Chặng ${unlockedCh} · Ngày ${curDay.day}: ${escapeHtml(curDay.title)}</strong>
-                    <small id="hino-wm-detail-desc">Hoàn thành chặng để tan sương mù mở khóa vùng đất tiếp theo!</small>
-                  </div>
-                </div>
-                <button type="button" class="btn-launch home-cta hino-wm-go-btn" data-open-day="${curDay.id}">Vào học ngay →</button>
-              </div>
-            `;
-          })()}
-        </section>
-
-        <section class="card home-progress" aria-labelledby="home-progress-title">
-          <div class="home-honor-board is-featured" aria-label="Bảng vàng thành tích và mục tiêu danh hiệu">
-            <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
-            <div class="honor-head">
-              <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-221" alt="" aria-hidden="true" />
-                BẢNG VÀNG DANH HIỆU
-              </span>
-              <div class="honor-head-right">
-                <span class="honor-level-pill">Cấp ${rank.level}/${rank.totalLevels}</span>
-                <button type="button" class="honor-roadmap-btn" id="toggle-honor-roadmap-btn" aria-expanded="${ui.honorRoadmapOpen ? 'true' : 'false'}" title="Xem trước toàn bộ 14 danh hiệu & mốc XP target">
-                  <span>${ui.honorRoadmapOpen ? 'Thu gọn ▴' : '14 mốc ▾'}</span>
-                </button>
-              </div>
-            </div>
-            <div class="honor-crest-stage is-luxe-shields" aria-label="Huy hiệu danh hiệu hiện tại và mục tiêu kế tiếp">
-              <div class="honor-crest is-current">
-                <span class="honor-shield-wrap">${renderHonorShieldSvg(rank.level, false)}</span>
-                <span class="honor-rank-kicker">ĐANG GIỮ</span>
-                <strong class="honor-crest-name">${escapeHtml(rank.current.title)}</strong>
-              </div>
-              ${rank.next ? `
-                <div class="honor-crest-bridge" aria-hidden="true">
-                  <span class="honor-bridge-line"></span>
-                  <span class="honor-bridge-arrow">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg>
-                  </span>
-                  <span class="honor-bridge-line"></span>
-                </div>
-                <div class="honor-crest is-target">
-                  <span class="honor-shield-wrap">${renderHonorShieldSvg(rank.level + 1, true)}</span>
-                  <span class="honor-rank-kicker is-next">MỤC TIÊU</span>
-                  <strong class="honor-crest-name">${escapeHtml(rank.next.title)}</strong>
-                </div>` : `
-                <div class="honor-max-pill">ĐỈNH CAO TỐI THƯỢNG</div>`}
-            </div>
-            <div class="honor-bar-wrap">
-              <div class="honor-bar"><i style="width:${rank.pct}%;"></i></div>
-              <div class="honor-meta">
-                <span>${rank.next ? `Còn <strong>${(rank.next.min - state.xp).toLocaleString('vi-VN')} XP</strong> thăng hạng` : 'Đã chinh phục toàn bộ 14 danh hiệu!'}</span>
-                <span><strong>${state.xp.toLocaleString('vi-VN')}</strong>${rank.next ? ` / ${rank.next.min.toLocaleString('vi-VN')} XP` : ' XP'}</span>
-              </div>
-            </div>
-            ${rank.upcoming ? `<div class="honor-upcoming"><span>Mốc kế tiếp: <strong>${rank.upcoming.icon} ${rank.upcoming.title}</strong> · ${rank.upcoming.min.toLocaleString('vi-VN')} XP</span></div>` : ''}
-            <div class="honor-roadmap-panel is-floating-popover ${ui.honorRoadmapOpen ? 'is-open' : ''}" id="honor-roadmap-panel" role="dialog" aria-label="Lộ trình 14 danh hiệu" ${ui.honorRoadmapOpen ? '' : 'hidden'}>
-              <div class="pop-head">
-                <div>
-                  <strong>Lộ trình 14 danh hiệu</strong>
-                  <small>Destination B1 → Đỉnh cao IELTS 5.0 (24.000 XP)</small>
-                </div>
-                <button type="button" class="pop-close" id="close-honor-roadmap-btn" aria-label="Đóng bảng lộ trình">✕</button>
-              </div>
-              <div class="pop-list honor-roadmap-list">
-                ${RANKS.map((r, idx) => {
-                  const lv = idx + 1;
-                  const isCurrent = idx === (rank.level - 1);
-                  const isDone = idx < (rank.level - 1);
-                  const isNextTarget = idx === rank.level;
-                  const diffXp = Math.max(0, r.min - state.xp);
-                  const rowCls = isCurrent ? 'is-current' : isDone ? 'is-done' : isNextTarget ? 'is-next' : 'is-locked';
-                  const statusLabel = isDone
-                    ? '✅ Đã đạt'
-                    : isCurrent
-                      ? '⭐ Đang giữ'
-                      : `🎯 +${diffXp.toLocaleString('vi-VN')} XP`;
-                  const iconSrc = RANK_3D_ASSETS[lv] || RANK_3D_ASSETS[1];
-                  return `
-                    <div class="pop-row ${rowCls}">
-                      <span class="pop-ico"><img src="${iconSrc}" alt="LV.${lv}" loading="lazy" decoding="async" /></span>
-                      <div class="pop-info">
-                        <strong>LV.${lv} · ${escapeHtml(r.title)}</strong>
-                        <span class="pop-status">${statusLabel}</span>
-                      </div>
-                      <span class="pop-xp">${r.min.toLocaleString('vi-VN')} XP</span>
-                    </div>`;
-                }).join('')}
-              </div>
-            </div>
-          </div>
-
-          <div class="home-panel-head home-panel-head-sub">
-            <h2 id="home-progress-title">Tiến độ của bạn</h2>
-          </div>
-          <div class="home-goal">
-            <div class="home-metric-text"><span>Mục tiêu hôm nay</span><strong>${dailyXp}<small> / ${state.dailyGoal} XP</small></strong></div>
-            <progress value="${Math.min(dailyXp, state.dailyGoal)}" max="${state.dailyGoal}" aria-label="Mục tiêu XP hôm nay"></progress>
-          </div>
-          ${renderWeeklyProgressChart()}
-          <details class="home-settings" ${ui.homeSettingsOpen ? 'open' : ''}>
-            <summary><i data-lucide="sliders-horizontal" aria-hidden="true"></i> Tùy chỉnh &amp; Sao lưu <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
-            <div class="home-settings-fields">
-              <span class="home-rank-next">${rank.next ? `Còn ${rank.next.min - state.xp} XP lên hạng ${rank.next.title}` : 'Đã đạt hạng tối đa'}<progress value="${rank.pct}" max="100" aria-label="Tiến độ lên hạng"></progress></span>
-              <label for="dash-name-input">Tên hiển thị</label>
-              <input id="dash-name-input" class="input-field" placeholder="Tên của bạn" value="${escapeHtml(state.userName)}">
-              <label for="dash-goal-select">Mục tiêu XP mỗi ngày</label>
-              <select id="dash-goal-select" class="select-field">
-                ${[30, 60, 100].map(goal => `<option value="${goal}" ${state.dailyGoal === goal ? 'selected' : ''}>${goal} XP/ngày</option>`).join('')}
-              </select>
-              <div class="home-backup-row">
-                <button type="button" class="btn-3d btn-white btn-sm" data-export-json="1" title="Tải file JSON sao lưu toàn bộ tiến độ học">💾 Xuất JSON</button>
-                <button type="button" class="btn-3d btn-white btn-sm" data-import-json="1" title="Khôi phục tiến độ từ file JSON đã sao lưu">📥 Nhập JSON</button>
-              </div>
-            </div>
-          </details>
-        </section>
-      </div>
-
-      <div class="home-discover is-v189-balanced">
-        <section class="card hino-v190-realm-deck" aria-label="Lộ trình 121 ngày và 4 Vùng Đất Chinh Phục">
-          ${(() => {
-            const totalDays = Math.max(1, DAILY_PLAN.length);
-            const doneCount = completedDays.size;
-            const pct = Math.round((doneCount / totalDays) * 100);
-            const ringCirc = 157.1;
-            const ringOffset = (ringCirc * (1 - Math.min(1, doneCount / totalDays))).toFixed(1);
-            const fc = computePaceForecast(doneCount, totalDays, state.dailyHistory || {});
-            const dotColor = { all: '#0f172a', curriculum: '#4f46e5', comm: '#0ea5e9', 'comm-review': '#10b981', todo: '#f59e0b' };
-            const realms = [
-              { id: 1, icon: '🌿', name: 'Thung Lũng A2+', sub: 'Chặng 1–3 · Nền tảng', chs: [1,2,3], tone: 'emerald' },
-              { id: 2, icon: '🌸', name: 'Cao Nguyên B1', sub: 'Chặng 4–8 · Tăng tốc', chs: [4,5,6,7,8], tone: 'amber' },
-              { id: 3, icon: '❄️', name: 'Đỉnh Tuyết B1+', sub: 'Chặng 9–12 · Bứt phá', chs: [9,10,11,12], tone: 'sky' },
-              { id: 4, icon: '🏰', name: 'Thành Trì 5.0', sub: 'Về đích IELTS 5.0', chs: [12], tone: 'violet', isGoal: true }
-            ];
-            return `
-              <div class="v190-rd-hero">
-                <div class="v190-rd-hero-left">
-                  <div class="v190-rd-ring">
-                    <svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="25" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="5.5"/><circle cx="31" cy="31" r="25" fill="none" stroke="#34d399" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${ringCirc}" stroke-dashoffset="${ringOffset}"/></svg>
-                    <div class="v190-rd-ring-lbl"><strong>${pct}%</strong><span>${doneCount}/${totalDays}</span></div>
-                  </div>
-                  <div>
-                    <span class="v190-rd-kicker">DESTINATION B1 · 4 VÙNG ĐẤT CHINH PHỤC</span>
-                    <h3 id="home-path-title" class="v190-rd-title">Lộ trình ${totalDays} ngày · ${escapeHtml(fc.etaLabel)}</h3>
-                  </div>
-                </div>
-                <button class="v190-rd-cta" type="button" id="jump-current-day-btn">🚀 Tiếp tục Ngày ${curDay.day} →</button>
-              </div>
-
-              <div class="v190-rd-filters" role="group" aria-label="Lọc lộ trình" data-scroll-preserve="path-filters">
-                ${filters.map(({ id, label }) => `<button type="button" class="hino-v58-ftab ${ui.pathFilter === id ? 'active' : ''}" data-path-filter="${id}" aria-pressed="${ui.pathFilter === id}">${id !== 'all' ? `<i class="fdot" style="background:${dotColor[id] || '#64748b'}"></i>` : ''}${label}</button>`).join('')}
-              </div>
-
-              <div class="v190-rd-grid">
-                ${realms.map(rm => {
-                  let rDone = 0, rTot = 0;
-                  rm.chs.forEach(c => {
-                    const b = chapterBounds.get(c);
-                    if (b) { rDone += (b.done || 0); rTot += (b.last.day - b.first.day + 1); }
-                  });
-                  const rPct = rTot ? Math.round((rDone / rTot) * 100) : 0;
-                  return `
-                    <div class="v190-biome-card is-${rm.tone}">
-                      <div class="v190-biome-top">
-                        <div class="v190-biome-title">
-                          <span class="v190-biome-ico">${rm.icon}</span>
-                          <div>
-                            <strong>${rm.name}</strong>
-                            <small>${rm.sub}</small>
-                          </div>
-                        </div>
-                        <span class="v190-biome-pct">${rPct}%</span>
-                      </div>
-                      <div class="v190-biome-bar"><i style="width:${Math.max(rPct > 0 ? 8 : 0, rPct)}%;"></i></div>
-                      <div class="v190-biome-pills">
-                        ${rm.chs.map(c => {
-                          const b = chapterBounds.get(c);
-                          const cnt = b ? (b.last.day - b.first.day + 1) : 10;
-                          const d = b ? (b.done || 0) : 0;
-                          const stCls = d >= cnt && cnt > 0 ? 'is-done' : c === curDay.chapter ? 'is-cur' : '';
-                          return `<button type="button" class="v190-ch-pill ${stCls}" data-jump-chapter="${c}" title="Chặng ${c} (${d}/${cnt} ngày)">${rm.isGoal ? '🏆 5.0' : 'C' + c}</button>`;
-                        }).join('')}
-                      </div>
-                    </div>`;
-                }).join('')}
-              </div>
-            `;
-          })()}
-        </section>
-        ${renderDailyQuestsCard()}
-      </div>
-
-      <section class="home-path" aria-labelledby="home-path-title">
-        <div class="home-chapters">
-          ${Array.from(chapters, ([chapter, days]) => renderHomeChapter(chapter, days, curDay, completedDays, chapterBounds.get(chapter), defaultOpenChapter)).join('')
-            || '<p class="card">Bạn đã hoàn thành tất cả các ngày trong lộ trình.</p>'}
-        </div>
-      </section>
-    </div>
-  `;
-}
+// [v222 modularized -> js/modules/home-book-ui.js: renderDailyPath]
 
 /* ============================================================================
    TAB 2: PAGE-BY-PAGE SMART BOOK STUDIO (ALL 256 PAGES — CASE 1, CASE 2, CASE 3)
    ============================================================================ */
-function renderTabHeroBanner() {
-  // Unified into the persistent color-morphing #hino-unified-header so switching tabs never jumps!
-  return '';
-}
+// [v222 modularized -> js/modules/home-book-ui.js: renderTabHeroBanner]
 
-function renderPdfStudy() {
-  return renderPdfStudyView({
-    ui, state, CURRICULUM, REFERENCE_APPENDIX, getBookPageMeta, getDayById,
-    renderTabHeroBanner, escapeHtml, renderTheoryPagePanel, renderExercisePagePanel,
-    renderNotesPanel, renderQuickCapturePanel
-  });
-}
+// [v222 modularized -> js/modules/home-book-ui.js: renderPdfStudy]
 
-function splitOutsideParens(str, splitChars) {
-  const out = [];
-  let cur = '';
-  let depth = 0;
-  for (let i = 0; i < str.length; i++) {
-    const ch = str[i];
-    if (ch === '(') depth++;
-    else if (ch === ')' && depth > 0) depth--;
-    if (depth === 0 && splitChars.includes(ch)) {
-      if (cur.trim()) out.push(cur.trim());
-      cur = '';
-    } else {
-      cur += ch;
-    }
-  }
-  if (cur.trim()) out.push(cur.trim());
-  return out;
-}
+// [v222 modularized -> js/modules/home-book-ui.js: splitOutsideParens]
 
-function splitSentencesOutsideParens(str) {
-  const out = [];
-  let cur = '';
-  let depth = 0;
-  for (let i = 0; i < str.length; i++) {
-    const ch = str[i];
-    if (ch === '(') depth++;
-    else if (ch === ')' && depth > 0) depth--;
-    const next = str[i + 1] || '';
-    const isSentenceEnd = depth === 0 && (
-      ch === ';' ||
-      ch === '·' ||
-      (ch === '.' && (next === ' ' || next === ''))
-    );
-    if (isSentenceEnd) {
-      if (ch === '.') cur += ch;
-      if (cur.trim()) out.push(cur.trim());
-      cur = '';
-    } else {
-      cur += ch;
-    }
-  }
-  if (cur.trim()) out.push(cur.trim());
-  return out;
-}
+// [v222 modularized -> js/modules/home-book-ui.js: splitSentencesOutsideParens]
 
-function renderTheoryCardBody(title, body) {
-  const cleanBody = String(body || '').trim();
-  if (!cleanBody) return '';
-
-  const isVocabListTitle = /vocabulary|phrasal|prepositional|pattern|word formation|collocation|từ vựng|cụm động từ|giới từ|cấu tạo từ/i.test(String(title || ''));
-  const commaParts = splitOutsideParens(cleanBody.replace(/\.$/, ''), [',', ';']);
-  const looksLikeVocabList = isVocabListTitle || (
-    commaParts.length >= 3 &&
-    commaParts.filter(p => /^[A-Za-z'/\-\s+]+(?:\([^)]+\))?$/.test(p)).length >= Math.ceil(commaParts.length * 0.6)
-  );
-
-  if (looksLikeVocabList && commaParts.length >= 2) {
-    return `
-      <div class="theory-row-list">
-        ${commaParts.map(raw => {
-          const item = raw.replace(/\.$/, '').trim();
-          const m = item.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
-          const term = m ? m[1].trim() : item;
-          const meaning = m ? m[2].trim() : '';
-          const speakText = term.replace(/\b(sb|sth)\b/gi, '').replace(/\+\s*V-ing|\+\s*to V/gi, '').trim();
-          return `
-            <div class="theory-item-row">
-              <div class="theory-item-main">
-                <span style="color:var(--indigo);font-weight:900;">•</span>
-                <span class="theory-item-term en-text">${escapeHtml(term)}</span>
-                ${meaning ? `<span class="theory-item-meaning">— ${escapeHtml(meaning)}</span>` : ''}
-              </div>
-              ${/[A-Za-z]{2,}/.test(speakText) ? `<button type="button" class="icon-btn" style="width:26px;height:26px;border-radius:8px;flex-shrink:0;" data-speak="${escapeHtml(speakText)}" title="Nghe phát âm">🔊</button>` : ''}
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `;
-  }
-
-  const lines = splitSentencesOutsideParens(cleanBody);
-  if (lines.length >= 2) {
-    return `
-      <div class="theory-row-list">
-        ${lines.map(line => `
-          <div class="theory-bullet-row">
-            <span style="color:var(--indigo);font-weight:900;flex-shrink:0;">▸</span>
-            <span>${escapeHtml(line)}</span>
-          </div>
-        `).join('')}
-      </div>
-    `;
-  }
-
-  return `<div style="font-size:13px;line-height:1.55;">${escapeHtml(cleanBody)}</div>`;
-}
+// [v222 modularized -> js/modules/home-book-ui.js: renderTheoryCardBody]
 
 // CASE 1: THEORY PAGE — Vietnamese Grammar/Vocab Explanation + Practical Real-Life Examples + Quick 3Q Check
-function renderTheoryPagePanel(unit, pageNum) {
-  const lesson = INTERACTIVE_LESSONS[unit.id];
-  const examples = THEORY_REAL_EXAMPLES[unit.id] || [];
-  const nextExPage = pageNum + 1;
-
-  return `
-    <div class="stack-md" data-scroll-preserve="theory-panel" style="max-height:640px;overflow-y:auto;padding-right:6px;">
-      <!-- Grammar / Vocab Explanation Cards -->
-      ${lesson ? `
-        <div class="stack-md" style="gap:10px;">
-          <div style="font-weight:900;font-size:14px;color:var(--indigo-text);" class="capy-heading-row">${capyMini('study')} Giải thích trọng tâm bằng tiếng Việt</div>
-          ${lesson.cards.map(c => `
-            <div class="lesson-box tone-${c.tone}" style="padding:12px 14px;">
-              <div style="font-weight:900;font-size:13.5px;margin-bottom:4px;">${escapeHtml(c.title)}</div>
-              ${renderTheoryCardBody(c.title, c.body)}
-            </div>
-          `).join('')}
-        </div>
-      ` : ''}
-
-      <!-- Real-Life Practical Examples with Vietnamese Translation -->
-      ${examples.length > 0 ? `
-        <div class="stack-md" style="gap:10px;padding-top:6px;border-top:2px dashed var(--border);">
-          <div style="font-weight:900;font-size:14px;color:var(--green-text);" class="capy-heading-row">${capyMini('camera')} Ví dụ thực tế dễ hình dung (${examples.length} tình huống)</div>
-          ${examples.map(ex => `
-            <div style="padding:12px 14px;border-radius:16px;background:var(--surface-subtle);border:2px solid var(--border);" class="stack-md">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <span class="badge badge-sky">${escapeHtml(ex.situation)}</span>
-                <button type="button" class="btn-3d btn-white btn-sm" style="padding:3px 9px;font-size:11px;" data-speak="${escapeHtml(ex.en)}">🔊 Nghe</button>
-              </div>
-              <div style="font-weight:800;font-size:14px;color:var(--text-primary);">"${escapeHtml(ex.en)}"</div>
-              <div style="font-size:13px;color:var(--indigo-text);font-weight:700;">→ ${escapeHtml(ex.vi)}</div>
-              <div style="font-size:12px;color:var(--text-secondary);">💡 ${escapeHtml(ex.note)}</div>
-            </div>
-          `).join('')}
-        </div>
-      ` : ''}
-
-      <!-- 3-Question Quick Check -->
-      ${lesson?.quiz ? `
-        <div class="stack-md" style="gap:10px;padding-top:6px;border-top:2px dashed var(--border);">
-          <div style="font-weight:900;font-size:14px;">⚡ Hiểu bài chưa? Kiểm tra nhanh 3 câu (+10 XP/câu)</div>
-          ${lesson.quiz.map((qObj, qi) => {
-            const key = `${lesson.id}-${qi}`;
-            const picked = ui.lessonQuizAnswers[key];
-            const hasPicked = picked !== undefined;
-            const isOk = picked === qObj.answer;
-            return `
-              <div style="padding:12px 14px;border-radius:14px;background:var(--surface-subtle);border:2px solid ${hasPicked ? (isOk ? 'var(--green)' : 'var(--rose)') : 'var(--border)'};">
-                <div style="font-weight:800;font-size:13px;margin-bottom:8px;">${escapeHtml(qObj.q)}</div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                  ${qObj.options.map((opt, oi) => {
-                    let cls = 'btn-white';
-                    if (hasPicked) {
-                      if (oi === qObj.answer) cls = 'btn-green';
-                      else if (oi === picked) cls = 'btn-rose';
-                    }
-                    return `<button type="button" class="btn-3d ${cls} btn-sm" data-lesson-quiz="${lesson.id}" data-qi="${qi}" data-oi="${oi}" ${hasPicked ? 'disabled' : ''}>${escapeHtml(opt)}</button>`;
-                  }).join('')}
-                </div>
-                ${hasPicked ? `<div style="margin-top:6px;font-size:12px;font-weight:700;color:${isOk ? 'var(--green-text)' : 'var(--rose-text)'};">${isOk ? '✓ Đúng! ' : '✗ Chưa đúng! '}${escapeHtml(qObj.explain)}</div>` : ''}
-              </div>
-            `;
-          }).join('')}
-        </div>
-      ` : ''}
-
-      <div style="padding-top:8px;border-top:2px solid var(--border);display:flex;justify-content:flex-end;">
-        <button type="button" class="btn-3d btn-green btn-sm" data-goto-page="${nextExPage}">
-          Sang trang bài tập (Tr. ${nextExPage}) →
-        </button>
-      </div>
-    </div>
-  `;
-}
+// [v222 modularized -> js/modules/home-book-ui.js: renderTheoryPagePanel]
 
 // CASE 2: EXERCISE PAGE — Answer-Input-Only Grid matching ONLY exercises on pageNum, Grade & Auto-Correct!
-function renderExercisePagePanel(unit, pageNum) {
-  const bk = BOOK_KEYS[unit.id];
-  const partsOnPage = bk ? bk.parts.filter(p => p.page === pageNum) : [];
-  const draft = (state.bookDrafts || {})[unit.id] || {};
-  const grade = ui.pageGraded[pageNum] || null;
-  const savedBest = (state.pageScores || {})[pageNum] || null;
+// [v222 modularized -> js/modules/home-book-ui.js: renderExercisePagePanel]
 
-  const totalOnPage = partsOnPage.reduce((s, p) => s + p.items.length, 0);
-  const filledOnPage = partsOnPage.reduce((s, p) => s + p.items.filter(it => (draft[`${p.letter}:${it.q}`] || '').trim()).length, 0);
+// [v222 modularized -> js/modules/home-book-ui.js: renderNotesPanel]
 
-  return `
-    <div class="stack-md">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-        <div style="font-size:12.5px;color:var(--text-secondary);font-weight:700;">
-          Đối chiếu đề bài bên trang sách <strong>Tr. ${pageNum}</strong> và gõ đáp án vào ô tương ứng (nhấn <kbd style="padding:1px 5px;border:1px solid var(--border-strong);border-radius:5px;">Enter</kbd> sang ô tiếp).
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <span class="badge badge-indigo" id="page-filled-badge">Đã điền ${filledOnPage}/${totalOnPage}</span>
-          ${savedBest ? `<span class="badge ${savedBest.pct >= 80 ? 'badge-green' : 'badge-amber'}">🏆 ${savedBest.score}/${savedBest.total} (${savedBest.pct}%)</span>` : ''}
-        </div>
-      </div>
-
-      ${grade ? `
-        <div class="animate-pop" style="padding:12px 14px;border-radius:16px;background:${grade.pct >= 80 ? 'var(--green-soft)' : 'var(--amber-soft)'};border:2px solid ${grade.pct >= 80 ? 'var(--green)' : 'var(--amber)'};font-weight:900;font-size:13.5px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">
-          <span>📊 Trang ${pageNum}: ${grade.score} / ${grade.total} câu đúng (${grade.pct}%) ${grade.pct >= 80 ? '— Tuyệt vời! (+20 XP) 🎉' : '— Xem phần sửa lỗi màu đỏ bên dưới!'}</span>
-        </div>
-      ` : ''}
-
-      <div class="stack-md" data-scroll-preserve="exercise-panel" style="max-height:68vh;min-height:460px;overflow-y:auto;padding-right:6px;">
-        ${partsOnPage.map(part => {
-          const isLongPart = part.items.some(it => String(it.answer || '').length >= 24);
-          return `
-          <div class="stack-md" style="gap:8px;">
-            <div class="wb-part-header">
-              <span>${escapeHtml(part.title)}</span>
-              <span class="badge badge-slate" style="font-size:11px;">${part.items.length} ô</span>
-            </div>
-
-            <div class="ans-only-grid ${isLongPart ? 'is-long-ans' : ''}">
-              ${part.items.map(it => {
-                const key = `${part.letter}:${it.q}`;
-                const val = draft[key] || '';
-                const res = grade ? grade.details[key] : null;
-                return `
-                  <div class="ans-cell ${res ? (res.ok ? 'correct' : 'wrong') : ''}">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
-                      <span class="badge ${res ? (res.ok ? 'badge-green' : 'badge-rose') : 'badge-indigo'}">${escapeHtml(part.letter)}${escapeHtml(it.q)}</span>
-                    </div>
-                    <textarea rows="1" class="input-field wb-field bk-field bk-auto-grow en-text"
-                      data-bk-unit="${unit.id}" data-bk-key="${key}" data-bk-page="${pageNum}"
-                      placeholder="Câu ${escapeHtml(it.q)}..." autocomplete="off">${escapeHtml(val)}</textarea>
-                    ${res ? (res.ok
-                      ? `<div style="font-size:11.5px;font-weight:900;color:var(--green-text);">✓ Đúng!</div>`
-                      : `<div style="font-size:11.5px;font-weight:900;color:var(--rose-text);line-height:1.35;">✗ Sửa: <span class="en-text" style="text-decoration:underline;">${escapeHtml(it.answer)}</span></div>`
-                    ) : ''}
-                    ${res?.iCaseWarn ? `<div class="i-case-warn">⚠️ Chữ "I" (tôi) tiếng Anh luôn viết HOA (khác "i" ngắn tiếng Việt)!</div>` : ''}
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
-        }).join('')}
-      </div>
-
-      <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:2px solid var(--border);">
-        <button type="button" class="btn-3d btn-green btn-sm" data-grade-page="${pageNum}" data-grade-unit="${unit.id}">
-          ✓ Chấm đáp án trang Tr. ${pageNum} (${totalOnPage} câu)
-        </button>
-        <button type="button" class="btn-3d btn-white btn-sm" data-reset-page="${pageNum}" data-reset-unit="${unit.id}">🔄 Làm lại trang này</button>
-        ${pageNum < 256 ? `<button type="button" class="btn-3d btn-indigo btn-sm" style="margin-left:auto;" data-goto-page="${pageNum + 1}">Trang sau (Tr. ${pageNum + 1}) →</button>` : ''}
-      </div>
-    </div>
-  `;
-}
-
-function renderNotesPanel(unit) {
-  const note = state.unitNotes[unit.id] || '';
-  return `
-    <div class="stack-md">
-      <div style="font-weight:800;font-size:13.5px;">Ghi chú cần nhớ cho ${escapeHtml(unit.code)}:</div>
-      <textarea id="unit-note-textarea" data-note-unit="${unit.id}" class="textarea-field" placeholder="Ghi công thức, mẫu câu hay quên của ${escapeHtml(unit.code)}...">${escapeHtml(note)}</textarea>
-      <div style="font-size:12px;color:var(--green-text);font-weight:700;">✓ Tự động lưu ngay khi gõ</div>
-    </div>
-  `;
-}
-
-function renderQuickCapturePanel(unit, sourceLabel = '') {
-  const label = sourceLabel || unit?.code || `Tr. ${ui.currentPage}`;
-  return `
-    <form id="pdf-capture-form" data-cap-source="${escapeHtml(label)}" class="stack-md">
-      <div style="font-size:13px;color:var(--text-secondary);">Gặp từ mới trong <strong>${escapeHtml(label)}</strong>? Gõ từ tiếng Anh để AI tự điền đủ 5 mục & bắt ngay vào Kho Từ Vựng:</div>
-      <div style="display:grid;grid-template-columns:1fr 125px;gap:8px;">
-        <input id="cap-word" class="input-field en-text" required placeholder="Từ / cụm từ tiếng Anh *">
-        <select id="cap-pos" class="select-field" style="width:100%;" title="Loại từ">
-          <option value="v">v (động từ)</option>
-          <option value="n">n (danh từ)</option>
-          <option value="adj">adj (tính từ)</option>
-          <option value="adv">adv (trạng từ)</option>
-          <option value="phr v">phr v</option>
-          <option value="phr">phr (cụm)</option>
-          <option value="prep">prep</option>
-          <option value="conj">conj</option>
-          <option value="idiom">idiom</option>
-        </select>
-      </div>
-      <div id="cap-pos-chips" class="pos-suggest-chips hidden"></div>
-      <div style="display:grid;grid-template-columns:1fr 140px;gap:8px;">
-        <input id="cap-meaning" class="input-field" required placeholder="Nghĩa tiếng Việt (AI tự điền)">
-        <input id="cap-ipa" class="input-field" placeholder="IPA (AI tự điền)">
-      </div>
-      <input id="cap-example" class="input-field en-text" placeholder="Câu ví dụ tiếng Anh (AI tự điền trong 1–3s...)">
-      <input id="cap-example-vi" class="input-field" style="font-size:12.5px;" placeholder="→ Dịch nghĩa câu ví dụ (AI tự điền)">
-      <div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;flex-wrap:wrap;">
-          <label style="font-size:11.5px;font-weight:800;color:var(--text-secondary);">Mẹo nhớ / Giới từ đi kèm (tùy chọn)</label>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <span id="cap-tip-ai-status" style="font-size:11px;font-weight:800;color:var(--indigo-text);"></span>
-            <button type="button" id="cap-tip-regen-btn" class="btn-3d btn-white btn-sm" style="padding:2px 7px;font-size:10.5px;">✨ AI gợi ý</button>
-          </div>
-        </div>
-        <input id="cap-tip" class="input-field" style="width:100%;" placeholder="Nhập từ ở trên, AI sẽ tự điền Loại từ, IPA, Ví dụ & Mẹo trong 1–3s...">
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button type="button" id="cap-clear-btn" class="btn-3d btn-white btn-sm" title="Hủy / Xóa từ đang nhập">✕ Thoát</button>
-        <button type="submit" id="pdf-capture-submit-btn" class="btn-3d btn-green" style="flex:1;">+ Lưu vào Kho Từ Vựng (+10 XP)</button>
-      </div>
-    </form>
-  `;
-}
+// [v222 modularized -> js/modules/home-book-ui.js: renderQuickCapturePanel]
 
 /* ============================================================================
    TAB 3: TIẾNG ANH GIAO TIẾP HẰNG NGÀY & VĂN PHÒNG CƠ BẢN (48 CHỦ ĐỀ + AI COACH)
    ============================================================================ */
-function getAiSession(commId) {
-  if (!ui.aiSessions[commId]) {
-    ui.aiSessions[commId] = {
-      started: false,
-      draftText: '',
-      turnIdx: 0,
-      maxTurns: 4,
-      messages: [],
-      listening: false,
-      interimText: '',
-      pendingVoice: null, // { text, confidence } waiting for user confirmation before sending
-      evaluating: false,
-      finished: false,
-      sessionSummary: '',
-      errorMsg: '',
-      showKeyConfig: false,
-      testingKey: false
-    };
-  }
-  return ui.aiSessions[commId];
-}
+// [v222 modularized -> js/modules/home-book-ui.js: getAiSession]
 
-function renderCommReviewDetail(dayObj) {
-  const lessons = (dayObj.reviewCommIds || [])
-    .map(cid => ALL_COMM_LESSONS.find(c => c.id === cid))
-    .filter(Boolean);
-  const isDone = state.completedDays.includes(dayObj.id);
-
-  // Pull 2 core patterns & 2 reflex quiz questions from each reviewed topic
-  const reviewPatterns = lessons.flatMap(l =>
-    (l.patterns || []).slice(0, 2).map(p => ({ ...p, topicTitle: l.title, topicIcon: l.icon }))
-  );
-  const reviewQuizzes = lessons.flatMap(l =>
-    (l.quiz || []).slice(0, 2).map((q, qi) => ({ ...q, lessonId: l.id, qi, topicTitle: l.title }))
-  );
-
-  return `
-    <div class="stack-lg fade-in">
-      <section class="card card-compact">
-        <div class="toolbar-row">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <button type="button" class="btn-3d btn-white btn-sm" data-tab="path">← Về Lộ trình ngày</button>
-            <span class="badge badge-indigo">📅 Ngày ${dayObj.day} · 🔁 Ôn tập định kỳ</span>
-          </div>
-          <button type="button" class="btn-3d ${isDone ? 'btn-white' : 'btn-green'} btn-sm" data-complete-day="${dayObj.id}">
-            ${isDone ? `✓ Đã xong Ngày ${dayObj.day}` : `✓ Hoàn thành Ôn tập (+35 XP)`}
-          </button>
-        </div>
-      </section>
-
-      <section class="card stack-md">
-        <div>
-          <div style="font-size:32px;margin-bottom:4px;">🔁</div>
-          <h2 style="margin:0;font-size:24px;font-weight:900;">${escapeHtml(dayObj.title)} — Tổng ôn ${lessons.length} chủ đề giao tiếp</h2>
-          <p style="margin:4px 0 0;font-size:14px;color:var(--text-secondary);">Ôn lại mẫu câu phản xạ, luyện Shadowing giọng Nam Anh-Mỹ và thử sức trắc nghiệm tổng hợp để nhớ sâu không bao giờ quên!</p>
-        </div>
-
-        <!-- Reviewed Topics Quick Jump -->
-        <div class="stack-md">
-          <h3 style="margin:0;font-size:15.5px;font-weight:900;color:var(--indigo-text);">📌 ${lessons.length} chủ đề trong đợt ôn này (bấm để mở lại & nói với AI):</h3>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;">
-            ${lessons.map(l => `
-              <button type="button" class="comm-card" style="text-align:left;cursor:pointer;" data-open-comm="${l.id}">
-                <div style="font-size:20px;">${l.icon}</div>
-                <div style="font-weight:900;font-size:14px;color:var(--text-primary);">${escapeHtml(l.title)}</div>
-                <div style="font-size:12px;color:var(--indigo-text);font-weight:800;">Mở bài & luyện nói AI →</div>
-              </button>
-            `).join('')}
-          </div>
-        </div>
-
-        <!-- 1. Combined Patterns & Shadowing -->
-        <div class="stack-md" style="padding-top:10px;border-top:2px dashed var(--border);">
-          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--green-text);">1️⃣ Ôn nhanh ${reviewPatterns.length} mẫu câu phản xạ + Shadowing</h3>
-          <div class="stack-md" style="gap:8px;">
-            ${reviewPatterns.map(p => `
-              <div style="padding:11px 14px;border-radius:14px;background:var(--surface-subtle);border:2px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                <div style="min-width:0;flex:1;">
-                  <span class="badge badge-slate" style="font-size:10.5px;margin-bottom:3px;">${p.topicIcon} ${escapeHtml(p.topicTitle)}</span>
-                  <div class="en-text" style="font-weight:900;font-size:14.5px;color:var(--text-primary);">"${escapeHtml(p.en)}"</div>
-                  <div style="font-size:13px;color:var(--text-secondary);font-weight:600;">→ ${escapeHtml(p.vi)}</div>
-                </div>
-                <div style="display:flex;gap:6px;flex-shrink:0;">
-                  <button type="button" class="btn-3d btn-sky btn-sm" style="padding:5px 10px;" data-speak="${escapeHtml(p.en)}">🔊 Nghe</button>
-                  <button type="button" class="btn-3d btn-amber btn-sm" style="padding:5px 10px;" data-shadow="${escapeHtml(p.en)}">🔁 Shadow</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <!-- 2. Combined Situational Reflex Quiz -->
-        <div class="stack-md" style="padding-top:10px;border-top:2px dashed var(--border);">
-          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--amber-text);">2️⃣ Kiểm tra phản xạ tổng hợp (${reviewQuizzes.length} tình huống)</h3>
-          ${reviewQuizzes.map((qObj, idx) => {
-            const key = `${qObj.lessonId}-${qObj.qi}`;
-            const picked = ui.commQuizAnswers[key];
-            const hasPicked = picked !== undefined;
-            const isOk = picked === qObj.answer;
-            return `
-              <div style="padding:12px 14px;border-radius:14px;background:var(--surface-subtle);border:2px solid ${hasPicked ? (isOk ? 'var(--green)' : 'var(--rose)') : 'var(--border)'};">
-                <div style="font-size:11.5px;font-weight:800;color:var(--indigo-text);margin-bottom:3px;">Câu ${idx + 1} · ${escapeHtml(qObj.topicTitle)}</div>
-                <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;">${escapeHtml(qObj.q)}</div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                  ${qObj.options.map((opt, oi) => {
-                    let cls = 'btn-white';
-                    if (hasPicked) {
-                      if (oi === qObj.answer) cls = 'btn-green';
-                      else if (oi === picked) cls = 'btn-rose';
-                    }
-                    return `<button type="button" class="btn-3d ${cls} btn-sm" data-comm-quiz="${qObj.lessonId}" data-qi="${qObj.qi}" data-oi="${oi}" ${hasPicked ? 'disabled' : ''}>${escapeHtml(opt)}</button>`;
-                  }).join('')}
-                </div>
-                ${hasPicked ? `<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:${isOk ? 'var(--green-text)' : 'var(--rose-text)'};">${isOk ? '✓ Chuẩn xác! ' : '✗ Chưa đúng! '}${escapeHtml(qObj.explain)}</div>` : ''}
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </section>
-    </div>
-  `;
-}
+// [v222 modularized -> js/modules/comm-ui.js: renderCommReviewDetail]
 
 // V104: Luxury Duotone Vector Icons + Faceted Crystal Diamond Watermarks for Giao tiếp (48)
-function getCommCrystalWatermarkSvg(isOffice, isDone) {
-  if (isDone) {
-    return `<svg class="comm-v104-crystal-wm" width="96" height="86" viewBox="0 0 120 100" fill="none" aria-hidden="true">
-      <polygon points="62,6 106,34 86,92 38,92 18,34" fill="url(#crDoneA)" stroke="rgba(255,255,255,0.75)" stroke-width="1.2"/>
-      <polygon points="62,6 84,34 62,56 40,34" fill="rgba(255,255,255,0.45)"/>
-      <polygon points="62,56 106,34 86,92" fill="rgba(16,185,129,0.16)"/>
-      <polygon points="62,56 18,34 38,92" fill="rgba(255,255,255,0.22)"/>
-      <path d="M98 14L101 20L107 23L101 26L98 32L95 26L89 23L95 20Z" fill="rgba(255,255,255,0.88)"/>
-      <defs><linearGradient id="crDoneA" x1="18" y1="6" x2="106" y2="92" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff" stop-opacity="0.72"/><stop offset="0.5" stop-color="#a7f3d0" stop-opacity="0.38"/><stop offset="1" stop-color="#99f6e4" stop-opacity="0.18"/></linearGradient></defs>
-    </svg>`;
-  }
-  if (isOffice) {
-    return `<svg class="comm-v104-crystal-wm" width="96" height="86" viewBox="0 0 120 100" fill="none" aria-hidden="true">
-      <polygon points="60,8 108,38 60,94 12,38" fill="url(#crOffA)" stroke="rgba(255,255,255,0.78)" stroke-width="1.2"/>
-      <polygon points="60,8 84,38 60,52 36,38" fill="rgba(255,255,255,0.48)"/>
-      <polygon points="60,52 108,38 60,94" fill="rgba(99,102,241,0.15)"/>
-      <polygon points="60,52 12,38 60,94" fill="rgba(255,255,255,0.20)"/>
-      <path d="M100 12L102.5 17.5L108 20L102.5 22.5L100 28L97.5 22.5L92 20L97.5 17.5Z" fill="rgba(255,255,255,0.9)"/>
-      <defs><linearGradient id="crOffA" x1="12" y1="8" x2="108" y2="94" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff" stop-opacity="0.75"/><stop offset="0.5" stop-color="#c7d2fe" stop-opacity="0.40"/><stop offset="1" stop-color="#bae6fd" stop-opacity="0.18"/></linearGradient></defs>
-    </svg>`;
-  }
-  return `<svg class="comm-v104-crystal-wm" width="96" height="86" viewBox="0 0 120 100" fill="none" aria-hidden="true">
-    <polygon points="36,10 84,10 108,38 60,92 12,38" fill="url(#crDayA)" stroke="rgba(255,255,255,0.78)" stroke-width="1.2"/>
-    <polygon points="36,10 84,10 74,38 46,38" fill="rgba(255,255,255,0.46)"/>
-    <polygon points="46,38 74,38 60,92" fill="rgba(244,114,182,0.14)"/>
-    <polygon points="12,38 46,38 60,92" fill="rgba(255,255,255,0.24)"/>
-    <path d="M102 12L104.5 17.5L110 20L104.5 22.5L102 28L99.5 22.5L94 20L99.5 17.5Z" fill="rgba(255,255,255,0.9)"/>
-    <defs><linearGradient id="crDayA" x1="12" y1="10" x2="108" y2="92" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff" stop-opacity="0.76"/><stop offset="0.5" stop-color="#fbcfe8" stop-opacity="0.42"/><stop offset="1" stop-color="#fed7aa" stop-opacity="0.20"/></linearGradient></defs>
-  </svg>`;
-}
+// [v222 modularized -> js/modules/comm-ui.js: getCommCrystalWatermarkSvg]
 
-function getCommLuxuryIconSvg(c) {
-  const txt = `${c.title || ''} ${c.subtitle || ''} ${c.icon || ''}`.toLowerCase();
-  const uid = String(c.id || Math.random()).replace(/[^a-z0-9]/gi, '').slice(0, 10);
-  const wrap = (inner) => `<svg class="comm-v109-3d-ico" width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
-
-  // 1. Email / Thư tín — Sapphire 3D Envelope + Gold Seal
-  if (/email|thư|mail|✉️|📧/.test(txt)) {
-    return wrap(`
-      <defs>
-        <linearGradient id="emA${uid}" x1="4" y1="8" x2="36" y2="33" gradientUnits="userSpaceOnUse"><stop stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
-        <linearGradient id="emB${uid}" x1="20" y1="8" x2="20" y2="24" gradientUnits="userSpaceOnUse"><stop stop-color="#dbeafe"/><stop offset="1" stop-color="#93c5fd"/></linearGradient>
-        <linearGradient id="emG${uid}" x1="16" y1="18" x2="24" y2="26" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
-      </defs>
-      <rect x="4" y="8" width="32" height="24" rx="6" fill="url(#emA${uid})"/>
-      <path d="M5.5 10.5L20 21.5L34.5 10.5C33.5 8.9 31.8 8 30 8H10C8.2 8 6.5 8.9 5.5 10.5Z" fill="url(#emB${uid})"/>
-      <path d="M4 26L14.5 17.5M36 26L25.5 17.5" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" stroke-linecap="round"/>
-      <circle cx="20" cy="21" r="4.2" fill="url(#emG${uid})" stroke="#ffffff" stroke-width="1.4"/>
-      <path d="M18.3 21l1.2 1.2 2.4-2.4" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-    `);
-  }
-
-  // 2. Lịch họp / Hẹn lịch — Ruby-Coral & Pearl 3D Calendar + Emerald Check
-  if (/lịch|hẹn|📅|🗓️/.test(txt) && !/phát biểu|mở đầu cuộc họp/.test(txt)) {
-    return wrap(`
-      <defs>
-        <linearGradient id="caT${uid}" x1="5" y1="6" x2="35" y2="16" gradientUnits="userSpaceOnUse"><stop stop-color="#fb7185"/><stop offset="1" stop-color="#e11d48"/></linearGradient>
-        <linearGradient id="caB${uid}" x1="5" y1="14" x2="35" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#e2e8f0"/></linearGradient>
-        <linearGradient id="caC${uid}" x1="23" y1="22" x2="36" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient>
-      </defs>
-      <rect x="5" y="8" width="30" height="27" rx="6.5" fill="url(#caB${uid})" stroke="#cbd5e1" stroke-width="1"/>
-      <path d="M5 14.5C5 10.9 7.9 8 11.5 8H28.5C32.1 8 35 10.9 35 14.5V16.5H5V14.5Z" fill="url(#caT${uid})"/>
-      <rect x="11.5" y="4.5" width="3.5" height="7" rx="1.75" fill="#9f1239"/>
-      <rect x="25" y="4.5" width="3.5" height="7" rx="1.75" fill="#9f1239"/>
-      <rect x="10" y="20.5" width="5" height="4" rx="1.2" fill="#94a3b8"/>
-      <rect x="17.5" y="20.5" width="5" height="4" rx="1.2" fill="#94a3b8"/>
-      <rect x="10" y="26.5" width="5" height="4" rx="1.2" fill="#cbd5e1"/>
-      <circle cx="29.5" cy="28.5" r="6.5" fill="url(#caC${uid})" stroke="#ffffff" stroke-width="1.6"/>
-      <path d="M26.8 28.5l1.9 1.9 3.6-3.8" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-    `);
-  }
-
-  // 3. Cà phê / Nhà hàng / Đặt món — Warm Caramel & Gold 3D Coffee Cup
-  if (/cà phê|nhà hàng|đồ uống|đặt món|ăn|☕|🍽️/.test(txt)) {
-    return wrap(`
-      <defs>
-        <linearGradient id="cfA${uid}" x1="7" y1="14" x2="29" y2="33" gradientUnits="userSpaceOnUse"><stop stop-color="#fbbf24"/><stop offset="0.55" stop-color="#d97706"/><stop offset="1" stop-color="#92400e"/></linearGradient>
-        <linearGradient id="cfS${uid}" x1="5" y1="31" x2="35" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
-      </defs>
-      <path d="M13 10.5c0-1.6 1.6-2.4 1.6-4M19 10.5c0-1.6 1.6-2.4 1.6-4M25 10.5c0-1.6 1.6-2.4 1.6-4" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
-      <path d="M28 16.5h3.2a4 4 0 0 1 0 8H28" stroke="#b45309" stroke-width="3" stroke-linecap="round"/>
-      <path d="M7 14.5h22v8.5c0 5-4 9-9 9h-4c-5 0-9-4-9-9v-8.5z" fill="url(#cfA${uid})"/>
-      <ellipse cx="18" cy="15" rx="10" ry="2.2" fill="#fef3c7" fill-opacity="0.7"/>
-      <rect x="6" y="32.5" width="24" height="3.2" rx="1.6" fill="url(#cfS${uid})"/>
-    `);
-  }
-
-  // 4. Hỏi đường / Chỉ đường / Địa điểm — Emerald & Gold 3D Luxury Compass
-  if (/đường|chỉ đường|địa điểm|bản đồ|🗺️|🧭/.test(txt)) {
-    return wrap(`
-      <defs>
-        <linearGradient id="mpA${uid}" x1="5" y1="5" x2="35" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset="0.55" stop-color="#0d9488"/><stop offset="1" stop-color="#0f766e"/></linearGradient>
-        <linearGradient id="mpN${uid}" x1="20" y1="10" x2="26" y2="20" gradientUnits="userSpaceOnUse"><stop stop-color="#fb7185"/><stop offset="1" stop-color="#e11d48"/></linearGradient>
-      </defs>
-      <circle cx="20" cy="20" r="15.5" fill="url(#mpA${uid})"/>
-      <circle cx="20" cy="20" r="12" fill="rgba(255,255,255,0.20)" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>
-      <polygon points="26.5,13.5 22.2,22.2 17.8,17.8" fill="url(#mpN${uid})"/>
-      <polygon points="13.5,26.5 17.8,17.8 22.2,22.2" fill="#ffffff"/>
-      <circle cx="20" cy="20" r="2.3" fill="#fde047" stroke="#0f766e" stroke-width="1"/>
-    `);
-  }
-
-  // 5. Mua sắm / Giá / Siêu thị — Rose-Gold & Coral 3D Luxury Shopping Tote
-  if (/mua sắm|giá|trả giá|siêu thị|🛍️|🛒/.test(txt)) {
-    return wrap(`
-      <defs>
-        <linearGradient id="shA${uid}" x1="7" y1="12" x2="33" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#f472b6"/><stop offset="0.55" stop-color="#ec4899"/><stop offset="1" stop-color="#be185d"/></linearGradient>
-        <linearGradient id="shH${uid}" x1="14" y1="5" x2="26" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
-      </defs>
-      <path d="M14 14V10a6 6 0 0 1 12 0v4" stroke="url(#shH${uid})" stroke-width="3" stroke-linecap="round"/>
-      <path d="M8.5 13h23l2 18.5a4 4 0 0 1-4 4.5h-19a4 4 0 0 1-4-4.5l2-18.5z" fill="url(#shA${uid})"/>
-      <path d="M10 15.5h20" stroke="rgba(255,255,255,0.45)" stroke-width="1.6" stroke-linecap="round"/>
-      <circle cx="15" cy="19.5" r="1.6" fill="#ffffff"/>
-      <circle cx="25" cy="19.5" r="1.6" fill="#ffffff"/>
-      <path d="M15 19.5a5 5 0 0 0 10 0" stroke="rgba(255,255,255,0.85)" stroke-width="1.7" stroke-linecap="round"/>
-    `);
-  }
-
-  // 6. Phát biểu / Cuộc họp / Thuyết trình / Phỏng vấn — Royal Violet & Silver 3D Studio Mic
-  if (/phát biểu|thuyết trình|phỏng vấn|mở đầu cuộc họp|cuộc họp|🎤|🎙️/.test(txt)) {
-    return wrap(`
-      <defs>
-        <linearGradient id="mcA${uid}" x1="13" y1="5" x2="27" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#a78bfa"/><stop offset="0.5" stop-color="#7c3aed"/><stop offset="1" stop-color="#4c1d95"/></linearGradient>
-        <linearGradient id="mcS${uid}" x1="10" y1="18" x2="30" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#60a5fa"/><stop offset="1" stop-color="#4f46e5"/></linearGradient>
-      </defs>
-      <rect x="13.5" y="4.5" width="13" height="19" rx="6.5" fill="url(#mcA${uid})"/>
-      <path d="M16 10h8M16 14h8M16 18h8" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" stroke-linecap="round"/>
-      <path d="M9.5 18.5a10.5 10.5 0 0 0 21 0" stroke="url(#mcS${uid})" stroke-width="2.8" stroke-linecap="round"/>
-      <path d="M20 29v5.5M14 34.5h12" stroke="url(#mcS${uid})" stroke-width="2.8" stroke-linecap="round"/>
-    `);
-  }
-
-  // 7. Thời tiết / Bắt chuyện — Golden Sun & Pearl-Sky 3D Cloud
-  if (/thời tiết|small talk|🌤️|☀️|⛅/.test(txt)) {
-    return wrap(`
-      <defs>
-        <linearGradient id="wtS${uid}" x1="18" y1="5" x2="34" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="1" stop-color="#f97316"/></linearGradient>
-        <linearGradient id="wtC${uid}" x1="6" y1="16" x2="32" y2="33" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#bae6fd"/></linearGradient>
-      </defs>
-      <circle cx="25.5" cy="14" r="7.5" fill="url(#wtS${uid})"/>
-      <path d="M12.5 32.5h15a6.5 6.5 0 0 0 .8-12.95A9 9 0 0 0 11 21.2a6 6 0 0 0 1.5 11.3z" fill="url(#wtC${uid})" stroke="#7dd3fc" stroke-width="1.2"/>
-    `);
-  }
-
-  // 8. Sân bay / Máy bay / Du lịch — Sky-Azure 3D Jet
-  if (/sân bay|máy bay|chuyến bay|du lịch|✈️/.test(txt)) {
-    return wrap(`
-      <defs>
-        <linearGradient id="plA${uid}" x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
-      </defs>
-      <circle cx="20" cy="20" r="15.5" fill="#e0f2fe"/>
-      <path d="M31 11.5c1.1 1.1.4 3.2-1.4 5L25 21l2.8 10.2-2.6 2.6-4.4-8.4-4.5 4.5.8 3.6-2 2-2.5-4.3-4.3-2.5 2-2 3.6.8 4.5-4.5-8.4-4.4 2.6-2.6L22 18l4.5-4.6c1.8-1.8 3.4-2.5 4.5-1.9z" fill="url(#plA${uid})"/>
-    `);
-  }
-
-  // 9. Khách sạn / Thuê nhà / Căn hộ — Amber-Gold & Indigo 3D Building
-  if (/khách sạn|thuê nhà|căn hộ|phòng|🏨|🏠/.test(txt)) {
-    return wrap(`
-      <defs>
-        <linearGradient id="htA${uid}" x1="7" y1="6" x2="33" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#818cf8"/><stop offset="1" stop-color="#4338ca"/></linearGradient>
-        <linearGradient id="htR${uid}" x1="6" y1="5" x2="34" y2="16" gradientUnits="userSpaceOnUse"><stop stop-color="#fbbf24"/><stop offset="1" stop-color="#ea580c"/></linearGradient>
-      </defs>
-      <path d="M8 17v17h24V17L20 7 8 17z" fill="url(#htA${uid})"/>
-      <path d="M5.5 18L20 6l14.5 12" stroke="url(#htR${uid})" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="16" y="23" width="8" height="11" rx="2" fill="#fde68a"/>
-      <rect x="12.5" y="16.5" width="4" height="4" rx="1" fill="#e0e7ff"/>
-      <rect x="23.5" y="16.5" width="4" height="4" rx="1" fill="#e0e7ff"/>
-    `);
-  }
-
-  // 10. Hiệu thuốc / Bác sĩ / Sức khỏe — Emerald-Teal 3D Medical Shield
-  if (/thuốc|bác sĩ|bệnh viện|sức khỏe|khám|💊|🏥/.test(txt)) {
-    return wrap(`
-      <defs>
-        <linearGradient id="mdA${uid}" x1="8" y1="5" x2="32" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset="1" stop-color="#047857"/></linearGradient>
-      </defs>
-      <path d="M20 5l12 4.5v9.5c0 7.5-5 12.8-12 16-7-3.2-12-8.5-12-16V9.5L20 5z" fill="url(#mdA${uid})"/>
-      <rect x="17.5" y="12.5" width="5" height="14" rx="2" fill="#ffffff"/>
-      <rect x="13" y="17" width="14" height="5" rx="2" fill="#ffffff"/>
-    `);
-  }
-
-  // 11. Điện thoại / Hỗ trợ / Khách hàng — Violet-Blue 3D Phone Badge
-  if (/điện thoại|gọi|hotline|hỗ trợ|khách hàng|📞|☎️/.test(txt)) {
-    return wrap(`
-      <defs>
-        <linearGradient id="phA${uid}" x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#6366f1"/></linearGradient>
-      </defs>
-      <rect x="5" y="5" width="30" height="30" rx="9" fill="url(#phA${uid})"/>
-      <path d="M14.2 11.5h3.2l1.6 4.4-2.2 1.7a12 12 0 0 0 5.6 5.6l1.7-2.2 4.4 1.6v3.2a2.2 2.2 0 0 1-2.2 2.2C17.2 28 12 22.8 12 13.7a2.2 2.2 0 0 1 2.2-2.2z" fill="#ffffff"/>
-    `);
-  }
-
-  // 12. Ngân hàng / Thanh toán / Lương / Đàm phán — Gold & Navy 3D Card
-  if (/ngân hàng|thanh toán|lương|đàm phán|tài chính|ngân sách|💳|💰/.test(txt)) {
-    return wrap(`
-      <defs>
-        <linearGradient id="bkA${uid}" x1="4" y1="9" x2="36" y2="31" gradientUnits="userSpaceOnUse"><stop stop-color="#4f46e5"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient>
-        <linearGradient id="bkG${uid}" x1="9" y1="15" x2="17" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="1" stop-color="#d97706"/></linearGradient>
-      </defs>
-      <rect x="4" y="9" width="32" height="22" rx="5.5" fill="url(#bkA${uid})"/>
-      <rect x="4" y="13.5" width="32" height="4" fill="rgba(255,255,255,0.18)"/>
-      <rect x="8.5" y="20" width="7" height="5" rx="1.4" fill="url(#bkG${uid})"/>
-      <circle cx="27.5" cy="23.5" r="3" fill="#f43f5e" fill-opacity="0.9"/>
-      <circle cx="30.5" cy="23.5" r="3" fill="#fbbf24" fill-opacity="0.88"/>
-    `);
-  }
-
-  // 13. Báo cáo / Dự án / Kế hoạch / Deadline — Indigo-Cyan 3D Analytics Bars
-  if (/báo cáo|dự án|kế hoạch|deadline|tiến độ|📊|📈/.test(txt)) {
-    return wrap(`
-      <defs>
-        <linearGradient id="rpA${uid}" x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#eef2ff"/><stop offset="1" stop-color="#c7d2fe"/></linearGradient>
-        <linearGradient id="rp1${uid}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
-        <linearGradient id="rp2${uid}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#6d28d9"/></linearGradient>
-        <linearGradient id="rp3${uid}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient>
-      </defs>
-      <rect x="5" y="5" width="30" height="30" rx="8" fill="url(#rpA${uid})" stroke="#a5b4fc" stroke-width="1.2"/>
-      <rect x="10.5" y="21" width="4.8" height="9.5" rx="2" fill="url(#rp1${uid})"/>
-      <rect x="17.6" y="15" width="4.8" height="15.5" rx="2" fill="url(#rp2${uid})"/>
-      <rect x="24.7" y="10.5" width="4.8" height="20" rx="2" fill="url(#rp3${uid})"/>
-    `);
-  }
-
-  // 14. Chào hỏi / Giới thiệu / Đồng nghiệp — Dual-Bubble 3D Emerald & Gold Sparkle Chat
-  if (/chào hỏi|giới thiệu|đồng nghiệp|kết bạn|giao tiếp|👋/.test(txt)) {
-    return wrap(`
-      <defs>
-        <linearGradient id="grA${uid}" x1="4" y1="6" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient>
-        <linearGradient id="grB${uid}" x1="16" y1="14" x2="36" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#fbbf24"/><stop offset="1" stop-color="#f97316"/></linearGradient>
-      </defs>
-      <path d="M6 11a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5h-9l-5 4.5V24a5 5 0 0 1-3-4.6V11z" fill="url(#grA${uid})"/>
-      <path d="M11.5 13h11M11.5 17.5h7" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
-      <circle cx="29" cy="25" r="7.5" fill="url(#grB${uid})" stroke="#ffffff" stroke-width="1.8"/>
-      <path d="M29 21.2l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1 1-2.5z" fill="#ffffff"/>
-    `);
-  }
-
-  // 15. Fallback Office — Luxury Sapphire & Gold Executive Briefcase
-  if (c.category === 'office') {
-    return wrap(`
-      <defs>
-        <linearGradient id="ofA${uid}" x1="5" y1="12" x2="35" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#312e81"/></linearGradient>
-        <linearGradient id="ofG${uid}" x1="17" y1="19" x2="23" y2="25" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
-      </defs>
-      <path d="M14.5 12V9.5a3 3 0 0 1 3-3h5a3 3 0 0 1 3 3V12" stroke="#4338ca" stroke-width="2.8" stroke-linecap="round"/>
-      <rect x="5" y="12" width="30" height="22" rx="6" fill="url(#ofA${uid})"/>
-      <path d="M5 19.5c5 2.5 10 3.5 15 3.5s10-1 15-3.5" stroke="rgba(255,255,255,0.35)" stroke-width="1.6"/>
-      <rect x="17" y="20" width="6" height="5" rx="1.6" fill="url(#ofG${uid})"/>
-    `);
-  }
-
-  // 16. Fallback Daily — Rose-Coral & Gold 3D Sparkle Emblem
-  return wrap(`
-    <defs>
-      <linearGradient id="dyA${uid}" x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#fb7185"/><stop offset="1" stop-color="#f97316"/></linearGradient>
-    </defs>
-    <circle cx="20" cy="20" r="15.5" fill="url(#dyA${uid})"/>
-    <path d="M20 9.5l2.7 6.8 6.8 2.7-6.8 2.7-2.7 6.8-2.7-6.8-6.8-2.7 6.8-2.7L20 9.5z" fill="#ffffff"/>
-  `);
-}
-function renderComm() {
-  if (ui.activeCommReviewDayId && !ui.activeCommId) {
-    const dayObj = getDayById(ui.activeCommReviewDayId);
-    if (dayObj && dayObj.kind === 'comm-review') return renderCommReviewDetail(dayObj);
-  }
-  if (ui.activeCommId) {
-    const lesson = ALL_COMM_LESSONS.find(c => c.id === ui.activeCommId) || ALL_COMM_LESSONS[0];
-    return renderCommDetail(lesson);
-  }
-
-  const dailyCount = ALL_COMM_LESSONS.filter(c => c.category === 'daily').length;
-  const officeCount = ALL_COMM_LESSONS.filter(c => c.category === 'office').length;
-
-  const list = ALL_COMM_LESSONS.filter(c => {
-    if (ui.commFilter !== 'all' && c.category !== ui.commFilter) return false;
-    if (ui.commSearch.trim()) {
-      const q = ui.commSearch.trim().toLowerCase();
-      if (!`${c.title} ${c.subtitle} ${c.vocab.map(v => v.word + ' ' + v.meaning).join(' ')}`.toLowerCase().includes(q)) return false;
-    }
-    return true;
-  });
-
-  const doneCount = state.completedComm.length;
-
-  return `
-    <div class="stack-lg fade-in">
-      ${renderTabHeroBanner({
-        character: 'max',
-        theme: 'sky',
-        eyebrow: '🎙️ COACH MAX · GIỌNG NAM ANH-MỸ & GEMINI AI THẬT',
-        title: 'Tiếng Anh Giao Tiếp Hằng Ngày & Văn Phòng',
-        desc: `${ALL_COMM_LESSONS.length} tình huống thực chiến (${dailyCount} Đời sống + ${officeCount} Văn phòng) · Đã hoàn thành ${doneCount}/${ALL_COMM_LESSONS.length} chủ đề. Luyện Shadowing & đối thoại trực tiếp với AI!`
-      })}
-      <section class="card card-compact stack-md">
-        <div class="toolbar-row">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span style="font-weight:900;font-size:15px;">🔎 Lọc & Tìm chủ đề giao tiếp</span>
-            <button type="button" id="open-add-word-btn" class="btn-3d btn-green btn-sm">⚡ Bắt từ mới (AI)</button>
-          </div>
-          <div class="segmented">
-            <button type="button" class="seg-btn ${ui.commFilter === 'all' ? 'active' : ''}" data-comm-filter="all">Tất cả (${ALL_COMM_LESSONS.length})</button>
-            <button type="button" class="seg-btn ${ui.commFilter === 'daily' ? 'active' : ''}" data-comm-filter="daily">🏠 Hằng ngày (${dailyCount})</button>
-            <button type="button" class="seg-btn ${ui.commFilter === 'office' ? 'active' : ''}" data-comm-filter="office">💼 Văn phòng (${officeCount})</button>
-          </div>
-        </div>
-        <input id="comm-search-input" class="input-field" style="width:100%;" placeholder="🔎 Tìm chủ đề giao tiếp, từ vựng, tình huống (VD: siêu thị, thuê nhà, hiệu thuốc, email, họp, sân bay...)" value="${escapeHtml(ui.commSearch)}">
-      </section>
-
-      <div class="comm-grid">
-        ${list.map(c => {
-          const isDone = state.completedComm.includes(c.id);
-          const linkedDay = DAILY_PLAN.find(d => d.commId === c.id);
-          const catCls = c.category === 'office' ? 'is-office' : 'is-daily';
-          return `
-            <div class="comm-card comm-card-v2 comm-card-v95 ${catCls} ${isDone ? 'done' : ''}" data-open-comm="${c.id}">
-              <div class="comm-v95-banner">
-                <span class="comm-v95-wm" aria-hidden="true">${getCommCrystalWatermarkSvg(c.category === 'office', isDone)}</span>
-                <div class="comm-v95-banner-top">
-                  <span class="comm-v95-cat-pill">
-                    ${c.category === 'office'
-                      ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M9 6V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1" stroke="#c7d2fe" stroke-width="2.2" stroke-linecap="round"/><rect x="3" y="6.5" width="18" height="13.5" rx="3.5" fill="#ffffff" fill-opacity="0.96"/><path d="M3 12h18" stroke="#4f46e5" stroke-width="1.5"/><rect x="10.2" y="10.8" width="3.6" height="2.8" rx="1" fill="#f59e0b"/></svg><span>Văn phòng</span>'
-                      : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8.5z" fill="#ffffff" fill-opacity="0.96"/><path d="M9.5 21v-6.5h5V21" fill="#fb7185"/></svg><span>Hằng ngày</span>'}
-                  </span>
-                  <div class="comm-v95-banner-right">
-                    ${isDone ? '<span class="comm-v95-done-pill">✓ Đã xong</span>' : ''}
-                    ${linkedDay
-                      ? `<span class="comm-v114-day-stamp" aria-label="Ngày ${linkedDay.day}"><span class="comm-v114-day-lbl">NGÀY</span><strong class="comm-v114-day-num">${String(linkedDay.day).padStart(2, '0')}</strong></span>`
-                      : `<span class="comm-v114-day-stamp is-extra" aria-label="Chủ đề mở rộng"><span class="comm-v114-day-lbl">CHỦ ĐỀ</span><strong class="comm-v114-day-num is-txt">MỞ RỘNG</strong></span>`}
-                  </div>
-                </div>
-              </div>
-              <div class="comm-v95-medallion-row">
-                <div class="comm-v95-medallion" aria-hidden="true">${getCommLuxuryIconSvg(c)}</div>
-                <span class="comm-v95-level-hint">${isDone ? 'Đã hoàn thành' : 'Sẵn sàng luyện nói'}</span>
-              </div>
-              <div class="comm-v95-body">
-                <div class="comm-v95-title">${escapeHtml(c.title)}</div>
-                <div class="comm-v95-sub">${escapeHtml(c.subtitle)}</div>
-              </div>
-              <div class="comm-v95-foot">
-                <div class="comm-v95-stats">
-                  <span class="comm-v95-stat">📚 ${c.vocab.length} từ</span>
-                  <span class="comm-v95-stat">💬 ${c.patterns.length} câu</span>
-                </div>
-                <span class="comm-v95-cta">${isDone
-                  ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Ôn lại</span>'
-                  : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0M12 17.5v3.5"/></svg><span>Luyện nói →</span>'}</span>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    </div>
-  `;
-}
+// [v222 modularized -> js/modules/comm-ui.js: getCommLuxuryIconSvg]
+// [v222 modularized -> js/modules/comm-ui.js: renderComm]
 
 /* ============================================================================
    TAB EXTRA (OPTIONAL): 100 THÀNH NGỮ TIẾNG ANH (DỄ → TRUNG BÌNH → NÂNG CAO)
    ============================================================================ */
-function getIdiomReviewItems() {
-  const rememberedIds = Array.isArray(state.rememberedIdiomIds) ? state.rememberedIdiomIds : [];
-  const rememberedSet = new Set(rememberedIds);
-  const byId = new Map(IDIOMS_100.map(it => [it.id, it]));
-  if (Array.isArray(ui.idiomReviewOrder)) {
-    const valid = ui.idiomReviewOrder.filter(id => rememberedSet.has(id) && byId.has(id));
-    const missing = rememberedIds.filter(id => !valid.includes(id) && byId.has(id));
-    const mergedIds = [...valid, ...missing];
-    if (mergedIds.length) return mergedIds.map(id => byId.get(id));
-  }
-  return IDIOMS_100.filter(it => rememberedSet.has(it.id));
-}
+// [v222 modularized -> js/modules/comm-ui.js: getIdiomReviewItems]
 
 // V113: Unified Color-Coded Idiom Category Meta + Filled 2-Tone Luxury SVG Icons (Synced across Filter Bar, Cards, Modal & Review)
-function getIdiomCatMeta(catObj) {
-  const lbl = (catObj && catObj.label ? catObj.label : 'Thông dụng').trim();
-  const s = lbl.toLowerCase();
-  if (/đời sống|hằng ngày/.test(s)) {
-    return {
-      cls: 'icat-daily',
-      label: lbl,
-      svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5" fill="#f59e0b"/><path d="M12 2.5v2.5M12 19v2.5M4.5 12H2M22 12h-2.5M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round"/></svg>'
-    };
-  }
-  if (/công sở|sự nghiệp|công việc/.test(s)) {
-    return {
-      cls: 'icat-work',
-      label: lbl,
-      svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1" stroke="#4338ca" stroke-width="2.2" stroke-linecap="round"/><rect x="3" y="6.5" width="18" height="13.5" rx="3.5" fill="#4f46e5"/><path d="M3 12h18" stroke="#c7d2fe" stroke-width="1.4"/><rect x="10.2" y="10.6" width="3.6" height="2.8" rx="1" fill="#fde047"/></svg>'
-    };
-  }
-  if (/cảm xúc|tâm trạng/.test(s)) {
-    return {
-      cls: 'icat-emotion',
-      label: lbl,
-      svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 20.5S4 15.2 4 9.5a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9.5c0 5.7-8 11-8 11z" fill="#f43f5e"/><circle cx="9" cy="9.5" r="1.4" fill="#ffe4e6"/></svg>'
-    };
-  }
-  if (/giao tiếp|quan hệ/.test(s)) {
-    return {
-      cls: 'icat-social',
-      label: lbl,
-      svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 7a3.5 3.5 0 0 1 3.5-3.5h9A3.5 3.5 0 0 1 20 7v6a3.5 3.5 0 0 1-3.5 3.5H10l-4 3.5v-3.5A3.5 3.5 0 0 1 4 13V7z" fill="#0891b2"/><path d="M8.5 9.2h7M8.5 12.2h4.5" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"/></svg>'
-    };
-  }
-  if (/nỗ lực|thành công|quyết tâm|thử thách/.test(s)) {
-    return {
-      cls: 'icat-success',
-      label: lbl,
-      svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.6 5.4 6 .8-4.3 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.3-4.2 6-.8L12 3z" fill="#7c3aed"/><circle cx="12" cy="11.5" r="2" fill="#fde047"/></svg>'
-    };
-  }
-  if (/thời gian|tiền bạc|tiền/.test(s)) {
-    return {
-      cls: 'icat-time',
-      label: lbl,
-      svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#10b981"/><path d="M12 7.2V12l3.2 2" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.4" fill="#fde047"/></svg>'
-    };
-  }
-  return {
-    cls: 'icat-all',
-    label: lbl,
-    svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="#4f46e5"/><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="#0ea5e9"/><rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="#ec4899"/><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="#10b981"/></svg>'
-  };
-}
+// [v222 modularized -> js/modules/comm-ui.js: getIdiomCatMeta]
 
 
-function renderIdioms() {
-  const savedSet = new Set(state.savedIdiomIds || []);
-  const rememberedSet = new Set(state.rememberedIdiomIds || []);
-  const easyCount = IDIOMS_100.filter(i => i.level === 'easy').length;
-  const medCount = IDIOMS_100.filter(i => i.level === 'medium').length;
-  const hardCount = IDIOMS_100.filter(i => i.level === 'hard').length;
+// [v222 modularized -> js/modules/comm-ui.js: renderIdioms]
 
-  const filtered = IDIOMS_100.filter(item => {
-    if (ui.idiomLevel === 'saved') {
-      if (!savedSet.has(item.id)) return false;
-    } else if (ui.idiomLevel !== 'all' && item.level !== ui.idiomLevel) {
-      return false;
-    }
-    if (ui.idiomCategory !== 'all' && item.category !== ui.idiomCategory) return false;
-    if (ui.idiomSearch.trim()) {
-      const q = ui.idiomSearch.trim().toLowerCase();
-      if (!`${item.idiom} ${item.meaning} ${item.literal} ${item.example} ${item.exampleVi}`.toLowerCase().includes(q)) return false;
-    }
-    return true;
-  });
+// [v222 modularized -> js/modules/comm-ui.js: renderAiCoachSection]
 
-  // Unremembered idioms bubble up to the top; remembered idioms dim softly & sink to the bottom!
-  const activeList = filtered.filter(it => !rememberedSet.has(it.id));
-  const rememberedList = filtered.filter(it => rememberedSet.has(it.id));
-
-  const levelMeta = {
-    easy: { label: '🟢 Dễ (A2–B1)', cls: 'badge-green' },
-    medium: { label: '🟡 Trung bình (B1)', cls: 'badge-amber' },
-    hard: { label: '🔴 Nâng cao (B1+–B2)', cls: 'badge-rose' }
-  };
-
-  const indexMap = new Map(IDIOMS_100.map((it, idx) => [it.id, idx + 1]));
-
-  const renderIdiomCard = item => {
-    const isSaved = savedSet.has(item.id);
-    const isRemembered = rememberedSet.has(item.id);
-    const catObj = IDIOM_CATEGORIES.find(c => c.id === item.category);
-    const num = indexMap.get(item.id) || 1;
-    const numStr = String(num).padStart(2, '0');
-    const lvlCls = item.level === 'hard' ? 'lvl-hard' : item.level === 'medium' ? 'lvl-medium' : 'lvl-easy';
-    const lvlText = item.level === 'hard' ? 'Nâng cao · B1+' : item.level === 'medium' ? 'Trung bình · B1' : 'Dễ · A2–B1';
-    return `
-      <article class="idiom-card idiom-card-v98 ${lvlCls} ${isSaved ? 'is-saved' : ''} ${isRemembered ? 'is-remembered' : ''}" data-open-idiom="${item.id}" role="button" tabindex="0">
-        <div class="idiom-v98-head">
-          <span class="idiom-v98-wm" aria-hidden="true">${numStr}</span>
-          <div class="idiom-v98-top">
-            <span class="idiom-v98-lvl-pill">#${numStr} · ${lvlText}</span>
-            <button type="button" class="idiom-v98-star ${isSaved ? 'is-active' : ''}" data-toggle-idiom="${item.id}" title="${isSaved ? 'Bỏ lưu' : 'Lưu thành ngữ yêu thích'}" aria-label="Lưu thành ngữ">
-              ${isSaved ? '★' : '☆'}
-            </button>
-          </div>
-          <div class="idiom-v98-stage">
-            <h3 class="idiom-v98-phrase" lang="en">${escapeHtml(item.idiom)}</h3>
-            <button type="button" class="idiom-v98-play" data-speak="${escapeHtml(item.idiom)}" title="Nghe phát âm thành ngữ" aria-label="Nghe phát âm">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <div class="idiom-v98-body">
-          <div class="idiom-v98-seam-row">
-            ${(() => { const cm = getIdiomCatMeta(catObj); return `<span class="idiom-v98-cat-pill idiom-cat-chip-v113 ${cm.cls}">${cm.svg}<span>${escapeHtml(cm.label)}</span></span>`; })()}
-            ${isRemembered ? '<span class="idiom-v98-done-tag">✓ Đã thuộc</span>' : ''}
-          </div>
-
-          <p class="idiom-v98-meaning">${escapeHtml(item.meaning)}</p>
-
-          <div class="idiom-v98-foot">
-            <button type="button" class="idiom-v98-btn is-check ${isRemembered ? 'is-done' : ''}" data-remember-idiom="${item.id}" title="${isRemembered ? 'Bỏ đánh dấu đã nhớ' : 'Đánh dấu đã nhớ'}">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>${isRemembered ? 'Đã nhớ' : 'Ghi nhớ'}</span>
-            </button>
-            <button type="button" class="idiom-v98-btn is-detail" data-open-idiom="${item.id}">
-              <span>Ví dụ &amp; Mẹo</span>
-              <span aria-hidden="true">→</span>
-            </button>
-          </div>
-        </div>
-      </article>
-    `;
-  };
-
-  const renderIdiomModal = () => {
-    if (!ui.activeIdiomModalId) return '';
-    const item = IDIOMS_100.find(it => it.id === ui.activeIdiomModalId);
-    if (!item) return '';
-    const isSaved = savedSet.has(item.id);
-    const isRemembered = rememberedSet.has(item.id);
-    const catObj = IDIOM_CATEGORIES.find(c => c.id === item.category);
-    const num = indexMap.get(item.id) || 1;
-    const numStr = String(num).padStart(2, '0');
-    const lvlCls = item.level === 'hard' ? 'lvl-hard' : item.level === 'medium' ? 'lvl-medium' : 'lvl-easy';
-    const lvlText = item.level === 'hard' ? 'Nâng cao · B1+–B2' : item.level === 'medium' ? 'Trung bình · B1' : 'Dễ · A2–B1';
-    const navPool = [...activeList, ...rememberedList];
-    const curIdx = navPool.findIndex(it => it.id === item.id);
-    const prevId = curIdx > 0 ? navPool[curIdx - 1].id : null;
-    const nextId = curIdx >= 0 && curIdx < navPool.length - 1 ? navPool[curIdx + 1].id : null;
-    return `
-      <div class="idiom-v98-modal-backdrop" data-close-idiom-modal="1" role="dialog" aria-modal="true" aria-label="${escapeHtml(item.idiom)}">
-        <div class="idiom-v98-modal ${lvlCls} ${isRemembered ? 'is-remembered' : ''}">
-          <div class="idiom-v98-modal-head">
-            <span class="idiom-v98-wm" aria-hidden="true">${numStr}</span>
-            <div class="idiom-v98-top">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span class="idiom-v98-lvl-pill">#${numStr} · ${lvlText}</span>
-                ${(() => { const cm = getIdiomCatMeta(catObj); return `<span class="idiom-cat-chip-v113 is-on-dark ${cm.cls}">${cm.svg}<span>${escapeHtml(cm.label)}</span></span>`; })()}
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;">
-                <button type="button" class="idiom-v98-star ${isSaved ? 'is-active' : ''}" data-toggle-idiom="${item.id}" title="${isSaved ? 'Bỏ lưu' : 'Lưu yêu thích'}">${isSaved ? '★' : '☆'}</button>
-                <button type="button" class="idiom-v98-close" data-close-idiom-modal="1" aria-label="Đóng cửa sổ"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none;display:block;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-              </div>
-            </div>
-            <div class="idiom-v98-modal-title-row">
-              <div>
-                <h2 class="idiom-v98-modal-phrase" lang="en">${escapeHtml(item.idiom)}</h2>
-                <div class="idiom-v98-modal-lit">Nghĩa đen: <em>"${escapeHtml(item.literal)}"</em></div>
-              </div>
-              <button type="button" class="idiom-v98-play is-lg" data-speak="${escapeHtml(item.idiom)}" title="Nghe phát âm thành ngữ">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="idiom-v98-modal-body">
-            <div class="idiom-v98-modal-sec">
-              <div class="idiom-v98-sec-kicker">Ý NGHĨA THỰC TẾ</div>
-              <div class="idiom-v98-modal-meaning">${escapeHtml(item.meaning)}</div>
-            </div>
-
-            <div class="idiom-v98-modal-ex-card">
-              <div class="idiom-v98-ex-top">
-                <span class="idiom-v98-sec-kicker" style="margin:0;">VÍ DỤ GIAO TIẾP</span>
-                <div style="display:flex;gap:6px;">
-                  <button type="button" class="idiom-v98-mini-btn" data-speak="${escapeHtml(item.example)}">🔊 Nghe câu</button>
-                  <button type="button" class="idiom-v98-mini-btn is-accent" data-shadow="${escapeHtml(item.example)}">🔁 Shadow</button>
-                </div>
-              </div>
-              <div class="idiom-v98-modal-ex-en" lang="en">"${escapeHtml(item.example)}"</div>
-              <div class="idiom-v98-modal-ex-vi">${escapeHtml(item.exampleVi)}</div>
-            </div>
-
-            <div class="idiom-v98-modal-tip">
-              <span class="idiom-v98-tip-badge">💡 Mẹo dùng</span>
-              <span>${escapeHtml(item.tip)}</span>
-            </div>
-
-            <div class="idiom-v98-modal-foot">
-              <div class="idiom-v98-nav-group">
-                <button type="button" class="idiom-v98-nav-btn" ${prevId ? `data-open-idiom="${prevId}"` : 'disabled'}>← Trước</button>
-                <button type="button" class="idiom-v98-nav-btn" ${nextId ? `data-open-idiom="${nextId}"` : 'disabled'}>Sau →</button>
-              </div>
-              <button type="button" class="idiom-v98-btn is-check is-lg ${isRemembered ? 'is-done' : ''}" data-remember-idiom="${item.id}">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>${isRemembered ? 'Đã nhớ thành ngữ này' : 'Đánh dấu đã nhớ'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  };
-
-  // Quick Review panel for all remembered idioms (v114 fixed branch + crisp SVG icons)
-  let reviewPanelHtml = '';
-  if (ui.idiomReviewOpen) {
-    const revItems = getIdiomReviewItems();
-    if (!revItems.length) {
-      reviewPanelHtml = `
-        <section class="idiom-review-v112 lvl-easy animate-pop">
-          <div class="idiom-rev-head">
-            <div class="idiom-rev-topbar">
-              <div class="idiom-rev-meta">
-                <span class="idiom-rev-pill is-mode">Review đã nhớ · 0 câu</span>
-              </div>
-              <div class="idiom-rev-top-acts">
-                <button type="button" class="idiom-rev-ghost is-close" id="idiom-review-close-btn">✕ Đóng</button>
-              </div>
-            </div>
-            <div class="idiom-rev-stage" style="padding:18px 0 8px;">
-              <div class="idiom-rev-prompt">Bạn chưa đánh dấu thành ngữ nào là đã nhớ!</div>
-              <div style="font-size:13.5px;color:rgba(255,255,255,0.9);margin-top:6px;">Bấm nút <strong>Đã nhớ</strong> trên các thẻ thành ngữ bên dưới để gom vào đây ôn tập nhanh nhé.</div>
-            </div>
-          </div>
-        </section>
-      `;
-    } else {
-      const safeIdx = ((ui.idiomReviewIdx % revItems.length) + revItems.length) % revItems.length;
-      const cur = revItems[safeIdx];
-      const curNum = IDIOMS_100.findIndex(x => x.id === cur.id) + 1;
-      const curCat = IDIOM_CATEGORIES.find(c => c.id === cur.category);
-      const curLvlCls = cur.level === 'hard' ? 'lvl-hard' : cur.level === 'medium' ? 'lvl-medium' : 'lvl-easy';
-      const curLvlTxt = cur.level === 'hard' ? 'Nâng cao · B1+' : cur.level === 'medium' ? 'Trung bình · B1' : 'Dễ · A2–B1';
-      const curNumStr = String(curNum).padStart(2, '0');
-      reviewPanelHtml = `
-        <section class="idiom-review-v112 ${curLvlCls} animate-pop">
-          <div class="idiom-rev-head">
-            <span class="idiom-rev-wm" aria-hidden="true">${curNumStr}</span>
-            <div class="idiom-rev-topbar">
-              <div class="idiom-rev-meta">
-                <span class="idiom-rev-pill is-mode">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-                  <span>Review đã nhớ · ${safeIdx + 1}/${revItems.length}</span>
-                </span>
-                <span class="idiom-rev-pill">#${curNumStr} · ${curLvlTxt}</span>
-                ${curCat ? (() => { const cm = getIdiomCatMeta(curCat); return `<span class="idiom-cat-chip-v113 is-on-dark ${cm.cls}">${cm.svg}<span>${escapeHtml(cm.label)}</span></span>`; })() : ''}
-              </div>
-              <div class="idiom-rev-top-acts">
-                <button type="button" class="idiom-rev-ghost" id="idiom-review-shuffle-btn">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
-                  <span>Xáo trộn</span>
-                </button>
-                <button type="button" class="idiom-rev-ghost is-close" id="idiom-review-close-btn">✕ Đóng</button>
-              </div>
-            </div>
-
-            <div class="idiom-rev-stage">
-              <div class="idiom-rev-prompt">Thử nhớ lại nghĩa &amp; cách dùng thành ngữ này:</div>
-              <div class="idiom-rev-phrase-row">
-                <h2 class="idiom-rev-phrase" lang="en">${escapeHtml(cur.idiom)}</h2>
-                <button type="button" class="idiom-v98-play is-lg" data-speak="${escapeHtml(cur.idiom + '. ' + cur.example)}" title="Nghe thành ngữ & câu mẫu" aria-label="Nghe mẫu">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-                </button>
-              </div>
-              <div class="idiom-rev-stage-acts">
-                <button type="button" class="idiom-rev-cta-white" id="idiom-review-reveal-btn">
-                  ${ui.idiomReviewRevealed
-                    ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg><span>Ẩn đáp án</span>'
-                    : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Xem nghĩa &amp; ví dụ</span>'}
-                </button>
-                <button type="button" class="idiom-rev-ghost" data-shadow="${escapeHtml(cur.example)}">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-                  <span>Luyện Shadow</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="idiom-rev-body">
-            ${ui.idiomReviewRevealed ? `
-              <div class="idiom-rev-answer animate-pop">
-                <div class="idiom-rev-ans-top">
-                  <div class="idiom-v98-sec-kicker">Ý NGHĨA THỰC TẾ</div>
-                  <div class="idiom-rev-meaning">${escapeHtml(cur.meaning)}</div>
-                  <div class="idiom-rev-lit">Nghĩa đen: <em>"${escapeHtml(cur.literal)}"</em></div>
-                </div>
-                <div class="idiom-v98-modal-ex-card">
-                  <div class="idiom-v98-ex-top">
-                    <span class="idiom-v98-sec-kicker" style="margin:0;">VÍ DỤ GIAO TIẾP</span>
-                    <div style="display:flex;gap:6px;">
-                      <button type="button" class="idiom-v98-mini-btn" data-speak="${escapeHtml(cur.example)}">Nghe câu</button>
-                      <button type="button" class="idiom-v98-mini-btn is-accent" data-shadow="${escapeHtml(cur.example)}">Shadow</button>
-                    </div>
-                  </div>
-                  <div class="idiom-v98-modal-ex-en" lang="en">"${escapeHtml(cur.example)}"</div>
-                  <div class="idiom-v98-modal-ex-vi">${escapeHtml(cur.exampleVi)}</div>
-                </div>
-                <div class="idiom-v98-modal-tip">
-                  <span class="idiom-v98-tip-badge">Mẹo dùng</span>
-                  <span>${escapeHtml(cur.tip)}</span>
-                </div>
-              </div>
-            ` : ''}
-
-            <div class="idiom-rev-foot">
-              <button type="button" class="idiom-v98-nav-btn" id="idiom-review-prev-btn" ${revItems.length <= 1 ? 'disabled' : ''}>← Câu trước</button>
-              <button type="button" class="idiom-rev-forget-btn" data-remember-idiom="${cur.id}">Quên rồi — Đưa lên học lại</button>
-              <button type="button" class="idiom-v98-btn is-detail" id="idiom-review-next-btn" ${revItems.length <= 1 ? 'disabled' : ''}><span>Câu tiếp →</span></button>
-            </div>
-
-            <div class="idiom-rev-chips">
-              ${revItems.map((it, i) => `
-                <button type="button" class="idiom-rev-chip ${i === safeIdx ? 'active' : ''}" data-idiom-review-jump="${i}" title="${escapeHtml(it.meaning)}">
-                  ${escapeHtml(it.idiom)}
-                </button>
-              `).join('')}
-            </div>
-          </div>
-        </section>
-      `;
-    }
-  }
-
-  return `
-    <div class="stack-lg fade-in">
-      ${renderTabHeroBanner({
-        character: 'sage',
-        theme: 'violet',
-        eyebrow: '✨ KHO THAM KHẢO THÊM · KHÔNG BẮT BUỘC · CÚ SAGE HƯỚNG DẪN',
-        title: `100 Thành Ngữ Tiếng Anh Thông Dụng (Dễ → Khó)`,
-        desc: `Mục tham khảo mở rộng giúp bạn hiểu người bản xứ nói tự nhiên hơn! Bấm ✅ Đã nhớ để đẩy câu thuộc xuống cuối & dùng nút 🔁 Review để ôn nhanh (${rememberedSet.size}/${IDIOMS_100.length} đã nhớ · ${savedSet.size} đã lưu).`
-      })}
-
-      <section class="idiom-toolbar-v114">
-        <div class="idiom-toolbar-top-v114">
-          <div class="idiom-lvl-bar-v114" role="tablist" aria-label="Lọc theo độ khó">
-            <button type="button" class="idiom-lvl-chip-v114 ilvl-all ${ui.idiomLevel === 'all' ? 'is-active' : ''}" data-idiom-level="all">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7.5" height="7.5" rx="2.2" fill="#4f46e5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2" fill="#818cf8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2" fill="#818cf8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2" fill="#4f46e5"/></svg>
-              <span>Tất cả</span>
-              <span class="idiom-lvl-cnt">${IDIOMS_100.length}</span>
-            </button>
-            <button type="button" class="idiom-lvl-chip-v114 ilvl-easy ${ui.idiomLevel === 'easy' ? 'is-active' : ''}" data-idiom-level="easy">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3" y="13" width="4.8" height="8" rx="1.6" fill="#10b981"/><rect x="9.6" y="8" width="4.8" height="13" rx="1.6" fill="#a7f3d0"/><rect x="16.2" y="3" width="4.8" height="18" rx="1.6" fill="#d1fae5"/></svg>
-              <span>Dễ</span>
-              <span class="idiom-lvl-cnt">${easyCount}</span>
-            </button>
-            <button type="button" class="idiom-lvl-chip-v114 ilvl-medium ${ui.idiomLevel === 'medium' ? 'is-active' : ''}" data-idiom-level="medium">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3" y="13" width="4.8" height="8" rx="1.6" fill="#f59e0b"/><rect x="9.6" y="8" width="4.8" height="13" rx="1.6" fill="#f59e0b"/><rect x="16.2" y="3" width="4.8" height="18" rx="1.6" fill="#fde68a"/></svg>
-              <span>Trung bình</span>
-              <span class="idiom-lvl-cnt">${medCount}</span>
-            </button>
-            <button type="button" class="idiom-lvl-chip-v114 ilvl-hard ${ui.idiomLevel === 'hard' ? 'is-active' : ''}" data-idiom-level="hard">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3" y="13" width="4.8" height="8" rx="1.6" fill="#f43f5e"/><rect x="9.6" y="8" width="4.8" height="13" rx="1.6" fill="#e11d48"/><rect x="16.2" y="3" width="4.8" height="18" rx="1.6" fill="#be123c"/></svg>
-              <span>Nâng cao</span>
-              <span class="idiom-lvl-cnt">${hardCount}</span>
-            </button>
-            <button type="button" class="idiom-lvl-chip-v114 ilvl-saved ${ui.idiomLevel === 'saved' ? 'is-active' : ''}" data-idiom-level="saved">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2.8l2.8 5.7 6.3.9-4.5 4.4 1.1 6.2L12 17l-5.7 3 1.1-6.2-4.5-4.4 6.3-.9L12 2.8z" fill="#f59e0b"/><circle cx="12" cy="11.5" r="2.2" fill="#fef3c7"/></svg>
-              <span>Đã lưu</span>
-              <span class="idiom-lvl-cnt">${savedSet.size}</span>
-            </button>
-          </div>
-          <div class="idiom-toolbar-right-v114">
-            <button type="button" id="idiom-review-toggle-btn" class="idiom-rev-toggle-v114 ${ui.idiomReviewOpen ? 'is-open' : ''}">
-              ${ui.idiomReviewOpen
-                ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Đang mở Review</span><span class="idiom-rev-toggle-cnt">${rememberedSet.size}</span>`
-                : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Review đã nhớ</span><span class="idiom-rev-toggle-cnt">${rememberedSet.size}</span>`}
-            </button>
-            <div class="idiom-stat-pill-v114">
-              <span>Còn học <strong>${activeList.length}</strong></span>
-              <span class="idiom-stat-sep"></span>
-              <span class="is-done">Đã nhớ <strong>${rememberedList.length}</strong></span>
-            </div>
-          </div>
-        </div>
-
-        <div class="idiom-toolbar-bot-v117">
-          <div class="idiom-cat-dropdown-v117">
-            ${(() => {
-              const activeCatObj = ui.idiomCategory === 'all'
-                ? { label: 'Mọi chủ đề' }
-                : (IDIOM_CATEGORIES.find(c => c.id === ui.idiomCategory) || { label: 'Mọi chủ đề' });
-              const activeMeta = getIdiomCatMeta(activeCatObj);
-              return `
-                <button type="button" id="idiom-cat-dropdown-toggle" class="idiom-cat-chip-v113 is-filter is-active is-trigger-v117 ${activeMeta.cls} ${ui.idiomCatDropdownOpen ? 'is-open' : ''}" aria-expanded="${ui.idiomCatDropdownOpen ? 'true' : 'false'}">
-                  ${activeMeta.svg}
-                  <span>${escapeHtml(activeMeta.label)}</span>
-                  <svg class="idiom-cat-chev-v117" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-              `;
-            })()}
-          </div>
-          <div class="idiom-search-wrap-v114">
-            <svg class="idiom-search-ico-v114" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"/></svg>
-            <input id="idiom-search-input" class="idiom-search-input-v114" placeholder="Tìm thành ngữ tiếng Anh hoặc nghĩa tiếng Việt (VD: piece of cake, dễ, công sở, tiền, thời gian...)" value="${escapeHtml(ui.idiomSearch)}">
-          </div>
-        </div>
-
-        ${ui.idiomCatDropdownOpen ? `
-          <div class="idiom-cat-tray-v117 animate-pop">
-            ${(() => {
-              const allMeta = getIdiomCatMeta({ label: 'Mọi chủ đề' });
-              return `<button type="button" class="idiom-cat-chip-v113 is-filter ${allMeta.cls} ${ui.idiomCategory === 'all' ? 'is-active' : ''}" data-idiom-cat="all">${allMeta.svg}<span>Mọi chủ đề</span></button>`;
-            })()}
-            ${IDIOM_CATEGORIES.map(cat => {
-              const cm = getIdiomCatMeta(cat);
-              return `<button type="button" class="idiom-cat-chip-v113 is-filter ${cm.cls} ${ui.idiomCategory === cat.id ? 'is-active' : ''}" data-idiom-cat="${cat.id}">${cm.svg}<span>${escapeHtml(cm.label)}</span></button>`;
-            }).join('')}
-          </div>
-        ` : ''}
-      </section>
-
-      ${reviewPanelHtml}
-
-      ${filtered.length === 0 ? `
-        <div class="card" style="text-align:center;padding:42px 20px;">
-          <div style="font-size:36px;margin-bottom:8px;">🦉</div>
-          <h3 style="margin:0 0 8px;">Chưa có thành ngữ nào khớp bộ lọc!</h3>
-          <button type="button" class="btn-3d btn-indigo btn-sm" data-idiom-level="all" data-idiom-cat="all">Xem lại tất cả 100 thành ngữ</button>
-        </div>
-      ` : `
-        ${activeList.length > 0 ? `
-          <div class="idiom-grid">
-            ${activeList.map(renderIdiomCard).join('')}
-          </div>
-        ` : `
-          <div class="card" style="text-align:center;padding:24px 18px;background:var(--green-soft);border-color:var(--green);">
-            <div style="font-size:28px;margin-bottom:4px;">🎉</div>
-            <div style="font-weight:900;font-size:15.5px;color:var(--green-text);">Bạn đã nhớ hết toàn bộ thành ngữ trong mục này!</div>
-            <div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px;">Các câu đã nhớ đang nằm gọn bên dưới — bấm <strong>🔁 Review đã nhớ</strong> để ôn nhanh nhé.</div>
-          </div>
-        `}
-
-        ${rememberedList.length > 0 ? `
-          <div class="idiom-remembered-divider">
-            <span>✅ Đã nhớ (${rememberedList.length} câu) — Tự động làm xám nhẹ và xếp xuống cuối</span>
-            <button type="button" class="btn-3d btn-white btn-sm" data-idiom-open-review="1" style="padding:4px 10px;font-size:11.5px;">🔁 Ôn nhanh</button>
-          </div>
-          <div class="idiom-grid">
-            ${rememberedList.map(renderIdiomCard).join('')}
-          </div>
-        ` : ''}
-      `}
-      ${renderIdiomModal()}
-    </div>
-  `;
-}
-
-function renderAiCoachSection(lesson) {
-  const sess = getAiSession(lesson.id);
-  const scenario = lesson.aiScenario;
-  const totalTurns = sess.maxTurns || 4;
-  const savedKey = getSavedGeminiKey();
-  const savedModel = getSavedGeminiModel();
-  const hasKey = !!savedKey;
-
-  const userMsgs = sess.messages.filter(m => m.role === 'user' && m.feedback);
-  const avgPron = userMsgs.length ? (userMsgs.reduce((s, m) => s + m.feedback.scorePron, 0) / userMsgs.length).toFixed(1) : '0';
-  const avgVocab = userMsgs.length ? (userMsgs.reduce((s, m) => s + m.feedback.scoreVocab, 0) / userMsgs.length).toFixed(1) : '0';
-  const avgGram = userMsgs.length ? (userMsgs.reduce((s, m) => s + m.feedback.scoreGrammar, 0) / userMsgs.length).toFixed(1) : '0';
-
-  return `
-    <div class="ai-coach-box" id="ai-coach-section">
-      <div class="toolbar-row">
-        <div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <h3 style="margin:0;font-size:17px;font-weight:900;color:var(--indigo-text);">5️⃣ 🎙️ Trò chuyện trực tiếp với Gemini AI (${totalTurns} lượt thật)</h3>
-            <span class="badge ${hasKey ? 'badge-green' : 'badge-amber'}">${hasKey ? `✨ Đã kết nối ${escapeHtml(savedModel)}` : '🔑 Cần nhập Gemini API Key'}</span>
-          </div>
-          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">
-            Vai trò AI: <strong>${escapeHtml(scenario?.role || 'Bạn giao tiếp người Mỹ')}</strong> · Phản hồi thật theo đúng câu bạn nói, nhận xét chi tiết <strong>Điểm tốt → Phát âm → Từ vựng → Ngữ pháp</strong>!
-          </div>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          ${hasKey ? `<button type="button" class="btn-3d btn-white btn-sm" data-ai-toggle-key="${lesson.id}">⚙️ Đổi API Key</button>` : ''}
-          ${sess.started ? `<button type="button" class="btn-3d btn-white btn-sm" data-ai-restart="${lesson.id}">🔄 Bắt đầu lại</button>` : ''}
-        </div>
-      </div>
-
-      ${(!hasKey || sess.showKeyConfig) ? `
-        <div style="padding:14px 16px;border-radius:16px;background:var(--surface);border:2px solid #a5b4fc;font-size:13px;" class="stack-md">
-          <div style="font-weight:900;color:var(--indigo-text);">🔑 Kết nối Gemini API Key cá nhân của bạn</div>
-          <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;">
-            Key của bạn chỉ lưu riêng trong <strong>trình duyệt của bạn</strong> (không bao giờ đẩy lên GitHub công khai). Lấy key miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--indigo-text);font-weight:800;">Google AI Studio</a> rồi dán vào bên dưới:
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input id="gemini-key-input" type="password" class="input-field" style="flex:1;min-width:220px;" placeholder="Dán Gemini API Key (AIzaSy...)..." value="${escapeHtml(savedKey)}">
-            <button type="button" class="btn-3d btn-green btn-sm" data-ai-save-key="${lesson.id}" ${sess.testingKey ? 'disabled' : ''}>
-              ${sess.testingKey ? '⏳ Đang kiểm tra...' : '✅ Kiểm tra & Lưu Key'}
-            </button>
-          </div>
-          ${hasKey ? `<div><button type="button" class="btn-3d btn-white btn-sm" style="color:var(--rose-text);font-size:11.5px;padding:4px 10px;" data-ai-clear-key="${lesson.id}">🗑️ Xóa Key khỏi trình duyệt này</button></div>` : ''}
-        </div>
-      ` : ''}
-
-      ${sess.errorMsg ? `
-        <div class="hino-ai-fallback-bar">
-          <span>⚠️ Não AI tạm gián đoạn: ${escapeHtml(sess.errorMsg)}</span>
-          <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-comm="${escapeHtml(lesson.id)}" ${sess.evaluating ? 'disabled' : ''}>🧠 Kích hoạt lại não AI</button>
-        </div>
-      ` : ''}
-
-      ${!hasKey ? '' : !sess.started ? `
-        <div style="text-align:center;padding:22px 14px;background:var(--surface);border-radius:18px;border:2px dashed #a5b4fc;" class="stack-md">
-          <div style="font-size:40px;">🎙️✨</div>
-          <div style="font-weight:900;font-size:16px;">Sẵn sàng trò chuyện tiếng Anh thật với Gemini AI?</div>
-          <div style="font-size:13px;color:var(--text-secondary);max-width:540px;margin:0 auto;">
-            Gemini sẽ tự mở lời bằng giọng Nam Anh-Mỹ, lắng nghe câu trả lời thật của bạn, phân tích cụ thể từng từ về <strong>Điểm tốt → Phát âm → Từ vựng → Ngữ pháp</strong> và trò chuyện tiếp tự nhiên!
-          </div>
-          <div>
-            <button type="button" class="btn-3d btn-green btn-lg" data-ai-start="${lesson.id}" ${sess.evaluating ? 'disabled' : ''}>
-              ${sess.evaluating ? '⏳ Gemini đang mở lời...' : '▶ Bắt đầu trò chuyện thật với Gemini'}
-            </button>
-          </div>
-        </div>
-      ` : `
-        <!-- Real Multi-Turn Chat Feed -->
-        <div class="ai-chat-feed" id="ai-chat-feed">
-          ${sess.messages.map(m => {
-            if (m.role === 'ai') {
-              return `
-                <div class="ai-bubble from-ai">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
-                    <span class="badge badge-indigo">✨ Gemini AI${m.turn ? ` · Lượt ${m.turn}/${totalTurns}` : ' · Kết phiên'}</span>
-                    <div style="display:flex;gap:4px;">
-                      <button type="button" class="icon-btn" style="width:28px;height:28px;" data-speak="${escapeHtml(m.en)}" title="Nghe giọng Nam Anh-Mỹ">
-                        <i data-lucide="volume-2" width="14" height="14"></i>
-                      </button>
-                      <button type="button" class="btn-3d btn-amber btn-sm" style="padding:2px 7px;font-size:10.5px;" data-shadow="${escapeHtml(m.en)}" title="Shadowing câu của AI">🔁</button>
-                    </div>
-                  </div>
-                  <div style="font-weight:800;font-size:14.5px;">${escapeHtml(m.en)}</div>
-                  ${m.vi ? `<div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">→ ${escapeHtml(m.vi)}</div>` : ''}
-                  ${m.hint ? `<div style="font-size:12px;color:var(--sky-text);font-weight:700;margin-top:4px;">💡 Gợi ý: ${escapeHtml(m.hint)}</div>` : ''}
-                </div>
-              `;
-            }
-            const fb = m.feedback;
-            return `
-              <div class="ai-bubble from-user">
-                <div style="font-size:11px;opacity:0.85;font-weight:800;margin-bottom:2px;">${m.viaMic ? '🎙️ Bạn đã nói:' : '⌨️ Bạn đã trả lời:'}</div>
-                <div style="font-weight:800;font-size:14.5px;">"${escapeHtml(m.text)}"</div>
-              </div>
-              ${fb ? `
-                <div class="ai-feedback-card fade-in">
-                  <div class="ai-score-row">
-                    <span class="badge badge-green">🎤 Phát âm: ${fb.scorePron}/10</span>
-                    <span class="badge badge-indigo">📚 Từ vựng: ${fb.scoreVocab}/10</span>
-                    <span class="badge badge-sky">📐 Ngữ pháp: ${fb.scoreGrammar}/10</span>
-                  </div>
-                  <div><strong style="color:var(--green-text);">🌟 Điểm tốt:</strong> ${escapeHtml(fb.good)}</div>
-                  <div><strong style="color:var(--indigo-text);">🎤 Phát âm:</strong> ${escapeHtml(fb.pronunciation)}</div>
-                  <div><strong style="color:var(--amber-text);">📚 Từ vựng:</strong> ${escapeHtml(fb.vocabulary)}</div>
-                  <div><strong style="color:var(--rose-text);">📐 Ngữ pháp:</strong> ${escapeHtml(fb.grammar)}</div>
-                  <div style="padding:8px 10px;border-radius:11px;background:var(--indigo-soft);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                    <div><strong>✨ Cách nói tự nhiên như người Mỹ:</strong> "${escapeHtml(fb.betterVersion)}"</div>
-                    <div style="display:flex;gap:5px;">
-                      <button type="button" class="btn-3d btn-sky btn-sm" style="padding:3px 9px;font-size:11px;" data-speak="${escapeHtml(fb.betterVersion)}">🔊 Nghe mẫu</button>
-                      <button type="button" class="btn-3d btn-amber btn-sm" style="padding:3px 9px;font-size:11px;" data-shadow="${escapeHtml(fb.betterVersion)}">🔁 Shadow</button>
-                    </div>
-                  </div>
-                </div>
-              ` : ''}
-            `;
-          }).join('')}
-        </div>
-
-        ${sess.finished ? `
-          <div class="animate-pop stack-md" style="padding:18px;border-radius:18px;background:var(--green-soft);border:2px solid var(--green);">
-            <div style="text-align:center;">
-              <div style="font-size:34px;">🏆</div>
-              <div style="font-weight:900;font-size:18px;color:var(--green-text);">Hoàn thành phiên trò chuyện thật với Gemini AI! (+30 XP)</div>
-              <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0;">
-                <span class="badge badge-green">🎤 TB Phát âm: ${avgPron}/10</span>
-                <span class="badge badge-indigo">📚 TB Từ vựng: ${avgVocab}/10</span>
-                <span class="badge badge-sky">📐 TB Ngữ pháp: ${avgGram}/10</span>
-              </div>
-            </div>
-            ${sess.sessionSummary ? `<div style="padding:11px 13px;border-radius:12px;background:var(--surface);font-size:13px;line-height:1.55;"><strong>📋 Nhận xét tổng kết từ Gemini:</strong> ${escapeHtml(sess.sessionSummary)}</div>` : ''}
-            <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px;">
-              <button type="button" class="btn-3d btn-indigo btn-sm" data-ai-extend="${lesson.id}">💬 Trò chuyện thêm 2 lượt</button>
-              <button type="button" class="btn-3d btn-green btn-sm" data-ai-restart="${lesson.id}">🔄 Bắt đầu cuộc hội thoại mới</button>
-            </div>
-          </div>
-        ` : `
-          <!-- Live Mic & Text Input Bar -->
-          <div class="stack-md" style="padding:12px;border-radius:16px;background:var(--surface);border:2px solid var(--border);">
-            ${sess.listening ? `
-              <div style="font-size:13px;font-weight:800;color:var(--rose-text);line-height:1.5;">
-                🔴 Đang thu giọng nói (không tự ngắt khi bạn dừng suy nghĩ — bấm <strong>⏹ Ngưng & ghi nhận</strong> khi nói xong):
-                <div style="margin-top:5px;padding:8px 11px;border-radius:10px;background:var(--surface-subtle);border:1.5px solid var(--border);color:var(--text-primary);font-size:14px;" class="en-text">
-                  ${sess.interimText ? `“${escapeHtml(sess.interimText)}”` : '<span style="color:var(--text-muted);font-weight:600;">(Hãy nói tự nhiên bằng tiếng Anh — micro sẽ giữ mở cho tới khi bạn bấm Ngưng...)</span>'}
-                </div>
-              </div>
-            ` : sess.evaluating ? `
-              <div style="font-size:13px;font-weight:800;color:var(--indigo-text);">⏳ Gemini AI đang phân tích câu nói của bạn & chuẩn bị phản hồi thật...</div>
-            ` : sess.pendingVoice ? `
-              <div class="voice-confirm-box animate-pop">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                  <span style="font-size:12.5px;font-weight:900;color:var(--indigo-text);">🎙️ Đã ghi nhận câu nói — Kiểm tra trước khi gửi:</span>
-                  <span class="badge badge-sky">🎯 Độ rõ nhận diện: ${Math.round((sess.pendingVoice.confidence || 0.85) * 100)}%</span>
-                </div>
-                <textarea id="ai-voice-confirm-input" class="voice-confirm-transcript en-text" rows="2" data-ai-voice-edit="${lesson.id}" placeholder="Chỉnh sửa câu tiếng Anh trước khi gửi...">${escapeHtml(sess.pendingVoice.text)}</textarea>
-                <div style="font-size:12px;color:var(--text-secondary);font-weight:700;">
-                  Bạn có thể <strong>chỉnh sửa trực tiếp ký tự</strong> trong ô trên nếu AI nghe nhầm dấu câu/từ, rồi bấm <strong>Xác nhận gửi kết quả</strong> hoặc <strong>Nói lại</strong>!
-                </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px;">
-                  <button type="button" class="btn-3d btn-green btn-sm" data-ai-confirm-voice="${lesson.id}">✅ Xác nhận gửi kết quả</button>
-                  <button type="button" class="btn-3d btn-amber btn-sm" data-ai-retry-voice="${lesson.id}">🔄 Nói lại</button>
-                  <button type="button" id="ai-voice-speak-preview" class="btn-3d btn-white btn-sm" data-speak="${escapeHtml(sess.pendingVoice.text)}" title="Nghe lại câu trong ô">🔊 Nghe câu này</button>
-                  <button type="button" class="btn-3d btn-white btn-sm" data-ai-cancel-voice="${lesson.id}">✕ Hủy</button>
-                </div>
-              </div>
-            ` : ''}
-
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <button type="button" class="btn-3d ${sess.listening ? 'mic-btn-recording' : 'btn-green'}" data-ai-mic="${lesson.id}" ${sess.evaluating ? 'disabled' : ''}>
-                ${sess.listening ? '⏹ Ngưng & ghi nhận' : (sess.pendingVoice ? '🎙️ Nói lại câu khác' : '🎙️ Bấm để nói')}
-              </button>
-              <form id="ai-text-reply-form" data-ai-form="${lesson.id}" style="display:flex;gap:8px;flex:1;min-width:210px;">
-                <input id="ai-reply-input" class="input-field" style="flex:1;" placeholder="Hoặc gõ câu trả lời tiếng Anh của bạn..." autocomplete="off" value="${escapeHtml(sess.draftText || '')}" ${sess.evaluating ? 'disabled' : ''}>
-                <button type="submit" class="btn-3d btn-indigo btn-sm" ${sess.evaluating ? 'disabled' : ''}>Gửi →</button>
-              </form>
-            </div>
-          </div>
-        `}
-      `}
-    </div>
-  `;
-}
-
-function renderCommDetail(lesson) {
-  const isDone = state.completedComm.includes(lesson.id);
-  const linkedDay = DAILY_PLAN.find(d => d.commId === lesson.id);
-
-  return `
-    <div class="stack-lg fade-in">
-      <section class="card card-compact">
-        <div class="toolbar-row">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <button type="button" id="comm-back-btn" class="btn-3d btn-white btn-sm">← Danh sách ${ALL_COMM_LESSONS.length} chủ đề</button>
-            <span class="badge ${lesson.category === 'office' ? 'badge-sky' : 'badge-amber'}">
-              ${lesson.category === 'office' ? '💼 Giao tiếp Văn phòng cơ bản' : '🏠 Giao tiếp Hằng ngày'}
-            </span>
-            ${linkedDay ? `<span class="badge badge-indigo">📅 Ngày ${linkedDay.day} trong lộ trình</span>` : ''}
-          </div>
-          <button type="button" class="btn-3d ${isDone ? 'btn-white' : 'btn-green'} btn-sm" data-complete-comm="${lesson.id}">
-            ${isDone ? '✓ Đã hoàn thành bài này' : '✓ Hoàn thành bài giao tiếp (+25 XP)'}
-          </button>
-        </div>
-      </section>
-
-      <section class="card stack-md">
-        <div>
-          <div style="font-size:32px;margin-bottom:4px;">${lesson.icon}</div>
-          <h2 style="margin:0;font-size:24px;font-weight:900;">${escapeHtml(lesson.title)}</h2>
-          <p style="margin:4px 0 0;font-size:14px;color:var(--text-secondary);">${escapeHtml(lesson.subtitle)}</p>
-        </div>
-
-        <!-- 1. Core Basic Vocabulary (12 items) -->
-        <div class="stack-md">
-          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--indigo-text);" class="capy-heading-row">${capyMini('camera')} 1️⃣ Từ vựng & Cụm từ cốt lõi (${lesson.vocab.length} mục)</h3>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:10px;">
-            ${lesson.vocab.map(v => {
-              const posParts = splitPosList(v.pos);
-              const existingWord = getAllVocab().find(x => x.word.toLowerCase() === v.word.toLowerCase());
-              const existingPosSet = new Set(existingWord ? getWordAllPosList(existingWord) : []);
-              const captureButtonsHtml = posParts.length > 1
-                ? `<div class="comm-capture-split">${posParts.map(p => {
-                    const hasP = existingPosSet.has(p);
-                    return `<button type="button" class="comm-capture-pos-btn ${hasP ? 'is-captured' : ''}" data-quick-save-comm-word="${escapeHtml(v.word)}" data-quick-save-pos="${escapeHtml(p)}" data-quick-save-ipa="${escapeHtml(v.ipa || '')}" data-quick-save-meaning="${escapeHtml(v.meaning || '')}" data-quick-save-unit="${escapeHtml('Giao tiếp · ' + lesson.title)}" title="${hasP ? `Đã lưu loại từ (${p})` : `Bắt từ ở loại từ (${p})`}">${hasP ? '✓' : '⚡'} ${escapeHtml(p)}</button>`;
-                  }).join('')}</div>`
-                : `<button type="button" class="icon-btn" style="width:32px;height:32px;color:var(--green-text);" data-quick-save-comm-word="${escapeHtml(v.word)}" data-quick-save-pos="${escapeHtml(posParts[0] || 'phr')}" data-quick-save-ipa="${escapeHtml(v.ipa || '')}" data-quick-save-meaning="${escapeHtml(v.meaning || '')}" data-quick-save-unit="${escapeHtml('Giao tiếp · ' + lesson.title)}" title="Bắt từ này vào Kho Từ Vựng">${existingPosSet.has(posParts[0]) ? '✓' : '⚡'}</button>`;
-              return `
-              <div style="padding:12px 14px;border-radius:16px;background:var(--surface-subtle);border:2px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-                <div style="min-width:0;">
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    <span class="en-text" style="font-weight:900;font-size:15px;">${escapeHtml(v.word)}</span>
-                    ${v.pos ? `<span class="badge badge-indigo" style="font-size:10.5px;padding:2px 6px;">${escapeHtml(v.pos)}</span>` : ''}
-                  </div>
-                  <div style="font-family:monospace;font-size:12px;color:var(--indigo-text);margin-top:2px;">${escapeHtml(v.ipa)}</div>
-                  <div style="font-size:13px;color:var(--text-secondary);margin-top:3px;font-weight:700;">${escapeHtml(v.meaning)}</div>
-                </div>
-                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;">
-                  <button type="button" class="icon-btn" style="width:32px;height:32px;" data-speak="${escapeHtml(v.word)}" title="Nghe phát âm">
-                    <i data-lucide="volume-2" width="15" height="15"></i>
-                  </button>
-                  ${captureButtonsHtml}
-                </div>
-              </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-
-        <!-- 2. Ready-to-Speak Patterns (8 items) -->
-        <div class="stack-md" style="padding-top:10px;border-top:2px dashed var(--border);">
-          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--green-text);">2️⃣ Mẫu câu cơ bản dùng ngay (${lesson.patterns.length} mẫu câu)</h3>
-          <div class="stack-md" style="gap:10px;">
-            ${lesson.patterns.map((p, idx) => `
-              <div style="padding:13px 15px;border-radius:16px;background:var(--surface-subtle);border:2px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
-                <div>
-                  <div style="font-weight:900;font-size:14.5px;color:var(--text-primary);">${idx + 1}. ${escapeHtml(p.en)}</div>
-                  <div style="font-size:13.5px;color:var(--indigo-text);font-weight:700;margin-top:2px;">→ ${escapeHtml(p.vi)}</div>
-                  <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">💡 ${escapeHtml(p.note)}</div>
-                </div>
-                <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;">
-                  <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(p.en)}">🔊 Nghe</button>
-                  <button type="button" class="btn-3d btn-amber btn-sm" data-shadow="${escapeHtml(p.en)}" title="Nghe chuẩn → dừng 2s cho bạn nhại lại → nghe chậm">🔁 Shadow</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <!-- 3. Mini Dialogue (6 turns) -->
-        <div class="stack-md" style="padding-top:10px;border-top:2px dashed var(--border);">
-          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--sky-text);">3️⃣ Hội thoại thực tế (${lesson.dialogue.length} lượt)</h3>
-          <div class="stack-md" style="gap:8px;">
-            ${lesson.dialogue.map(turn => `
-              <div class="dialogue-line">
-                <div class="dialogue-avatar" style="background:${turn.speaker === 'A' ? 'var(--indigo)' : 'var(--green)'};">${escapeHtml(turn.speaker)}</div>
-                <div style="flex:1;">
-                  <div style="font-weight:800;font-size:14px;">${escapeHtml(turn.en)}</div>
-                  <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">${escapeHtml(turn.vi)}</div>
-                </div>
-                <div style="display:flex;gap:5px;flex-shrink:0;">
-                  <button type="button" class="icon-btn" style="width:32px;height:32px;" data-speak="${escapeHtml(turn.en)}" title="Nghe giọng Nam Anh-Mỹ">
-                    <i data-lucide="volume-2" width="15" height="15"></i>
-                  </button>
-                  <button type="button" class="btn-3d btn-amber btn-sm" style="padding:4px 8px;font-size:11px;" data-shadow="${escapeHtml(turn.en)}" title="Luyện Shadowing câu thoại này">🔁</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <!-- 4. 3-Question Reflex Check -->
-        <div class="stack-md" style="padding-top:10px;border-top:2px dashed var(--border);">
-          <h3 style="margin:0;font-size:16px;font-weight:900;">4️⃣ Luyện phản xạ nhanh (3 câu · +10 XP/câu)</h3>
-          ${lesson.quiz.map((qObj, qi) => {
-            const key = `${lesson.id}-${qi}`;
-            const picked = ui.commQuizAnswers[key];
-            const hasPicked = picked !== undefined;
-            const isOk = picked === qObj.answer;
-            return `
-              <div style="padding:13px 15px;border-radius:16px;background:var(--surface-subtle);border:2px solid ${hasPicked ? (isOk ? 'var(--green)' : 'var(--rose)') : 'var(--border)'};">
-                <div style="font-weight:800;font-size:14px;margin-bottom:8px;">${qi + 1}. ${escapeHtml(qObj.q)}</div>
-                <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                  ${qObj.options.map((opt, oi) => {
-                    let cls = 'btn-white';
-                    if (hasPicked) {
-                      if (oi === qObj.answer) cls = 'btn-green';
-                      else if (oi === picked) cls = 'btn-rose';
-                    }
-                    return `<button type="button" class="btn-3d ${cls} btn-sm" data-comm-quiz="${lesson.id}" data-qi="${qi}" data-oi="${oi}" ${hasPicked ? 'disabled' : ''}>${escapeHtml(opt)}</button>`;
-                  }).join('')}
-                </div>
-                ${hasPicked ? `<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:${isOk ? 'var(--green-text)' : 'var(--rose-text)'};">${isOk ? '✓ Chuẩn xác! ' : '✗ Chưa đúng! '}${escapeHtml(qObj.explain)}</div>` : ''}
-              </div>
-            `;
-          }).join('')}
-        </div>
-
-        <!-- 5. Interactive AI Voice Coach -->
-        <div style="padding-top:10px;border-top:2px dashed var(--border);">
-          ${renderAiCoachSection(lesson)}
-        </div>
-
-        <!-- 6. Quick Vocab Capture (AI Auto-Fill 5 Fields) -->
-        <div style="padding-top:12px;border-top:2px dashed var(--border);" class="stack-md">
-          <h3 style="margin:0;font-size:16px;font-weight:900;color:var(--green-text);" class="capy-heading-row">${capyMini('chef')} 6️⃣ ⚡ Bắt từ mới trong bài giao tiếp (AI tự điền đủ 5 mục)</h3>
-          <div style="padding:14px 16px;border-radius:18px;background:var(--surface-subtle);border:2px solid var(--border);">
-            ${renderQuickCapturePanel(null, `Giao tiếp · ${lesson.title}`)}
-          </div>
-        </div>
-      </section>
-    </div>
-  `;
-}
+// [v222 modularized -> js/modules/comm-ui.js: renderCommDetail]
 
 /* ============================================================================
    TAB 4: FLASHCARDS (65 CORE WORDS + SRS)
    ============================================================================ */
-function getFilteredVocab() {
-  const all = getAllVocab();
-  let list = all.filter(item => {
-    const st = getVocabStatus(item.id);
-    if (ui.fcStatus === 'weak') {
-      const mStat = getVocabMasteryStat(item.id);
-      if (!((Number(mStat.totalWrong) || 0) > 0 || (Number(mStat.masteredReviewWrongs) || 0) > 0)) return false;
-    } else if (ui.fcStatus !== 'all' && st !== ui.fcStatus) return false;
-    if (ui.fcSearch.trim()) {
-      const q = ui.fcSearch.trim().toLowerCase();
-      if (!`${item.word} ${item.meaning} ${item.tip || ''} ${item.unit || ''}`.toLowerCase().includes(q)) return false;
-    }
-    return true;
-  });
-  if (ui.fcOrderIds && ui.fcOrderIds.length) {
-    const orderMap = new Map(ui.fcOrderIds.map((id, idx) => [id, idx]));
-    list.sort((a, b) => (orderMap.get(a.id) ?? -1) - (orderMap.get(b.id) ?? -1));
-  } else if (ui.fcSort === 'oldest') {
-    list.sort((a, b) => a.id - b.id);
-  } else if (ui.fcStatus === 'weak') {
-    list.sort((a, b) => {
-      const sa = getVocabMasteryStat(a.id), sb = getVocabMasteryStat(b.id);
-      const wa = (Number(sa.totalWrong) || 0) + (Number(sa.masteredReviewWrongs) || 0) * 2;
-      const wb = (Number(sb.totalWrong) || 0) + (Number(sb.masteredReviewWrongs) || 0) * 2;
-      return wb - wa || b.id - a.id;
-    });
-  } else {
-    list.sort((a, b) => b.id - a.id);
-  }
-  return list;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: getFilteredVocab]
 
-function statusBadgeHtml(st) {
-  if (st === 'mastered') return '<span class="badge badge-green">✓ Đã thuộc</span>';
-  if (st === 'learning') return '<span class="badge badge-amber">◐ Đang nhớ</span>';
-  return '<span class="badge badge-slate">○ Chưa thuộc</span>';
-}
+// [v222 modularized -> js/modules/vocab-ui.js: statusBadgeHtml]
 
-function getFlashcardDeck() {
-  return expandVocabToSenseItems(getFilteredVocab());
-}
+// [v222 modularized -> js/modules/vocab-ui.js: getFlashcardDeck]
 
 
 
@@ -6230,306 +2012,32 @@ const SCRAMBLE_FALLBACK_SENTENCES = [
   {"en": "They decided to postpone the outdoor event until next week.", "vi": "Họ quyết định hoãn sự kiện ngoài trời sang tuần sau."}
 ];
 
-function persistAutoExampleViToCustomVocab(card, viText) {
-  const cleanVi = String(viText || '').trim();
-  if (!card || !cleanVi || card.isIdiomCard) return;
-  const pid = card.parentId ?? card.id;
-  if (pid === undefined || pid === null) return;
-  const list = Array.isArray(state.customVocab) ? state.customVocab : [];
-  const item = list.find(v => v && String(v.id) === String(pid));
-  if (!item) return;
-  let changed = false;
-  const senseIdx = Number.isInteger(card.senseIdx) ? card.senseIdx : 0;
-  if (Array.isArray(item.senses) && item.senses[senseIdx]) {
-    if (!String(item.senses[senseIdx].exampleVi || '').trim()) {
-      item.senses[senseIdx].exampleVi = cleanVi;
-      changed = true;
-    }
-    if (senseIdx === 0 && !String(item.exampleVi || '').trim()) {
-      item.exampleVi = cleanVi;
-      changed = true;
-    }
-  } else if (!String(item.exampleVi || '').trim()) {
-    item.exampleVi = cleanVi;
-    changed = true;
-  }
-  if (changed) {
-    try { saveState(); } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
-  }
-}
+// [v222 modularized -> js/modules/vocab-ui.js: persistAutoExampleViToCustomVocab]
 
-function hydrateScrambleQuestionVi(q, idx = 0) {
-  if (!q || (q.type !== 'scramble' && q.type !== 'essay') || !q.viPending || !q.targetSentence) return;
-  translateEnglishSentenceToVi(q.targetSentence).then((vi) => {
-    const cleanVi = String(vi || '').trim();
-    if (cleanVi) {
-      q.targetVi = cleanVi;
-      q.viPending = false;
-      q.viFailed = false;
-      if (q.card && !String(q.card.exampleVi || '').trim()) {
-        q.card.exampleVi = cleanVi;
-      }
-      persistAutoExampleViToCustomVocab(q.card, cleanVi);
-    } else {
-      q.viPending = false;
-      q.viFailed = true;
-      // Only swap to a guaranteed EN+VI fallback sentence if user hasn't started picking chips yet
-      if (!q.answered && (!q.pickedTokenIds || !q.pickedTokenIds.length)) {
-        const fb = SCRAMBLE_FALLBACK_SENTENCES[idx % SCRAMBLE_FALLBACK_SENTENCES.length];
-        const fbWords = fb.en.split(/\s+/).filter(Boolean);
-        q.targetSentence = fb.en;
-        q.targetVi = fb.vi;
-        q.poolTokens = shuffleArr(fbWords.map((w, i) => ({ id: i, text: w })));
-        q.isFallbackSentence = true;
-      }
-    }
-    const round = ui.fcExerciseRound;
-    if (round && !round.finished && round.questions[round.index] === q) {
-      updateExerciseInPlace();
-    }
-  }).catch(() => {
-    q.viPending = false;
-    q.viFailed = true;
-  });
-}
+// [v222 modularized -> js/modules/vocab-ui.js: hydrateScrambleQuestionVi]
 
-function buildScrambleQuestion(card, idx) {
-  let rawEn = String(card?.example || '').trim().replace(/^["']|["']$/g, '');
-  let rawExVi = String(card?.exampleVi || '').trim();
-  let words = rawEn.split(/\s+/).filter(Boolean);
-  let isFallbackSentence = false;
-  let viPending = false;
-
-  if (words.length < 4 || words.length > 13) {
-    const fb = SCRAMBLE_FALLBACK_SENTENCES[idx % SCRAMBLE_FALLBACK_SENTENCES.length];
-    rawEn = fb.en;
-    rawExVi = fb.vi;
-    words = rawEn.split(/\s+/).filter(Boolean);
-    isFallbackSentence = true;
-  } else if (!rawExVi) {
-    // Never substitute single-word card.meaning as the full sentence prompt!
-    // Auto-translate the actual English example sentence in the background immediately.
-    viPending = true;
-  }
-
-  const poolTokens = shuffleArr(words.map((w, i) => ({ id: i, text: w })));
-  const q = {
-    type: 'scramble',
-    card: card || { id: `sc-${idx}`, displayNo: idx + 1, word: rawEn, meaning: rawExVi, example: rawEn, exampleVi: rawExVi, tip: 'Chú ý trật tự Chủ ngữ → Động từ → Tân ngữ → Trạng ngữ.' },
-    targetSentence: rawEn,
-    targetVi: rawExVi,
-    viPending,
-    viFailed: false,
-    isFallbackSentence,
-    poolTokens,
-    pickedTokenIds: [],
-    answered: false,
-    correct: false
-  };
-  if (viPending) hydrateScrambleQuestionVi(q, idx);
-  return q;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: buildScrambleQuestion]
 
 
-function buildEssayQuestion(card, idx) {
-  let rawEn = String(card?.example || '').trim().replace(/^["']|["']$/g, '');
-  let rawExVi = String(card?.exampleVi || '').trim();
-  let words = rawEn.split(/\s+/).filter(Boolean);
-  let isFallbackSentence = false;
-  let viPending = false;
+// [v222 modularized -> js/modules/vocab-ui.js: buildEssayQuestion]
 
-  if (words.length < 4 || words.length > 14) {
-    const fb = SCRAMBLE_FALLBACK_SENTENCES[idx % SCRAMBLE_FALLBACK_SENTENCES.length];
-    rawEn = fb.en;
-    rawExVi = fb.vi;
-    words = rawEn.split(/\s+/).filter(Boolean);
-    isFallbackSentence = true;
-  } else if (!rawExVi) {
-    viPending = true;
-  }
+// [v222 modularized -> js/modules/vocab-ui.js: makeExamQuestion]
 
-  const firstWord = words[0] || '';
-  const lightHint = `Khoảng ${words.length} từ · Bắt đầu bằng "${firstWord.slice(0, 1).toUpperCase()}..."` + (card?.word && !isFallbackSentence ? ` · Có thể dùng nghĩa của từ "${card.word}"` : '');
+// [v222 modularized -> js/modules/vocab-ui.js: makeErrorQuestion]
 
-  const q = {
-    type: 'essay',
-    card: card || { id: `es-${idx}`, displayNo: idx + 1, word: rawEn, meaning: rawExVi, example: rawEn, exampleVi: rawExVi, tip: 'Diễn đạt tự nhiên, chấp nhận viết tắt và từ đồng nghĩa đúng nghĩa.' },
-    targetSentence: rawEn,
-    targetVi: rawExVi,
-    lightHint,
-    hintShown: false,
-    userInput: '',
-    grading: false,
-    answered: false,
-    correct: false,
-    acceptedNoteVi: '',
-    gradeReasonVi: '',
-    betterVersion: '',
-    viPending,
-    viFailed: false,
-    isFallbackSentence
-  };
-  if (viPending) hydrateScrambleQuestionVi(q, idx);
-  return q;
-}
-
-function makeExamQuestion(ex, i) {
-  const correctText = ex.options[ex.answer];
-  const opts = shuffleArr(ex.options.map((text, idx) => ({
-    id: `exam-${i}-${idx}`,
-    isCorrect: text === correctText,
-    word: text,
-    meaning: text,
-    label: text
-  })));
-  return {
-    type: 'exam',
-    examItem: ex,
-    card: {
-      id: `exam-${i}`,
-      displayNo: i + 1,
-      word: ex.prompt.replace(/_{3,}/g, correctText),
-      meaning: ex.vi,
-      example: ex.prompt.replace(/_{3,}/g, correctText),
-      exampleVi: ex.vi,
-      tip: ex.tip
-    },
-    options: opts,
-    selectedIdx: -1,
-    answered: false,
-    correct: false
-  };
-}
-
-function makeErrorQuestion(er, i) {
-  const correctText = er.options[er.answer];
-  const opts = shuffleArr(er.options.map((text, idx) => ({
-    id: `err-${i}-${idx}`,
-    isCorrect: text === correctText,
-    word: text,
-    meaning: text,
-    label: text
-  })));
-  return {
-    type: 'error',
-    errorItem: er,
-    card: {
-      id: `err-${i}`,
-      displayNo: i + 1,
-      word: er.correctSentence,
-      meaning: er.vi,
-      example: er.correctSentence,
-      exampleVi: er.vi,
-      tip: er.tip
-    },
-    options: opts,
-    selectedIdx: -1,
-    answered: false,
-    correct: false
-  };
-}
-
-function normalizeExText(s) {
-  return String(s || '')
-    .toLowerCase()
-    .replace(/[’'`]/g, "'")
-    .replace(/[^a-z0-9'\s-]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+// [v222 modularized -> js/modules/vocab-ui.js: normalizeExText]
 
 const CLOZE_BLANK_TOKEN = '__CLOZE_BLANK__';
 
-function buildClozeSentence(card) {
-  const ex = String(card.example || '').trim();
-  const word = String(card.word || '').trim();
-  if (!ex || !word) return null;
-  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp(`\\b${escaped}\\b`, 'i');
-  if (re.test(ex)) {
-    return {
-      masked: ex.replace(re, CLOZE_BLANK_TOKEN),
-      answer: ex.match(re)[0]
-    };
-  }
-  // Try first significant word stem if phrase/verb inflection
-  const baseWord = word.split(/\s+/)[0];
-  if (baseWord.length >= 4 && !/\s/.test(word)) {
-    const stemRe = new RegExp(`\\b${baseWord.slice(0, Math.max(4, baseWord.length - 1)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-z]*\\b`, 'i');
-    if (stemRe.test(ex)) {
-      return {
-        masked: ex.replace(stemRe, CLOZE_BLANK_TOKEN),
-        answer: ex.match(stemRe)[0]
-      };
-    }
-  }
-  return null;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: buildClozeSentence]
 
-function renderClozeBlankSlots(expectedAnswer, userInput = '', answered = false, isCorrect = false) {
-  const target = String(expectedAnswer || '').trim();
-  if (!target) return '';
-  const words = target.split(/\s+/).filter(Boolean);
-  const rawTyped = String(userInput || '').replace(/^\s+/, '');
-  const typedWords = rawTyped ? rawTyped.split(/\s+/) : [];
-  const hasTrailingSpace = /\s$/.test(rawTyped) && rawTyped.trim().length > 0;
-  const activeWordIdx = hasTrailingSpace ? typedWords.length : Math.max(0, typedWords.length - 1);
+// [v222 modularized -> js/modules/vocab-ui.js: renderClozeBlankSlots]
 
-  const wordHtml = words.map((word, wi) => {
-    // Pure separator token such as "/" in "wait for / wait to"
-    if (/^[^a-zA-Z0-9]+$/.test(word)) {
-      return `<span class="fc-cloze-sep">${escapeHtml(word)}</span>`;
-    }
-    const typedForWord = typedWords[wi] || '';
-    const typedAlnum = typedForWord.replace(/[^a-zA-Z0-9]/g, '');
-    let slotIdx = 0;
-    const charsHtml = [...word].map(ch => {
-      if (/[a-zA-Z0-9]/.test(ch)) {
-        const myIdx = slotIdx++;
-        if (answered) {
-          return `<span class="fc-cloze-char is-filled">${escapeHtml(ch)}</span>`;
-        }
-        const typedCh = typedAlnum[myIdx] || '';
-        const isCurrentCursor = !answered && wi === activeWordIdx && myIdx === typedAlnum.length;
-        const cls = `fc-cloze-char${typedCh ? ' is-filled' : ''}${isCurrentCursor ? ' is-active' : ''}`;
-        return `<span class="${cls}">${typedCh ? escapeHtml(typedCh) : '&nbsp;'}</span>`;
-      }
-      return `<span class="fc-cloze-punct">${escapeHtml(ch)}</span>`;
-    }).join('');
-    return `<span class="fc-cloze-word">${charsHtml}</span>`;
-  }).join('');
+// [v222 modularized -> js/modules/vocab-ui.js: formatClozeLengthMeta]
 
-  const stateCls = answered ? (isCorrect ? ' is-ok' : ' is-bad') : '';
-  return `<span id="fc-ex-cloze-slots" class="fc-cloze-blank-wrap${stateCls}" aria-label="${words.length} từ">${wordHtml}</span>`;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: renderClozeSentenceHtml]
 
-function formatClozeLengthMeta(expectedAnswer) {
-  const target = String(expectedAnswer || '').trim();
-  if (!target) return '';
-  const words = target.split(/\s+/).filter(w => /[a-zA-Z0-9]/.test(w));
-  const letters = (target.match(/[a-zA-Z0-9]/g) || []).length;
-  if (!letters) return '';
-  return words.length > 1 ? `${words.length} từ · ${letters} ký tự` : `${letters} ký tự`;
-}
-
-function renderClozeSentenceHtml(q) {
-  const masked = String(q.maskedSentence || '');
-  const slotsHtml = renderClozeBlankSlots(q.expectedAnswer, q.userInput, q.answered, q.correct);
-  if (masked.includes(CLOZE_BLANK_TOKEN)) {
-    const parts = masked.split(CLOZE_BLANK_TOKEN);
-    return parts.map(p => escapeHtml(p)).join(slotsHtml);
-  }
-  return escapeHtml(masked);
-}
-
-function renderExamPromptHtml(q) {
-  const prompt = String(q.examItem?.prompt || '');
-  if (!/_{3,}/.test(prompt)) return escapeHtml(prompt);
-  const ansText = q.answered ? String(q.examItem?.options?.[q.examItem.answer] || '') : '';
-  const stateCls = q.answered ? (q.correct ? ' is-ok' : ' is-bad') : '';
-  const blankHtml = `<span class="fc-exam-blank${stateCls}" aria-label="chỗ trống">${ansText ? escapeHtml(ansText) : '&nbsp;'}</span>`;
-  return prompt.split(/_{3,}/).map(part => escapeHtml(part)).join(blankHtml);
-}
+// [v222 modularized -> js/modules/vocab-ui.js: renderExamPromptHtml]
 
 
 // ============================================================================
@@ -6538,1783 +2046,100 @@ function renderExamPromptHtml(q) {
 const AUTO_MASTER_STREAK_TARGET = 5;
 const MASTERED_MAX_ALLOWED_WRONGS = 3; // > 3 (4th wrong) demotes back to unmastered
 
-function getVocabMasteryStat(wordId) {
-  if (!state.vocabMasteryStats || typeof state.vocabMasteryStats !== 'object') {
-    state.vocabMasteryStats = {};
-  }
-  const key = String(wordId);
-  const raw = state.vocabMasteryStats[key];
-  return {
-    correctStreak: Math.max(0, Number(raw?.correctStreak) || 0),
-    totalCorrect: Math.max(0, Number(raw?.totalCorrect) || 0),
-    lastCorrectAt: String(raw?.lastCorrectAt || ''),
-    masteredAt: String(raw?.masteredAt || ''),
-    masteredReviewWrongs: Math.max(0, Number(raw?.masteredReviewWrongs) || 0),
-    updatedAt: String(raw?.updatedAt || '')
-  };
-}
+// [v222 modularized -> js/modules/vocab-ui.js: getVocabMasteryStat]
 
-function setVocabMasteryStat(wordId, patch) {
-  if (!state.vocabMasteryStats || typeof state.vocabMasteryStats !== 'object') {
-    state.vocabMasteryStats = {};
-  }
-  const key = String(wordId);
-  const cur = getVocabMasteryStat(key);
-  state.vocabMasteryStats[key] = { ...cur, ...patch, updatedAt: new Date().toISOString() };
-  return state.vocabMasteryStats[key];
-}
+// [v222 modularized -> js/modules/vocab-ui.js: setVocabMasteryStat]
 
-function markWordManuallyMastered(wordId) {
-  const now = new Date().toISOString();
-  setVocabMasteryStat(wordId, {
-    masteredAt: now,
-    masteredReviewWrongs: 0
-  });
-}
+// [v222 modularized -> js/modules/vocab-ui.js: markWordManuallyMastered]
 
-function getAdaptiveVocabWeight(wordId) {
-  const st = getVocabMasteryStat(wordId);
-  // Frequency decays steadily as consecutive correct answers increase (0 -> 4)
-  const decayTable = [1.0, 0.72, 0.48, 0.28, 0.14];
-  let w = st.correctStreak < decayTable.length ? decayTable[st.correctStreak] : 0.06;
-  // Gentle spaced-repetition time boost if last correct was > 24h ago
-  const lastTs = Date.parse(st.lastCorrectAt || 0) || 0;
-  if (lastTs > 0 && Date.now() - lastTs > 86400000) {
-    w = Math.min(1.0, w * 1.35);
-  }
-  return w;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: getAdaptiveVocabWeight]
 
-function pickWeightedUniqueVocab(items, count, weightFn) {
-  const pool = [...items];
-  const picked = [];
-  while (pool.length && picked.length < count) {
-    let totalW = 0;
-    const weights = pool.map(it => {
-      const w = Math.max(0.02, Number(weightFn(it)) || 0.5);
-      totalW += w;
-      return w;
-    });
-    let r = Math.random() * totalW;
-    let chosenIdx = pool.length - 1;
-    for (let i = 0; i < pool.length; i++) {
-      r -= weights[i];
-      if (r <= 0) { chosenIdx = i; break; }
-    }
-    picked.push(pool.splice(chosenIdx, 1)[0]);
-  }
-  return picked;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: pickWeightedUniqueVocab]
 
-function recordVocabExerciseOutcome(q, isCorrect, roundMode = 'mix') {
-  // v170: Record skill & Unit/Group weakness stats + subtle mobile haptic feedback
-  if (q && q.type) {
-    try {
-      if (!state.exerciseSkillStats || typeof state.exerciseSkillStats !== 'object') state.exerciseSkillStats = {};
-      const sk = state.exerciseSkillStats[q.type] || { correct: 0, wrong: 0 };
-      state.exerciseSkillStats[q.type] = {
-        correct: (Number(sk.correct) || 0) + (isCorrect ? 1 : 0),
-        wrong: (Number(sk.wrong) || 0) + (isCorrect ? 0 : 1)
-      };
-      const unitBucket = resolveCardUnitBucket(q.card, q.type);
-      if (!state.exerciseUnitStats || typeof state.exerciseUnitStats !== 'object') state.exerciseUnitStats = {};
-      const uk = state.exerciseUnitStats[unitBucket] || { correct: 0, wrong: 0 };
-      state.exerciseUnitStats[unitBucket] = {
-        correct: (Number(uk.correct) || 0) + (isCorrect ? 1 : 0),
-        wrong: (Number(uk.wrong) || 0) + (isCorrect ? 0 : 1)
-      };
-      triggerExerciseHaptic(isCorrect);
-    } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
-  }
-  if (!q || !q.card || q.type === 'exam' || q.type === 'error' || q.card.isIdiomCard || q.isFallbackSentence) return;
-  const pid = q.card.parentId ?? q.card.id;
-  if (pid === undefined || pid === null) return;
-  const now = new Date().toISOString();
-  const stat = getVocabMasteryStat(pid);
-  // v164: Track daily exercise activity in dailyHistory (synced across devices)
-  const exDayKey = todayKey();
-  if (!state.dailyHistory || typeof state.dailyHistory !== 'object') state.dailyHistory = {};
-  const prevExDay = state.dailyHistory[exDayKey] || { xp: 0, exercises: 0, words: 0 };
-  state.dailyHistory[exDayKey] = {
-    xp: Math.max(Number(prevExDay.xp) || 0, Number(state.dailyXp) || 0),
-    exercises: (Number(prevExDay.exercises) || 0) + 1,
-    words: (Number(prevExDay.words) || 0) + (isCorrect ? 1 : 0)
-  };
-  if (!isCorrect) {
-    setVocabMasteryStat(pid, { totalWrong: (Number(stat.totalWrong) || 0) + 1 });
-  }
+// [v222 modularized -> js/modules/exercises-ui.js: recordVocabExerciseOutcome]
 
-  if (roundMode === 'mastered_review') {
-    if (isCorrect) {
-      setVocabMasteryStat(pid, {
-        totalCorrect: stat.totalCorrect + 1,
-        lastCorrectAt: now
-      });
-    } else {
-      const nextWrongs = stat.masteredReviewWrongs + 1;
-      if (nextWrongs > MASTERED_MAX_ALLOWED_WRONGS) {
-        // Demote back to unmastered (Chưa thuộc) & reset streak so it returns to regular Bài tập at full frequency!
-        state.vocabStatus[pid] = 'learning';
-        setVocabMasteryStat(pid, {
-          correctStreak: 0,
-          masteredReviewWrongs: 0,
-          masteredAt: ''
-        });
-        showToast(`🔁 "${q.card.word}" đã sai quá ${MASTERED_MAX_ALLOWED_WRONGS} lần khi kiểm tra từ đã thuộc → Tự động đưa về Chưa thuộc để ôn lại từ đầu!`);
-      } else {
-        setVocabMasteryStat(pid, { masteredReviewWrongs: nextWrongs });
-        showToast(`⚠️ "${q.card.word}" sai lần ${nextWrongs}/${MASTERED_MAX_ALLOWED_WRONGS} (sai quá ${MASTERED_MAX_ALLOWED_WRONGS} lần sẽ quay về Chưa thuộc)`);
-      }
-    }
-    saveState();
-    return;
-  }
-
-  // Regular practice mode ('mix' etc.): adaptive frequency decay + auto-mastery after 5 consecutive correct answers
-  if (isCorrect) {
-    const nextStreak = stat.correctStreak + 1;
-    const patch = {
-      correctStreak: nextStreak,
-      totalCorrect: stat.totalCorrect + 1,
-      lastCorrectAt: now
-    };
-    const curStatus = getVocabStatus(pid);
-    if (curStatus !== 'mastered') {
-      if (nextStreak >= AUTO_MASTER_STREAK_TARGET) {
-        state.vocabStatus[pid] = 'mastered';
-        patch.masteredAt = now;
-        patch.masteredReviewWrongs = 0;
-        showToast(`🎓 "${q.card.word}" đúng ${AUTO_MASTER_STREAK_TARGET} lần liên tiếp → Tự động chuyển vào mục Đã thuộc!`);
-      } else if (curStatus === 'new') {
-        state.vocabStatus[pid] = 'learning';
-      }
-    }
-    setVocabMasteryStat(pid, patch);
-  } else {
-    // Wrong answer resets consecutive streak to 0 -> jumps right back to 100% frequency
-    setVocabMasteryStat(pid, { correctStreak: 0 });
-  }
-  saveState();
-}
-
-function createVocabExerciseRound(deck, mode = ui.fcExerciseMode || 'mix', customPool = null) {
-  const isRetry = Array.isArray(customPool) && customPool.length > 0;
-  if (mode === 'exam') {
-    const examTarget = isRetry ? customPool.length : (20 + Math.floor(Math.random() * 11));
-    const pickedExams = shuffleArr(isRetry ? customPool : IELTS_TOEIC_DRILLS).slice(0, examTarget);
-    return {
-      mode: 'exam',
-      questions: pickedExams.map((ex, i) => makeExamQuestion(ex, i)),
-      index: 0, score: 0, streak: 0, bestStreak: 0, xpEarned: 0, missedCards: [], finished: false
-    };
-  }
-  if (mode === 'error') {
-    const errTarget = isRetry ? customPool.length : (20 + Math.floor(Math.random() * 11));
-    const pickedErrs = shuffleArr(isRetry ? customPool : ERROR_SPOT_DRILLS).slice(0, Math.min(errTarget, isRetry ? customPool.length : ERROR_SPOT_DRILLS.length));
-    return {
-      mode: 'error',
-      questions: pickedErrs.map((er, i) => makeErrorQuestion(er, i)),
-      index: 0, score: 0, streak: 0, bestStreak: 0, xpEarned: 0, missedCards: [], finished: false
-    };
-  }
-
-  // Handle retry pool that may contain mixed exam/error/vocab items
-  if (isRetry) {
-    const retryExam = customPool.filter(c => c && c.prompt && Array.isArray(c.options) && !c.correctSentence);
-    const retryErr = customPool.filter(c => c && c.prompt && Array.isArray(c.options) && c.correctSentence);
-    const retryVocab = customPool.filter(c => c && !c.prompt);
-    if (retryExam.length || retryErr.length) {
-      const qs = [
-        ...retryExam.map((ex, i) => makeExamQuestion(ex, i)),
-        ...retryErr.map((er, i) => makeErrorQuestion(er, i))
-      ];
-      if (retryVocab.length) {
-        const sub = createVocabExerciseRound(deck, mode === 'mix' ? 'mix' : mode, retryVocab);
-        if (sub?.questions?.length) qs.push(...sub.questions);
-      }
-      return {
-        mode,
-        questions: shuffleArr(qs),
-        index: 0, score: 0, streak: 0, bestStreak: 0, xpEarned: 0, missedCards: [], finished: false
-      };
-    }
-  }
-
-  const idiomToExerciseCard = (item, num) => ({
-    id: `idiom:${item.id}`,
-    parentId: `idiom:${item.id}`,
-    displayNo: `TN #${num}`,
-    idiomNum: num,
-    isIdiomCard: true,
-    idiomId: item.id,
-    word: item.idiom,
-    pos: 'idiom',
-    ipa: '',
-    meaning: item.meaning,
-    example: item.example || '',
-    exampleVi: item.exampleVi || '',
-    tip: item.literal ? `Nghĩa đen: "${item.literal}". ${item.tip || ''}`.trim() : (item.tip || '')
-  });
-
-  const allIdiomCards = IDIOMS_100.map((it, idx) => idiomToExerciseCard(it, idx + 1));
-  if (mode === 'essay') mode = 'mix';
-  const isMasteredReview = mode === 'mastered_review';
-  const isWeakReview = mode === 'weak_review';
-  const isSmart5m = mode === 'smart_5m';
-  let source = isRetry ? customPool : deck;
-  if (!isRetry) {
-    if (isMasteredReview) {
-      source = deck.filter(item => getVocabStatus(item.parentId ?? item.id) === 'mastered');
-      if (!source.length) return { mode: 'mastered_review', questions: [], index: 0, score: 0, streak: 0, bestStreak: 0, xpEarned: 0, missedCards: [], finished: false };
-    } else if (isWeakReview) {
-      const weakIds = new Set(getWeakVocabItems(getAllVocab(), state.vocabMasteryStats || {}).map(w => String(w.id)));
-      source = deck.filter(item => weakIds.has(String(item.parentId ?? item.id)));
-      if (!source.length) return { mode: 'weak_review', questions: [], index: 0, score: 0, streak: 0, bestStreak: 0, xpEarned: 0, missedCards: [], finished: false };
-    } else if (mode === 'mix') {
-      // Regular Bài tập focuses on unmastered words (mastered words move to the dedicated Kiểm tra từ đã thuộc tab)
-      const unmastered = deck.filter(item => getVocabStatus(item.parentId ?? item.id) !== 'mastered');
-      if (unmastered.length > 0) source = unmastered;
-    }
-  }
-  if (!source.length && !(state.rememberedIdiomIds || []).length) return null;
-  const allSenses = expandVocabToSenseItems(getAllVocab());
-  const totalTarget = isRetry
-    ? source.length
-    : isSmart5m
-      ? Math.min(source.length, 10)
-      : isMasteredReview
-        ? Math.min(source.length, 20 + Math.floor(Math.random() * 11))
-        : (20 + Math.floor(Math.random() * 11));
-  const bonusExamCount = (!isRetry && mode === 'mix') ? (2 + Math.floor(Math.random() * 2)) : 0; // 2–3 IELTS/TOEIC
-  const bonusErrCount = (!isRetry && mode === 'mix') ? 2 : 0; // 2 Error-spotting
-
-  // Mastered idioms appear occasionally in regular mix only
-  let rolledIdiomCards = [];
-  if (!isRetry && !isMasteredReview) {
-    const rememberedSet = new Set(state.rememberedIdiomIds || []);
-    if (rememberedSet.size > 0) {
-      const candidates = allIdiomCards.filter(c => rememberedSet.has(c.idiomId) && Math.random() < 0.33);
-      const idiomCap = Math.max(2, Math.floor(totalTarget * 0.25));
-      rolledIdiomCards = shuffleArr(candidates).slice(0, idiomCap);
-    }
-  }
-
-  const vocabTarget = Math.max(1, totalTarget - bonusExamCount - bonusErrCount - rolledIdiomCards.length);
-
-  // Guarantee no word (or multi-sense duplicate of the same word) appears twice in a single round
-  const seenKeys = new Set();
-  const uniqueSource = [];
-  for (const item of shuffleArr(source)) {
-    const wordKey = normalizeExText(item.word);
-    const parentKey = String(item.parentId ?? item.id ?? '');
-    if ((wordKey && seenKeys.has('w:' + wordKey)) || (parentKey && seenKeys.has('p:' + parentKey))) continue;
-    if (wordKey) seenKeys.add('w:' + wordKey);
-    if (parentKey) seenKeys.add('p:' + parentKey);
-    uniqueSource.push(item);
-  }
-  const pickedVocab = isRetry
-    ? uniqueSource.slice(0, Math.min(vocabTarget, uniqueSource.length))
-    : isSmart5m
-      ? selectSmart5mPool(source, state.vocabMasteryStats || {}, state.vocabStatus || {}, Math.min(10, source.length))
-      : isMasteredReview
-        // Prioritize mastered words that have prior review mistakes (1-3) so vulnerable words get verified sooner
-        ? pickWeightedUniqueVocab(uniqueSource, Math.min(vocabTarget, uniqueSource.length), (it) => {
-            const st = getVocabMasteryStat(it.parentId ?? it.id);
-            return 1 + (st.masteredReviewWrongs * 0.75);
-          })
-        // Regular mix: adaptive frequency decay as consecutive correct streak increases!
-        : pickWeightedUniqueVocab(uniqueSource, Math.min(vocabTarget, uniqueSource.length), (it) => getAdaptiveVocabWeight(it.parentId ?? it.id));
-
-  const picked = (!isSmart5m && rolledIdiomCards.length) ? shuffleArr([...pickedVocab, ...rolledIdiomCards]) : pickedVocab;
-  const mixCycle = ['en2vi', 'vi2en', 'fill', 'listen', 'scramble', 'essay'];
-  const smart5mSeq = isSmart5m ? buildSmart5mTypeSequence(picked.length) : [];
-
-  const questions = picked.map((card, i) => {
-    const qType = isSmart5m ? (smart5mSeq[i] || 'en2vi') : ((mode === 'mix' || isMasteredReview) ? mixCycle[i % mixCycle.length] : mode);
-    if (qType === 'essay') {
-      return buildEssayQuestion(card, i);
-    }
-    if (qType === 'scramble') {
-      const exWords = String(card?.example || '').trim().replace(/^["']|["']$/g, '').split(/\s+/).filter(Boolean);
-      if (exWords.length >= 4 && exWords.length <= 13) {
-        return buildScrambleQuestion(card, i);
-      }
-      // Card has no suitable 4-13 word example sentence -> test the word directly via vi2en instead of an unrelated fallback sentence
-    }
-    const effectiveType = (qType === 'scramble') ? 'vi2en' : qType;
-    const distractorPool = card.isIdiomCard ? allIdiomCards : allSenses;
-    const distractors = shuffleArr(
-      distractorPool.filter(other =>
-        normalizeExText(other.word) !== normalizeExText(card.word) &&
-        String(other.meaning || '').trim().toLowerCase() !== String(card.meaning || '').trim().toLowerCase()
-      )
-    ).slice(0, 3);
-
-    if (effectiveType === 'fill') {
-      const cloze = buildClozeSentence(card);
-      return {
-        type: 'fill',
-        card,
-        maskedSentence: cloze ? cloze.masked : '',
-        expectedAnswer: cloze ? cloze.answer : card.word,
-        altAnswer: card.word,
-        hintShown: false,
-        userInput: '',
-        answered: false,
-        correct: false
-      };
-    }
-
-    const rawOptions = shuffleArr([card, ...distractors]).map(opt => ({
-      id: String(opt.id),
-      isCorrect: opt.id === card.id,
-      word: opt.word,
-      meaning: opt.meaning,
-      pos: opt.pos,
-      label: effectiveType === 'en2vi'
-        ? opt.meaning
-        : effectiveType === 'vi2en'
-          ? opt.word
-          : `${opt.word} — ${opt.meaning}`
-    }));
-
-    return {
-      type: effectiveType,
-      card,
-      options: rawOptions,
-      selectedIdx: -1,
-      answered: false,
-      correct: false
-    };
-  });
-
-  if (!isRetry && mode === 'mix') {
-    const bonusExams = shuffleArr(IELTS_TOEIC_DRILLS).slice(0, bonusExamCount).map((ex, i) => makeExamQuestion(ex, 100 + i));
-    const bonusErrs = shuffleArr(ERROR_SPOT_DRILLS).slice(0, bonusErrCount).map((er, i) => makeErrorQuestion(er, 200 + i));
-    const finalQuestions = shuffleArr([...questions, ...bonusExams, ...bonusErrs]);
-    return {
-      mode,
-      questions: finalQuestions,
-      index: 0,
-      score: 0,
-      streak: 0,
-      bestStreak: 0,
-      xpEarned: 0,
-      missedCards: [],
-      finished: false
-    };
-  }
-  return {
-    mode,
-    questions,
-    index: 0,
-    score: 0,
-    streak: 0,
-    bestStreak: 0,
-    xpEarned: 0,
-    missedCards: [],
-    finished: false
-  };
-}
+// [v222 modularized -> js/modules/exercises-ui.js: createVocabExerciseRound]
 
 let fcExAutoTimer = null;
 let fcExAdvanceToken = 0;
-function clearFcExAutoTimer() {
-  fcExAdvanceToken++;
-  if (fcExAutoTimer) {
-    clearTimeout(fcExAutoTimer);
-    fcExAutoTimer = null;
-  }
-}
-function scheduleFcExAdvanceAfterSpeech() {
-  // v213: Disabled auto-advance completely — learner always advances manually via click or Enter
-  clearFcExAutoTimer();
-}
+// [v222 modularized -> js/modules/exercises-ui.js: clearFcExAutoTimer]
+// [v222 modularized -> js/modules/exercises-ui.js: scheduleFcExAdvanceAfterSpeech]
 
-function updateExerciseInPlace() {
-  lastSpeechContextKey = speechContextKey();
-  const host = document.getElementById('exercise-stage-host');
-  if (!host) { render(); return; }
-  const savedScrollX = window.scrollX;
-  const savedScrollY = window.scrollY;
-  const lockedH = Math.max(520, host.offsetHeight || 0);
-  host.style.minHeight = `${lockedH}px`;
-  host.innerHTML = renderVocabExercises(expandVocabToSenseItems(getAllVocab()));
-  if (window.lucide && typeof window.lucide.createIcons === 'function' && host.querySelector('i[data-lucide]')) {
-    window.lucide.createIcons();
-  }
-  if (window.scrollY !== savedScrollY || window.scrollX !== savedScrollX) {
-    window.scrollTo(savedScrollX, savedScrollY);
-  }
-  requestAnimationFrame(() => {
-    if (window.scrollY !== savedScrollY) window.scrollTo(savedScrollX, savedScrollY);
-  });
-}
+// [v222 modularized -> js/modules/exercises-ui.js: updateExerciseInPlace]
 
-function answerVocabExerciseOption(optIdx) {
-  const round = ui.fcExerciseRound;
-  if (!round || round.finished) return;
-  const q = round.questions[round.index];
-  if (!q || q.answered || q.type === 'fill' || q.type === 'scramble') return;
-  const opt = q.options[optIdx];
-  if (!opt) return;
+// [v222 modularized -> js/modules/exercises-ui.js: answerVocabExerciseOption]
 
-  clearFcExAutoTimer();
-  q.selectedIdx = optIdx;
-  q.answered = true;
-  q.correct = !!opt.isCorrect;
+// [v222 modularized -> js/modules/exercises-ui.js: submitVocabExerciseFill]
 
-  recordVocabExerciseOutcome(q, q.correct, round.mode);
-  if (q.correct) {
-    round.score++;
-    round.streak++;
-    round.bestStreak = Math.max(round.bestStreak, round.streak);
-    round.xpEarned += 10;
-    playSound('correct', state.soundEnabled);
-    awardXp(10);
-    updateExerciseInPlace();
-    // v214: Do NOT auto-speak answers to preserve AI TTS quota; user clicks speaker button when desired
-  } else {
-    round.streak = 0;
-    round.missedCards.push(q.type === 'exam' ? q.examItem : q.type === 'error' ? q.errorItem : q.card);
-    playSound('wrong', state.soundEnabled);
-    updateExerciseInPlace();
-  }
-}
-
-function submitVocabExerciseFill(rawVal) {
-  const round = ui.fcExerciseRound;
-  if (!round || round.finished) return;
-  const q = round.questions[round.index];
-  if (!q || q.answered || q.type !== 'fill') return;
-
-  const clean = String(rawVal || '').trim();
-  if (!clean) {
-    showToast('⚠️ Hãy nhập từ tiếng Anh trước khi kiểm tra nhé!');
-    document.getElementById('fc-ex-input')?.focus();
-    return;
-  }
-
-  clearFcExAutoTimer();
-  const normUser = normalizeExText(clean);
-  const normExp = normalizeExText(q.expectedAnswer);
-  const normAlt = normalizeExText(q.altAnswer);
-  q.userInput = clean;
-  q.answered = true;
-  q.correct = normUser === normExp || normUser === normAlt;
-
-  recordVocabExerciseOutcome(q, q.correct, round.mode);
-  if (q.correct) {
-    round.score++;
-    round.streak++;
-    round.bestStreak = Math.max(round.bestStreak, round.streak);
-    round.xpEarned += 15;
-    playSound('correct', state.soundEnabled);
-    awardXp(15);
-    updateExerciseInPlace();
-    // v214: No auto-speak after answering fill-in-the-blank
-  } else {
-    round.streak = 0;
-    round.missedCards.push(q.card);
-    playSound('wrong', state.soundEnabled);
-    updateExerciseInPlace();
-  }
-}
-
-function submitVocabExerciseScramble() {
-  const round = ui.fcExerciseRound;
-  if (!round || round.finished) return;
-  const q = round.questions[round.index];
-  if (!q || q.answered || q.type !== 'scramble') return;
-  if (!q.pickedTokenIds.length) {
-    showToast('⚠️ Hãy bấm chọn các từ để ghép thành câu trước nhé!');
-    return;
-  }
-  if (q.pickedTokenIds.length < q.poolTokens.length) {
-    const remaining = q.poolTokens.length - q.pickedTokenIds.length;
-    showToast(`⚠️ Còn ${remaining} từ chưa ghép — hãy chọn đủ tất cả các từ bên dưới rồi kiểm tra nhé!`);
-    return;
-  }
-  clearFcExAutoTimer();
-  const built = q.pickedTokenIds
-    .map(id => q.poolTokens.find(t => t.id === id)?.text || '')
-    .join(' ')
-    .trim();
-  const normBuilt = normalizeExText(built);
-  const normTarget = normalizeExText(q.targetSentence);
-  q.userSentence = built;
-  q.answered = true;
-  q.correct = normBuilt === normTarget;
-
-  recordVocabExerciseOutcome(q, q.correct, round.mode);
-  if (q.correct) {
-    round.score++;
-    round.streak++;
-    round.bestStreak = Math.max(round.bestStreak, round.streak);
-    round.xpEarned += 15;
-    playSound('correct', state.soundEnabled);
-    awardXp(15);
-    updateExerciseInPlace();
-    // v214: No auto-speak after answering sentence scramble
-  } else {
-    round.streak = 0;
-    round.missedCards.push(q.card);
-    playSound('wrong', state.soundEnabled);
-    updateExerciseInPlace();
-  }
-}
+// [v222 modularized -> js/modules/exercises-ui.js: submitVocabExerciseScramble]
 
 
-async function submitVocabExerciseEssay(rawVal) {
-  const round = ui.fcExerciseRound;
-  if (!round || round.finished) return;
-  const q = round.questions[round.index];
-  if (!q || q.answered || q.grading || q.type !== 'essay') return;
-  const val = String(rawVal || '').trim();
-  if (!val) {
-    showToast('⚠️ Hãy viết lại câu tiếng Anh trước khi chấm nhé!');
-    document.getElementById('fc-essay-input')?.focus();
-    return;
-  }
-  clearFcExAutoTimer();
-  q.userInput = val;
+// [v222 modularized -> js/modules/exercises-ui.js: submitVocabExerciseEssay]
 
-  // Layer 1: Instant local contraction + synonym grading
-  const local = evaluateEssayLocally(val, q.targetSentence);
-  let isCorrect = false;
-  let acceptedNoteVi = '';
-  let gradeReasonVi = '';
-  let betterVersion = '';
-  let usedLocalFallback = false;
-  let aiFallbackReason = '';
+// [v222 modularized -> js/modules/exercises-ui.js: regradeVocabExerciseEssayWithAi]
 
-  if (local.matched && local.correct) {
-    isCorrect = true;
-    acceptedNoteVi = local.noteVi;
-    gradeReasonVi = 'Đúng nghĩa và cấu trúc so với câu mẫu!';
-  } else {
-    // Layer 2: AI semantic grading (Gemini) for valid paraphrases, synonyms & natural grammar
-    const hasKey = typeof getSavedGeminiKey === 'function' && !!getSavedGeminiKey();
-    if (hasKey) {
-      q.grading = true;
-      updateExerciseInPlace();
-      const aiRes = await gradeEnglishSentenceTranslation({
-        targetVi: q.targetVi || q.card?.meaning || '',
-        referenceEn: q.targetSentence,
-        userEn: val,
-        targetWord: q.isFallbackSentence ? '' : (q.card?.word || '')
-      });
-      q.grading = false;
-      if (!aiRes.skipped) {
-        isCorrect = !!aiRes.correct;
-        acceptedNoteVi = aiRes.acceptedNoteVi || '';
-        gradeReasonVi = aiRes.reasonVi || '';
-        betterVersion = aiRes.betterVersion || '';
-      } else {
-        usedLocalFallback = true;
-        aiFallbackReason = aiRes.reason || 'AI chưa kịp phản hồi';
-        if (local.similarity >= 0.86) {
-          isCorrect = true;
-          acceptedNoteVi = 'Gần như trùng khớp hoàn toàn (chấp nhận khác biệt nhỏ về từ ngữ).';
-        } else {
-          gradeReasonVi = `AI chưa chấm được (${aiFallbackReason}) — đang so khớp tạm theo câu mẫu.`;
-        }
-      }
-    } else {
-      usedLocalFallback = true;
-      aiFallbackReason = 'Chưa có Gemini API Key';
-      if (local.similarity >= 0.86) {
-        isCorrect = true;
-        acceptedNoteVi = 'Gần như trùng khớp hoàn toàn (chấp nhận khác biệt nhỏ về từ ngữ).';
-      } else {
-        gradeReasonVi = 'Đang chấm bằng so khớp chữ (chưa có Gemini API Key trong Cài đặt).';
-      }
-    }
-  }
+// [v222 modularized -> js/modules/exercises-ui.js: advanceVocabExercise]
 
-  q.answered = true;
-  q.correct = isCorrect;
-  q.acceptedNoteVi = acceptedNoteVi;
-  q.gradeReasonVi = gradeReasonVi;
-  q.betterVersion = betterVersion;
-  q.usedLocalFallback = usedLocalFallback;
-  q.aiFallbackReason = aiFallbackReason;
+// [v222 modularized -> js/modules/exercises-ui.js: renderVocabExercises]
 
-  recordVocabExerciseOutcome(q, q.correct, round.mode);
-  if (q.correct) {
-    round.score++;
-    round.streak++;
-    round.bestStreak = Math.max(round.bestStreak, round.streak);
-    round.xpEarned += 20;
-    playSound('correct', state.soundEnabled);
-    awardXp(20);
-    updateExerciseInPlace();
-    // v214: No auto-speak after answering essay
-  } else {
-    round.streak = 0;
-    round.missedCards.push(q.card);
-    playSound('wrong', state.soundEnabled);
-    updateExerciseInPlace();
-  }
-}
+// [v222 modularized -> js/modules/exercises-ui.js: renderExercisesTab]
 
-async function regradeVocabExerciseEssayWithAi() {
-  const round = ui.fcExerciseRound;
-  if (!round || round.finished) return;
-  const q = round.questions[round.index];
-  if (!q || q.type !== 'essay' || !q.answered || q.grading) return;
-  const hasKey = typeof getSavedGeminiKey === 'function' && !!getSavedGeminiKey();
-  if (!hasKey) {
-    showToast('⚠️ Sếp cần nhập Gemini API Key trong Cài đặt (⚙️) để dùng não AI chấm lại nhé!');
-    return;
-  }
-  clearFcExAutoTimer();
-  q.grading = true;
-  updateExerciseInPlace();
-  const aiRes = await gradeEnglishSentenceTranslation({
-    targetVi: q.targetVi || q.card?.meaning || '',
-    referenceEn: q.targetSentence,
-    userEn: q.userInput || '',
-    targetWord: q.isFallbackSentence ? '' : (q.card?.word || '')
-  });
-  q.grading = false;
-  if (aiRes.skipped) {
-    q.aiFallbackReason = aiRes.reason || 'AI chưa kịp phản hồi';
-    q.gradeReasonVi = `AI vẫn chưa chấm được (${q.aiFallbackReason}). Sếp thử bấm lại sau vài giây nhé.`;
-    updateExerciseInPlace();
-    showToast(`⚠️ AI chưa phản hồi: ${q.aiFallbackReason}`);
-    return;
-  }
-  const wasCorrect = !!q.correct;
-  const nowCorrect = !!aiRes.correct;
-  q.correct = nowCorrect;
-  q.usedLocalFallback = false;
-  q.aiFallbackReason = '';
-  q.acceptedNoteVi = aiRes.acceptedNoteVi || (nowCorrect ? 'AI xác nhận đúng nghĩa & tự nhiên' : '');
-  q.gradeReasonVi = aiRes.reasonVi || (nowCorrect ? 'AI xác nhận câu viết đúng nghĩa!' : 'AI phát hiện điểm cần sửa trong câu.');
-  q.betterVersion = aiRes.betterVersion || '';
+// [v222 modularized -> js/modules/exercises-ui.js: renderFlashcards]
 
-  if (!wasCorrect && nowCorrect) {
-    round.score++;
-    round.streak++;
-    round.bestStreak = Math.max(round.bestStreak, round.streak);
-    round.xpEarned += 20;
-    const missIdx = round.missedCards.indexOf(q.card);
-    if (missIdx >= 0) round.missedCards.splice(missIdx, 1);
-    recordVocabExerciseOutcome(q, true, round.mode);
-    playSound('correct', state.soundEnabled);
-    awardXp(20);
-    showToast('✅ Não AI đã chấm lại: Chính xác! (+20 XP)');
-  } else if (wasCorrect && !nowCorrect) {
-    round.score = Math.max(0, round.score - 1);
-    round.streak = 0;
-    if (!round.missedCards.includes(q.card)) round.missedCards.push(q.card);
-    playSound('wrong', state.soundEnabled);
-    showToast('🧠 Não AI đã chấm lại xong!');
-  } else {
-    playSound(nowCorrect ? 'correct' : 'wrong', state.soundEnabled);
-    showToast('🧠 Não AI đã chấm lại & bổ sung giải thích!');
-  }
-  updateExerciseInPlace();
-}
+// [v222 modularized -> js/modules/exercises-ui.js: formatVocabPosVi]
 
-function advanceVocabExercise() {
-  clearFcExAutoTimer();
-  const round = ui.fcExerciseRound;
-  if (!round || round.finished) return;
-  if (round.index + 1 < round.questions.length) {
-    round.index++;
-    updateExerciseInPlace();
-    const nextQ = round.questions[round.index];
-    if (nextQ?.type === 'listen') {
-      speakEnglish(nextQ.card.word, state.speechRate || ENGLISH_SPEECH_RATE);
-    } else if (nextQ?.type === 'fill') {
-      document.getElementById('fc-ex-input')?.focus({ preventScroll: true });
-    }
-  } else {
-    round.finished = true;
-    if (round.score >= Math.ceil(round.questions.length * 0.7)) {
-      playSound('levelup', state.soundEnabled);
-      launchConfetti();
-    }
-    updateExerciseInPlace();
-  }
-}
+// [v222 modularized -> js/modules/vocab-ui.js: renderFlashcardInnerHtml]
 
-function renderVocabExercises(deck) {
-  if (!deck.length) {
-    return `<div class="card" style="text-align:center;padding:44px 20px;"><h3 style="margin:0 0 12px;">Không có từ nào khớp bộ lọc để tạo bài tập!</h3><button type="button" id="fc-reset-filter-btn" class="btn-3d btn-indigo btn-sm">Xem tất cả từ</button></div>`;
-  }
-  const activeMode = ['ai_exam', 'mastered_review', 'essay', 'smart_5m', 'dictation', 'shadowing', 'mini_b1'].includes(ui.fcExerciseMode) ? ui.fcExerciseMode : 'mix';
-  const masteredUniqueCount = getAllVocab().filter(v => getVocabStatus(v.id) === 'mastered').length;
-  const modes = [
-    { id: 'mix', label: '🎲 Hỗn hợp phản xạ' },
-    { id: 'essay', label: '✍️ Tự luận câu 100%' },
-    { id: 'mastered_review', label: `🧠 Từ đã thuộc (${masteredUniqueCount})` },
-    { id: 'ai_exam', label: '🎓 Đề thi AI (Live)' }
-  ];
+// [v222 modularized -> js/modules/vocab-ui.js: updateFlashcardInPlace]
 
-  const weakVocabCount = getWeakVocabItems(getAllVocab(), state.vocabMasteryStats || {}).length;
-  const analytics = ui.fcShowSkillStats ? computeSkillAndUnitWeaknesses(state.exerciseSkillStats || {}, state.exerciseUnitStats || {}) : null;
-  const statsPanelHtml = ui.fcShowSkillStats ? `
-    <div class="fc-ex-stats-panel" id="fc-ex-stats-panel">
-      <div class="fc-ex-stats-head">
-        <h4>📊 Thống kê kỹ năng &amp; Điểm yếu (${analytics.totalAttempts} lượt · Chuẩn ${analytics.overallAccuracy}%)</h4>
-        <button type="button" class="fc-ex-quick-pill" id="fc-ex-stats-close-btn">✕ Đóng</button>
-      </div>
-      ${analytics.skills.length ? `
-        <div class="fc-ex-stats-grid">
-          ${analytics.skills.map(sk => `
-            <div class="fc-ex-skill-row">
-              <div class="fc-ex-skill-top">
-                <span>${sk.icon} ${escapeHtml(sk.label)}</span>
-                <span>${sk.accuracyPct}% (${sk.correct}/${sk.total})</span>
-              </div>
-              <div class="fc-ex-skill-bar ${sk.accuracyPct < 70 ? 'is-weak' : ''}">
-                <span style="width:${sk.accuracyPct}%"></span>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      ` : '<p class="muted" style="margin:0;font-size:12.5px;">Chưa có dữ liệu lỗi theo kỹ năng — làm vài câu Bài tập để hệ thống tự tổng hợp điểm yếu nhé!</p>'}
-      ${analytics.topWeakUnits.length ? `
-        <div>
-          <div style="font-size:12px;font-weight:700;margin-bottom:6px;">🎯 Chủ điểm / Nhóm từ hay sai nhất:</div>
-          <div class="fc-ex-unit-chips">
-            ${analytics.topWeakUnits.map(u => `<span class="fc-ex-unit-chip">${escapeHtml(u.name)} · sai ${u.wrong} (${u.accuracyPct}%)</span>`).join('')}
-          </div>
-        </div>
-      ` : ''}
-      <div class="fc-ex-stats-exports">
-        <button type="button" class="fc-ex-quick-pill" id="fc-export-weak-csv-btn" ${weakVocabCount ? '' : 'disabled'}>📥 Xuất Từ hay sai CSV (${weakVocabCount})</button>
-        <button type="button" class="fc-ex-quick-pill" id="fc-export-weak-quizlet-btn" ${weakVocabCount ? '' : 'disabled'}>📋 Xuất cho Quizlet (${weakVocabCount})</button>
-      </div>
-    </div>` : '';
+// [v222 modularized -> js/modules/vocab-ui.js: renderFlashcardStage]
 
-  const modeBar = `
-    <div class="fc-ex-hub ${(ui.fcHubCollapsed ?? (typeof window !== 'undefined' && window.innerWidth <= 768)) ? 'is-collapsed' : ''}" role="region" aria-label="Phân loại chế độ bài tập">
-      <div class="fc-ex-hub-groups">
-        <div class="fc-ex-hub-group is-practice">
-          <div class="fc-ex-hub-label"><span class="fc-ex-hub-ico">⚡</span><span class="fc-ex-hub-title-txt">LUYỆN TẬP &amp; PHẢN XẠ</span></div>
-          <div class="fc-ex-hub-pills">
-            <button type="button" class="fc-ex-pill ${activeMode === 'mix' ? 'active' : ''}" data-fc-ex-mode="mix">🎲 Hỗn hợp phản xạ</button>
-            <button type="button" class="fc-ex-pill is-smart ${activeMode === 'smart_5m' ? 'active' : ''}" data-fc-ex-mode="smart_5m" title="Gom tự động 10 câu ưu tiên từ hay sai + SRS + tự luận ngắn (~5 phút)">⚡ Ôn nhanh 5p</button>
-          </div>
-        </div>
-        <div class="fc-ex-hub-group is-audio">
-          <div class="fc-ex-hub-label"><span class="fc-ex-hub-ico">🎧</span><span class="fc-ex-hub-title-txt">NGHE &amp; NÓI AI</span></div>
-          <div class="fc-ex-hub-pills">
-            <button type="button" class="fc-ex-pill ${activeMode === 'dictation' ? 'active' : ''}" data-fc-ex-mode="dictation" title="Nghe câu mẫu từ giọng AI và chép lại chính xác từng từ">🎧 Nghe chép</button>
-            <button type="button" class="fc-ex-pill ${activeMode === 'shadowing' ? 'active' : ''}" data-fc-ex-mode="shadowing" title="Nghe giọng AI mẫu rồi đọc nhại để chấm độ khớp phát âm">🎙️ Đọc nhại</button>
-          </div>
-        </div>
-        <div class="fc-ex-hub-group is-exam">
-          <div class="fc-ex-hub-label"><span class="fc-ex-hub-ico">🏆</span><span class="fc-ex-hub-title-txt">KIỂM TRA &amp; THI THỬ</span></div>
-          <div class="fc-ex-hub-pills">
-            <button type="button" class="fc-ex-pill ${activeMode === 'mini_b1' ? 'active' : ''}" data-fc-ex-mode="mini_b1" title="Thi thử Mini B1 bấm giờ 15 phút theo từng chặng Review (3 Unit)">🏆 Thi thử B1</button>
-            <button type="button" class="fc-ex-pill ${activeMode === 'ai_exam' ? 'active' : ''}" data-fc-ex-mode="ai_exam">🎓 Đề thi AI (Live)</button>
-          </div>
-        </div>
-        <div class="fc-ex-hub-group is-vocab">
-          <div class="fc-ex-hub-label"><span class="fc-ex-hub-ico">🧠</span><span class="fc-ex-hub-title-txt">TỪ VỰNG CHUYÊN SÂU</span></div>
-          <div class="fc-ex-hub-pills">
-            <button type="button" class="fc-ex-pill ${activeMode === 'mastered_review' ? 'active' : ''}" data-fc-ex-mode="mastered_review">🧠 Từ đã thuộc (${masteredUniqueCount})</button>
-            <button type="button" class="fc-ex-pill ${activeMode === 'weak_review' ? 'active' : ''}" data-fc-ex-mode="weak_review">⚠️ Từ hay sai (${weakVocabCount})</button>
-          </div>
-        </div>
-      </div>
-      <div class="fc-ex-hub-utils">
-        <button type="button" class="fc-ex-quick-pill ${ui.fcShowSkillStats ? 'active' : ''}" id="fc-ex-stats-toggle-btn" title="Xem thống kê lỗi theo từng kỹ năng và xuất từ hay sai">📊 Thống kê kỹ năng</button>
-        <button type="button" class="fc-ex-quick-pill is-collapse-toggle" id="fc-ex-hub-collapse-btn" aria-expanded="${ui.fcHubCollapsed ? 'false' : 'true'}" title="Thu gọn hoặc mở bảng chọn chế độ bài tập">${ui.fcHubCollapsed ? '▼ Mở chọn chế độ' : '▲ Thu gọn'}</button>
-        <button type="button" class="fc-ex-share-btn" id="fc-ex-copy-link-btn" title="Sao chép đường dẫn riêng mở thẳng trang Bài tập (#bai-tap)">🔗 Link riêng</button>
-      </div>
-    </div>
-    ${statsPanelHtml}`;
-
-  if (activeMode === 'ai_exam') {
-    return renderLiveAiExamPanel(modeBar, deck);
-  }
-  if (activeMode === 'dictation' || activeMode === 'shadowing' || activeMode === 'mini_b1') {
-    return renderBigUpdateModePanel(activeMode, modeBar, deck);
-  }
-
-  if (!ui.fcExerciseRound || ui.fcExerciseRound.mode !== activeMode || (!ui.fcExerciseRound.questions?.length && activeMode !== 'mastered_review' && activeMode !== 'weak_review')) {
-    ui.fcExerciseRound = createVocabExerciseRound(deck, activeMode);
-  }
-  const round = ui.fcExerciseRound;
-
-  if (activeMode === 'weak_review' && (!round || !round.questions?.length)) {
-    return `
-      <section class="card fc-ex-card stack-md">
-        ${modeBar}
-        <div class="empty-state" style="padding:28px 16px;">
-          <div style="font-size:38px;margin-bottom:8px;">🎉</div>
-          <h3>Chưa có từ hay sai nào!</h3>
-          <p class="muted" style="max-width:440px;margin:6px auto 14px;">Tuyệt vời! Bạn chưa bị sai lặp lại từ nào. Hãy luyện tiếp ở chế độ Hỗn hợp phản xạ để hệ thống tự lọc từ khó cho bạn.</p>
-          <button type="button" class="btn-3d btn-indigo btn-sm" data-fc-ex-mode="mix">🎲 Quay lại Hỗn hợp phản xạ</button>
-        </div>
-      </section>`;
-  }
-  if (activeMode === 'mastered_review' && (!round || !round.questions?.length)) {
-    return `
-      <section class="card fc-ex-card stack-md">
-        ${modeBar}
-        <div class="ai-exam-intro" style="text-align:center;padding:34px 20px;">
-          <div style="font-size:38px;margin-bottom:8px;">🧠</div>
-          <h3 style="margin:0 0 8px;">Chưa có từ nào trong mục Đã thuộc</h3>
-          <p class="muted" style="max-width:520px;margin:0 auto 16px;">Trả lời đúng liên tiếp <strong>5 lần</strong> ở mục <strong>Hỗn hợp phản xạ</strong> (tần suất xuất hiện sẽ tự giảm dần) hoặc đánh dấu <em>Đã thuộc</em> trong tab Từ vựng để mở khóa bài kiểm tra này.</p>
-          <button type="button" class="btn-3d btn-indigo btn-sm" data-fc-ex-mode="mix">🎲 Quay lại Hỗn hợp phản xạ</button>
-        </div>
-      </section>`;
-  }
-
-  if (round.finished) {
-    const total = round.questions.length;
-    const pct = total ? Math.round((round.score / total) * 100) : 0;
-    return `
-      <section class="card fc-ex-card stack-md">
-        ${modeBar}
-        <div class="fc-ex-summary">
-          <div class="fc-ex-score-ring">${round.score}<span>/${total}</span></div>
-          <div>
-            <h3>${pct >= 80 ? '🔥 Phản xạ xuất sắc!' : pct >= 50 ? '👍 Khá ổn, luyện thêm chút nữa!' : '💪 Cần ôn kỹ lại các từ vừa sai!'}</h3>
-            <p>Độ chính xác <strong>${pct}%</strong> · Chuỗi đúng dài nhất <strong>${round.bestStreak}</strong> · Thưởng <strong>+${round.xpEarned} XP</strong></p>
-          </div>
-        </div>
-        ${round.missedCards.length ? `
-          <div class="fc-ex-missed">
-            <h4>⚠️ Từ cần xem lại (${round.missedCards.length} từ)</h4>
-            <div class="fc-ex-missed-list">
-              ${round.missedCards.map(c => {
-                if (c.prompt && Array.isArray(c.options)) {
-                  const ans = c.options[c.answer];
-                  const fullSent = c.prompt.replace(/_{3,}/g, ans);
-                  return `
-                    <div class="fc-ex-missed-row">
-                      <div>
-                        <span class="badge badge-amber">${escapeHtml(c.tag)}</span>
-                        <strong class="en-text">${escapeHtml(ans)}</strong>
-                        <span class="fc-ex-missed-vi">— ${escapeHtml(c.tip)}</span>
-                      </div>
-                      <button type="button" class="icon-btn" data-speak="${escapeHtml(fullSent)}" aria-label="Nghe lại câu mẫu"><i data-lucide="volume-2" width="16" height="16"></i></button>
-                    </div>`;
-                }
-                return `
-                  <div class="fc-ex-missed-row">
-                    <div>
-                      <strong class="en-text">${escapeHtml(c.word)}</strong>
-                      <span class="badge badge-indigo">STT ${c.displayNo || c.parentId}</span>
-                      <span class="fc-ex-missed-vi">— ${escapeHtml(c.meaning)}</span>
-                    </div>
-                    <button type="button" class="icon-btn" data-speak="${escapeHtml(c.word)}" aria-label="Nghe lại ${escapeHtml(c.word)}"><i data-lucide="volume-2" width="16" height="16"></i></button>
-                  </div>`;
-              }).join('')}
-            </div>
-          </div>` : ''}
-        <div class="fc-ex-actions">
-          <button type="button" class="btn-3d btn-green" id="fc-ex-new-round">🔄 Làm bộ mới (20–30 câu)</button>
-          ${round.missedCards.length ? '<button type="button" class="btn-3d btn-amber" id="fc-ex-retry-missed">🎯 Ôn lại các từ vừa sai</button>' : ''}
-        </div>
-      </section>`;
-  }
-
-  const q = round.questions[round.index];
-  const card = q.card;
-  const pct = Math.round(((round.index + 1) / round.questions.length) * 100);
-  const typeTag = q.type === 'exam' ? `🎓 ${q.examItem.tag}`
-    : q.type === 'error' ? `🔎 ${q.errorItem.tag}`
-    : q.type === 'essay' ? '✍️ Tự luận viết câu 100%'
-    : q.type === 'scramble' ? '🧩 Ghép câu phản xạ'
-    : q.type === 'en2vi' ? '🇬🇧→🇻🇳 Chọn nghĩa tiếng Việt'
-    : q.type === 'vi2en' ? '🇻🇳→🇬🇧 Chọn từ tiếng Anh'
-    : q.type === 'fill' ? '⚡ Điền từ nhanh vào ngữ cảnh'
-    : '🎧 Nghe phát âm & Chọn đáp án';
-
-  const hintText = (() => {
-    const target = String(q.expectedAnswer || card.word || '').trim();
-    if (!target) return '';
-    return target.split(' ').map(w => w.length <= 2 ? w[0] + '_' : w[0] + ' ' + '_ '.repeat(Math.max(1, w.length - 2)) + w[w.length - 1]).join('   ');
-  })();
-
-  return `
-    <section class="card fc-ex-card stack-md">
-      ${modeBar}
-      <div class="fc-ex-meta">
-        <span>Câu <strong>${round.index + 1} / ${round.questions.length}</strong>${q.type === 'exam' ? ` · <span class="badge badge-indigo" title="Mỗi lượt bốc ngẫu nhiên 20–30 câu từ toàn bộ ngân hàng đề">Ngẫu nhiên từ kho ${IELTS_TOEIC_DRILLS.length} câu</span>` : q.type === 'error' ? ` · <span class="badge badge-indigo" title="Mỗi lượt bốc ngẫu nhiên từ toàn bộ ngân hàng sửa lỗi">Ngẫu nhiên từ kho ${ERROR_SPOT_DRILLS.length} câu</span>` : card.isIdiomCard ? ` · <span class="badge badge-amber">✨ Thành ngữ #${card.idiomNum}</span>` : ` · <span class="badge badge-indigo">STT ${card.displayNo || card.parentId}</span>`}</span>
-        <div class="fc-ex-meta-right">
-          ${activeMode === 'smart_5m' ? '<span class="badge badge-amber">⚡ Phiên 5 phút</span>' : ''}
-          <span class="badge badge-sky">${typeTag}</span>
-          ${(() => {
-            if (!card || q.type === 'exam' || q.type === 'error' || card.isIdiomCard) return '';
-            const st = getVocabMasteryStat(card.parentId ?? card.id);
-            if (activeMode === 'mastered_review') {
-              const cls = st.masteredReviewWrongs >= 2 ? 'badge-amber' : 'badge-indigo';
-              return `<span class="badge ${cls}" title="Sai quá 3 lần từ lúc vào Đã thuộc sẽ tự quay lại Chưa thuộc">🧠 Sai đã thuộc: ${st.masteredReviewWrongs}/${MASTERED_MAX_ALLOWED_WRONGS}</span>`;
-            }
-            if (st.correctStreak > 0) {
-              return `<span class="badge badge-indigo" title="Trả lời đúng 5 lần liên tiếp sẽ tự động đưa vào Đã thuộc">📈 Chuỗi từ: ${st.correctStreak}/${AUTO_MASTER_STREAK_TARGET}</span>`;
-            }
-            return '';
-          })()}
-          <span class="badge badge-green">Đúng: ${round.score}</span>
-          ${round.streak >= 2 ? `<span class="badge badge-amber">🔥 Combo x${round.streak}</span>` : ''}
-        </div>
-      </div>
-      <div class="progress-track" style="height:9px;background:var(--border);"><div class="progress-fill" style="width:${pct}%"></div></div>
-
-      <div class="fc-ex-prompt">
-        ${q.type === 'exam' ? `
-          <div class="fc-ex-prompt-kicker">Dạng bài hay gặp trong đề thi IELTS / TOEIC:</div>
-          <div class="fc-ex-cloze en-text">${renderExamPromptHtml(q)}</div>
-        ` : q.type === 'error' ? `
-          <div class="fc-ex-prompt-kicker">Tìm chỗ sai & cách sửa đúng trong câu sau:</div>
-          <div class="fc-ex-cloze en-text">${escapeHtml(q.errorItem.prompt)}</div>
-        ` : q.type === 'essay' ? `
-          <div class="fc-ex-prompt-kicker">Viết lại câu tiếng Việt sau bằng tiếng Anh hoàn chỉnh (chấp nhận viết tắt & từ đồng nghĩa):</div>
-          <div class="fc-ex-prompt-main">${q.targetVi ? escapeHtml(q.targetVi) : (q.viPending ? '⏳ Đang tự dịch nghĩa câu ví dụ...' : `Viết một câu tiếng Anh dùng từ "${escapeHtml(card.word || '')}"`)}</div>
-          ${q.hintShown && !q.answered ? `<div class="fc-ex-hint-pill">💡 Gợi ý nhẹ: <strong>${escapeHtml(q.lightHint)}</strong></div>` : ''}
-        ` : q.type === 'scramble' ? `
-          <div class="fc-ex-prompt-kicker">Bấm ghép tất cả ${q.poolTokens.length} từ bên dưới thành câu tiếng Anh hoàn chỉnh:</div>
-          <div class="fc-ex-prompt-main">${q.targetVi ? escapeHtml(q.targetVi) : (q.viPending ? '⏳ Đang tự dịch nghĩa câu ví dụ...' : `Ghép câu có chứa từ "${escapeHtml(card.word || '')}"`)}</div>
-          ${(!q.targetVi && card.meaning) ? `<div class="fc-ex-prompt-sub"><span>Từ trọng tâm: <strong class="en-text">${escapeHtml(card.word || '')}</strong> — ${escapeHtml(card.meaning)}</span></div>` : ''}
-        ` : q.type === 'en2vi' ? `
-          <div class="fc-ex-prompt-kicker">Từ tiếng Anh này có nghĩa là gì?</div>
-          <div class="fc-ex-prompt-main en-text">${escapeHtml(card.word)}</div>
-          <div class="fc-ex-prompt-sub">
-            <span class="vocab-pos-pill">${escapeHtml(card.pos)}</span>
-            ${card.ipa ? `<span class="fc-ipa" style="margin:0;">${escapeHtml(card.ipa)}</span>` : ''}
-            <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(card.word)}" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}"><i data-lucide="volume-2" width="15" height="15"></i> Nghe</button>
-            <button type="button" class="fc-ex-slow-btn" data-speak="${escapeHtml(card.word)}" data-speak-rate="0.75" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}" title="Nghe chậm 0.75x rõ nối âm">🐢 0.75x</button>
-          </div>
-        ` : q.type === 'vi2en' ? `
-          <div class="fc-ex-prompt-kicker">Chọn từ/cụm tiếng Anh đúng cho nghĩa sau:</div>
-          <div class="fc-ex-prompt-main">${escapeHtml(card.meaning)}</div>
-          <div class="fc-ex-prompt-sub"><span class="vocab-pos-pill">${escapeHtml(card.pos)}</span></div>
-        ` : q.type === 'listen' ? `
-          <div class="fc-ex-prompt-kicker">Nghe kỹ giọng AI và chọn đúng từ + nghĩa tương ứng:</div>
-          <div class="fc-ex-listen-row">
-            <button type="button" class="btn-3d btn-sky" data-speak="${escapeHtml(card.word)}" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}"><i data-lucide="volume-2" width="18" height="18"></i> Nghe phát âm (phím S)</button>
-            <button type="button" class="fc-ex-slow-btn" data-speak="${escapeHtml(card.word)}" data-speak-rate="0.75" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}" title="Nghe chậm 0.75x để bắt rõ nối âm">🐢 Nghe chậm 0.75x</button>
-          </div>
-          ${q.answered && !q.correct ? `<div class="fc-ex-prompt-sub"><strong class="en-text">${escapeHtml(card.word)}</strong> ${card.ipa ? `<span>${escapeHtml(card.ipa)}</span>` : ''}</div>` : ''}
-        ` : `
-          <div class="fc-ex-prompt-kicker">${q.maskedSentence ? 'Điền từ tiếng Anh thích hợp vào chỗ trống:' : 'Gõ nhanh từ tiếng Anh tương ứng với nghĩa sau:'}</div>
-          ${q.maskedSentence
-            ? `<div class="fc-ex-cloze en-text">${renderClozeSentenceHtml(q)}</div>`
-            : `<div class="fc-ex-prompt-main">${escapeHtml(card.meaning)}</div>
-               <div class="fc-ex-cloze fc-ex-cloze-standalone en-text">${renderClozeBlankSlots(q.expectedAnswer, q.userInput, q.answered, q.correct)}</div>`}
-          <div class="fc-ex-prompt-sub">
-            <span class="vocab-pos-pill">${escapeHtml(card.pos)}</span>
-            ${formatClozeLengthMeta(q.expectedAnswer) ? `<span class="fc-cloze-len-pill">${escapeHtml(formatClozeLengthMeta(q.expectedAnswer))}</span>` : ''}
-            <span>Nghĩa: <strong>${escapeHtml(card.meaning)}</strong></span>
-            ${card.exampleVi && q.maskedSentence ? `<span class="fc-ex-cloze-vi">(${escapeHtml(card.exampleVi)})</span>` : ''}
-          </div>
-          ${q.hintShown && !q.answered ? `<div class="fc-ex-hint-pill">💡 Gợi ý mặt chữ: <strong class="en-text">${escapeHtml(hintText)}</strong></div>` : ''}
-        `}
-      </div>
-
-      ${q.type === 'essay' ? `
-        <form id="fc-ex-essay-form" class="fc-essay-wrap">
-          <textarea id="fc-essay-input" class="input-field en-text fc-essay-textarea" rows="1" placeholder="Viết câu tiếng Anh tại đây... (Enter nộp · Shift+Enter xuống dòng)" autocomplete="off" ${q.answered || q.grading ? 'disabled' : ''}>${escapeHtml(q.userInput || '')}</textarea>
-          ${!q.answered ? `
-            <div class="fc-sc-actions">
-              <button type="button" class="btn-3d btn-white btn-sm" id="fc-ex-hint-btn" ${q.grading ? 'disabled' : ''}>💡 Gợi ý nhẹ</button>
-              <button type="submit" class="btn-3d btn-green" id="fc-essay-check-btn" ${q.grading ? 'disabled' : ''}>${q.grading ? '⏳ AI đang chấm...' : 'Chấm câu tự luận (+20 XP)'}</button>
-            </div>
-          ` : ''}
-        </form>
-      ` : q.type === 'fill' ? `
-        <form id="fc-ex-fill-form" class="fc-ex-fill-row">
-          <input id="fc-ex-input" class="input-field en-text" type="text" placeholder="Gõ từ tiếng Anh tại đây..." autocomplete="off" value="${escapeHtml(q.userInput || '')}" ${q.answered ? 'disabled' : ''}>
-          ${!q.answered ? `
-            <button type="button" class="btn-3d btn-white btn-sm" id="fc-ex-hint-btn">💡 Gợi ý</button>
-            <button type="submit" class="btn-3d btn-green">Kiểm tra</button>
-          ` : ''}
-        </form>
-      ` : q.type === 'scramble' ? `
-        <div class="fc-sc-wrap">
-          <div class="fc-sc-dropzone ${q.answered ? (q.correct ? 'is-ok' : 'is-bad') : ''}">
-            ${q.pickedTokenIds.length
-              ? q.pickedTokenIds.map((tid, pos) => {
-                  const tok = q.poolTokens.find(t => t.id === tid);
-                  return `<button type="button" class="fc-sc-chip is-picked en-text" data-fc-sc-unpick="${pos}" ${q.answered ? 'disabled' : ''}>${escapeHtml(tok?.text || '')}</button>`;
-                }).join('')
-              : '<span class="fc-sc-placeholder">Bấm vào từng từ bên dưới để ghép thành câu...</span>'}
-          </div>
-          <div class="fc-sc-bank">
-            ${q.poolTokens.map(tok => {
-              const used = q.pickedTokenIds.includes(tok.id);
-              return `<button type="button" class="fc-sc-chip en-text ${used ? 'is-used' : ''}" data-fc-sc-pick="${tok.id}" ${used || q.answered ? 'disabled' : ''}>${escapeHtml(tok.text)}</button>`;
-            }).join('')}
-          </div>
-          ${!q.answered ? `
-            <div class="fc-sc-actions">
-              <button type="button" class="btn-3d btn-white btn-sm" id="fc-sc-clear-btn">↺ Xóa chọn</button>
-              <button type="button" class="btn-3d btn-green" id="fc-sc-check-btn">Kiểm tra câu (${q.pickedTokenIds.length}/${q.poolTokens.length})</button>
-            </div>
-          ` : ''}
-        </div>
-      ` : `
-        <div class="fc-ex-options">
-          ${q.options.map((opt, idx) => {
-            let cls = 'fc-ex-opt';
-            if (q.answered) {
-              if (opt.isCorrect) cls += ' is-correct';
-              else if (idx === q.selectedIdx) cls += ' is-wrong';
-            }
-            return `
-              <button type="button" class="${cls}" data-fc-ex-opt="${idx}" ${q.answered ? 'disabled' : ''}>
-                <span class="fc-ex-opt-key">${idx + 1}</span>
-                <span class="fc-ex-opt-text ${q.type === 'vi2en' || q.type === 'exam' || q.type === 'error' ? 'en-text' : ''}">${escapeHtml(opt.label)}</span>
-              </button>`;
-          }).join('')}
-        </div>
-      `}
-
-      ${q.answered ? `
-        <div class="fc-ex-feedback ${q.correct ? 'ok' : 'bad'}">
-          <div class="fc-ex-feedback-head">
-            <strong>${q.correct ? (q.acceptedNoteVi ? `✅ Chính xác! <span style="font-weight:600;font-size:12.5px;">(${escapeHtml(q.acceptedNoteVi)})</span>` : '✅ Chính xác!') : `❌ Chưa đúng — Câu mẫu: ${escapeHtml(q.type === 'exam' ? q.examItem.options[q.examItem.answer] : q.type === 'error' ? q.errorItem.options[q.errorItem.answer] : (q.type === 'scramble' || q.type === 'essay') ? q.targetSentence : q.type === 'fill' ? q.expectedAnswer : q.type === 'en2vi' ? card.meaning : card.word)}`}</strong>
-            <button type="button" class="icon-btn" data-speak="${escapeHtml((q.type === 'essay' || q.type === 'scramble') ? (q.targetSentence || card.example || card.word) : (card.example || card.word))}" aria-label="Nghe ví dụ"><i data-lucide="volume-2" width="16" height="16"></i></button>
-          </div>
-          ${card.example ? `<div class="en-text" style="font-style:italic;font-size:13px;">"${escapeHtml(card.example)}"${card.exampleVi ? ` <span style="font-style:normal;color:var(--indigo-text);font-weight:700;">→ ${escapeHtml(card.exampleVi)}</span>` : ''}</div>` : ''}
-          ${q.type === 'essay' && q.gradeReasonVi ? `<div style="font-size:12.5px;margin-top:4px;font-weight:600;">🧠 ${escapeHtml(q.gradeReasonVi)}</div>` : ''}${q.type === 'essay' && q.betterVersion ? `<div style="font-size:12.5px;margin-top:3px;">✨ Cách viết tự nhiên hơn: <strong class="en-text">${escapeHtml(q.betterVersion)}</strong></div>` : ''}${card.tip ? `<div style="font-size:12.5px;margin-top:3px;">💡 ${escapeHtml(card.tip)}</div>` : ''}${q.type === 'essay' && q.usedLocalFallback ? `<div class="fc-essay-regrade-row"><button type="button" id="fc-essay-regrade-ai-btn" class="fc-essay-regrade-btn" ${q.grading ? 'disabled' : ''}>${q.grading ? '⏳ Đang chấm bằng não AI...' : '🧠 Chấm lại bằng não AI'}</button></div>` : ''}
-        </div>
-        <div class="fc-ex-actions">
-          <button type="button" class="btn-3d btn-green" id="fc-ex-next-btn">${round.index + 1 < round.questions.length ? 'Câu tiếp theo →' : 'Xem kết quả tổng kết →'}</button>
-        </div>
-      ` : ''}
-    </section>`;
-}
-
-function renderExercisesTab() {
-  const allVocab = getAllVocab();
-  const deck = expandVocabToSenseItems(allVocab);
-  return `
-    <div class="stack-lg fade-in">
-      ${renderTabHeroBanner({
-        character: 'bino',
-        theme: 'indigo',
-        eyebrow: '📝 BÀI TẬP PHẢN XẠ & LUYỆN THI',
-        title: `Bài Tập Phản Xạ Tiếng Anh (${deck.length} từ · ${IELTS_TOEIC_DRILLS.length} câu IELTS/TOEIC)`,
-        desc: 'Luyện phản xạ giao tiếp qua trắc nghiệm Anh–Việt, Việt–Anh, điền từ nhanh, nghe chọn và mục luyện dạng bẫy hay gặp trong IELTS, TOEIC.'
-      })}
-      <div id="exercise-stage-host">${renderVocabExercises(deck)}</div>
-    </div>
-  `;
-}
-
-function renderFlashcards() {
-  const allVocab = getAllVocab();
-  const filtered = getFilteredVocab();
-  const deck = expandVocabToSenseItems(filtered);
-  if (ui.fcIndex >= deck.length) ui.fcIndex = Math.max(0, deck.length - 1);
-  const current = deck[ui.fcIndex] || null;
-  const pct = deck.length ? Math.round(((ui.fcIndex + 1) / deck.length) * 100) : 0;
-
-  return `
-    <div class="stack-lg fade-in">
-      ${renderTabHeroBanner({
-        character: 'flashy',
-        theme: 'amber',
-        eyebrow: '⭐ FLASHY · THẺ LẬT DỌC ÊM MẮT KHÔNG GIẬT',
-        title: `Kho Từ Vựng Trọng Tâm (${allVocab.length} từ · ${expandVocabToSenseItems(allVocab).length} nghĩa)`,
-        desc: 'Từ có nhiều nghĩa/từ loại được giữ gọn 1 STT trong danh sách, nhưng tách thành các thẻ & câu hỏi độc lập kèm gợi ý loại từ khi lật thẻ!'
-      })}
-      <section class="card card-compact fc-command-bar-v94">
-        <div class="fc-cmd-row fc-cmd-top">
-          <div class="fc-cmd-left">
-            <div class="segmented fc-seg-v94">
-              <button type="button" class="seg-btn ${ui.fcView !== 'table' ? 'active' : ''}" data-fc-view="cards">🃏 Lật thẻ SRS (${deck.length})</button>
-              <button type="button" class="seg-btn ${ui.fcView === 'table' ? 'active' : ''}" data-fc-view="table">📋 Danh sách (${allVocab.length})</button>
-            </div>
-          </div>
-          <div class="fc-cmd-right">
-            <select id="fc-status-select" class="select-field fc-select-v94" aria-label="Lọc trạng thái thuộc">
-              <option value="all" ${ui.fcStatus === 'all' ? 'selected' : ''}>Mọi trạng thái</option>
-              <option value="new" ${ui.fcStatus === 'new' ? 'selected' : ''}>Chưa thuộc</option>
-              <option value="learning" ${ui.fcStatus === 'learning' ? 'selected' : ''}>Đang nhớ</option>
-              <option value="mastered" ${ui.fcStatus === 'mastered' ? 'selected' : ''}>Đã thuộc</option>
-              <option value="weak" ${ui.fcStatus === 'weak' ? 'selected' : ''}>⚠️ Từ hay sai (${getAllVocab().filter(v => { const m = getVocabMasteryStat(v.id); return (Number(m.totalWrong) || 0) > 0 || (Number(m.masteredReviewWrongs) || 0) > 0; }).length})</option>
-            </select>
-            <select id="fc-sort-select" class="select-field fc-select-v94" title="Sắp xếp thứ tự từ vựng">
-              <option value="newest" ${ui.fcSort === 'newest' ? 'selected' : ''}>🆕 Mới nhất → Cũ nhất</option>
-              <option value="oldest" ${ui.fcSort === 'oldest' ? 'selected' : ''}>🔢 Cũ nhất → Mới nhất</option>
-            </select>
-          </div>
-        </div>
-        <div class="fc-cmd-divider" aria-hidden="true"></div>
-        <div class="fc-cmd-row fc-cmd-bottom">
-          <div class="fc-cmd-left">
-            <span class="fc-voice-pill">🇺🇸 Giọng Anh–Mỹ · <strong>${state.speechRate || ENGLISH_SPEECH_RATE}x</strong></span>
-            ${ui.fcView !== 'table' ? '<button type="button" id="fc-shuffle-btn" class="btn-3d btn-white btn-sm fc-act-subtle"><i data-lucide="shuffle" width="14" height="14"></i> Trộn thẻ</button>' : ''}
-            
-          </div>
-          <div class="fc-cmd-right">
-            ${ui.fcStatus === 'weak' ? '<button type="button" id="fc-export-weak-csv-btn" class="btn-3d btn-white btn-sm fc-act-subtle" title="Xuất danh sách từ hay sai ra file CSV">📥 CSV</button><button type="button" id="fc-export-weak-quizlet-btn" class="btn-3d btn-white btn-sm fc-act-subtle" title="Xuất danh sách từ hay sai chuẩn Quizlet">📋 Quizlet</button>' : ''}
-            <button type="button" id="open-add-word-btn" class="btn-3d btn-green btn-sm fc-act-primary"><i data-lucide="plus" width="15" height="15"></i> Thêm từ mới</button>
-          </div>
-        </div>
-      </section>
-      ${ui.fcView === 'table' ? renderVocabTable(filtered) : renderFlashcardStage(current, deck.length, pct)}
-    </div>
-  `;
-}
-
-function formatVocabPosVi(pos) {
-  const raw = String(pos || '').trim();
-  const low = raw.toLowerCase();
-  const map = {
-    'v': 'v. / động từ',
-    'v.': 'v. / động từ',
-    'n': 'n. / danh từ',
-    'n.': 'n. / danh từ',
-    'adj': 'adj. / tính từ',
-    'adj.': 'adj. / tính từ',
-    'adv': 'adv. / trạng từ',
-    'adv.': 'adv. / trạng từ',
-    'prep': 'prep. / giới từ',
-    'conj': 'conj. / liên từ',
-    'phr': 'phr. / cụm từ',
-    'phr v': 'phr.v / cụm động từ',
-    'idiom': 'idiom / thành ngữ'
-  };
-  return map[low] || raw || 'từ vựng';
-}
-
-function renderFlashcardInnerHtml(card) {
-  const st = getVocabStatus(card.parentId ?? card.id);
-  const srsMeta = st === 'mastered'
-    ? { ratio: '3/3', pct: 100, label: 'Thuộc', cls: 'is-mastered' }
-    : st === 'learning'
-      ? { ratio: '2/3', pct: 66, label: 'Đang nhớ', cls: 'is-learning' }
-      : { ratio: '0/3', pct: 14, label: 'Mới học', cls: 'is-new' };
-  const posFull = formatVocabPosVi(card.pos);
-  const unitLabel = card.unit ? escapeHtml(card.unit) : 'Destination B1';
-  const senseTag = card.isMultiSense ? ` · Nghĩa ${card.senseIdx + 1}/${card.senseCount}` : '';
-  return `
-    <div class="flashcard-inner ${ui.fcFlipped ? 'flipped' : ''}">
-      <div class="flashcard-face flashcard-front is-v189-front">
-        <div class="fc-v189-top">
-          <div class="fc-v189-pills">
-            <span class="fc-v189-badge">STT ${card.displayNo || card.parentId} · ${unitLabel}${senseTag}</span>
-          </div>
-          <div class="fc-srs-ring-wrap ${srsMeta.cls}" title="Mức ghi nhớ SRS: ${srsMeta.label}">
-            <div class="fc-srs-ring" style="--srs-pct:${srsMeta.pct}%;">
-              <span>${srsMeta.ratio}</span>
-            </div>
-            <small>${srsMeta.label}</small>
-          </div>
-        </div>
-
-        <div class="fc-v189-front-body">
-          <div class="fc-word fc-v189-word en-text">${escapeHtml(card.word)}</div>
-          <div class="fc-v189-meta-row">
-            ${card.ipa ? `<span class="fc-ipa fc-v189-ipa">${escapeHtml(card.ipa)}</span>` : ''}
-            <span class="fc-v189-pos-pill">${escapeHtml(posFull)}</span>
-          </div>
-        </div>
-
-        <div class="fc-v189-bottom-bar">
-          <div class="fc-v189-audio-group">
-            <button type="button" class="btn-3d btn-sky fc-v189-audio-btn" data-speak="${escapeHtml(card.word)}" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}">🔊 Giọng AI chuẩn</button>
-            <button type="button" class="fc-v189-slow-btn" data-speak="${escapeHtml(card.word)}" data-speak-rate="0.75" data-speak-ipa="${escapeHtml(card.ipa || '')}" data-speak-pos="${escapeHtml(card.pos || '')}" title="Nghe chậm 0.75x">🐢 0.75x</button>
-          </div>
-          <span class="fc-v189-flip-hint">⇅ Chạm để lật dọc</span>
-        </div>
-      </div>
-
-      <div class="flashcard-face flashcard-back is-v189-back">
-        <div class="fc-v189-top">
-          <span class="fc-v189-back-pill">💡 Nghĩa &amp; Ví dụ</span>
-          <div style="display:flex;align-items:center;gap:10px;">
-            <button type="button" class="fc-v189-back-audio" data-speak="${escapeHtml(card.example || card.word)}">🔊 Nghe ví dụ</button>
-            <span class="fc-v189-flip-hint is-light">⇅ Lật lại</span>
-          </div>
-        </div>
-
-        <div class="fc-v189-back-body">
-          <div class="fc-v189-back-word-row">
-            <span class="fc-v189-back-word en-text">${escapeHtml(card.word)}</span>
-            <span class="fc-v189-back-pos">${escapeHtml(card.pos || '')}</span>
-          </div>
-          <div class="fc-v189-back-meaning">${escapeHtml(card.meaning)}</div>
-          ${card.example ? `
-            <div class="fc-v189-example-box">
-              <div class="fc-v189-ex-en en-text">"${escapeHtml(card.example)}"</div>
-              ${card.exampleVi ? `<div class="fc-v189-ex-vi">→ ${escapeHtml(card.exampleVi)}</div>` : ''}
-            </div>
-          ` : ''}
-          ${card.tip ? `<div class="fc-v189-tip-line">✨ Mẹo nhớ: ${escapeHtml(card.tip)}</div>` : ''}
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function updateFlashcardInPlace(direction = 'next') {
-  lastSpeechContextKey = speechContextKey();
-  const list = getFlashcardDeck();
-  if (!list.length) { render(); return; }
-  if (ui.fcIndex >= list.length) ui.fcIndex = 0;
-  const card = list[ui.fcIndex];
-  const zone = document.getElementById('flashcard-flip-zone');
-  if (!zone) { render(); return; }
-
-  const pct = Math.round(((ui.fcIndex + 1) / list.length) * 100);
-  const counterEl = document.getElementById('fc-counter-label');
-  if (counterEl) {
-    counterEl.innerHTML = `Thẻ <strong>${ui.fcIndex + 1} / ${list.length}</strong> · ${escapeHtml(card.unit || 'Tự thêm')}`;
-    counterEl.title = card.unit || 'Tự thêm';
-  }
-  const progEl = document.getElementById('fc-progress-fill');
-  if (progEl) progEl.style.width = `${pct}%`;
-
-  zone.innerHTML = renderFlashcardInnerHtml(card);
-  zone.classList.remove('fc-slide-next', 'fc-slide-prev');
-  void zone.offsetWidth;
-  zone.classList.add(direction === 'prev' ? 'fc-slide-prev' : 'fc-slide-next');
-
-  const realWordId = String(card.parentId ?? card.id);
-  document.querySelectorAll('[data-srs-rate]').forEach(btn => { btn.dataset.cardId = realWordId; });
-  const editBtn = document.getElementById('fc-edit-current-btn');
-  if (editBtn) editBtn.dataset.editWord = realWordId;
-  const delBtn = document.getElementById('fc-delete-current-btn');
-  if (delBtn) delBtn.dataset.deleteWord = realWordId;
-  const prevBtn = document.getElementById('fc-prev-btn');
-  if (prevBtn) prevBtn.disabled = ui.fcIndex <= 0;
-
-  updateHeaderStats();
-  refreshIcons();
-}
-
-function renderFlashcardStage(card, total, pct) {
-  if (!card) {
-    return `<div class="card" style="text-align:center;padding:44px 20px;"><h3 style="margin:0 0 12px;">Không có thẻ nào khớp bộ lọc!</h3><button type="button" id="fc-reset-filter-btn" class="btn-3d btn-indigo btn-sm">Xem tất cả từ</button></div>`;
-  }
-  const realWordId = card.parentId ?? card.id;
-  return `
-    <div class="flashcard-stage is-v189-stage stack-md">
-      <div class="fc-stage-topbar">
-        <span id="fc-counter-label" class="fc-stage-counter" title="${escapeHtml(card.unit || 'Tự thêm')}">Thẻ <strong>${ui.fcIndex + 1} / ${total}</strong> · ${escapeHtml(card.unit || 'Tự thêm')}</span>
-        <span class="fc-stage-shortcuts">Space / ↓: lật · ↑: nghe từ / ví dụ · ←/→: chuyển thẻ · 1/2/3: đánh giá</span>
-      </div>
-      <div class="progress-track" style="height:8px;background:rgba(255,255,255,0.65);"><div id="fc-progress-fill" class="progress-fill" style="width:${pct}%"></div></div>
-      <div class="fc-deck-carousel">
-        <button type="button" id="fc-prev-btn" class="fc-side-arrow is-prev" aria-label="Thẻ trước" title="Thẻ trước (←)" ${ui.fcIndex <= 0 ? 'disabled' : ''}>‹</button>
-        <div class="perspective-scene fc-stacked-deck" id="flashcard-flip-zone">
-          ${renderFlashcardInnerHtml(card)}
-        </div>
-        <button type="button" id="fc-next-btn" class="fc-side-arrow is-next" aria-label="Thẻ sau" title="Thẻ sau (→)">›</button>
-      </div>
-      <div class="srs-grid is-v189-3d">
-        <button type="button" class="fc-srs-btn is-forgot" data-srs-rate="new" data-card-id="${realWordId}">
-          <strong>😟 Quên</strong>
-          <small>1 · Ôn lại ngay</small>
-        </button>
-        <button type="button" class="fc-srs-btn is-hard" data-srs-rate="learning" data-card-id="${realWordId}">
-          <strong>😐 Hơi nhớ</strong>
-          <small>2 · +5 XP · Ôn sớm</small>
-        </button>
-        <button type="button" class="fc-srs-btn is-good" data-srs-rate="mastered" data-card-id="${realWordId}">
-          <strong>✅ Thuộc lòng</strong>
-          <small>3 · +10 XP · Đã thuộc</small>
-        </button>
-      </div>
-      <div class="fc-v189-tools-row">
-        <button type="button" id="fc-edit-current-btn" class="btn-3d btn-white btn-sm" data-edit-word="${realWordId}">✏️ Sửa từ</button>
-        <button type="button" id="fc-delete-current-btn" class="btn-3d btn-white btn-sm" style="color:var(--rose-text);" data-delete-word="${realWordId}" title="Đã thuộc và không muốn ôn lại từ này nữa">🗑️ Xóa khỏi ôn</button>
-      </div>
-    </div>
-  `;
-}
-
-function renderVocabTable(list) {
-  return `
-    <div class="stack-md">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <input id="fc-search-input" class="input-field" style="flex:1;min-width:220px;" placeholder="🔎 Tìm từ tiếng Anh, nghĩa tiếng Việt..." value="${escapeHtml(ui.fcSearch)}">
-        <span class="badge badge-indigo">Hiển thị ${list.length} từ (${expandVocabToSenseItems(list).length} nghĩa)</span>
-      </div>
-      <div class="table-wrap">
-        <table class="vocab-table">
-          <thead><tr><th style="width:62px;">STT</th><th style="min-width:185px;">Từ vựng</th><th>Nghĩa, Ví dụ & Mẹo nhớ</th><th style="width:195px;">Trạng thái & Sửa / Xóa</th></tr></thead>
-          <tbody>
-            ${list.map(item => {
-              const st = getVocabStatus(item.id);
-              const allSenses = getWordAllSenses(item);
-              const isMulti = allSenses.length > 1;
-              const posSummary = formatWordPosSummary(item);
-              return `
-                <tr>
-                  <td style="font-weight:900;color:var(--text-muted);">${item.displayNo || item.id}</td>
-                  <td>
-                    <div style="display:flex;align-items:center;gap:6px;">
-                      <button type="button" class="icon-btn" style="width:30px;height:30px;" data-speak="${escapeHtml(item.word)}" data-speak-ipa="${escapeHtml(item.ipa || '')}" data-speak-pos="${escapeHtml(posSummary || item.pos || '')}"><i data-lucide="volume-2" width="14" height="14"></i></button>
-                      <div>
-                        <div style="font-weight:900;">${escapeHtml(item.word)} <span style="font-size:12px;color:var(--indigo-text);">(${escapeHtml(posSummary)})</span></div>
-                        <div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(item.ipa || '')} · ${escapeHtml(item.unit || 'Tự thêm')}${isMulti ? ` · ${allSenses.length} nghĩa` : ''}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    ${isMulti ? `
-                      <div class="vocab-senses-stack">
-                        ${allSenses.map((s, sIdx) => `
-                          <div class="vocab-sense-block">
-                            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                              <div style="font-weight:800;">
-                                <span class="vocab-pos-pill">${escapeHtml(s.pos)}</span>
-                                ${s.ipa ? `<span style="font-family:monospace;font-size:11.5px;color:var(--text-muted);margin-right:6px;">${escapeHtml(s.ipa)}</span>` : ''}
-                                ${escapeHtml(s.meaning)}
-                              </div>
-                              ${sIdx > 0 ? `<button type="button" class="vocab-sense-del-btn" data-remove-sense="${item.id}" data-sense-idx="${sIdx - 1}" title="Xóa nghĩa (${escapeHtml(s.pos)}) này">✕</button>` : ''}
-                            </div>
-                            ${s.example ? `<div class="en-text" style="font-size:12px;font-style:italic;color:var(--text-secondary);">"${escapeHtml(s.example)}"</div>` : ''}
-                            ${s.exampleVi ? `<div style="font-size:12px;font-weight:700;color:var(--indigo-text);">→ ${escapeHtml(s.exampleVi)}</div>` : ''}
-                            ${s.tip ? `<div style="font-size:12px;color:var(--text-muted);">💡 ${escapeHtml(s.tip)}</div>` : ''}
-                          </div>
-                        `).join('')}
-                      </div>
-                    ` : `
-                      <div style="font-weight:800;">${escapeHtml(item.meaning)}</div>
-                      ${item.example ? `<div class="en-text" style="font-size:12px;font-style:italic;color:var(--text-secondary);">"${escapeHtml(item.example)}"</div>` : ''}
-                      ${item.exampleVi ? `<div style="font-size:12px;font-weight:700;color:var(--indigo-text);margin-top:1px;">→ ${escapeHtml(item.exampleVi)}</div>` : ''}
-                      ${item.tip ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">💡 ${escapeHtml(item.tip)}</div>` : ''}
-                    `}
-                  </td>
-                  <td>
-                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                      <button type="button" class="btn-3d btn-white btn-sm" style="padding:5px 9px;font-size:11.5px;" data-cycle-status="${item.id}">
-                        ${st === 'mastered' ? '✓ Đã thuộc' : st === 'learning' ? '◐ Đang nhớ' : '○ Chưa thuộc'}
-                      </button>
-                      <button type="button" class="btn-3d btn-white btn-sm" style="padding:4px 8px;font-size:11px;color:var(--indigo-text);" data-add-pos-word="${item.id}" title="Bổ sung thêm nghĩa / loại từ khác cho từ này">+ Nghĩa</button>
-                      <button type="button" class="icon-btn" style="width:30px;height:30px;" data-edit-word="${item.id}" title="Chỉnh sửa từ này">
-                        <i data-lucide="pencil" width="14" height="14"></i>
-                      </button>
-                      <button type="button" class="icon-btn" style="width:30px;height:30px;color:var(--rose);" data-delete-word="${item.id}" title="Đã thuộc · Xóa khỏi danh sách ôn tập">
-                        <i data-lucide="trash-2" width="14" height="14"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: renderVocabTable]
 
 /* ============================================================================
    TAB 5: MINI-GAMES (LUYỆN TẬP)
    ============================================================================ */
-function shuffleArr(arr) {
-  const c = [...arr];
-  for (let i = c.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [c[i], c[j]] = [c[j], c[i]];
-  }
-  return c;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: shuffleArr]
 
-function getPracticePool() {
-  return expandVocabToSenseItems(getAllVocab());
-}
+// [v222 modularized -> js/modules/vocab-ui.js: getPracticePool]
 
 // Fair-Coverage Random Shuffle: guarantees 100% of ALL words (including newly added ones)
 // appear at least once within at most 10 shuffles, while keeping every round genuinely random.
-function pickFairPracticeWords(baseCount) {
-  const pool = getPracticePool();
-  if (!pool.length) return [];
+// [v222 modularized -> js/modules/vocab-ui.js: pickFairPracticeWords]
 
-  if (!ui.practiceFairShuffle) ui.practiceFairShuffle = { seenIds: [], cycleShuffles: 0 };
-  const validIds = new Set(pool.map(v => v.id));
-  let seenSet = new Set((ui.practiceFairShuffle.seenIds || []).filter(id => validIds.has(id)));
-  let cycleShuffles = ui.practiceFairShuffle.cycleShuffles || 0;
+// [v222 modularized -> js/modules/vocab-ui.js: initQuizRound]
 
-  let unseen = pool.filter(v => !seenSet.has(v.id));
-  if (unseen.length === 0 || cycleShuffles >= 10) {
-    seenSet = new Set();
-    cycleShuffles = 0;
-    unseen = [...pool];
-  }
+// [v222 modularized -> js/modules/vocab-ui.js: initWriteRound]
 
-  const shufflesLeft = Math.max(1, 10 - cycleShuffles);
-  const minUnseenNeeded = Math.ceil(unseen.length / shufflesLeft);
-  const roundSize = Math.min(pool.length, Math.max(baseCount, minUnseenNeeded));
+// [v222 modularized -> js/modules/vocab-ui.js: initMatchRound]
 
-  const pickedUnseen = shuffleArr(unseen).slice(0, Math.min(unseen.length, roundSize));
-  const pickedIds = new Set(pickedUnseen.map(v => v.id));
-  const remainingSlots = roundSize - pickedUnseen.length;
-  const filler = remainingSlots > 0
-    ? shuffleArr(pool.filter(v => !pickedIds.has(v.id))).slice(0, remainingSlots)
-    : [];
+// [v222 modularized -> js/modules/vocab-ui.js: renderPractice]
 
-  const finalPicked = shuffleArr([...pickedUnseen, ...filler]);
-  finalPicked.forEach(v => seenSet.add(v.id));
-  cycleShuffles += 1;
+// [v222 modularized -> js/modules/vocab-ui.js: renderQuizGame]
 
-  ui.practiceFairShuffle = {
-    seenIds: [...seenSet],
-    cycleShuffles
-  };
-  return finalPicked;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: renderWriteGame]
 
-function initQuizRound() {
-  const picked = pickFairPracticeWords(8);
-  const all = getPracticePool();
-  ui.quizRound = {
-    questions: picked.map(item => {
-      const distractors = shuffleArr(all.filter(v => v.parentId !== item.parentId)).slice(0, 3);
-      return {
-        item,
-        options: shuffleArr([item, ...distractors]).map(v => ({ id: String(v.id), meaning: v.meaning }))
-      };
-    }),
-    index: 0, score: 0, combo: 0, bestCombo: 0, selectedId: null, finished: false
-  };
-}
-
-function initWriteRound() {
-  const picked = pickFairPracticeWords(8);
-  ui.writeRound = { items: picked, index: 0, score: 0, revealCount: 1, feedback: null, finished: false };
-}
-
-function initMatchRound() {
-  const picked = pickFairPracticeWords(7);
-  ui.matchRound = {
-    left: shuffleArr(picked.map(v => ({
-      id: String(v.id),
-      text: v.word,
-      pos: v.pos,
-      cue: v.isMultiSense ? v.cueShort : ''
-    }))),
-    right: shuffleArr(picked.map(v => ({
-      id: String(v.id),
-      text: v.meaning,
-      cue: v.isMultiSense ? `(${v.pos})` : ''
-    }))),
-    matchedIds: [], selectedLeft: null, selectedRight: null, wrongPair: null, mistakes: 0, startedAt: Date.now(), elapsedSec: 0, finished: false
-  };
-}
-
-function renderPractice() {
-  const isArcade = ['meteor', 'snake', 'memory'].includes(ui.practiceMode);
-  if (!isArcade) {
-    if (ui.practiceMode === 'quiz' && !ui.quizRound) initQuizRound();
-    if (ui.practiceMode === 'write' && !ui.writeRound) initWriteRound();
-    if (ui.practiceMode === 'match' && !ui.matchRound) initMatchRound();
-  }
-
-  const totalPool = getPracticePool().length;
-  const seenCount = (ui.practiceFairShuffle?.seenIds || []).length;
-  const shuffleStep = ui.practiceFairShuffle?.cycleShuffles || 1;
-
-  return `
-    <div class="stack-lg fade-in">
-      ${renderTabHeroBanner({
-        character: 'spark',
-        theme: 'violet',
-        eyebrow: '🎮 SPARK · KHU GIẢI TRÍ VỪA HỌC VỪA CHƠI',
-        title: 'Game Thực Tế & Đấu Trường Phản Xạ Từ Vựng',
-        desc: 'Chơi Bắn Thiên Thạch, Rắn Săn Từ, Lật Bài 3D bằng chính kho từ của bạn (tự cập nhật từ mới thêm vào), hoặc luyện nhanh 3 chế độ xáo phủ 100%!'
-      })}
-      <section class="card card-compact stack-md">
-        <div class="toolbar-row">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="badge badge-green" style="font-size:11.5px;">🎮 GAME THỰC TẾ</span>
-            <div class="segmented">
-              <button type="button" class="seg-btn ${ui.practiceMode === 'meteor' ? 'active' : ''}" data-practice-mode="meteor">🚀 Bắn Thiên Thạch</button>
-              <button type="button" class="seg-btn ${ui.practiceMode === 'snake' ? 'active' : ''}" data-practice-mode="snake">🐍 Rắn Săn Từ</button>
-              <button type="button" class="seg-btn ${ui.practiceMode === 'memory' ? 'active' : ''}" data-practice-mode="memory">🃏 Lật Bài 3D</button>
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="badge badge-indigo" style="font-size:11.5px;">⚡ LUYỆN NHANH</span>
-            <div class="segmented">
-              <button type="button" class="seg-btn ${ui.practiceMode === 'quiz' ? 'active' : ''}" data-practice-mode="quiz">🎯 Trắc nghiệm</button>
-              <button type="button" class="seg-btn ${ui.practiceMode === 'write' ? 'active' : ''}" data-practice-mode="write">⌨️ Gõ đáp án</button>
-              <button type="button" class="seg-btn ${ui.practiceMode === 'match' ? 'active' : ''}" data-practice-mode="match">🧩 Nối cặp</button>
-            </div>
-          </div>
-        </div>
-        ${!isArcade ? `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1.5px dashed var(--border);">
-            <span class="badge badge-indigo" title="Mọi từ trong kho đều chắc chắn xuất hiện ít nhất 1 lần trong tối đa 10 lần xáo">
-              📊 Đã phủ ${Math.min(seenCount, totalPool)}/${totalPool} từ · Lần xáo ${shuffleStep}/10
-            </span>
-            <button type="button" id="practice-restart-btn" class="btn-3d btn-amber btn-sm">🔀 Xáo từ lại</button>
-          </div>
-        ` : ''}
-      </section>
-      <div class="game-arena">
-        ${isArcade
-          ? `<div id="arcade-game-stage"></div>`
-          : (ui.practiceMode === 'quiz' ? renderQuizGame() : ui.practiceMode === 'write' ? renderWriteGame() : renderMatchGame())}
-      </div>
-    </div>
-  `;
-}
-
-function renderQuizGame() {
-  const r = ui.quizRound;
-  if (r.finished) {
-    return `<div class="card animate-pop" style="text-align:center;padding:34px 20px;"><div style="font-size:48px;">🏆</div><h2>Hoàn thành: ${r.score}/${r.questions.length} câu!</h2><button type="button" id="practice-restart-btn-2" class="btn-3d btn-green">Chơi vòng mới</button></div>`;
-  }
-  const cur = r.questions[r.index];
-  const answered = r.selectedId !== null;
-  const isRight = answered && String(r.selectedId) === String(cur.item.id);
-  return `
-    <div class="card stack-md">
-      <div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px;"><span>Câu ${r.index + 1}/${r.questions.length}</span><span class="badge badge-green">Đúng: ${r.score}</span></div>
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <div style="font-family:'Be Vietnam Pro',sans-serif;font-size:32px;font-weight:900;">${escapeHtml(cur.item.word)}</div>
-        <span class="game-pos-cue">${escapeHtml(cur.item.cue || `(${cur.item.pos})`)}</span>
-        <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(cur.item.word)}" data-speak-ipa="${escapeHtml(cur.item.ipa || '')}" data-speak-pos="${escapeHtml(cur.item.pos || '')}">🔊 Nghe</button>
-      </div>
-      ${cur.item.exampleHint ? `<div class="en-text" style="font-size:12.5px;color:var(--text-muted);font-style:italic;">💡 Ngữ cảnh: "${escapeHtml(cur.item.exampleHint)}"</div>` : ''}
-      <div class="stack-md" style="gap:10px;">
-        ${cur.options.map((opt, idx) => {
-          let cls = 'quiz-option';
-          if (answered) { if (String(opt.id) === String(cur.item.id)) cls += ' correct'; else if (String(opt.id) === String(r.selectedId)) cls += ' wrong'; }
-          return `<button type="button" class="${cls}" data-quiz-choice="${escapeHtml(opt.id)}" ${answered ? 'disabled' : ''}><span class="opt-key">${idx + 1}</span><span>${escapeHtml(opt.meaning)}</span></button>`;
-        }).join('')}
-      </div>
-      ${answered ? `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:12px;border-radius:14px;background:${isRight ? 'var(--green-soft)' : 'var(--rose-soft)'};"><strong style="color:${isRight ? 'var(--green-text)' : 'var(--rose-text)'};">${isRight ? '🎉 Chính xác! +10 XP' : `✗ Đáp án: ${escapeHtml(cur.item.meaning)}`}</strong><button type="button" id="quiz-next-btn" class="btn-3d ${isRight ? 'btn-green' : 'btn-rose'} btn-sm">Tiếp theo →</button></div>` : ''}
-    </div>
-  `;
-}
-
-function renderWriteGame() {
-  const r = ui.writeRound;
-  if (r.finished) {
-    return `<div class="card animate-pop" style="text-align:center;padding:34px 20px;"><div style="font-size:48px;">⌨️</div><h2>Hoàn thành: ${r.score}/${r.items.length} từ!</h2><button type="button" id="practice-restart-btn-2" class="btn-3d btn-green">Chơi vòng mới</button></div>`;
-  }
-  const item = r.items[r.index];
-  const clean = item.word.split('=')[0].split('/')[0].trim();
-  let shown = 0;
-  const hint = clean.split('').map(ch => ch === ' ' ? ' ' : (shown++ < r.revealCount ? ch : '_')).join('');
-  return `
-    <div class="card stack-md">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;font-size:13px;">
-        <span>Từ ${r.index + 1}/${r.items.length} <span class="game-pos-cue" style="margin-left:6px;">${escapeHtml(item.cue || `(${item.pos})`)}</span></span>
-        <span class="badge badge-green">Đúng: ${r.score}</span>
-      </div>
-      <div style="font-family:'Be Vietnam Pro',sans-serif;font-size:23px;font-weight:900;">${escapeHtml(item.meaning)}</div>
-      ${item.exampleHint ? `<div class="en-text" style="font-size:12.5px;color:var(--text-muted);font-style:italic;">💡 Ngữ cảnh: "${escapeHtml(item.exampleHint)}"</div>` : ''}
-      <div style="display:flex;gap:8px;align-items:center;"><code class="wb-hint-chip">${escapeHtml(hint)}</code>${!r.feedback ? '<button type="button" id="write-hint-btn" class="btn-3d btn-white btn-sm" style="padding:4px 9px;font-size:11px;">💡 Mở 1 chữ</button>' : ''}</div>
-      <form id="write-check-form" style="display:flex;gap:8px;flex-wrap:wrap;">
-        <input id="write-answer-input" class="input-field" style="flex:1;" autocomplete="off" placeholder="Nhập từ tiếng Anh..." value="${escapeHtml(r.answer || '')}" ${r.feedback ? 'disabled' : ''}>
-        ${!r.feedback ? '<button type="submit" class="btn-3d btn-indigo">Kiểm tra</button>' : ''}
-      </form>
-      ${r.feedback ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:14px;background:${r.feedback.ok ? 'var(--green-soft)' : 'var(--rose-soft)'};"><strong>${r.feedback.ok ? '🎉 Chuẩn xác! +15 XP' : `✗ Đáp án: ${escapeHtml(item.word)} ${escapeHtml(item.cue || '')}`}</strong><button type="button" id="write-next-btn" class="btn-3d ${r.feedback.ok ? 'btn-green' : 'btn-rose'} btn-sm">Tiếp theo →</button></div>` : ''}
-    </div>
-  `;
-}
-
-function renderMatchGame() {
-  const r = ui.matchRound;
-  if (r.finished) {
-    return `<div class="card animate-pop" style="text-align:center;padding:34px 20px;"><div style="font-size:48px;">⚡</div><h2>Nối sạch ${r.left.length} cặp trong ${r.elapsedSec}s! (+25 XP)</h2><button type="button" id="practice-restart-btn-2" class="btn-3d btn-green">Chơi vòng mới</button></div>`;
-  }
-  return `
-    <div class="card stack-md">
-      <div style="display:flex;justify-content:space-between;font-weight:800;"><span>🧩 Nối từ tiếng Anh với nghĩa đúng</span><span class="badge badge-indigo">${r.matchedIds.length}/${r.left.length}</span></div>
-      <div class="match-grid">
-        <div class="stack-md" style="gap:8px;">${r.left.map(c => `<button type="button" class="match-card ${r.matchedIds.includes(c.id) ? 'matched' : ''} ${r.selectedLeft === c.id ? 'selected' : ''} ${r.wrongPair?.left === c.id ? 'wrong-flash' : ''}" data-match-left="${escapeHtml(c.id)}" ${r.matchedIds.includes(c.id) ? 'disabled' : ''}><span>${escapeHtml(c.text)}</span>${c.cue ? `<span class="match-sub-cue">${escapeHtml(c.cue)}</span>` : ''}</button>`).join('')}</div>
-        <div class="stack-md" style="gap:8px;">${r.right.map(c => `<button type="button" class="match-card ${r.matchedIds.includes(c.id) ? 'matched' : ''} ${r.selectedRight === c.id ? 'selected' : ''} ${r.wrongPair?.right === c.id ? 'wrong-flash' : ''}" data-match-right="${escapeHtml(c.id)}" ${r.matchedIds.includes(c.id) ? 'disabled' : ''}><span>${escapeHtml(c.text)}</span>${c.cue ? `<span class="match-sub-cue">${escapeHtml(c.cue)}</span>` : ''}</button>`).join('')}</div>
-      </div>
-    </div>
-  `;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: renderMatchGame]
 
 /* ============================================================================
    TAB 6: SỔ LỖI & SAO LƯU JSON
    ============================================================================ */
-function renderErrors() {
-  const unresolvedCount = state.errors.filter(e => !e.resolved).length;
-  const list = state.errors.filter(e => ui.errorFilter === 'open' ? !e.resolved : ui.errorFilter === 'resolved' ? e.resolved : true);
-
-  return `
-    <div class="stack-lg fade-in">
-      ${renderTabHeroBanner({
-        character: 'docfix',
-        theme: 'rose',
-        eyebrow: '🔍 DOC FIX · BÁC SĨ SỬA LỖI & SAO LƯU TIẾN ĐỘ',
-        title: `Sổ Tay Lỗi Sai (${unresolvedCount} lỗi đang chờ vá)`,
-        desc: 'Ghi lại mọi lỗi hay nhầm (ngữ pháp, giới từ, chia thì, phân biệt chữ I tiếng Anh...) để không bao giờ lặp lại lần hai!'
-      })}
-      <div class="errors-grid">
-      <section class="card stack-md">
-        <h2 style="margin:0;font-size:18px;font-weight:900;" class="capy-heading-row">${capyMini('study')} Ghi lỗi sai mới</h2>
-        <form id="add-error-form" class="stack-md" style="gap:9px;">
-          <input id="err-unit" class="input-field" required placeholder="Unit / Trang sách (VD: Unit 10 - Tr. 43)">
-          <input id="err-wrong" class="input-field" required placeholder="Chỗ làm sai">
-          <input id="err-correct" class="input-field" required placeholder="Đáp án đúng">
-          <input id="err-note" class="input-field" placeholder="Ghi chú ngắn (tùy chọn)">
-          <button type="submit" class="btn-3d btn-indigo" style="width:100%;">+ Lưu vào Sổ lỗi</button>
-        </form>
-        <div style="padding-top:12px;border-top:2px dashed var(--border);" class="stack-md">
-          <div style="font-size:13px;font-weight:900;">☁️ Đồng bộ tiến độ theo tài khoản</div>
-          <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;">
-            ${activeAccount
-              ? `Đang tự động sao lưu vào tài khoản <strong>@${escapeHtml(activeAccount.username)}</strong> (chạm Capybara ở góc dưới để đồng bộ ngay).`
-              : 'Đăng nhập hoặc tạo tài khoản ở góc trên để tự động lưu & đồng bộ tiến độ trên mọi thiết bị.'}
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-3d btn-white btn-sm" data-export-json="1" style="flex:1;">💾 Xuất JSON sao lưu</button>
-            <button type="button" class="btn-3d btn-white btn-sm" data-import-json="1" style="flex:1;">📥 Nhập JSON khôi phục</button>
-          </div>
-          <button type="button" id="reset-progress-btn" class="btn-3d btn-white btn-sm" style="width:100%;color:var(--rose-text);">Đặt lại toàn bộ tiến độ</button>
-        </div>
-      </section>
-
-      <section class="card stack-md">
-        <div class="toolbar-row">
-          <h2 style="margin:0;font-size:18px;font-weight:900;">Danh sách lỗi cần vá (${unresolvedCount} chưa xử lý)</h2>
-          <div class="segmented">
-            <button type="button" class="seg-btn ${ui.errorFilter === 'all' ? 'active' : ''}" data-err-filter="all">Tất cả (${state.errors.length})</button>
-            <button type="button" class="seg-btn ${ui.errorFilter === 'open' ? 'active' : ''}" data-err-filter="open">Chưa xử lý</button>
-            <button type="button" class="seg-btn ${ui.errorFilter === 'resolved' ? 'active' : ''}" data-err-filter="resolved">Đã nhớ</button>
-          </div>
-        </div>
-        <div class="stack-md">
-          ${list.length === 0 ? '<div style="text-align:center;padding:30px;color:var(--text-muted);font-weight:700;">🎉 Không có lỗi nào trong mục này!</div>' : list.map(err => `
-            <div class="error-card ${err.resolved ? 'resolved' : ''}">
-              <div style="min-width:0;flex:1;">
-                <span class="badge badge-indigo" style="margin-bottom:4px;">${escapeHtml(err.unit)}</span>
-                <div style="font-size:14px;"><span style="color:var(--rose-text);text-decoration:line-through;font-weight:700;">${escapeHtml(err.wrong)}</span> → <strong style="color:var(--green-text);">${escapeHtml(err.correct)}</strong></div>
-                ${err.note ? `<div style="font-size:12px;color:var(--text-muted);margin-top:3px;">${escapeHtml(err.note)}</div>` : ''}
-              </div>
-              <div style="display:flex;gap:6px;flex-shrink:0;">
-                <button type="button" class="btn-3d ${err.resolved ? 'btn-white' : 'btn-green'} btn-sm" data-toggle-error="${err.id}">${err.resolved ? 'Mở lại' : '✓ Đã nhớ'}</button>
-                <button type="button" class="icon-btn" style="color:var(--rose);" data-del-error="${err.id}"><i data-lucide="trash-2" width="16" height="16"></i></button>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      </section>
-      </div>
-    </div>
-  `;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: renderErrors]
 
 /* ============================================================================
    ANSWER MATCHER & GRADING ENGINE
    ============================================================================ */
-function normalizeAnswer(str) {
-  return String(str || '').trim().toLowerCase().replace(/[’‘`]/g, "'").replace(/[.!?]+$/g, '').replace(/\s+/g, ' ');
-}
+// [v222 modularized -> js/modules/vocab-ui.js: normalizeAnswer]
 
-function expandContractions(norm) {
-  const pairs = [
-    [/\bcan\'t\b/g, 'cannot'], [/\bcan not\b/g, 'cannot'], [/\bwon't\b/g, 'will not'],
-    [/\bdon't\b/g, 'do not'], [/\bdoesn't\b/g, 'does not'], [/\bdidn't\b/g, 'did not'],
-    [/\bisn't\b/g, 'is not'], [/\baren't\b/g, 'are not'], [/\bwasn't\b/g, 'was not'], [/\bweren't\b/g, 'were not'],
-    [/\bhaven't\b/g, 'have not'], [/\bhasn't\b/g, 'has not'], [/\bhadn't\b/g, 'had not'],
-    [/\bcouldn't\b/g, 'could not'], [/\bshouldn't\b/g, 'should not'], [/\bwouldn't\b/g, 'would not'], [/\bmustn't\b/g, 'must not'],
-    [/\bi'm\b/g, 'i am'], [/\byou're\b/g, 'you are'], [/\bwe're\b/g, 'we are'], [/\bthey're\b/g, 'they are'],
-    [/\bi've\b/g, 'i have'], [/\byou've\b/g, 'you have'], [/\bwe've\b/g, 'we have'], [/\bthey've\b/g, 'they have'],
-    [/\bi'll\b/g, 'i will'], [/\byou'll\b/g, 'you will'], [/\bhe'll\b/g, 'he will'], [/\bshe'll\b/g, 'she will'], [/\bwe'll\b/g, 'we will'], [/\bthey'll\b/g, 'they will']
-  ];
-  let out = norm;
-  for (const [re, rep] of pairs) out = out.replace(re, rep);
-  return out;
-}
+// [v222 modularized -> js/modules/vocab-ui.js: expandContractions]
 
-function expandOptionalParens(str) {
-  if (!str.includes('(')) return [str];
-  return [
-    str.replace(/\(([^)]+)\)/g, '$1').replace(/\s+/g, ' ').trim(),
-    str.replace(/\([^)]+\)/g, '').replace(/\s+/g, ' ').trim()
-  ];
-}
+// [v222 modularized -> js/modules/vocab-ui.js: expandOptionalParens]
 
-function matchBookAnswer(rawUserVal, canonicalKey) {
-  const normUser = normalizeAnswer(rawUserVal);
-  if (!normUser) return false;
-  const expUser = expandContractions(normUser);
-  const rawKey = String(canonicalKey || '').trim();
+// [v222 modularized -> js/modules/vocab-ui.js: matchBookAnswer]
 
-  if (rawKey === '✓') return ['✓', 'v', 'ok', 'tick', 'correct', 'right', 'đúng', 'dung'].includes(normUser);
-  if (rawKey === '✗') return ['✗', 'x', 'cross', 'wrong', 'sai'].includes(normUser);
-  if (rawKey === '-') return ['-', 'x', 'none', 'zero', 'no article', 'không'].includes(normUser);
+// [v222 modularized -> js/modules/vocab-ui.js: hasLowercaseEnglishPronounI]
 
-  const candidates = new Set();
-  const addVariants = s => {
-    for (const v of expandOptionalParens(s)) {
-      const n = normalizeAnswer(v);
-      if (n) { candidates.add(n); candidates.add(expandContractions(n)); }
-    }
-  };
-  addVariants(rawKey);
-  if (rawKey.includes('/')) {
-    rawKey.split('/').forEach(part => addVariants(part));
-    const tokens = rawKey.split(/\s+/);
-    if (tokens.some(t => t.includes('/'))) {
-      let combos = [''];
-      for (const tok of tokens) {
-        const opts = tok.includes('/') ? tok.split('/') : [tok];
-        const next = [];
-        for (const c of combos) for (const o of opts) next.push((c ? c + ' ' : '') + o);
-        combos = next.slice(0, 16);
-      }
-      combos.forEach(c => addVariants(c));
-    }
-  }
-  return candidates.has(normUser) || candidates.has(expUser);
-}
-
-function hasLowercaseEnglishPronounI(rawUserVal, canonicalKey) {
-  const raw = String(rawUserVal || '');
-  const key = String(canonicalKey || '');
-  const keyHasCapI = /\bI(?:'(?:m|ve|ll|d))?\b/.test(key);
-  const userHasLowerI = /\bi(?:'(?:m|ve|ll|d))?\b/.test(raw);
-  return keyHasCapI && userHasLowerI;
-}
-
-function gradeExercisePage(unitId, pageNum, anchorEl = null) {
-  const bk = BOOK_KEYS[unitId];
-  if (!bk) return;
-  const partsOnPage = bk.parts.filter(p => p.page === pageNum);
-  const draft = (state.bookDrafts || {})[unitId] || {};
-  let score = 0, total = 0;
-  const details = {};
-
-  partsOnPage.forEach(p => {
-    p.items.forEach(it => {
-      total++;
-      const key = `${p.letter}:${it.q}`;
-      const rawVal = draft[key] || '';
-      const iCaseWarn = hasLowercaseEnglishPronounI(rawVal, it.answer);
-      const ok = matchBookAnswer(rawVal, it.answer) && !iCaseWarn;
-      if (ok) score++;
-      details[key] = { ok, iCaseWarn };
-    });
-  });
-
-  const pct = Math.round((score / Math.max(1, total)) * 100);
-  ui.pageGraded[pageNum] = { score, total, pct, details };
-
-  if (!state.pageScores) state.pageScores = {};
-  const prev = state.pageScores[pageNum];
-  if (!prev || pct >= prev.pct) {
-    state.pageScores[pageNum] = { score, total, pct };
-    saveState();
-  }
-
-  if (pct >= 80) {
-    playSound('levelup', state.soundEnabled);
-    launchConfetti();
-    awardXp(20, anchorEl);
-  } else {
-    playSound('correct', state.soundEnabled);
-  }
-  render();
-}
+// [v222 modularized -> js/modules/vocab-ui.js: gradeExercisePage]
 
 /* ============================================================================
    RENDER & EVENT DELEGATION
@@ -10478,85 +4303,7 @@ function startAiVoiceRecording(cid) {
   });
 }
 
-async function handleAiUserReply(commId, userText, confidence, viaMic) {
-  const lesson = ALL_COMM_LESSONS.find(x => x.id === commId);
-  if (!lesson) return;
-  const sess = getAiSession(commId);
-  if (sess.evaluating || sess.finished) return;
-
-  sess.pendingVoice = null;
-  sess.replyInFlight = userText;
-  sess.evaluating = true;
-  sess.errorMsg = '';
-  const turnNumber = sess.turnIdx + 1;
-  render();
-
-  try {
-    const res = await continueGeminiConversation({
-      lesson,
-      history: sess.messages,
-      userText,
-      confidence,
-      viaMic,
-      turnNumber,
-      maxTurns: sess.maxTurns || 4
-    });
-    if (ui.aiSessions[commId] !== sess) return;
-
-    const fb = {
-      good: res.good || '',
-      pronunciation: res.pronunciation || '',
-      vocabulary: res.vocabulary || '',
-      grammar: res.grammar || '',
-      betterVersion: res.betterVersion || userText,
-      scorePron: Number(res.scorePron) || 7,
-      scoreVocab: Number(res.scoreVocab) || 7,
-      scoreGrammar: Number(res.scoreGrammar) || 7
-    };
-
-    sess.messages.push({ role: 'user', text: userText, viaMic, feedback: fb });
-    sess.draftText = '';
-    sess.replyInFlight = '';
-    sess.evaluating = false;
-
-    const isDone = turnNumber >= (sess.maxTurns || 4);
-    if (res.aiEn) {
-      sess.messages.push({
-        role: 'ai',
-        turn: isDone ? null : turnNumber + 1,
-        en: res.aiEn,
-        vi: res.aiVi || '',
-        hint: isDone ? '' : (res.hint || '')
-      });
-    }
-
-    if (isDone) {
-      sess.finished = true;
-      sess.sessionSummary = res.sessionSummary || '';
-      playSound('levelup', state.soundEnabled);
-      launchConfetti();
-      awardXp(30);
-    } else {
-      sess.turnIdx = turnNumber;
-      playSound('correct', state.soundEnabled);
-    }
-
-    render();
-    if (state.soundEnabled && res.aiEn) speakEnglish(res.aiEn, state.speechRate || ENGLISH_SPEECH_RATE);
-    setTimeout(() => {
-      const feed = document.getElementById('ai-chat-feed');
-      if (feed) feed.scrollTop = feed.scrollHeight;
-    }, 60);
-  } catch (err) {
-    if (ui.aiSessions[commId] !== sess) return;
-    sess.draftText = userText;
-    sess.replyInFlight = '';
-    sess.evaluating = false;
-    sess.errorMsg = err?.message || 'Lỗi khi gọi Gemini API.';
-    playSound('wrong', state.soundEnabled);
-    render();
-  }
-}
+// [v222 modularized -> js/modules/comm-ui.js: handleAiUserReply]
 
 document.addEventListener('keydown', e => {
   const mobileMore = document.getElementById('mobile-more-menu');
@@ -11021,6 +4768,459 @@ async function init() {
   detectDeviceIp();
 }
 
+// ============================================================================
+// v222 MODULAR UI BRIDGE (comm-ui, vocab-ui, exercises-ui, settings-ui, home-book-ui)
+// ============================================================================
+const __hinoAppCtx = {
+  get AI_EXAM_BASIC_WORDS() { return AI_EXAM_BASIC_WORDS; },
+  get AI_EXAM_MAX_SECONDS() { return AI_EXAM_MAX_SECONDS; },
+  get ALL_COMM_LESSONS() { return ALL_COMM_LESSONS; },
+  get AUTO_MASTER_STREAK_TARGET() { return AUTO_MASTER_STREAK_TARGET; },
+  get B1_B2_GHOST_SUGGESTIONS() { return B1_B2_GHOST_SUGGESTIONS; },
+  get BIRTHDAY_OWL_QUOTES() { return BIRTHDAY_OWL_QUOTES; },
+  get BOOK_KEYS() { return BOOK_KEYS; },
+  get BUILTIN_BOOK_META() { return BUILTIN_BOOK_META; },
+  get CAPY_GALLERY() { return CAPY_GALLERY; },
+  get CAPY_STICKERS() { return CAPY_STICKERS; },
+  get CLOZE_BLANK_TOKEN() { return CLOZE_BLANK_TOKEN; },
+  get COLLECTIBLE_STICKERS() { return COLLECTIBLE_STICKERS; },
+  get CURRICULUM() { return CURRICULUM; },
+  get DAILY_PLAN() { return DAILY_PLAN; },
+  get DEFAULT_GEMINI_MODEL() { return DEFAULT_GEMINI_MODEL; },
+  get ENGLISH_SPEECH_RATE() { return ENGLISH_SPEECH_RATE; },
+  get ERROR_SPOT_DRILLS() { return ERROR_SPOT_DRILLS; },
+  get GUEST_CLAIMED_KEY() { return GUEST_CLAIMED_KEY; },
+  get HD_AVATAR_DB_NAME() { return HD_AVATAR_DB_NAME; },
+  get HD_AVATAR_STORE() { return HD_AVATAR_STORE; },
+  get IDIOMS_100() { return IDIOMS_100; },
+  get IDIOM_CATEGORIES() { return IDIOM_CATEGORIES; },
+  get IELTS_TOEIC_DRILLS() { return IELTS_TOEIC_DRILLS; },
+  get INITIAL_VOCAB() { return INITIAL_VOCAB; },
+  get INTERACTIVE_LESSONS() { return INTERACTIVE_LESSONS; },
+  get MASTERED_MAX_ALLOWED_WRONGS() { return MASTERED_MAX_ALLOWED_WRONGS; },
+  get NAV_ITEMS() { return NAV_ITEMS; },
+  get NW_POS_OPTIONS() { return NW_POS_OPTIONS; },
+  get ONBOARDING_DEVICE_KEY() { return ONBOARDING_DEVICE_KEY; },
+  get OWL_QUOTES() { return OWL_QUOTES; },
+  get POS_LABEL_VI() { return POS_LABEL_VI; },
+  get PRESET_GEMINI_MODELS() { return PRESET_GEMINI_MODELS; },
+  get RANKS() { return RANKS; },
+  get RANK_3D_ASSETS() { return RANK_3D_ASSETS; },
+  get REFERENCE_APPENDIX() { return REFERENCE_APPENDIX; },
+  get REVIEW_STAGES() { return REVIEW_STAGES; },
+  get SCRAMBLE_FALLBACK_SENTENCES() { return SCRAMBLE_FALLBACK_SENTENCES; },
+  get SEEDED_ERRORS() { return SEEDED_ERRORS; },
+  get SITUATIONS() { return SITUATIONS; },
+  get SKILL_LUXE_SVGS() { return SKILL_LUXE_SVGS; },
+  get SKILL_WM_SVGS() { return SKILL_WM_SVGS; },
+  get STORAGE_KEY() { return STORAGE_KEY; },
+  get STREAK_EVOLUTION_TIERS() { return STREAK_EVOLUTION_TIERS; },
+  get STUDY_FOCUS_IDS() { return STUDY_FOCUS_IDS; },
+  get STUDY_FORM_IDS() { return STUDY_FORM_IDS; },
+  get STUDY_UI_DEFAULTS() { return STUDY_UI_DEFAULTS; },
+  get STUDY_UI_KEYS() { return STUDY_UI_KEYS; },
+  get STUDY_WORD_IDS() { return STUDY_WORD_IDS; },
+  get TAB_CAPY_MOOD() { return TAB_CAPY_MOOD; },
+  get THEORY_REAL_EXAMPLES() { return THEORY_REAL_EXAMPLES; },
+  get VOCAB_BATCHES() { return VOCAB_BATCHES; },
+  get __hinoDiagLog() { return __hinoDiagLog; },
+  get __hinoLastChapterClickEl() { return __hinoLastChapterClickEl; }, set __hinoLastChapterClickEl(v) { __hinoLastChapterClickEl = v; },
+  get __hinoLastChapterClickTs() { return __hinoLastChapterClickTs; }, set __hinoLastChapterClickTs(v) { __hinoLastChapterClickTs = v; },
+  get accountChangeRevision() { return accountChangeRevision; }, set accountChangeRevision(v) { accountChangeRevision = v; },
+  get activateAccountSession() { return activateAccountSession; },
+  get activeAccount() { return activeAccount; }, set activeAccount(v) { activeAccount = v; },
+  get activeAccountCommit() { return activeAccountCommit; }, set activeAccountCommit(v) { activeAccountCommit = v; },
+  get advanceVocabExercise() { return advanceVocabExercise; },
+  get aiTipState() { return aiTipState; },
+  get answerVocabExerciseOption() { return answerVocabExerciseOption; },
+  get applyAvatarVisualClass() { return applyAvatarVisualClass; },
+  get applyExerciseRouteFromUrl() { return applyExerciseRouteFromUrl; },
+  get applyGhostPlaceholders() { return applyGhostPlaceholders; },
+  get applyHeroCapySrc() { return applyHeroCapySrc; },
+  get applyStateAiConfigToLocal() { return applyStateAiConfigToLocal; },
+  get applyTheme() { return applyTheme; },
+  get authModalBusy() { return authModalBusy; }, set authModalBusy(v) { authModalBusy = v; },
+  get authModalError() { return authModalError; }, set authModalError(v) { authModalError = v; },
+  get authModalTab() { return authModalTab; }, set authModalTab(v) { authModalTab = v; },
+  get autoGrowMobileTextarea() { return autoGrowMobileTextarea; },
+  get autoSaveTimerId() { return autoSaveTimerId; }, set autoSaveTimerId(v) { autoSaveTimerId = v; },
+  get autoSizeAllBkFields() { return autoSizeAllBkFields; },
+  get autoSizeBkField() { return autoSizeBkField; },
+  get awardXp() { return awardXp; },
+  get bindPdfBoxAutoFit() { return bindPdfBoxAutoFit; },
+  get bindPdfBoxAutoFitCore() { return bindPdfBoxAutoFitCore; },
+  get buState() { return buState; },
+  get buildClozeSentence() { return buildClozeSentence; },
+  get buildEssayQuestion() { return buildEssayQuestion; },
+  get buildListeningSpeakingPool() { return buildListeningSpeakingPool; },
+  get buildMiniB1Exam() { return buildMiniB1Exam; },
+  get buildOfflineSituationEvaluation() { return buildOfflineSituationEvaluation; },
+  get buildSafeCloudAiConfig() { return buildSafeCloudAiConfig; },
+  get buildScrambleQuestion() { return buildScrambleQuestion; },
+  get buildSenseDisambig() { return buildSenseDisambig; },
+  get buildSmart5mTypeSequence() { return buildSmart5mTypeSequence; },
+  get buildWeakWordsCsv() { return buildWeakWordsCsv; },
+  get buildWeakWordsQuizletTsv() { return buildWeakWordsQuizletTsv; },
+  get cancelExampleAutoTranslate() { return cancelExampleAutoTranslate; },
+  get canonicalizeEssayTokens() { return canonicalizeEssayTokens; },
+  get captureLocalAiConfigToState() { return captureLocalAiConfigToState; },
+  get capyMini() { return capyMini; },
+  get celebrateChestUnlock() { return celebrateChestUnlock; },
+  get changeWebAccountPassword() { return changeWebAccountPassword; },
+  get cheerBino() { return cheerBino; },
+  get clearFcExAutoTimer() { return clearFcExAutoTimer; },
+  get clearGuestLocalProgress() { return clearGuestLocalProgress; },
+  get closeAccountAuthModal() { return closeAccountAuthModal; },
+  get closeExitSaveModal() { return closeExitSaveModal; },
+  get closeOnboardingGuideModal() { return closeOnboardingGuideModal; },
+  get closeSettingsHubModal() { return closeSettingsHubModal; },
+  get closeStreakEvolutionPopover() { return closeStreakEvolutionPopover; },
+  get cloudSyncDebounceId() { return cloudSyncDebounceId; }, set cloudSyncDebounceId(v) { cloudSyncDebounceId = v; },
+  get commitAccountProgress() { return commitAccountProgress; },
+  get commitActiveAccountNow() { return commitActiveAccountNow; },
+  get compareSpeechOrDictation() { return compareSpeechOrDictation; },
+  get computePaceForecast() { return computePaceForecast; },
+  get computeSkillAndUnitWeaknesses() { return computeSkillAndUnitWeaknesses; },
+  get continueGeminiConversation() { return continueGeminiConversation; },
+  get continueSituationTurn() { return continueSituationTurn; },
+  get createDefaultState() { return createDefaultState; },
+  get createSituationSession() { return createSituationSession; },
+  get createVocabExerciseRound() { return createVocabExerciseRound; },
+  get currentDeviceIp() { return currentDeviceIp; }, set currentDeviceIp(v) { currentDeviceIp = v; },
+  get currentGhostSuggestion() { return currentGhostSuggestion; }, set currentGhostSuggestion(v) { currentGhostSuggestion = v; },
+  get deletePdfFromIndexedDB() { return deletePdfFromIndexedDB; },
+  get describeStudyFocus() { return describeStudyFocus; },
+  get detectDeviceIp() { return detectDeviceIp; },
+  get encodeAvatarCanvasFitCloud() { return encodeAvatarCanvasFitCloud; },
+  get ensureBuPool() { return ensureBuPool; },
+  get ensureSituationSession() { return ensureSituationSession; },
+  get escapeHtml() { return escapeHtml; },
+  get evaluateEssayLocally() { return evaluateEssayLocally; },
+  get evaluateSituationConversation() { return evaluateSituationConversation; },
+  get exampleAutoTranslateState() { return exampleAutoTranslateState; },
+  get expandContractions() { return expandContractions; },
+  get expandEnglishContractions() { return expandEnglishContractions; },
+  get expandOptionalParens() { return expandOptionalParens; },
+  get expandVocabToSenseItems() { return expandVocabToSenseItems; },
+  get fcExAdvanceToken() { return fcExAdvanceToken; }, set fcExAdvanceToken(v) { fcExAdvanceToken = v; },
+  get fcExAutoTimer() { return fcExAutoTimer; }, set fcExAutoTimer(v) { fcExAutoTimer = v; },
+  get fetchRealtimeGeminiModels() { return fetchRealtimeGeminiModels; },
+  get findDuplicateVocabMatches() { return findDuplicateVocabMatches; },
+  get finishMiniB1ExamNow() { return finishMiniB1ExamNow; },
+  get flashFilledField() { return flashFilledField; },
+  get flushPendingCloudBeforeLeave() { return flushPendingCloudBeforeLeave; },
+  get flushStudySession() { return flushStudySession; },
+  get formatClozeLengthMeta() { return formatClozeLengthMeta; },
+  get formatCountdownMMSS() { return formatCountdownMMSS; },
+  get formatTimeShort() { return formatTimeShort; },
+  get formatVocabPosVi() { return formatVocabPosVi; },
+  get formatWordPosSummary() { return formatWordPosSummary; },
+  get generateLiveIeltsToeicExam() { return generateLiveIeltsToeicExam; },
+  get getActiveArcadeCheckpoint() { return getActiveArcadeCheckpoint; },
+  get getActiveHeroQuote() { return getActiveHeroQuote; },
+  get getActiveVietnamTheme() { return getActiveVietnamTheme; },
+  get getAdaptiveVocabWeight() { return getAdaptiveVocabWeight; },
+  get getAiSession() { return getAiSession; },
+  get getAllVocab() { return getAllVocab; },
+  get getBookPageMeta() { return getBookPageMeta; },
+  get getCachedAccountProgressSync() { return getCachedAccountProgressSync; },
+  get getCommCrystalWatermarkSvg() { return getCommCrystalWatermarkSvg; },
+  get getCommLuxuryIconSvg() { return getCommLuxuryIconSvg; },
+  get getCornerCapySrc() { return getCornerCapySrc; },
+  get getCurrentDayObj() { return getCurrentDayObj; },
+  get getDayById() { return getDayById; },
+  get getDisplayUserAvatarSrc() { return getDisplayUserAvatarSrc; },
+  get getEffectiveSfxVolume() { return getEffectiveSfxVolume; },
+  get getEffectiveVoiceVolume() { return getEffectiveVoiceVolume; },
+  get getFilteredVocab() { return getFilteredVocab; },
+  get getFlashcardDeck() { return getFlashcardDeck; },
+  get getHdAvatarKey() { return getHdAvatarKey; },
+  get getHeroCharacterSvg() { return getHeroCharacterSvg; },
+  get getIdiomCatMeta() { return getIdiomCatMeta; },
+  get getIdiomReviewItems() { return getIdiomReviewItems; },
+  get getLastBackupTimestamp() { return getLastBackupTimestamp; },
+  get getLastCloudLoadStatus() { return getLastCloudLoadStatus; },
+  get getPdfMeta() { return getPdfMeta; },
+  get getPracticePool() { return getPracticePool; },
+  get getRankInfo() { return getRankInfo; },
+  get getSavedAccountSession() { return getSavedAccountSession; },
+  get getSavedGeminiKey() { return getSavedGeminiKey; },
+  get getSavedGeminiModel() { return getSavedGeminiModel; },
+  get getSavedTtsModel() { return getSavedTtsModel; },
+  get getSceneBadgeSvg() { return getSceneBadgeSvg; },
+  get getStreakTier() { return getStreakTier; },
+  get getTipDom() { return getTipDom; },
+  get getUiLang() { return getUiLang; },
+  get getVocabMasteryStat() { return getVocabMasteryStat; },
+  get getVocabStatus() { return getVocabStatus; },
+  get getWeakVocabItems() { return getWeakVocabItems; },
+  get getWordAllPosList() { return getWordAllPosList; },
+  get getWordAllSenses() { return getWordAllSenses; },
+  get gradeEnglishSentenceTranslation() { return gradeEnglishSentenceTranslation; },
+  get gradeExercisePage() { return gradeExercisePage; },
+  get gradeMiniB1Exam() { return gradeMiniB1Exam; },
+  get handleAiUserReply() { return handleAiUserReply; },
+  get hasLowercaseEnglishPronounI() { return hasLowercaseEnglishPronounI; },
+  get hasMeaningfulProgress() { return hasMeaningfulProgress; },
+  get hasSeenOnboardingOnDevice() { return hasSeenOnboardingOnDevice; },
+  get hasUncommittedProgressEdits() { return hasUncommittedProgressEdits; }, set hasUncommittedProgressEdits(v) { hasUncommittedProgressEdits = v; },
+  get hasUnsavedChanges() { return hasUnsavedChanges; }, set hasUnsavedChanges(v) { hasUnsavedChanges = v; },
+  get hdAvatarLoadedForKey() { return hdAvatarLoadedForKey; }, set hdAvatarLoadedForKey(v) { hdAvatarLoadedForKey = v; },
+  get hdAvatarObjectUrl() { return hdAvatarObjectUrl; }, set hdAvatarObjectUrl(v) { hdAvatarObjectUrl = v; },
+  get heroCapyTimerId() { return heroCapyTimerId; }, set heroCapyTimerId(v) { heroCapyTimerId = v; },
+  get hinoDiag() { return hinoDiag; },
+  get hinoLastTtsFallbackPayload() { return hinoLastTtsFallbackPayload; }, set hinoLastTtsFallbackPayload(v) { hinoLastTtsFallbackPayload = v; },
+  get hinoTtsFallbackHideTimer() { return hinoTtsFallbackHideTimer; }, set hinoTtsFallbackHideTimer(v) { hinoTtsFallbackHideTimer = v; },
+  get hydrateHdAvatarFromIdb() { return hydrateHdAvatarFromIdb; },
+  get hydrateScrambleQuestionVi() { return hydrateScrambleQuestionVi; },
+  get init() { return init; },
+  get initHomeWorldMap360() { return initHomeWorldMap360; },
+  get initMarginVocabRail() { return initMarginVocabRail; },
+  get initMatchRound() { return initMatchRound; },
+  get initPdfHandPanAndWheelZoom() { return initPdfHandPanAndWheelZoom; },
+  get initQuizRound() { return initQuizRound; },
+  get initTelemetry() { return initTelemetry; },
+  get initUiI18n() { return initUiI18n; },
+  get initWriteRound() { return initWriteRound; },
+  get isCloudPasswordAuthDisabled() { return isCloudPasswordAuthDisabled; },
+  get isCloudSyncEnabled() { return isCloudSyncEnabled; },
+  get isGenericLegacyVocabTip() { return isGenericLegacyVocabTip; },
+  get isHydratingAccount() { return isHydratingAccount; }, set isHydratingAccount(v) { isHydratingAccount = v; },
+  get isInvalidPresetGeminiModel() { return isInvalidPresetGeminiModel; },
+  get isPageReloadNavigation() { return isPageReloadNavigation; },
+  get isSpeechRecSupported() { return isSpeechRecSupported; },
+  get isUserAvatarSrc() { return isUserAvatarSrc; },
+  get lastCloudSyncError() { return lastCloudSyncError; }, set lastCloudSyncError(v) { lastCloudSyncError = v; },
+  get lastCloudSyncOk() { return lastCloudSyncOk; }, set lastCloudSyncOk(v) { lastCloudSyncOk = v; },
+  get lastCommittedAt() { return lastCommittedAt; }, set lastCommittedAt(v) { lastCommittedAt = v; },
+  get lastHeroCapyGalleryIdx() { return lastHeroCapyGalleryIdx; }, set lastHeroCapyGalleryIdx(v) { lastHeroCapyGalleryIdx = v; },
+  get lastRenderedTab() { return lastRenderedTab; }, set lastRenderedTab(v) { lastRenderedTab = v; },
+  get lastSpeechContextKey() { return lastSpeechContextKey; }, set lastSpeechContextKey(v) { lastSpeechContextKey = v; },
+  get lastStudyFocus() { return lastStudyFocus; }, set lastStudyFocus(v) { lastStudyFocus = v; },
+  get launchConfetti() { return launchConfetti; },
+  get listKnownDeviceAccounts() { return listKnownDeviceAccounts; },
+  get liveAiExamState() { return liveAiExamState; },
+  get loadAccountProgress() { return loadAccountProgress; },
+  get loadState() { return loadState; },
+  get loginWebAccount() { return loginWebAccount; },
+  get makeErrorQuestion() { return makeErrorQuestion; },
+  get makeExamQuestion() { return makeExamQuestion; },
+  get markOnboardingSeenOnDevice() { return markOnboardingSeenOnDevice; },
+  get markWordManuallyMastered() { return markWordManuallyMastered; },
+  get maskWordInExample() { return maskWordInExample; },
+  get matchBookAnswer() { return matchBookAnswer; },
+  get maybeShowFirstTimeOnboarding() { return maybeShowFirstTimeOnboarding; },
+  get mergeProgressSnapshots() { return mergeProgressSnapshots; },
+  get migrateLegacyGmailToGuestIfNeeded() { return migrateLegacyGmailToGuestIfNeeded; },
+  get mountLivingWorld() { return mountLivingWorld; },
+  get mountMemoryFlip() { return mountMemoryFlip; },
+  get mountMeteorBlaster() { return mountMeteorBlaster; },
+  get mountVocabSnake() { return mountVocabSnake; },
+  get muteAiTtsFallbackNotice() { return muteAiTtsFallbackNotice; },
+  get normalizeAnswer() { return normalizeAnswer; },
+  get normalizeExText() { return normalizeExText; },
+  get normalizeLoadedState() { return normalizeLoadedState; },
+  get normalizeUsername() { return normalizeUsername; },
+  get nwExtraSenses() { return nwExtraSenses; }, set nwExtraSenses(v) { nwExtraSenses = v; },
+  get nwLevenshtein() { return nwLevenshtein; },
+  get openAccountAuthModal() { return openAccountAuthModal; },
+  get openCaptureConfirmModal() { return openCaptureConfirmModal; },
+  get openHdAvatarDb() { return openHdAvatarDb; },
+  get openOnboardingGuideModal() { return openOnboardingGuideModal; },
+  get openSettingsHubModal() { return openSettingsHubModal; },
+  get openStreakEvolutionPopover() { return openStreakEvolutionPopover; },
+  get openWordModal() { return openWordModal; },
+  get owlSvgMarkup() { return owlSvgMarkup; },
+  get pendingExitAction() { return pendingExitAction; }, set pendingExitAction(v) { pendingExitAction = v; },
+  get persistAutoExampleViToCustomVocab() { return persistAutoExampleViToCustomVocab; },
+  get pickFairPracticeWords() { return pickFairPracticeWords; },
+  get pickNextDistinctHeroCapy() { return pickNextDistinctHeroCapy; },
+  get pickNextGhostSuggestion() { return pickNextGhostSuggestion; },
+  get pickRandomSituation() { return pickRandomSituation; },
+  get pickWeightedUniqueVocab() { return pickWeightedUniqueVocab; },
+  get playSound() { return playSound; },
+  get popLegacyGmailProgressIfAny() { return popLegacyGmailProgressIfAny; },
+  get populateModelsForTier() { return populateModelsForTier; },
+  get prefetchEnglishSpeech() { return prefetchEnglishSpeech; },
+  get processUserAvatarFile() { return processUserAvatarFile; },
+  get pullLatestCloudProgress() { return pullLatestCloudProgress; },
+  get queueStudySessionSave() { return queueStudySessionSave; },
+  get reactivateAiTts() { return reactivateAiTts; },
+  get readStudyFields() { return readStudyFields; },
+  get readStudyScroll() { return readStudyScroll; },
+  get recordVocabExerciseOutcome() { return recordVocabExerciseOutcome; },
+  get refreshCapyAccessories() { return refreshCapyAccessories; },
+  get refreshIcons() { return refreshIcons; },
+  get refreshMarginVocabCards() { return refreshMarginVocabCards; },
+  get refreshRealtimeGeminiModels() { return refreshRealtimeGeminiModels; },
+  get registerDocClick() { return registerDocClick; },
+  get registerWebAccount() { return registerWebAccount; },
+  get regradeVocabExerciseEssayWithAi() { return regradeVocabExerciseEssayWithAi; },
+  get rememberArcadeCheckpoint() { return rememberArcadeCheckpoint; },
+  get rememberStudyFormDrafts() { return rememberStudyFormDrafts; },
+  get removeExtraSenseFromWord() { return removeExtraSenseFromWord; },
+  get render() { return render; },
+  get renderAccountAuthModal() { return renderAccountAuthModal; },
+  get renderAccountStudySession() { return renderAccountStudySession; },
+  get renderAiCoachSection() { return renderAiCoachSection; },
+  get renderAiExamCatchableText() { return renderAiExamCatchableText; },
+  get renderBigUpdateModePanel() { return renderBigUpdateModePanel; },
+  get renderCapyAccessories() { return renderCapyAccessories; },
+  get renderClozeBlankSlots() { return renderClozeBlankSlots; },
+  get renderClozeSentenceHtml() { return renderClozeSentenceHtml; },
+  get renderComm() { return renderComm; },
+  get renderCommDetail() { return renderCommDetail; },
+  get renderCommReviewDetail() { return renderCommReviewDetail; },
+  get renderCrispSquareAvatar() { return renderCrispSquareAvatar; },
+  get renderCurrentPdfCanvas() { return renderCurrentPdfCanvas; },
+  get renderCurrentPdfCanvasCore() { return renderCurrentPdfCanvasCore; },
+  get renderDailyPath() { return renderDailyPath; },
+  get renderDailyQuestsCard() { return renderDailyQuestsCard; },
+  get renderDiffTokensHtml() { return renderDiffTokensHtml; },
+  get renderErrors() { return renderErrors; },
+  get renderExamPromptHtml() { return renderExamPromptHtml; },
+  get renderExercisePagePanel() { return renderExercisePagePanel; },
+  get renderExercisesTab() { return renderExercisesTab; },
+  get renderFlashcardInnerHtml() { return renderFlashcardInnerHtml; },
+  get renderFlashcardStage() { return renderFlashcardStage; },
+  get renderFlashcards() { return renderFlashcards; },
+  get renderGeminiModelOptions() { return renderGeminiModelOptions; },
+  get renderHomeChapter() { return renderHomeChapter; },
+  get renderHomeShortcuts() { return renderHomeShortcuts; },
+  get renderHomeVipBannerRow() { return renderHomeVipBannerRow; },
+  get renderHonorShieldSvg() { return renderHonorShieldSvg; },
+  get renderIdioms() { return renderIdioms; },
+  get renderLiveAiExamPanel() { return renderLiveAiExamPanel; },
+  get renderMatchGame() { return renderMatchGame; },
+  get renderNav() { return renderNav; },
+  get renderNotesPanel() { return renderNotesPanel; },
+  get renderNwDupSidePanel() { return renderNwDupSidePanel; },
+  get renderNwExtraSensePanels() { return renderNwExtraSensePanels; },
+  get renderPdfPageToCanvas() { return renderPdfPageToCanvas; },
+  get renderPdfStudy() { return renderPdfStudy; },
+  get renderPdfStudyView() { return renderPdfStudyView; },
+  get renderPosChips() { return renderPosChips; },
+  get renderPractice() { return renderPractice; },
+  get renderQuickCapturePanel() { return renderQuickCapturePanel; },
+  get renderQuizGame() { return renderQuizGame; },
+  get renderScenarioEvaluation() { return renderScenarioEvaluation; },
+  get renderSeasonVectorIcon() { return renderSeasonVectorIcon; },
+  get renderSeq() { return renderSeq; }, set renderSeq(v) { renderSeq = v; },
+  get renderSituations() { return renderSituations; },
+  get renderStreakFlameSvg() { return renderStreakFlameSvg; },
+  get renderTabHeroBanner() { return renderTabHeroBanner; },
+  get renderTheoryCardBody() { return renderTheoryCardBody; },
+  get renderTheoryPagePanel() { return renderTheoryPagePanel; },
+  get renderVocabExercises() { return renderVocabExercises; },
+  get renderVocabTable() { return renderVocabTable; },
+  get renderWeeklyProgressChart() { return renderWeeklyProgressChart; },
+  get renderWriteGame() { return renderWriteGame; },
+  get renderedStudyKey() { return renderedStudyKey; }, set renderedStudyKey(v) { renderedStudyKey = v; },
+  get requestExitOrSwitch() { return requestExitOrSwitch; },
+  get resetAiModelHealth() { return resetAiModelHealth; },
+  get resetAiTtsCooldown() { return resetAiTtsCooldown; },
+  get resetTransientUiState() { return resetTransientUiState; },
+  get resolveAndTestGeminiKey() { return resolveAndTestGeminiKey; },
+  get resolveCardUnitBucket() { return resolveCardUnitBucket; },
+  get restoreAccountStudySession() { return restoreAccountStudySession; },
+  get restoreStudyFocus() { return restoreStudyFocus; },
+  get runAiTipSuggestion() { return runAiTipSuggestion; },
+  get runRegenerateTipOnly() { return runRegenerateTipOnly; },
+  get runReverseViToEnSuggestion() { return runReverseViToEnSuggestion; },
+  get runSituationTurnRequest() { return runSituationTurnRequest; },
+  get sanitizeLegacyVocabTips() { return sanitizeLegacyVocabTips; },
+  get saveCachedAccountProgressSync() { return saveCachedAccountProgressSync; },
+  get saveGeminiKey() { return saveGeminiKey; },
+  get saveGeminiModel() { return saveGeminiModel; },
+  get saveHdAvatarBlob() { return saveHdAvatarBlob; },
+  get savePdfToIndexedDB() { return savePdfToIndexedDB; },
+  get saveState() { return saveState; },
+  get saveTtsModel() { return saveTtsModel; },
+  get scenarioRuntime() { return scenarioRuntime; },
+  get scheduleAiTipSuggestion() { return scheduleAiTipSuggestion; },
+  get scheduleCloudSync() { return scheduleCloudSync; },
+  get scheduleExampleAutoTranslate() { return scheduleExampleAutoTranslate; },
+  get scheduleFcExAdvanceAfterSpeech() { return scheduleFcExAdvanceAfterSpeech; },
+  get scheduleReverseViToEnSuggestion() { return scheduleReverseViToEnSuggestion; },
+  get selectSmart5mPool() { return selectSmart5mPool; },
+  get setSfxVolume() { return setSfxVolume; },
+  get setTipSubmitBusy() { return setTipSubmitBusy; },
+  get setUiLang() { return setUiLang; },
+  get setVocabMasteryStat() { return setVocabMasteryStat; },
+  get setVoiceVolume() { return setVoiceVolume; },
+  get shouldShowBackupReminderToast() { return shouldShowBackupReminderToast; },
+  get showToast() { return showToast; },
+  get shuffleArr() { return shuffleArr; },
+  get signOutAccount() { return signOutAccount; },
+  get smoothSwapCapyImg() { return smoothSwapCapyImg; },
+  get snapshotAiSessions() { return snapshotAiSessions; },
+  get spawnXpBubble() { return spawnXpBubble; },
+  get speakEnglish() { return speakEnglish; },
+  get speakShadowing() { return speakShadowing; },
+  get speechContextKey() { return speechContextKey; },
+  get splitOutsideParens() { return splitOutsideParens; },
+  get splitPosList() { return splitPosList; },
+  get splitSentencesOutsideParens() { return splitSentencesOutsideParens; },
+  get startAiVoiceRecording() { return startAiVoiceRecording; },
+  get startAutoSaveLoop() { return startAutoSaveLoop; },
+  get startGeminiConversation() { return startGeminiConversation; },
+  get startHeroCapyRotation() { return startHeroCapyRotation; },
+  get startLiveAiExamTimer() { return startLiveAiExamTimer; },
+  get startMiniB1Timer() { return startMiniB1Timer; },
+  get startRealAiSession() { return startRealAiSession; },
+  get startScenarioVoiceRecording() { return startScenarioVoiceRecording; },
+  get startVoiceCapture() { return startVoiceCapture; },
+  get state() { return state; }, set state(v) { state = v; },
+  get statusBadgeHtml() { return statusBadgeHtml; },
+  get stopActiveArcadeGame() { return stopActiveArcadeGame; },
+  get stopLiveAiExamTimer() { return stopLiveAiExamTimer; },
+  get stopMiniB1Timer() { return stopMiniB1Timer; },
+  get stopScenarioVoice() { return stopScenarioVoice; },
+  get stopSpeaking() { return stopSpeaking; },
+  get stopVoiceCapture() { return stopVoiceCapture; },
+  get studyContextKey() { return studyContextKey; },
+  get studyModalDraft() { return studyModalDraft; }, set studyModalDraft(v) { studyModalDraft = v; },
+  get studyRestoreInProgress() { return studyRestoreInProgress; }, set studyRestoreInProgress(v) { studyRestoreInProgress = v; },
+  get studySaveTimer() { return studySaveTimer; }, set studySaveTimer(v) { studySaveTimer = v; },
+  get submitScenarioAnswer() { return submitScenarioAnswer; },
+  get submitVocabExerciseEssay() { return submitVocabExerciseEssay; },
+  get submitVocabExerciseFill() { return submitVocabExerciseFill; },
+  get submitVocabExerciseScramble() { return submitVocabExerciseScramble; },
+  get suggestAnotherVocabTip() { return suggestAnotherVocabTip; },
+  get suggestEnglishFromVietnamese() { return suggestEnglishFromVietnamese; },
+  get suggestVocabMemoryTip() { return suggestVocabMemoryTip; },
+  get syncCompactHeaderState() { return syncCompactHeaderState; },
+  get syncExerciseRouteHash() { return syncExerciseRouteHash; },
+  get syncHeaderLogoCapy() { return syncHeaderLogoCapy; },
+  get syncNwPrimaryBadge() { return syncNwPrimaryBadge; },
+  get syncUnitDropdownTitle() { return syncUnitDropdownTitle; },
+  get todayKey() { return todayKey; },
+  get translateEnglishSentenceToVi() { return translateEnglishSentenceToVi; },
+  get triggerAccountCloudPull() { return triggerAccountCloudPull; },
+  get triggerExerciseHaptic() { return triggerExerciseHaptic; },
+  get triggerLiveAiExamGeneration() { return triggerLiveAiExamGeneration; },
+  get triggerTextFileDownload() { return triggerTextFileDownload; },
+  get ui() { return ui; },
+  get updateAccountHeaderUi() { return updateAccountHeaderUi; },
+  get updateDeviceIpUi() { return updateDeviceIpUi; },
+  get updateExerciseInPlace() { return updateExerciseInPlace; },
+  get updateFlashcardInPlace() { return updateFlashcardInPlace; },
+  get updateGeminiModelQuickNote() { return updateGeminiModelQuickNote; },
+  get updateHeaderStats() { return updateHeaderStats; },
+  get updateSettingsBackupUi() { return updateSettingsBackupUi; },
+  get updateSoundBtn() { return updateSoundBtn; },
+  get upsertVocabWordOrSense() { return upsertVocabWordOrSense; },
+  get upsertVocabWordWithSenses() { return upsertVocabWordWithSenses; },
+  get validatePassword() { return validatePassword; },
+  get validateUsername() { return validateUsername; },
+  get writeStudyFields() { return writeStudyFields; }
+};
+const { stopScenarioVoice, createSituationSession, ensureSituationSession, pickRandomSituation, buildOfflineSituationEvaluation, runSituationTurnRequest, submitScenarioAnswer, startScenarioVoiceRecording, renderScenarioEvaluation, renderSituations, renderCommReviewDetail, getCommCrystalWatermarkSvg, getCommLuxuryIconSvg, renderComm, getIdiomReviewItems, getIdiomCatMeta, renderIdioms, renderAiCoachSection, renderCommDetail, handleAiUserReply } = createCommUi(__hinoAppCtx);
+const { upsertVocabWordWithSenses, upsertVocabWordOrSense, removeExtraSenseFromWord, getAllVocab, getTipDom, syncNwPrimaryBadge, renderNwExtraSensePanels, renderPosChips, setTipSubmitBusy, flashFilledField, runAiTipSuggestion, runReverseViToEnSuggestion, scheduleReverseViToEnSuggestion, runRegenerateTipOnly, scheduleAiTipSuggestion, pickNextGhostSuggestion, applyGhostPlaceholders, nwLevenshtein, findDuplicateVocabMatches, renderNwDupSidePanel, openCaptureConfirmModal, openWordModal, getFilteredVocab, statusBadgeHtml, getFlashcardDeck, persistAutoExampleViToCustomVocab, hydrateScrambleQuestionVi, buildScrambleQuestion, buildEssayQuestion, makeExamQuestion, makeErrorQuestion, normalizeExText, buildClozeSentence, renderClozeBlankSlots, formatClozeLengthMeta, renderClozeSentenceHtml, renderExamPromptHtml, getVocabMasteryStat, setVocabMasteryStat, markWordManuallyMastered, getAdaptiveVocabWeight, pickWeightedUniqueVocab, renderFlashcardInnerHtml, updateFlashcardInPlace, renderFlashcardStage, renderVocabTable, shuffleArr, getPracticePool, pickFairPracticeWords, initQuizRound, initWriteRound, initMatchRound, renderPractice, renderQuizGame, renderWriteGame, renderMatchGame, renderErrors, normalizeAnswer, expandContractions, expandOptionalParens, matchBookAnswer, hasLowercaseEnglishPronounI, gradeExercisePage } = createVocabUi(__hinoAppCtx);
+const { recordVocabExerciseOutcome, createVocabExerciseRound, clearFcExAutoTimer, scheduleFcExAdvanceAfterSpeech, updateExerciseInPlace, answerVocabExerciseOption, submitVocabExerciseFill, submitVocabExerciseScramble, submitVocabExerciseEssay, regradeVocabExerciseEssayWithAi, advanceVocabExercise, renderVocabExercises, renderExercisesTab, renderFlashcards, formatVocabPosVi, triggerLiveAiExamGeneration, renderAiExamCatchableText, renderLiveAiExamPanel, hasSeenOnboardingOnDevice, markOnboardingSeenOnDevice, maybeShowFirstTimeOnboarding, closeOnboardingGuideModal, startMiniB1Timer, finishMiniB1ExamNow, ensureBuPool, renderDiffTokensHtml, renderBigUpdateModePanel } = createExercisesUi(__hinoAppCtx);
+const { renderAccountAuthModal, renderStreakFlameSvg, closeStreakEvolutionPopover, openStreakEvolutionPopover, stopLiveAiExamTimer, formatCountdownMMSS, startLiveAiExamTimer, openOnboardingGuideModal, getLastBackupTimestamp, updateSettingsBackupUi, updateGeminiModelQuickNote, populateModelsForTier, renderGeminiModelOptions, refreshRealtimeGeminiModels, openSettingsHubModal, closeSettingsHubModal, syncUnitDropdownTitle, triggerTextFileDownload, triggerAccountCloudPull, syncCompactHeaderState, cancelExampleAutoTranslate, translateEnglishSentenceToVi, scheduleExampleAutoTranslate, autoGrowMobileTextarea, hinoDiag, stopMiniB1Timer } = createSettingsUi(__hinoAppCtx);
+const { capyMini, renderDailyQuestsCard, renderWeeklyProgressChart, renderHonorShieldSvg, renderHomeShortcuts, renderHomeVipBannerRow, renderHomeChapter, renderDailyPath, renderTabHeroBanner, renderPdfStudy, splitOutsideParens, splitSentencesOutsideParens, renderTheoryCardBody, renderTheoryPagePanel, renderExercisePagePanel, renderNotesPanel, renderQuickCapturePanel, getAiSession, initHomeWorldMap360 } = createHomeBookUi(__hinoAppCtx);
+
 init();
 
 // Nút loa nhỏ ở ô từ tiếng Anh (modal Thêm từ vựng mới)
@@ -11297,106 +5497,11 @@ function getStreakTier(days) {
   return current;
 }
 
-function renderStreakFlameSvg(tier, size = 20) {
-  const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-221" alt="" loading="lazy" decoding="async" /></span>`;
-}
+// [v222 modularized -> js/modules/settings-ui.js: renderStreakFlameSvg]
 
-function closeStreakEvolutionPopover() {
-  const existing = document.getElementById('hino-streak-popover');
-  if (existing) existing.remove();
-}
+// [v222 modularized -> js/modules/settings-ui.js: closeStreakEvolutionPopover]
 
-function openStreakEvolutionPopover(anchorEl) {
-  const existing = document.getElementById('hino-streak-popover');
-  if (existing) {
-    const sameAnchor = existing.dataset.anchorId && anchorEl && existing.dataset.anchorId === (anchorEl.id || anchorEl.className);
-    existing.remove();
-    if (sameAnchor) return;
-  }
-
-  const days = Math.max(0, Number(state.streak || 0));
-  const best = Math.max(days, Number(state.bestStreak || days));
-  const curIdx = STREAK_EVOLUTION_TIERS.reduce((acc, t, idx) => (days >= t.min ? idx : acc), 0);
-  const curTier = STREAK_EVOLUTION_TIERS[curIdx];
-  const nextTier = STREAK_EVOLUTION_TIERS[curIdx + 1] || null;
-  const pctToNext = nextTier
-    ? Math.max(6, Math.min(100, Math.round(((days - curTier.min) / Math.max(1, nextTier.min - curTier.min)) * 100)))
-    : 100;
-
-  const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-  const todayIdx = (new Date().getDay() + 6) % 7;
-  const activeCount = Math.min(days, todayIdx + 1);
-  const weekHtml = labels.map((lb, i) => {
-    const isToday = i === todayIdx;
-    const isDone = i <= todayIdx && i > todayIdx - activeCount;
-    return `<div class="stp-day ${isDone ? 'is-done' : ''} ${isToday ? 'is-today' : ''}">
-      <span class="stp-day-dot">${isDone ? renderStreakFlameSvg(curTier, 15) : '·'}</span>
-      <span class="stp-day-lbl">${lb}</span>
-    </div>`;
-  }).join('');
-
-  const tiersHtml = STREAK_EVOLUTION_TIERS.map((t, idx) => {
-    const isCurrent = idx === curIdx;
-    const isUnlocked = days >= t.min;
-    return `
-      <div class="stp-tier-card ${isCurrent ? 'is-current' : isUnlocked ? 'is-unlocked' : 'is-locked'}">
-        <div class="stp-tier-ico">${renderStreakFlameSvg(t, 30)}</div>
-        <div class="stp-tier-info">
-          <div class="stp-tier-name">${t.name}</div>
-          <div class="stp-tier-req">${t.badge} · ${isCurrent ? 'Đang giữ' : isUnlocked ? 'Đã mở' : `Cần ${t.min} ngày`}</div>
-        </div>
-      </div>`;
-  }).join('');
-
-  const pop = document.createElement('div');
-  pop.id = 'hino-streak-popover';
-  pop.className = 'hino-streak-popover';
-  pop.dataset.anchorId = anchorEl ? (anchorEl.id || anchorEl.className) : 'global';
-  pop.innerHTML = `
-    <div class="stp-head">
-      <div class="stp-hero-ico">${renderStreakFlameSvg(curTier, 44)}</div>
-      <div class="stp-hero-copy">
-        <div class="stp-kicker">TIẾN HÓA CHUỖI STREAK · CẤP ${curIdx + 1}/8</div>
-        <div class="stp-title">${curTier.name} <span>${days} ngày</span></div>
-        <div class="stp-sub">${curTier.desc}</div>
-      </div>
-      <button type="button" class="stp-close" aria-label="Đóng">✕</button>
-    </div>
-
-    <div class="stp-progress-box">
-      <div class="stp-prog-row">
-        <span>${nextTier ? `Còn <strong>${Math.max(1, nextTier.min - days)} ngày</strong> lên <strong>${nextTier.name}</strong>` : '🏆 Bạn đã đạt dạng ngọn lửa tối thượng!'}</span>
-        <span>Kỷ lục: <strong>${best} ngày</strong></span>
-      </div>
-      <div class="stp-prog-track"><div class="stp-prog-fill" style="width:${pctToNext}%"></div></div>
-      <div class="stp-week-row">${weekHtml}</div>
-    </div>
-
-    <div class="stp-gallery-title">8 hình dạng lửa tiến hóa theo số ngày liên tiếp</div>
-    <div class="stp-gallery-grid">${tiersHtml}</div>
-  `;
-
-  document.body.appendChild(pop);
-
-  // Position smartly below anchor without overflowing viewport
-  if (anchorEl && anchorEl.getBoundingClientRect) {
-    const rect = anchorEl.getBoundingClientRect();
-    const popW = Math.min(430, window.innerWidth - 20);
-    let left = rect.left + rect.width / 2 - popW / 2;
-    left = Math.max(10, Math.min(window.innerWidth - popW - 10, left));
-    let top = rect.bottom + 10;
-    const estH = pop.offsetHeight || 480;
-    if (top + estH > window.innerHeight - 12 && rect.top > estH + 20) {
-      top = rect.top - estH - 10;
-    }
-    pop.style.width = `${popW}px`;
-    pop.style.left = `${left}px`;
-    pop.style.top = `${Math.max(12, top)}px`;
-  }
-
-  pop.querySelector('.stp-close')?.addEventListener('click', closeStreakEvolutionPopover);
-}
+// [v222 modularized -> js/modules/settings-ui.js: openStreakEvolutionPopover]
 
 // Delegated click for opening/closing Streak Evolution Popover
 registerDocClick( (e) => {
@@ -11437,68 +5542,13 @@ const liveAiExamState = {
   timerId: null
 };
 
-function stopLiveAiExamTimer() {
-  if (liveAiExamState.timerId) {
-    clearInterval(liveAiExamState.timerId);
-    liveAiExamState.timerId = null;
-  }
-}
+// [v222 modularized -> js/modules/settings-ui.js: stopLiveAiExamTimer]
 
-function formatCountdownMMSS(sec) {
-  const s = Math.max(0, Math.floor(Number(sec) || 0));
-  const mm = String(Math.floor(s / 60)).padStart(2, '0');
-  const ss = String(s % 60).padStart(2, '0');
-  return `${mm}:${ss}`;
-}
+// [v222 modularized -> js/modules/settings-ui.js: formatCountdownMMSS]
 
-function startLiveAiExamTimer() {
-  // v79: Đã bỏ giới hạn 2 phút — chỉ đếm giờ làm bài tham khảo, không tự động nộp bài
-  stopLiveAiExamTimer();
-  liveAiExamState.elapsedSec = 0;
-  liveAiExamState.timerId = setInterval(() => {
-    if (!liveAiExamState.exam || liveAiExamState.finished || ui.fcExerciseMode !== 'ai_exam') {
-      stopLiveAiExamTimer();
-      return;
-    }
-    liveAiExamState.elapsedSec = (liveAiExamState.elapsedSec || 0) + 1;
-    const badge = document.getElementById('ai-exam-live-timer');
-    if (badge) {
-      badge.textContent = `⏱️ ${formatCountdownMMSS(liveAiExamState.elapsedSec)}`;
-    }
-  }, 1000);
-}
+// [v222 modularized -> js/modules/settings-ui.js: startLiveAiExamTimer]
 
-async function triggerLiveAiExamGeneration(deck = []) {
-  if (liveAiExamState.loading) return;
-  stopLiveAiExamTimer();
-  liveAiExamState.loading = true;
-  liveAiExamState.error = '';
-  liveAiExamState.exam = null;
-  liveAiExamState.answers = {};
-  liveAiExamState.currentIndex = 0;
-  liveAiExamState.remainingSec = AI_EXAM_MAX_SECONDS;
-  liveAiExamState.finished = false;
-  liveAiExamState.timedOut = false;
-  render();
-
-  try {
-    const words = (deck || []).map(c => c?.word).filter(Boolean);
-    const exam = await generateLiveIeltsToeicExam({ vocabWords: words, count: 5 });
-    liveAiExamState.exam = exam;
-    liveAiExamState.loading = false;
-    liveAiExamState.remainingSec = AI_EXAM_MAX_SECONDS;
-    startLiveAiExamTimer();
-    render();
-    // Auto-prefetch audio if question 1 has audioText
-    if (exam.questions?.[0]?.audioText) {
-      // v217: No passive AI TTS prefetch — audio loads on demand when listening
-    }
-  } catch (err) {
-    liveAiExamState.loading = false;
-    liveAiExamState.error = err?.message || 'Không thể kết nối Gemini AI lúc này. Sếp kiểm tra lại API Key nhé!';
-    render();
-  }
-}
+// [v222 modularized -> js/modules/exercises-ui.js: triggerLiveAiExamGeneration]
 
 
 // v142: IELTS / TOEIC Live AI Exam — Dashed-underline non-basic words for 1-click Word Catch
@@ -11512,151 +5562,9 @@ const AI_EXAM_BASIC_WORDS = new Set([
   'small','large','great','little','right','left','high','low','early','late','young','same','able','sure','true','false','easy','hard','free','full','best','better','worst','worse','less','least','both','each','either','neither','none','nothing','something','anything','everything','someone','anyone','everyone','nobody','myself','yourself','himself','herself','itself','ourselves','themselves','because','although','though','since','until','unless','whether','however'
 ]);
 
-function renderAiExamCatchableText(rawText) {
-  const str = String(rawText || '');
-  if (!str) return '';
-  // Match English words (including hyphenated words like eco-friendly) while leaving spaces, blanks (_____), and punctuation intact
-  return str.replace(/[A-Za-z]+(?:-[A-Za-z]+)*/g, (token) => {
-    const lower = token.toLowerCase();
-    const isHyphenated = token.includes('-');
-    if (!isHyphenated && (lower.length < 4 || AI_EXAM_BASIC_WORDS.has(lower))) {
-      return escapeHtml(token);
-    }
-    if (isHyphenated && lower.split('-').every(part => part.length < 3 || AI_EXAM_BASIC_WORDS.has(part))) {
-      return escapeHtml(token);
-    }
-    const cleanWord = escapeHtml(lower);
-    return `<span class="ai-exam-catch-word" data-catch-exam-word="${cleanWord}" title="Bấm để bắt từ &quot;${cleanWord}&quot;">${escapeHtml(token)}</span>`;
-  });
-}
+// [v222 modularized -> js/modules/exercises-ui.js: renderAiExamCatchableText]
 
-function renderLiveAiExamPanel(modeBar, deck) {
-  if (liveAiExamState.loading) {
-    return `
-      <section class="card fc-ex-card stack-md">
-        ${modeBar}
-        <div class="ai-exam-loading">
-          <div class="ai-exam-spinner" aria-hidden="true"></div>
-          <div class="ai-exam-loading-title">✨ Gemini AI đang ra đề thi IELTS / TOEIC trực tiếp...</div>
-          <div class="ai-exam-loading-sub">Đề hoàn toàn mới theo xu hướng ra đề mới nhất · Làm bài thoải mái, không giới hạn thời gian.</div>
-        </div>
-      </section>`;
-  }
-
-  if (liveAiExamState.error || !liveAiExamState.exam) {
-    const hasKey = !!getSavedGeminiKey();
-    return `
-      <section class="card fc-ex-card stack-md">
-        ${modeBar}
-        <div class="ai-exam-intro">
-          <div class="ai-exam-intro-badge">⚡ LIVE AI SIMULATOR · KHÔNG GIỚI HẠN GIỜ</div>
-          <h3 class="ai-exam-intro-title">Thi thử nhanh IELTS / TOEIC do AI tạo trực tiếp</h3>
-          <p class="ai-exam-intro-desc">Không dùng bộ đề form sẵn. Mỗi lần bấm bắt đầu, Gemini AI mới nhất sẽ tự biên soạn <strong>5 câu hỏi thực chiến</strong> (TOEIC Part 2/5/6 &amp; IELTS Reading MCQ / True-False-NG) theo xu hướng đề thi mới nhất, làm bài thoải mái không áp lực thời gian và tự bấm Nộp bài khi hoàn thành.</p>
-          ${liveAiExamState.error ? `<div class="hino-ai-fallback-bar"><span>⚠️ ${escapeHtml(liveAiExamState.error)}</span><button type="button" class="hino-ai-reactivate-btn" id="ai-exam-retry-btn">🧠 Gọi lại não AI</button></div>` : ''}
-          <div class="ai-exam-intro-actions">
-            <button type="button" class="btn-3d btn-indigo" id="ai-exam-start-btn">🚀 Bắt đầu tạo đề AI</button>
-            ${!hasKey ? `<button type="button" class="btn-3d btn-white btn-sm" id="ai-exam-open-key-btn">🔑 Nhập Gemini API Key</button>` : ''}
-          </div>
-        </div>
-      </section>`;
-  }
-
-  const exam = liveAiExamState.exam;
-  const qs = exam.questions;
-
-  if (liveAiExamState.finished) {
-    let correctCount = 0;
-    qs.forEach((q, idx) => {
-      if (Number(liveAiExamState.answers[idx]) === Number(q.answer)) correctCount++;
-    });
-    const usedSec = liveAiExamState.elapsedSec || 0;
-    const pct = Math.round((correctCount / Math.max(1, qs.length)) * 100);
-    return `
-      <section class="card fc-ex-card stack-md">
-        ${modeBar}
-        <div class="ai-exam-result-head">
-          <div class="fc-ex-score-ring">${correctCount}<span>/${qs.length}</span></div>
-          <div style="flex:1;min-width:0;">
-            <div class="ai-exam-result-kicker">✅ Hoàn thành bài thi · Thời gian làm: ${formatCountdownMMSS(usedSec)}</div>
-            <h3 style="margin:2px 0 4px;font-size:19px;">${pct >= 80 ? 'Xuất sắc! Chuẩn phong độ phòng thi!' : pct >= 50 ? 'Khá chắc tay! Xem kỹ bẫy phòng thi bên dưới nhé.' : 'Cần luyện thêm tốc độ & bẫy đề thi!'}</h3>
-            <div style="font-size:12.5px;color:var(--text-secondary);">${escapeHtml(exam.examTitle)} · Tạo lúc ${escapeHtml(exam.generatedAt)}</div>
-          </div>
-          <button type="button" class="btn-3d btn-indigo btn-sm" id="ai-exam-start-btn">🔄 Tạo đề AI mới</button>
-        </div>
-        <div class="ai-exam-review-list">
-          ${qs.map((q, idx) => {
-            const picked = liveAiExamState.answers[idx];
-            const isRight = Number(picked) === Number(q.answer);
-            const letters = ['A', 'B', 'C', 'D'];
-            return `
-              <div class="ai-exam-rev-item ${isRight ? 'is-ok' : 'is-bad'}">
-                <div class="ai-exam-rev-top">
-                  <span class="ai-exam-fmt-pill">Câu ${idx + 1} · ${escapeHtml(q.format)}</span>
-                  <strong>${isRight ? '✅ Đúng' : picked === undefined ? '⚪ Bỏ trống' : `❌ Chọn ${letters[picked]}`} · Đáp án: ${letters[q.answer]}</strong>
-                </div>
-                ${q.passage ? `<div class="ai-exam-rev-passage en-text">${renderAiExamCatchableText(q.passage)}</div>` : ''}
-                ${q.audioText ? `<div class="ai-exam-rev-audio">🎧 <span class="en-text">"${escapeHtml(q.audioText)}"</span> <button type="button" class="icon-btn" data-speak="${escapeHtml(q.audioText)}" title="Nghe lại">🔊</button></div>` : ''}
-                <div class="ai-exam-rev-prompt en-text">${renderAiExamCatchableText(q.prompt)}</div>
-                <div class="ai-exam-rev-ans">Đáp án đúng: <strong class="en-text">${letters[q.answer]}. ${escapeHtml(q.options[q.answer])}</strong></div>
-                ${q.explainVi ? `<div class="ai-exam-rev-exp">💡 <strong>Giải thích:</strong> ${escapeHtml(q.explainVi)}</div>` : ''}
-                ${q.examTrapVi ? `<div class="ai-exam-rev-trap">⚠️ <strong>Bẫy đề thi:</strong> ${escapeHtml(q.examTrapVi)}</div>` : ''}
-              </div>`;
-          }).join('')}
-        </div>
-      </section>`;
-  }
-
-  const idx = Math.max(0, Math.min(qs.length - 1, liveAiExamState.currentIndex));
-  const q = qs[idx];
-  const picked = liveAiExamState.answers[idx];
-  const answeredCount = Object.keys(liveAiExamState.answers).length;
-  const letters = ['A', 'B', 'C', 'D'];
-  const timerCls = '';
-
-  return `
-    <section class="card fc-ex-card stack-md">
-      ${modeBar}
-      <div class="ai-exam-hud">
-        <div class="ai-exam-hud-left">
-          <span class="ai-exam-fmt-pill">${escapeHtml(q.format)}</span>
-          <span class="ai-exam-count">Câu <strong>${idx + 1}/${qs.length}</strong> · Đã chọn ${answeredCount}/${qs.length}</span>
-        </div>
-        <div class="ai-exam-hud-right">
-          <span id="ai-exam-live-timer" class="ai-exam-timer">⏱️ ${formatCountdownMMSS(liveAiExamState.elapsedSec || 0)}</span>
-          <button type="button" class="btn-3d btn-green btn-sm" id="ai-exam-submit-btn">Nộp bài</button>
-        </div>
-      </div>
-
-      <div class="ai-exam-dots">
-        ${qs.map((_, i) => `<button type="button" class="ai-exam-dot ${i === idx ? 'is-active' : ''} ${liveAiExamState.answers[i] !== undefined ? 'is-done' : ''}" data-ai-exam-jump="${i}">${i + 1}</button>`).join('')}
-      </div>
-
-      <div class="ai-exam-stage">
-        ${q.passage ? `<div class="ai-exam-passage en-text">${renderAiExamCatchableText(q.passage)}</div>` : ''}
-        ${q.audioText ? `
-          <div class="ai-exam-audio-bar">
-            <button type="button" class="btn-3d btn-sky btn-sm" data-speak="${escapeHtml(q.audioText)}">🔊 Nghe câu hỏi (TOEIC Audio)</button>
-            <span class="ai-exam-audio-hint">Bấm nghe giọng AI bản xứ rồi chọn câu đáp lại tự nhiên nhất</span>
-          </div>` : ''}
-        <div class="ai-exam-prompt en-text">${renderAiExamCatchableText(q.prompt)}</div>
-        <div class="fc-ex-options">
-          ${q.options.map((opt, optIdx) => `
-            <button type="button" class="fc-ex-opt ${Number(picked) === optIdx ? 'is-selected' : ''}" data-ai-exam-pick="${optIdx}">
-              <span class="opt-key">${letters[optIdx]}</span>
-              <span class="en-text">${escapeHtml(opt)}</span>
-            </button>`).join('')}
-        </div>
-      </div>
-
-      <div class="ai-exam-nav">
-        <button type="button" class="btn-3d btn-white btn-sm" id="ai-exam-prev-btn" ${idx === 0 ? 'disabled' : ''}>← Câu trước</button>
-        <button type="button" class="btn-3d btn-white btn-sm" id="ai-exam-start-btn">🔄 Đổi đề AI mới</button>
-        ${idx + 1 < qs.length
-          ? `<button type="button" class="btn-3d btn-indigo btn-sm" id="ai-exam-next-btn">Câu tiếp →</button>`
-          : `<button type="button" class="btn-3d btn-green btn-sm" id="ai-exam-submit-btn-2">✅ Nộp bài &amp; Chấm điểm</button>`}
-      </div>
-    </section>`;
-}
+// [v222 modularized -> js/modules/exercises-ui.js: renderLiveAiExamPanel]
 
 // Delegated interactions for Live 2-Minute AI Exam
 registerDocClick( (e) => {
@@ -11766,140 +5674,15 @@ document.addEventListener('toggle', (e) => {
 // === v68 ONBOARDING GUIDE START ===
 const ONBOARDING_DEVICE_KEY = 'hino_onboarding_seen_v1';
 
-function hasSeenOnboardingOnDevice(username = '') {
-  try {
-    const raw = localStorage.getItem(ONBOARDING_DEVICE_KEY);
-    if (!raw) return false;
-    const map = JSON.parse(raw);
-    if (map && typeof map === 'object') {
-      return !!(map[username || '__any'] || map.__any);
-    }
-    return raw === '1';
-  } catch (_) {
-    return false;
-  }
-}
+// [v222 modularized -> js/modules/exercises-ui.js: hasSeenOnboardingOnDevice]
 
-function markOnboardingSeenOnDevice(username = '') {
-  try {
-    let map = {};
-    const raw = localStorage.getItem(ONBOARDING_DEVICE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') map = parsed;
-    }
-    map.__any = new Date().toISOString();
-    if (username) map[username] = map.__any;
-    localStorage.setItem(ONBOARDING_DEVICE_KEY, JSON.stringify(map));
-  } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
-}
+// [v222 modularized -> js/modules/exercises-ui.js: markOnboardingSeenOnDevice]
 
-function maybeShowFirstTimeOnboarding(username = '', isNewRegistration = false) {
-  if (isNewRegistration || !hasSeenOnboardingOnDevice(username)) {
-    setTimeout(() => {
-      openOnboardingGuideModal({ isFirstTime: true, username });
-    }, 320);
-  }
-}
+// [v222 modularized -> js/modules/exercises-ui.js: maybeShowFirstTimeOnboarding]
 
-function closeOnboardingGuideModal(markSeen = true) {
-  const modal = document.getElementById('hino-onboarding-modal');
-  if (modal) modal.remove();
-  if (markSeen) {
-    markOnboardingSeenOnDevice(activeAccount?.username || '');
-  }
-}
+// [v222 modularized -> js/modules/exercises-ui.js: closeOnboardingGuideModal]
 
-function openOnboardingGuideModal({ isFirstTime = false, username = '' } = {}) {
-  document.getElementById('hino-onboarding-modal')?.remove();
-  const hasApiKey = typeof getSavedGeminiKey === 'function' && !!getSavedGeminiKey();
-  const who = username || activeAccount?.username || '';
-
-  const overlay = document.createElement('div');
-  overlay.id = 'hino-onboarding-modal';
-  overlay.className = 'hino-ob-overlay';
-  overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-labelledby', 'hino-ob-title');
-  overlay.innerHTML = `
-    <div class="hino-ob-card">
-      <div class="hino-ob-head">
-        <div>
-          <div class="hino-ob-kicker">${isFirstTime ? '🎉 CHÀO MỪNG THIẾT BỊ MỚI' : '📖 HƯỚNG DẪN THIẾT LẬP'}</div>
-          <h2 id="hino-ob-title">${who ? `Bắt đầu chuẩn chỉnh cùng @${escapeHtml(who)}` : 'Hướng dẫn chuẩn bị trước khi học'}</h2>
-          <p class="hino-ob-sub">Hoàn tất 3 bước nhanh dưới đây để mở khóa đầy đủ giọng AI bản xứ, đề thi AI Live và sách Destination B1 trên thiết bị này.</p>
-        </div>
-        <button type="button" class="hino-ob-close" id="hino-ob-close-btn" aria-label="Đóng hướng dẫn">✕</button>
-      </div>
-
-      <div class="hino-ob-body">
-        <div class="hino-ob-step ${hasApiKey ? 'is-done' : ''}">
-          <div class="hino-ob-num">${hasApiKey ? '✓' : '1'}</div>
-          <div class="hino-ob-copy">
-            <div class="hino-ob-step-title">
-              🔑 Gắn Gemini API Key <span class="hino-ob-pill ${hasApiKey ? 'is-ok' : 'is-warn'}">${hasApiKey ? 'Đã có trên máy' : 'Chưa cài'}</span>
-            </div>
-            <p>Dùng cho <strong>giọng đọc AI chuẩn bản xứ</strong> (không độ trễ), <strong>Luyện phản xạ tình huống 1-1</strong> và <strong>Đề thi AI IELTS / TOEIC Live</strong>. API Key chỉ lưu riêng trên trình duyệt máy này để bảo mật.</p>
-            <button type="button" class="hino-ob-action" data-ob-goto="situations">Mở mục Tình huống để nhập API →</button>
-          </div>
-        </div>
-
-        <div class="hino-ob-step is-done">
-          <div class="hino-ob-num">✓</div>
-          <div class="hino-ob-copy">
-            <div class="hino-ob-step-title">
-              📕 Sách Destination B1 (256 trang) <span class="hino-ob-pill is-ok">Tích hợp sẵn · Khớp 100%</span>
-            </div>
-            <p>Toàn bộ 256 trang giáo trình <strong>Destination B1</strong> đã được tích hợp sẵn và căn khớp chính xác 1:1 với bài tập điện tử bên phải — chọn Unit nào sách tự nhảy đúng trang đó, lưu cache tự động để học siêu mượt không cần nạp file.</p>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
-              <button type="button" class="hino-ob-action" data-ob-goto="pdfstudy">Mở Học trang sách ngay →</button>
-              <a href="https://drive.google.com/file/d/1hyYOeFPIHIADPxD0dpZ34u9awn9z5QO-/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="hino-ob-action" style="background:#f8fafc;color:#1e293b;border:1.5px solid #cbd5e1;text-decoration:none;display:inline-flex;align-items:center;gap:5px;">📥 Tải bản PDF về máy ↗</a>
-            </div>
-          </div>
-        </div>
-
-        <div class="hino-ob-step">
-          <div class="hino-ob-num">3</div>
-          <div class="hino-ob-copy">
-            <div class="hino-ob-step-title">🎧 Lưu ý quan trọng trước khi học</div>
-            <ul class="hino-ob-list">
-              <li><strong>Nhịp vàng 121 ngày:</strong> 2 ngày giáo trình (2–3 trang/ngày) + 1 ngày giao tiếp thực chiến, hướng tới <strong>Destination B1 · IELTS 5.0</strong>.</li>
-              <li><strong>Âm thanh &amp; tốc độ:</strong> Bấm nút tốc độ ở góc trên để chỉnh nhịp nghe, giữ chuột lên nút loa để tải trước âm thanh mượt hơn.</li>
-              <li><strong>Đồng bộ &amp; sao lưu:</strong> Tiến độ XP, Streak, từ vựng và huy hiệu tự lưu theo tài khoản; sếp có thể mở lại hướng dẫn này bất cứ lúc nào trong <strong>Tài khoản → Hướng dẫn thiết lập ban đầu</strong>.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      <div class="hino-ob-foot">
-        <button type="button" class="btn-3d btn-white btn-sm" id="hino-ob-later-btn">Để sau</button>
-        <button type="button" class="btn-3d btn-green" id="hino-ob-start-btn">✅ Đã hiểu, bắt đầu học ngay!</button>
-      </div>
-    </div>
-  `;
-
-  document.body.appendChild(overlay);
-
-  overlay.querySelector('#hino-ob-close-btn')?.addEventListener('click', () => closeOnboardingGuideModal(true));
-  overlay.querySelector('#hino-ob-later-btn')?.addEventListener('click', () => closeOnboardingGuideModal(true));
-  overlay.querySelector('#hino-ob-start-btn')?.addEventListener('click', () => {
-    playSound('click', state.soundEnabled);
-    closeOnboardingGuideModal(true);
-  });
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) closeOnboardingGuideModal(true);
-  });
-  overlay.querySelectorAll('[data-ob-goto]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const dest = btn.dataset.obGoto;
-      closeOnboardingGuideModal(true);
-      if (dest) {
-        ui.tab = dest;
-        render({ scrollToTop: true });
-      }
-    });
-  });
-}
+// [v222 modularized -> js/modules/settings-ui.js: openOnboardingGuideModal]
 
 // Re-open onboarding anytime from Account Modal
 registerDocClick( (e) => {
@@ -12025,36 +5808,9 @@ var LAST_BACKUP_KEY = 'hino_last_backup_at_v1';
 var SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 var deferredPwaPrompt = null;
 
-function getLastBackupTimestamp() {
-  try {
-    const lsTs = Date.parse(localStorage.getItem(LAST_BACKUP_KEY) || '') || 0;
-    const stTs = Date.parse(state?.lastBackupAt || '') || 0;
-    return Math.max(lsTs, stTs);
-  } catch (_) {
-    return 0;
-  }
-}
+// [v222 modularized -> js/modules/settings-ui.js: getLastBackupTimestamp]
 
-function updateSettingsBackupUi() {
-  const dot = document.getElementById('settings-backup-dot');
-  const statusEl = document.getElementById('settings-backup-status');
-  const lastTs = getLastBackupTimestamp();
-  const daysAgo = lastTs ? Math.floor((Date.now() - lastTs) / (24 * 60 * 60 * 1000)) : null;
-  const overdue = !lastTs || (Date.now() - lastTs >= SEVEN_DAYS_MS);
-  if (dot) dot.classList.toggle('hidden', !overdue);
-  if (statusEl) {
-    if (!lastTs) {
-      statusEl.className = 'settings-backup-banner is-warn';
-      statusEl.textContent = '⏰ Chưa có bản sao lưu JSON nào — nên xuất 1 bản dự phòng mỗi 7 ngày để an toàn tuyệt đối.';
-    } else if (overdue) {
-      statusEl.className = 'settings-backup-banner is-warn';
-      statusEl.textContent = `⏰ Đã ${daysAgo} ngày chưa sao lưu JSON (lần cuối: ${new Date(lastTs).toLocaleDateString('vi-VN')}). Sếp xuất thêm 1 bản mới nhé!`;
-    } else {
-      statusEl.className = 'settings-backup-banner is-ok';
-      statusEl.textContent = `✅ Đã sao lưu gần nhất: ${new Date(lastTs).toLocaleDateString('vi-VN')} (${daysAgo === 0 ? 'hôm nay' : daysAgo + ' ngày trước'}).`;
-    }
-  }
-}
+// [v222 modularized -> js/modules/settings-ui.js: updateSettingsBackupUi]
 
 var cachedGeminiModelCatalog = [...PRESET_GEMINI_MODELS];
 var GEMINI_TIER_ORDER = [
@@ -12065,109 +5821,17 @@ var GEMINI_TIER_ORDER = [
   { key: 'legacy', label: '🕰️ Cũ' }
 ];
 
-function updateGeminiModelQuickNote(modelId) {
-  const noteEl = document.getElementById('settings-gemini-model-note');
-  if (!noteEl) return;
-  const item = cachedGeminiModelCatalog.find(m => m.id === modelId);
-  if (item) {
-    noteEl.textContent = `${item.badge} · ${item.desc || 'Model Gemini khả dụng'}`;
-  } else {
-    noteEl.textContent = `⚙️ Tùy chỉnh · Đang dùng mã model: ${modelId || DEFAULT_GEMINI_MODEL}`;
-  }
-}
+// [v222 modularized -> js/modules/settings-ui.js: updateGeminiModelQuickNote]
 
-function populateModelsForTier(tierKey, preferModelId = '') {
-  const modelSel = document.getElementById('settings-gemini-model-select');
-  const inp = document.getElementById('settings-gemini-model');
-  if (!modelSel) return;
-  const filtered = cachedGeminiModelCatalog.filter(m => (m.tier || 'legacy') === tierKey);
-  const items = filtered.length ? filtered : cachedGeminiModelCatalog;
-  modelSel.innerHTML = items.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}</option>`).join('');
-  const chosen = (preferModelId && items.some(m => m.id === preferModelId))
-    ? preferModelId
-    : (items[0]?.id || DEFAULT_GEMINI_MODEL);
-  modelSel.value = chosen;
-  if (inp) inp.value = chosen;
-  updateGeminiModelQuickNote(chosen);
-}
+// [v222 modularized -> js/modules/settings-ui.js: populateModelsForTier]
 
-function renderGeminiModelOptions(models, selectedModel) {
-  const tierSel = document.getElementById('settings-gemini-tier-select');
-  const dl = document.getElementById('settings-gemini-model-list');
-  const baseList = Array.isArray(models) && models.length ? models : PRESET_GEMINI_MODELS;
-  const current = String(selectedModel || getSavedGeminiModel() || DEFAULT_GEMINI_MODEL).trim();
-  const hasCurrent = baseList.some(m => m.id === current);
-  cachedGeminiModelCatalog = hasCurrent
-    ? [...baseList]
-    : [{ id: current, tier: 'recommended', badge: '⚙️ Đang dùng', desc: 'Model tùy chỉnh hiện tại' }, ...baseList];
+// [v222 modularized -> js/modules/settings-ui.js: renderGeminiModelOptions]
 
-  if (tierSel) {
-    const activeTiers = GEMINI_TIER_ORDER
-      .map(t => ({ ...t, count: cachedGeminiModelCatalog.filter(m => (m.tier || 'legacy') === t.key).length }))
-      .filter(t => t.count > 0);
-    tierSel.innerHTML = activeTiers
-      .map(t => `<option value="${t.key}">${t.label} (${t.count})</option>`)
-      .join('');
-    const curItem = cachedGeminiModelCatalog.find(m => m.id === current);
-    const curTier = curItem?.tier || activeTiers[0]?.key || 'recommended';
-    tierSel.value = curTier;
-    populateModelsForTier(curTier, current);
-  }
-  if (dl) {
-    dl.innerHTML = cachedGeminiModelCatalog.map(m => `<option value="${escapeHtml(m.id)}"></option>`).join('');
-  }
-}
+// [v222 modularized -> js/modules/settings-ui.js: refreshRealtimeGeminiModels]
 
-async function refreshRealtimeGeminiModels({ silent = false } = {}) {
-  const st = document.getElementById('settings-model-status');
-  const btn = document.getElementById('settings-refresh-models-btn');
-  const keyInp = document.getElementById('settings-gemini-key');
-  const apiKey = (keyInp?.value || getSavedGeminiKey() || '').trim();
-  if (btn) btn.disabled = true;
-  if (st && !silent) st.textContent = '⏳ Đang tải danh sách model mới nhất từ Google Gemini API...';
-  try {
-    const res = await fetchRealtimeGeminiModels(apiKey);
-    const modelInp = document.getElementById('settings-gemini-model');
-    const targetModel = (res.live && res.highestModel)
-      ? res.highestModel
-      : (modelInp?.value || getSavedGeminiModel() || DEFAULT_GEMINI_MODEL).trim();
-    if (modelInp && targetModel) modelInp.value = targetModel;
-    renderGeminiModelOptions(res.models, targetModel);
-    if (st) st.textContent = res.note;
-    if (!silent && res.live) showToast(`🔄 Đã tự khóa model cao nhất: ${targetModel} (${res.liveCount} model khả dụng)!`);
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
+// [v222 modularized -> js/modules/settings-ui.js: openSettingsHubModal]
 
-function openSettingsHubModal() {
-  const modal = document.getElementById('settings-hub-modal');
-  if (!modal) return;
-  const keyInp = document.getElementById('settings-gemini-key');
-  const modelInp = document.getElementById('settings-gemini-model');
-  const keySt = document.getElementById('settings-key-status');
-  const pwaBtn = document.getElementById('settings-pwa-install-btn');
-  if (keyInp) {
-    keyInp.type = 'password';
-    keyInp.value = getSavedGeminiKey() || '';
-  }
-  const curModel = getSavedGeminiModel() || DEFAULT_GEMINI_MODEL;
-  if (modelInp) modelInp.value = curModel;
-  renderGeminiModelOptions(PRESET_GEMINI_MODELS, curModel);
-  if (keySt) {
-    keySt.textContent = getSavedGeminiKey()
-      ? '✅ Đang có Gemini API Key (lưu cục bộ bảo mật trên trình duyệt này).'
-      : 'ℹ️ Chưa nhập Key — nhập Key để mở Capy Coach & tải danh sách model live.';
-  }
-  if (pwaBtn) pwaBtn.classList.toggle('hidden', !deferredPwaPrompt);
-  updateSettingsBackupUi();
-  modal.classList.remove('hidden');
-  if (getSavedGeminiKey()) refreshRealtimeGeminiModels({ silent: true });
-}
-
-function closeSettingsHubModal() {
-  document.getElementById('settings-hub-modal')?.classList.add('hidden');
-}
+// [v222 modularized -> js/modules/settings-ui.js: closeSettingsHubModal]
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
@@ -12175,15 +5839,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
   document.getElementById('settings-pwa-install-btn')?.classList.remove('hidden');
 });
 
-function syncUnitDropdownTitle() {
-  const sel = document.getElementById('pdf-section-select');
-  if (sel && sel.options && sel.selectedIndex >= 0) {
-    sel.title = sel.options[sel.selectedIndex].textContent || '';
-    for (const opt of sel.options) {
-      if (!opt.title) opt.title = opt.textContent || '';
-    }
-  }
-}
+// [v222 modularized -> js/modules/settings-ui.js: syncUnitDropdownTitle]
 document.addEventListener('change', (ev) => {
   const sel = ev.target?.closest?.('#pdf-section-select');
   if (sel) { syncUnitDropdownTitle(); return; }
@@ -12313,17 +5969,7 @@ setTimeout(() => {
 }, 1400);
 
 // v170: Toggle Skill/Unit Analytics panel & Export Weak Words (CSV / Quizlet TSV)
-function triggerTextFileDownload(filename, content, mimeType) {
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+// [v222 modularized -> js/modules/settings-ui.js: triggerTextFileDownload]
 
 registerDocClick( (ev) => {
   if (ev.target.closest?.('#fc-ex-hub-collapse-btn')) {
@@ -12370,33 +6016,7 @@ registerDocClick( (ev) => {
 // v138: NON-INTRUSIVE ACCOUNT-ONLY LIVE CLOUD SYNC (ZERO BOOK RELOAD)
 // ============================================================================
 var lastCloudFocusPullAt = 0;
-async function triggerAccountCloudPull(force = false) {
-  if (!activeAccount || activeAccount.mode !== 'cloud') return;
-  const now = Date.now();
-  if (!force && now - lastCloudFocusPullAt < 30000) return;
-  lastCloudFocusPullAt = now;
-  try {
-    if (hasUnsavedChanges) {
-      await commitActiveAccountNow({ silent: true, forcePull: false });
-      return;
-    }
-    const pulled = await pullLatestCloudProgress(activeAccount, state);
-    if (pulled?.changed && pulled.mergedProgress) {
-      isHydratingAccount = true;
-      state = normalizeLoadedState(pulled.mergedProgress);
-      isHydratingAccount = false;
-      applyStateAiConfigToLocal(state);
-      updateHeaderStats();
-      renderNav();
-      refreshMarginVocabCards(false);
-      const activeTag = (document.activeElement?.tagName || '').toUpperCase();
-      const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT' || !!document.activeElement?.isContentEditable;
-      if (ui.tab !== 'pdfstudy' && ui.tab !== 'exercises' && ui.tab !== 'flashcards' && ui.tab !== 'situations' && ui.tab !== 'comm' && !isTyping) {
-        render();
-      }
-    }
-  } catch (__e) { globalThis.__hinoDiag?.('app', __e); }
-}
+// [v222 modularized -> js/modules/settings-ui.js: triggerAccountCloudPull]
 window.addEventListener('focus', () => { triggerAccountCloudPull(false); });
 window.addEventListener('online', () => { triggerAccountCloudPull(true); });
 var cloudPullTimerId = setInterval(() => {
@@ -12410,25 +6030,7 @@ var cloudPullTimerId = setInterval(() => {
 var compactHeaderActive = false;
 var compactHeaderRaf = 0;
 var compactHeaderLockUntil = 0;
-function syncCompactHeaderState() {
-  compactHeaderRaf = 0;
-  const hdr = document.getElementById('hino-unified-header');
-  if (!hdr) return;
-  const now = performance.now();
-  if (now < compactHeaderLockUntil) return;
-  const y = window.scrollY || document.documentElement.scrollTop || 0;
-  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-  // v154: Only compact header when page actually has >= 160px scrollable room (prevents sticky-header height reflow from clamping scrollY back to 0 and causing infinite 60fps jitter!)
-  if (!compactHeaderActive && y > 72 && maxScroll >= 160) {
-    compactHeaderActive = true;
-    compactHeaderLockUntil = now + 260;
-    hdr.classList.add('is-compact-header');
-  } else if (compactHeaderActive && y <= 4) {
-    compactHeaderActive = false;
-    compactHeaderLockUntil = now + 260;
-    hdr.classList.remove('is-compact-header');
-  }
-}
+// [v222 modularized -> js/modules/settings-ui.js: syncCompactHeaderState]
 window.addEventListener('scroll', () => {
   if (!compactHeaderRaf) compactHeaderRaf = requestAnimationFrame(syncCompactHeaderState);
 }, { passive: true });
@@ -12473,87 +6075,11 @@ registerDocClick( (e) => {
 // ============================================================================
 const exampleAutoTranslateState = new WeakMap();
 
-function cancelExampleAutoTranslate(srcEl) {
-  if (!srcEl) return;
-  const st = exampleAutoTranslateState.get(srcEl);
-  if (!st) return;
-  if (st.timer) { clearTimeout(st.timer); st.timer = null; }
-  st.seq = (st.seq || 0) + 1;
-}
+// [v222 modularized -> js/modules/settings-ui.js: cancelExampleAutoTranslate]
 
-async function translateEnglishSentenceToVi(enText) {
-  const clean = String(enText || '').replace(/\s+/g, ' ').trim();
-  if (!clean) return '';
-  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
-  try {
-    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(clean)}`;
-    const res = await fetch(url, { signal: ctrl?.signal });
-    if (timer) clearTimeout(timer);
-    if (!res.ok) return '';
-    const data = await res.json();
-    if (!Array.isArray(data?.[0])) return '';
-    const translated = data[0].map(seg => (Array.isArray(seg) ? String(seg[0] || '') : '')).join('').trim();
-    return translated;
-  } catch (_) {
-    if (timer) clearTimeout(timer);
-    return '';
-  }
-}
+// [v222 modularized -> js/modules/settings-ui.js: translateEnglishSentenceToVi]
 
-function scheduleExampleAutoTranslate(srcEl, targetViEl, kind = '') {
-  if (!srcEl || !targetViEl) return;
-  let st = exampleAutoTranslateState.get(srcEl);
-  if (!st) {
-    st = { timer: null, seq: 0, lastTranslatedSrc: '' };
-    exampleAutoTranslateState.set(srcEl, st);
-  }
-  if (st.timer) { clearTimeout(st.timer); st.timer = null; }
-  st.seq += 1;
-  const mySeq = st.seq;
-
-  const rawText = String(srcEl.value || '').trim();
-  if (!rawText) {
-    targetViEl.value = '';
-    st.lastTranslatedSrc = '';
-    if (targetViEl.dataset.nwExtraField === 'exampleVi') {
-      targetViEl.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    return;
-  }
-
-  // Wait 420ms after user stops typing before translating
-  st.timer = setTimeout(async () => {
-    st.timer = null;
-    const latestText = String(srcEl.value || '').trim();
-    if (!latestText || latestText.length < 2) return;
-    if (latestText === st.lastTranslatedSrc && String(targetViEl.value || '').trim()) return;
-
-    const prevPlaceholder = targetViEl.placeholder;
-    if (!String(targetViEl.value || '').trim()) {
-      targetViEl.placeholder = 'Đang tự dịch nghĩa câu ví dụ...';
-    }
-    const vi = await translateEnglishSentenceToVi(latestText);
-    if (!String(targetViEl.value || '').trim()) {
-      targetViEl.placeholder = prevPlaceholder;
-    }
-
-    // Abort if user kept typing or manually edited the Vietnamese field in the meantime
-    if (st.seq !== mySeq) return;
-    if (kind === 'nw' && aiTipState?.nw?.manualExampleVi) return;
-    if (kind === 'cap' && aiTipState?.cap?.manualExampleVi) return;
-    if (!vi) return;
-
-    st.lastTranslatedSrc = latestText;
-    targetViEl.value = vi;
-    if (targetViEl.dataset.nwExtraField === 'exampleVi') {
-      // Sync extra sense state silently without triggering cancel
-      targetViEl.dataset.autoUpdating = '1';
-      targetViEl.dispatchEvent(new Event('input', { bubbles: true }));
-      delete targetViEl.dataset.autoUpdating;
-    }
-  }, 420);
-}
+// [v222 modularized -> js/modules/settings-ui.js: scheduleExampleAutoTranslate]
 
 // Also support auto-translating extra sense example textareas inside #add-word-modal
 document.addEventListener('input', (e) => {
@@ -12606,14 +6132,7 @@ registerDocClick( (ev) => {
   }
 });
 // v171: Auto-grow answer textareas on mobile (compact 1-line start, expands smoothly as answer grows)
-function autoGrowMobileTextarea(el) {
-  if (!el || el.tagName !== 'TEXTAREA') return;
-  if (typeof window !== 'undefined' && window.innerWidth > 768) return;
-  el.style.height = 'auto';
-  const nextH = Math.min(180, Math.max(42, el.scrollHeight));
-  el.style.height = `${nextH}px`;
-  el.style.overflowY = el.scrollHeight > 180 ? 'auto' : 'hidden';
-}
+// [v222 modularized -> js/modules/settings-ui.js: autoGrowMobileTextarea]
 
 document.addEventListener('input', (ev) => {
   const el = ev.target;
@@ -12632,14 +6151,7 @@ document.addEventListener('focusin', (ev) => {
 });
 // v180: Silent-by-default diagnostic ring buffer (set localStorage.hino_debug='1' to print to console)
 const __hinoDiagLog = [];
-function hinoDiag(scope, err) {
-  const entry = { ts: new Date().toISOString(), scope, msg: String(err?.message || err || 'unknown') };
-  __hinoDiagLog.push(entry);
-  if (__hinoDiagLog.length > 30) __hinoDiagLog.shift();
-  try {
-    if (localStorage.getItem('hino_debug') === '1') console.warn('[HiNo:' + scope + ']', err);
-  } catch (_) {}
-}
+// [v222 modularized -> js/modules/settings-ui.js: hinoDiag]
 if (typeof window !== 'undefined') {
   window.__hinoDiagLog = __hinoDiagLog;
   window.__hinoDiag = hinoDiag;
@@ -12654,261 +6166,17 @@ const buState = {
   miniB1: { stageId: 'all', exam: null, report: null, timerId: null }
 };
 
-function stopMiniB1Timer() {
-  if (buState.miniB1.timerId) {
-    clearInterval(buState.miniB1.timerId);
-    buState.miniB1.timerId = null;
-  }
-}
+// [v222 modularized -> js/modules/settings-ui.js: stopMiniB1Timer]
 
-function startMiniB1Timer() {
-  stopMiniB1Timer();
-  buState.miniB1.timerId = setInterval(() => {
-    const ex = buState.miniB1.exam;
-    if (!ex || ex.finished || ui.tab !== 'exercises' || ui.fcExerciseMode !== 'mini_b1') {
-      stopMiniB1Timer();
-      return;
-    }
-    ex.remainingSec = Math.max(0, (ex.remainingSec || 0) - 1);
-    const el = document.getElementById('bu-exam-timer-val');
-    if (el) {
-      const m = String(Math.floor(ex.remainingSec / 60)).padStart(2, '0');
-      const s = String(ex.remainingSec % 60).padStart(2, '0');
-      el.textContent = `${m}:${s}`;
-    }
-    if (ex.remainingSec <= 0) finishMiniB1ExamNow();
-  }, 1000);
-}
+// [v222 modularized -> js/modules/exercises-ui.js: startMiniB1Timer]
 
-function finishMiniB1ExamNow() {
-  stopMiniB1Timer();
-  const ex = buState.miniB1.exam;
-  if (!ex || ex.finished) return;
-  ex.finished = true;
-  const rep = gradeMiniB1Exam(ex);
-  buState.miniB1.report = rep;
-  if (!Array.isArray(state.miniB1History)) state.miniB1History = [];
-  state.miniB1History.unshift({
-    date: new Date().toISOString().slice(0, 10),
-    stageId: ex.stageId,
-    stageLabel: ex.stageLabel,
-    pct: rep.pct,
-    correct: rep.correct,
-    total: rep.total,
-    band: rep.band.code
-  });
-  if (state.miniB1History.length > 20) state.miniB1History.length = 20;
-  awardXp(Math.max(15, rep.correct * 4));
-  saveState();
-  if (rep.pct >= 75) launchConfetti();
-  if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true }); // v186-b1
-  updateExerciseInPlace();
-}
+// [v222 modularized -> js/modules/exercises-ui.js: finishMiniB1ExamNow]
 
-function ensureBuPool(mode, deck) {
-  const st = buState[mode];
-  if (!st.items.length) {
-    st.items = buildListeningSpeakingPool(deck, ALL_COMM_LESSONS, 8);
-    st.idx = 0;
-    st.score = 0;
-    st.done = false;
-    st.result = null;
-    st.input = '';
-    st.transcript = '';
-    st.revealed = false;
-  }
-  return st;
-}
+// [v222 modularized -> js/modules/exercises-ui.js: ensureBuPool]
 
-function renderDiffTokensHtml(tokens = []) {
-  return `<div class="bu-diff-chips">${tokens.map(t => `<span class="bu-diff-chip is-${t.status}">${escapeHtml(t.word)}</span>`).join('')}</div>`;
-}
+// [v222 modularized -> js/modules/exercises-ui.js: renderDiffTokensHtml]
 
-function renderBigUpdateModePanel(activeMode, modeBar, deck) {
-  if (activeMode === 'dictation') {
-    const st = ensureBuPool('dictation', deck);
-    if (st.done || !st.items.length) {
-      const pct = st.items.length ? Math.round((st.score / st.items.length) * 100) : 0;
-      return `
-        <section class="card fc-ex-card stack-md">
-          ${modeBar}
-          <div class="bu-panel bu-summary">
-            <div style="font-size:38px;">🎧</div>
-            <h3>Hoàn thành phiên Nghe chép chính tả!</h3>
-            <p class="muted">Đạt <strong>${st.score}/${st.items.length}</strong> câu chuẩn (${pct}%). Giọng mẫu đã lưu sẵn trong máy để nghe lại siêu nhanh.</p>
-            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-dict-restart-btn">🔄 Luyện 8 câu mới</button>
-          </div>
-        </section>`;
-    }
-    const item = st.items[st.idx];
-    return `
-      <section class="card fc-ex-card stack-md">
-        ${modeBar}
-        <div class="bu-panel stack-sm">
-          <div class="bu-head">
-            <span class="badge badge-indigo">🎧 Nghe chép · Câu ${st.idx + 1}/${st.items.length}</span>
-            <span class="badge badge-slate">${escapeHtml(item.source)}</span>
-          </div>
-          <div class="bu-audio-row">
-            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-dict-play-btn">🔊 Nghe câu mẫu</button>
-            <button type="button" class="fc-ex-quick-pill" id="bu-dict-slow-btn">🐢 Nghe chậm 0.75x</button>
-            <button type="button" class="fc-ex-quick-pill" id="bu-dict-reveal-btn">${st.revealed ? '🙈 Ẩn gợi ý' : '💡 Gợi ý nghĩa'}</button>
-          </div>
-          ${st.revealed && item.vi ? `<div class="bu-hint-box">Nghĩa tiếng Việt: <strong>${escapeHtml(item.vi)}</strong></div>` : ''}
-          <textarea id="bu-dict-input" class="bu-textarea" rows="2" placeholder="Gõ lại chính xác câu tiếng Anh bạn vừa nghe...">${escapeHtml(st.input)}</textarea>
-          <div class="bu-actions">
-            <button type="button" class="btn-3d btn-green btn-sm" id="bu-dict-check-btn">✓ Kiểm tra</button>
-            <button type="button" class="fc-ex-quick-pill" id="bu-dict-next-btn">${st.idx + 1 >= st.items.length ? 'Hoàn thành →' : 'Câu tiếp →'}</button>
-          </div>
-          ${st.result ? `
-            <div class="bu-feedback is-${st.result.passed ? 'good' : 'warn'}">
-              <div><strong>${st.result.passed ? '✅ Chuẩn xác!' : '⚡ Gần đúng rồi:'}</strong> Khớp ${st.result.matchedCount}/${st.result.totalCount} từ (${st.result.scorePct}%)</div>
-              ${renderDiffTokensHtml(st.result.tokens)}
-              <div class="bu-answer-line">Câu gốc: <strong>${escapeHtml(item.en)}</strong>${item.vi ? ` — <em>${escapeHtml(item.vi)}</em>` : ''}</div>
-            </div>` : ''}
-        </div>
-      </section>`;
-  }
-
-  if (activeMode === 'shadowing') {
-    const st = ensureBuPool('shadowing', deck);
-    const micSupported = isSpeechRecSupported();
-    if (st.done || !st.items.length) {
-      const pct = st.items.length ? Math.round((st.score / st.items.length) * 100) : 0;
-      return `
-        <section class="card fc-ex-card stack-md">
-          ${modeBar}
-          <div class="bu-panel bu-summary">
-            <div style="font-size:38px;">🎙️</div>
-            <h3>Hoàn thành phiên Đọc nhại (Shadowing)!</h3>
-            <p class="muted">Đạt <strong>${st.score}/${st.items.length}</strong> câu phát âm rõ (${pct}%).</p>
-            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-shad-restart-btn">🔄 Luyện 8 câu mới</button>
-          </div>
-        </section>`;
-    }
-    const item = st.items[st.idx];
-    return `
-      <section class="card fc-ex-card stack-md">
-        ${modeBar}
-        <div class="bu-panel stack-sm">
-          <div class="bu-head">
-            <span class="badge badge-indigo">🎙️ Đọc nhại · Câu ${st.idx + 1}/${st.items.length}</span>
-            <span class="badge badge-slate">${escapeHtml(item.source)}</span>
-          </div>
-          <div class="bu-target-card">
-            <div class="bu-target-en">${escapeHtml(item.en)}</div>
-            ${item.vi ? `<div class="bu-target-vi">${escapeHtml(item.vi)}</div>` : ''}
-          </div>
-          <div class="bu-audio-row">
-            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-shad-play-btn">🔊 Nghe giọng mẫu</button>
-            <button type="button" class="fc-ex-quick-pill" id="bu-shad-slow-btn">🐢 Chậm 0.75x</button>
-            <button type="button" class="bu-mic-btn ${st.listening ? 'is-recording' : ''}" id="bu-shad-mic-btn" ${micSupported ? '' : 'disabled'}>
-              ${st.listening ? '⏹️ Đang nghe... (bấm để dừng)' : '🎙️ Bấm để đọc nhại'}
-            </button>
-          </div>
-          ${!micSupported ? '<div class="bu-hint-box">⚠️ Trình duyệt hiện tại chưa hỗ trợ nhận diện giọng nói (Web Speech API). Sếp dùng Chrome hoặc Safari bản mới để bấm mic đọc nhại nhé.</div>' : ''}
-          ${st.transcript ? `<div class="bu-transcript-box">Máy nghe được: <strong>"${escapeHtml(st.transcript)}"</strong></div>` : ''}
-          ${st.result ? `
-            <div class="bu-feedback is-${st.result.passed ? 'good' : 'warn'}">
-              <div><strong>${st.result.passed ? '✅ Phát âm rất rõ!' : '⚡ Đọc lại chậm hơn chút nhé:'}</strong> Độ khớp ${st.result.scorePct}% (${st.result.matchedCount}/${st.result.totalCount} từ)</div>
-              ${renderDiffTokensHtml(st.result.tokens)}
-            </div>` : ''}
-          <div class="bu-actions">
-            <button type="button" class="fc-ex-quick-pill" id="bu-shad-next-btn">${st.idx + 1 >= st.items.length ? 'Hoàn thành →' : 'Câu tiếp →'}</button>
-          </div>
-        </div>
-      </section>`;
-  }
-
-  const mb = buState.miniB1;
-  const ex = mb.exam;
-  if (!ex) {
-    const recent = (state.miniB1History || []).slice(0, 3);
-    return `
-      <section class="card fc-ex-card stack-md">
-        ${modeBar}
-        <div class="bu-panel stack-sm">
-          <div class="bu-head">
-            <span class="badge badge-indigo">🏆 Thi thử Mini B1 · 15 câu · 15 phút</span>
-          </div>
-          <p class="muted" style="margin:0;">Đề tổng hợp 3 kỹ năng (Từ vựng · Ngữ cảnh Collocation · Tự luận câu B1) theo đúng từng chặng Review 3 Unit của <em>Destination B1</em>.</p>
-          <div class="bu-stage-row">
-            <label for="bu-b1-stage-select" style="font-weight:700;font-size:13px;">Chọn chặng Review:</label>
-            <select id="bu-b1-stage-select" class="bu-select">
-              ${REVIEW_STAGES.map(s => `<option value="${s.id}" ${mb.stageId === s.id ? 'selected' : ''}>${escapeHtml(s.label)}</option>`).join('')}
-            </select>
-            <button type="button" class="btn-3d btn-green btn-sm" id="bu-b1-start-btn">🚀 Bắt đầu thi (15:00)</button>
-          </div>
-          ${recent.length ? `
-            <div class="bu-history-box">
-              <div style="font-size:12px;font-weight:700;margin-bottom:6px;">📜 Kết quả gần đây:</div>
-              ${recent.map(h => `<div class="bu-history-row"><span>${escapeHtml(h.stageLabel)} (${h.date})</span><strong>${h.correct}/${h.total} · ${h.pct}% · ${escapeHtml(h.band)}</strong></div>`).join('')}
-            </div>` : ''}
-        </div>
-      </section>`;
-  }
-
-  if (ex.finished && mb.report) {
-    const rep = mb.report;
-    return `
-      <section class="card fc-ex-card stack-md">
-        ${modeBar}
-        <div class="bu-panel stack-sm">
-          <div class="bu-head">
-            <span class="badge badge-indigo">${escapeHtml(ex.stageLabel)}</span>
-            <span class="badge badge-${rep.band.tone === 'good' ? 'green' : rep.band.tone === 'ok' ? 'indigo' : 'amber'}">${escapeHtml(rep.band.code)}</span>
-          </div>
-          <h3 style="margin:4px 0;">Kết quả: ${rep.correct} / ${rep.total} câu đúng (${rep.pct}%)</h3>
-          <div class="bu-skill-list">
-            ${rep.skills.map(sk => `<div class="bu-skill-pill">${escapeHtml(sk.skill)}: <strong>${sk.correct}/${sk.total}</strong></div>`).join('')}
-          </div>
-          ${rep.wrongList.length ? `
-            <div class="bu-wrong-review">
-              <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🔍 Câu cần ôn lại (${rep.wrongList.length}):</div>
-              ${rep.wrongList.slice(0, 8).map(w => `
-                <div class="bu-wrong-item">
-                  <div class="bu-wrong-q">${escapeHtml(w.prompt)}</div>
-                  <div class="bu-wrong-a">Bạn chọn/viết: <span class="is-bad">${escapeHtml(w.userAns)}</span> → Đáp án: <strong class="is-ok">${escapeHtml(w.answer)}</strong></div>
-                </div>`).join('')}
-            </div>` : '<div class="bu-feedback is-good"><strong>🎉 Tuyệt đối 100%! Không sai câu nào.</strong></div>'}
-          <div class="bu-actions">
-            <button type="button" class="btn-3d btn-indigo btn-sm" id="bu-b1-reset-btn">🔄 Chọn chặng thi mới</button>
-          </div>
-        </div>
-      </section>`;
-  }
-
-  const q = ex.questions[ex.idx];
-  const curAns = ex.answers[q.id] || '';
-  const mm = String(Math.floor((ex.remainingSec || 0) / 60)).padStart(2, '0');
-  const ss = String((ex.remainingSec || 0) % 60).padStart(2, '0');
-  return `
-    <section class="card fc-ex-card stack-md">
-      ${modeBar}
-      <div class="bu-panel stack-sm">
-        <div class="bu-head">
-          <span class="badge badge-indigo">Câu ${ex.idx + 1}/${ex.questions.length} · ${escapeHtml(q.skill)}</span>
-          <span class="bu-exam-timer">⏱️ <strong id="bu-exam-timer-val">${mm}:${ss}</strong></span>
-        </div>
-        <div class="bu-target-card">
-          <div class="bu-target-en">${escapeHtml(q.prompt)}</div>
-          ${q.sub ? `<div class="bu-target-vi">${escapeHtml(q.sub)}</div>` : ''}
-        </div>
-        ${q.kind === 'mcq' ? `
-          <div class="bu-mcq-grid">
-            ${q.options.map((opt, oi) => `<button type="button" class="bu-mcq-opt ${curAns === opt ? 'is-selected' : ''}" data-bu-b1-opt="${oi}">${escapeHtml(opt)}</button>`).join('')}
-          </div>` : `
-          <input type="text" id="bu-b1-text-input" class="bu-text-input" value="${escapeHtml(curAns)}" placeholder="${q.kind === 'fill' ? 'Nhập từ tiếng Anh...' : 'Viết câu tiếng Anh hoàn chỉnh...'}" autocomplete="off" />`}
-        <div class="bu-actions">
-          <button type="button" class="fc-ex-quick-pill" id="bu-b1-prev-btn" ${ex.idx === 0 ? 'disabled' : ''}>← Câu trước</button>
-          ${ex.idx + 1 < ex.questions.length
-            ? '<button type="button" class="btn-3d btn-indigo btn-sm" id="bu-b1-next-btn">Câu tiếp →</button>'
-            : '<button type="button" class="btn-3d btn-green btn-sm" id="bu-b1-submit-btn">✓ Nộp bài &amp; Chấm điểm</button>'}
-          <button type="button" class="fc-ex-quick-pill" id="bu-b1-submit-early-btn">Nộp sớm</button>
-        </div>
-      </div>
-    </section>`;
-}
+// [v222 modularized -> js/modules/exercises-ui.js: renderBigUpdateModePanel]
 
 registerDocClick( (e) => {
   const t = e.target;
@@ -13100,199 +6368,4 @@ if (typeof window !== 'undefined') {
 }
 
 
-function initHomeWorldMap360() {
-  const vp = document.getElementById('hino-world-map-viewport');
-  const stage = document.getElementById('hino-world-map-stage');
-  const nodesWrap = document.getElementById('hino-wm-nodes');
-  const fogGroup = document.getElementById('hino-wm-fog-circles');
-  const trailUnlocked = document.getElementById('hino-wm-trail-unlocked');
-  const trailUnlockedGlow = document.getElementById('hino-wm-trail-unlocked-glow');
-  const trailUnlockedSpark = document.getElementById('hino-wm-trail-unlocked-spark');
-  const trailLocked = document.getElementById('hino-wm-trail-locked');
-  const trailLockedBg = document.getElementById('hino-wm-trail-locked-bg');
-  if (!vp || !stage || !nodesWrap || !fogGroup) return;
-
-  const W = 1600, H = 900;
-  const unlockedCh = Math.max(1, parseInt(vp.dataset.unlockedCh || '1', 10));
-  const NODES = [
-    { ch: 1,  label: 'C1',  realm: 'Vùng 1 · Thung lũng Xanh A2+',     x: 224,  y: 780, r: 235 },
-    { ch: 2,  label: 'C2',  realm: 'Vùng 1 · Thung lũng Xanh A2+',     x: 542,  y: 584, r: 235 },
-    { ch: 3,  label: 'C3',  realm: 'Vùng 1 · Thung lũng Xanh A2+',     x: 706,  y: 642, r: 235 },
-    { ch: 4,  label: 'C4',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 822,  y: 732, r: 240 },
-    { ch: 5,  label: 'C5',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1000, y: 776, r: 240 },
-    { ch: 6,  label: 'C6',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1374, y: 598, r: 240 },
-    { ch: 7,  label: 'C7',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1192, y: 496, r: 240 },
-    { ch: 8,  label: 'C8',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1016, y: 498, r: 240 },
-    { ch: 9,  label: 'C9',  realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 738,  y: 416, r: 245 },
-    { ch: 10, label: 'C10', realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 560,  y: 300, r: 245 },
-    { ch: 11, label: 'C11', realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 768,  y: 198, r: 245 },
-    { ch: 12, label: 'C12', realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 920,  y: 254, r: 245 },
-    { ch: 13, label: '5.0', realm: 'Vùng 4 · Thành Trì Hoàng Kim 5.0', x: 1166, y: 364, r: 265, isGoal: true }
-  ];
-
-  // Exact cobblestone road centerline waypoints for smooth Catmull-Rom Cubic Bezier curves
-  const ROAD_SEGMENTS = {
-    1:  [[224,780],[282,742],[322,686],[382,628],[446,596],[496,586],[542,584]],
-    2:  [[542,584],[608,592],[662,616],[706,642]],
-    3:  [[706,642],[762,688],[822,732]],
-    4:  [[822,732],[906,766],[1000,776]],
-    5:  [[1000,776],[1100,766],[1186,734],[1248,684],[1338,650],[1370,626],[1374,598]],
-    6:  [[1374,598],[1350,544],[1290,514],[1192,496]],
-    7:  [[1192,496],[1104,498],[1016,498]],
-    8:  [[1016,498],[924,486],[840,460],[738,416]],
-    9:  [[738,416],[646,380],[582,342],[560,300]],
-    10: [[560,300],[576,250],[648,214],[768,198]],
-    11: [[768,198],[858,214],[920,254]],
-    12: [[920,254],[992,306],[1076,348],[1166,364]]
-  };
-
-  const buildRoadPts = (maxCh) => {
-    const pts = [];
-    for (let ch = 1; ch < maxCh; ch++) {
-      const seg = ROAD_SEGMENTS[ch];
-      if (!seg) continue;
-      if (pts.length) pts.push(...seg.slice(1));
-      else pts.push(...seg);
-    }
-    return pts;
-  };
-  const catmullRomToSvg = (pts) => {
-    if (pts.length < 2) return '';
-    let d = `M ${pts[0][0]} ${pts[0][1]}`;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[Math.max(0, i - 1)];
-      const p1 = pts[i];
-      const p2 = pts[i + 1];
-      const p3 = pts[Math.min(pts.length - 1, i + 2)];
-      const c1x = +(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1);
-      const c1y = +(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1);
-      const c2x = +(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1);
-      const c2y = +(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1);
-      d += ` C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2[0]} ${p2[1]}`;
-    }
-    return d;
-  };
-
-  fogGroup.innerHTML = NODES.filter(n => n.ch <= unlockedCh).map(n =>
-    `<circle cx="${n.x}" cy="${n.y}" r="${n.r}" fill="url(#hinoFogBrush)" />`
-  ).join('');
-
-  const lockedD = catmullRomToSvg(buildRoadPts(13));
-  const unlockedD = catmullRomToSvg(buildRoadPts(Math.min(13, unlockedCh)));
-  if (trailLockedBg) trailLockedBg.setAttribute('d', lockedD);
-  if (trailLocked) trailLocked.setAttribute('d', lockedD);
-  if (trailUnlockedGlow) trailUnlockedGlow.setAttribute('d', unlockedD);
-  if (trailUnlocked) trailUnlocked.setAttribute('d', unlockedD);
-  if (trailUnlockedSpark) trailUnlockedSpark.setAttribute('d', unlockedD);
-
-  nodesWrap.innerHTML = NODES.map(n => {
-    const isDone = n.ch < unlockedCh;
-    const isCur = n.ch === unlockedCh;
-    const cls = isDone ? 'is-done' : isCur ? 'is-cur' : 'is-lock';
-    const icon = n.isGoal ? '🏆' : isDone ? '✓' : isCur ? '★' : '🔒';
-    return `
-      <button type="button" class="hino-wm-node ${cls}" data-wm-ch="${n.ch}" data-jump-chapter="${Math.min(12, n.ch)}" style="left:${(n.x / W) * 100}%;top:${(n.y / H) * 100}%;" title="${n.label} · ${n.realm}">
-        <span class="hino-wm-tile">${icon}</span>
-        <span class="hino-wm-lbl">${n.label}</span>
-      </button>
-    `;
-  }).join('');
-
-  const getFitScale = () => {
-    const vw = vp.clientWidth || 760;
-    const vh = vp.clientHeight || 428;
-    return Math.min(vw / W, vh / H);
-  };
-  let scale = getFitScale();
-  let tx = 0, ty = 0;
-  const focusNode = NODES.find(n => n.ch === unlockedCh) || NODES[0];
-  const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
-
-  const applyTransform = () => {
-    const vw = vp.clientWidth || 760;
-    const vh = vp.clientHeight || 428;
-    const minScale = getFitScale();
-    scale = clamp(scale, minScale, 1.85);
-    const sw = W * scale;
-    const sh = H * scale;
-    if (sw <= vw) {
-      tx = (vw - sw) / 2;
-    } else {
-      tx = clamp(tx, vw - sw, 0);
-    }
-    if (sh <= vh) {
-      ty = (vh - sh) / 2;
-    } else {
-      ty = clamp(ty, vh - sh, 0);
-    }
-    stage.style.transformOrigin = '0 0';
-    stage.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
-  };
-
-  const zoomAtCenter = (delta) => {
-    const vw = vp.clientWidth || 760;
-    const vh = vp.clientHeight || 428;
-    const oldScale = scale;
-    const nextScale = clamp(oldScale + delta, getFitScale(), 1.85);
-    if (nextScale === oldScale) return;
-    const cx = (vw / 2 - tx) / oldScale;
-    const cy = (vh / 2 - ty) / oldScale;
-    scale = nextScale;
-    tx = vw / 2 - cx * scale;
-    ty = vh / 2 - cy * scale;
-    applyTransform();
-  };
-
-  const focusCurrentStage = () => {
-    scale = Math.min(1.85, Math.max(getFitScale() * 1.55, 0.78));
-    const vw = vp.clientWidth || 760;
-    const vh = vp.clientHeight || 428;
-    tx = vw / 2 - focusNode.x * scale;
-    ty = vh / 2 - focusNode.y * scale;
-    applyTransform();
-  };
-  focusCurrentStage();
-
-  let dragging = false, activePtr = null, sx = 0, sy = 0, stx = 0, sty = 0;
-  const onPointerDown = (e) => {
-    if (e.target.closest('button')) return;
-    e.preventDefault();
-    dragging = true;
-    activePtr = e.pointerId;
-    sx = e.clientX; sy = e.clientY; stx = tx; sty = ty;
-    vp.classList.add('is-dragging');
-    try { vp.setPointerCapture(e.pointerId); } catch (_) {}
-  };
-  const onPointerMove = (e) => {
-    if (!dragging || e.pointerId !== activePtr) return;
-    e.preventDefault();
-    tx = stx + (e.clientX - sx);
-    ty = sty + (e.clientY - sy);
-    applyTransform();
-  };
-  const onPointerUp = (e) => {
-    if (e.pointerId !== activePtr) return;
-    dragging = false;
-    activePtr = null;
-    vp.classList.remove('is-dragging');
-    try { vp.releasePointerCapture(e.pointerId); } catch (_) {}
-  };
-
-  if (window._hinoWmAbort) window._hinoWmAbort.abort();
-  const ac = new AbortController();
-  window._hinoWmAbort = ac;
-  const sig = ac.signal;
-  vp.addEventListener('pointerdown', onPointerDown, { signal: sig });
-  vp.addEventListener('pointermove', onPointerMove, { signal: sig });
-  vp.addEventListener('pointerup', onPointerUp, { signal: sig });
-  vp.addEventListener('pointercancel', onPointerUp, { signal: sig });
-  vp.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    zoomAtCenter(e.deltaY < 0 ? 0.14 : -0.14);
-  }, { passive: false, signal: sig });
-  window.addEventListener('resize', () => applyTransform(), { signal: sig });
-
-  document.getElementById('hino-wm-zoom-in')?.addEventListener('click', () => zoomAtCenter(0.18), { signal: sig });
-  document.getElementById('hino-wm-zoom-out')?.addEventListener('click', () => zoomAtCenter(-0.18), { signal: sig });
-  document.getElementById('hino-wm-reset')?.addEventListener('click', () => focusCurrentStage(), { signal: sig });
-}
+// [v222 modularized -> js/modules/home-book-ui.js: initHomeWorldMap360]

@@ -1,5 +1,17 @@
 # HiNo English — Lịch sử phiên bản (CHANGELOG)
 
+
+## v222 — Tách 5 Module UI, CSS @layer Dọn 99,5% !important & Khớp firestore.rules `hino_users` (30/12/2026)
+- **Tách 5 màn hình UI lớn khỏi `js/app.js`**: Rút 155 hàm UI (~6.927 dòng, giảm 52,1% kích thước `js/app.js` từ 13.298 xuống 6.371 dòng) sang 5 module ES độc lập với cầu nối context sống (`__hinoAppCtx`), giữ 100% nguyên vẹn giao diện & trải nghiệm học:
+  - `js/modules/comm-ui.js` (20 hàm — Giao tiếp, Tình huống, AI Coach, Luxury Icons)
+  - `js/modules/vocab-ui.js` (63 hàm — Từ vựng, Idioms 100, Flashcard, Bảng từ, Sổ lỗi)
+  - `js/modules/exercises-ui.js` (27 hàm — Bài tập Từ vựng, Đề thi AI 2 phút, Big Update Modes)
+  - `js/modules/settings-ui.js` (26 hàm — Cài đặt & Sao lưu, Modal Tài khoản, Onboarding, Chuỗi Streak)
+  - `js/modules/home-book-ui.js` (19 hàm — Lộ trình ngày, Nhiệm vụ, Bản đồ 360, Smart Book Studio)
+- **Chuẩn hóa CSS Cascade Layers (`@layer`)**: Chuyển toàn bộ `css/styles.css` (`@layer base`), `css/home.css` (`@layer components`), `css/exercises-mobile.css` (`@layer mobile`) và toàn bộ Dark Mode sang `@layer dark`; hạ tổng số lệnh `!important` từ **4.985 xuống còn 25** (giảm **99,5%**, chỉ giữ lại các quy tắc `.hidden` và `[style*=...]` ghi đè inline-style); giảm dung lượng CSS gốc thêm **102,1 KB** (710,2 KB → 605,6 KB) và lọc bỏ các khối CSS trùng lặp nguyên bản.
+- **Khớp 100% `firestore.rules` với `js/cloud-auth.js`**: Sửa collection trong `firestore.rules` từ `users` sang đúng collection thực tế `hino_users/{userId}`, chặn cả `aiConfig.geminiApiKey` lẫn `progress.aiConfig.geminiApiKey`, đồng thời thêm lớp lọc phòng thủ trong `js/cloud-auth.js` trước khi `setDoc` để không bao giờ đẩy API Key lên Cloud.
+- **Hoàn thiện PWA Offline & CI/CD**: Cập nhật 5 module UI mới vào `APP_SHELL` trong `sw.js` (tổng 53 tệp cache offline), đồng bộ toàn bộ mã phiên bản sang `fix-222` / `v222`.
+
 Tệp tổng hợp toàn bộ lịch sử cập nhật từ các bản vá trước đây (đã dọn gọn hơn 150 tệp `HUONG_DAN_V*.txt` rời).
 
 ## v219 (30/12/2026) — Tái cấu trúc AI 3 giờ, Bảo mật Cloud Key, CI/CD & Dọn nợ kỹ thuật

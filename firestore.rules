@@ -1,22 +1,33 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Khóa toàn bộ quyền đọc/ghi mặc định
+    // Khóa toàn bộ quyền đọc/ghi mặc định cho mọi collection khác
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Tiến độ học tập của từng tài khoản HiNo English
-    // Lưu ý: Khuyến nghị bật Firebase Anonymous/Email Auth để ràng buộc request.auth.uid == userId.
-    // Trong khi vẫn dùng mô hình username-doc hiện tại, tuyệt đối KHÔNG cho phép lưu geminiApiKey trong payload.
-    match /users/{userId} {
+    // Kiểm tra đảm bảo payload không bao giờ chứa Gemini API Key dạng văn bản thuần
+    function hasNoPlaintextApiKey(data) {
+      let noTopKey = !('aiConfig' in data)
+        || !(data.aiConfig is map)
+        || !('geminiApiKey' in data.aiConfig)
+        || data.aiConfig.geminiApiKey == '';
+      let noProgressKey = !('progress' in data)
+        || !(data.progress is map)
+        || !('aiConfig' in data.progress)
+        || !(data.progress.aiConfig is map)
+        || !('geminiApiKey' in data.progress.aiConfig)
+        || data.progress.aiConfig.geminiApiKey == '';
+      return noTopKey && noProgressKey;
+    }
+
+    // Tiến độ học tập của từng tài khoản HiNo English (khớp 100% với js/cloud-auth.js -> collection 'hino_users')
+    match /hino_users/{userId} {
       allow get: if request.auth != null && request.auth.uid == userId;
       allow list: if false;
       allow create, update: if request.auth != null
         && request.auth.uid == userId
-        && (!('aiConfig' in request.resource.data)
-            || !('geminiApiKey' in request.resource.data.aiConfig)
-            || request.resource.data.aiConfig.geminiApiKey == '');
+        && hasNoPlaintextApiKey(request.resource.data);
       allow delete: if false;
     }
   }
