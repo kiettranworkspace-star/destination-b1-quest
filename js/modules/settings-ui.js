@@ -89,7 +89,7 @@ export function createSettingsUi(ctx) {
         const lv = i + 1;
         const isCurrent = lv === curRankNow.level;
         const isUnlocked = curXpNum >= rk.min;
-        const src = (typeof ctx.RANK_3D_ASSETS !== 'undefined' && ctx.RANK_3D_ASSETS[lv]) ? ctx.RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-224';
+        const src = (typeof ctx.RANK_3D_ASSETS !== 'undefined' && ctx.RANK_3D_ASSETS[lv]) ? ctx.RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-225';
         return renderStageCard({
           src,
           alt: rk.title,
@@ -109,7 +109,7 @@ export function createSettingsUi(ctx) {
       const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
         const isOwn = unlockedSet.has(b.id);
         return renderStageCard({
-          src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-224',
+          src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-225',
           alt: b.name || '',
           kicker: b.tier || 'Thành tựu',
           title: b.name || b.title || b.id,
@@ -144,7 +144,7 @@ export function createSettingsUi(ctx) {
         const isCurrent = t.id === streakTierNow.id;
         const isUnlocked = bestStreakNum >= t.min;
         return renderStageCard({
-          src: `assets/streaks/${t.id}.webp?v=fix-224`,
+          src: `assets/streaks/${t.id}.webp?v=fix-225`,
           alt: t.name,
           kicker: t.badge,
           title: t.name,
@@ -169,7 +169,7 @@ export function createSettingsUi(ctx) {
       const badgesListHtml = unlockedBadges.length
         ? unlockedBadges.map(b => `
             <div class="auth-badge-item is-unlocked">
-              <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-224'}" alt="${ctx.escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+              <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-225'}" alt="${ctx.escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
               <div class="auth-badge-copy">
                 <div class="auth-badge-name">${ctx.escapeHtml(b.name || b.title || b.id)}</div>
                 <div class="auth-badge-desc">${ctx.escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -184,7 +184,7 @@ export function createSettingsUi(ctx) {
              <div class="auth-badge-list is-locked-list">
                ${lockedBadges.map(b => `
                  <div class="auth-badge-item is-locked">
-                   <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-224'}" alt="${ctx.escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                   <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-225'}" alt="${ctx.escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                    <div class="auth-badge-copy">
                      <div class="auth-badge-name">${ctx.escapeHtml(b.name || b.title || b.id)}</div>
                      <div class="auth-badge-desc">${ctx.escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -427,7 +427,7 @@ export function createSettingsUi(ctx) {
 
   function renderStreakFlameSvg(tier, size = 20) {
     const s = Math.max(16, Math.round(size * 1.15));
-    return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-224" alt="" loading="lazy" decoding="async" /></span>`;
+    return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-225" alt="" loading="lazy" decoding="async" /></span>`;
   }
 
   function closeStreakEvolutionPopover() {

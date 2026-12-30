@@ -49,14 +49,9 @@ export function createExercisesUi(ctx) {
       } else {
         const nextWrongs = stat.masteredReviewWrongs + 1;
         if (nextWrongs > ctx.MASTERED_MAX_ALLOWED_WRONGS) {
-          // Demote back to unmastered (Chưa thuộc) & reset streak so it returns to regular Bài tập at full frequency!
-          ctx.state.vocabStatus[pid] = 'learning';
-          ctx.setVocabMasteryStat(pid, {
-            correctStreak: 0,
-            masteredReviewWrongs: 0,
-            masteredAt: ''
-          });
-          ctx.showToast(`🔁 "${q.card.word}" đã sai quá ${ctx.MASTERED_MAX_ALLOWED_WRONGS} lần khi kiểm tra từ đã thuộc → Tự động đưa về Chưa thuộc để ôn lại từ đầu!`);
+          // Unified wrong reset: demote and reset BOTH sides (Exercise 0/5 & Drill 0/10)
+          ctx.resetWordBothSidesOnWrong(pid, q.card.word);
+          return;
         } else {
           ctx.setVocabMasteryStat(pid, { masteredReviewWrongs: nextWrongs });
           ctx.showToast(`⚠️ "${q.card.word}" sai lần ${nextWrongs}/${ctx.MASTERED_MAX_ALLOWED_WRONGS} (sai quá ${ctx.MASTERED_MAX_ALLOWED_WRONGS} lần sẽ quay về Chưa thuộc)`);
@@ -66,7 +61,7 @@ export function createExercisesUi(ctx) {
       return;
     }
 
-    // Regular practice mode ('mix' etc.): adaptive frequency decay + auto-mastery after 5 consecutive correct answers
+    // Regular practice mode ('mix' etc.): independent 5-streak track (does NOT touch 10x drillStreak)
     if (isCorrect) {
       const nextStreak = stat.correctStreak + 1;
       const patch = {
@@ -75,20 +70,26 @@ export function createExercisesUi(ctx) {
         lastCorrectAt: now
       };
       const curStatus = ctx.getVocabStatus(pid);
-      if (curStatus !== 'mastered') {
+      if (!stat.exerciseMastered) {
         if (nextStreak >= ctx.AUTO_MASTER_STREAK_TARGET) {
-          ctx.state.vocabStatus[pid] = 'mastered';
-          patch.masteredAt = now;
+          patch.exerciseMastered = true;
+          patch.masteredAt = stat.masteredAt || now;
           patch.masteredReviewWrongs = 0;
+          ctx.state.vocabStatus[pid] = 'mastered';
+          ctx.setVocabMasteryStat(pid, patch);
+          ctx.dedupeMasteredVocab();
           ctx.showToast(`🎓 "${q.card.word}" đúng ${ctx.AUTO_MASTER_STREAK_TARGET} lần liên tiếp → Tự động chuyển vào mục Đã thuộc!`);
+          ctx.saveState();
+          return;
         } else if (curStatus === 'new') {
           ctx.state.vocabStatus[pid] = 'learning';
         }
       }
       ctx.setVocabMasteryStat(pid, patch);
     } else {
-      // Wrong answer resets consecutive streak to 0 -> jumps right back to 100% frequency
-      ctx.setVocabMasteryStat(pid, { correctStreak: 0 });
+      // Unified wrong-answer rule: return word to BOTH sides and restart from 0/5 & 0/10
+      ctx.resetWordBothSidesOnWrong(pid, q.card.word);
+      return;
     }
     ctx.saveState();
   }
@@ -167,8 +168,8 @@ export function createExercisesUi(ctx) {
         source = deck.filter(item => weakIds.has(String(item.parentId ?? item.id)));
         if (!source.length) return { mode: 'weak_review', questions: [], index: 0, score: 0, streak: 0, bestStreak: 0, xpEarned: 0, missedCards: [], finished: false };
       } else if (mode === 'mix') {
-        // Regular Bài tập focuses on unmastered words (mastered words move to the dedicated Kiểm tra từ đã thuộc tab)
-        const unmastered = deck.filter(item => ctx.getVocabStatus(item.parentId ?? item.id) !== 'mastered');
+        // Regular Bài tập tracks its own 5x mastery independently of 10x Vocab Drill
+        const unmastered = deck.filter(item => !ctx.getVocabMasteryStat(item.parentId ?? item.id).exerciseMastered);
         if (unmastered.length > 0) source = unmastered;
       }
     }
@@ -1021,9 +1022,10 @@ export function createExercisesUi(ctx) {
           <div class="fc-cmd-row fc-cmd-top">
             <div class="fc-cmd-left">
               <div class="segmented fc-seg-v94">
-                <button type="button" class="seg-btn ${ctx.ui.fcView !== 'table' ? 'active' : ''}" data-fc-view="cards">🃏 Lật thẻ SRS (${deck.length})</button>
+                <button type="button" class="seg-btn ${ctx.ui.fcView === 'cards' ? 'active' : ''}" data-fc-view="cards">🃏 Lật thẻ SRS (${deck.length})</button>
                 <button type="button" class="seg-btn ${ctx.ui.fcView === 'table' ? 'active' : ''}" data-fc-view="table">📋 Danh sách (${allVocab.length})</button>
               </div>
+              <button type="button" class="fc-drill-cta-btn ${ctx.ui.fcView === 'drill' ? 'active' : ''}" data-fc-view="drill" title="Ôn thuần từ vựng không gợi ý (10 lần đúng → Đã thuộc, độc lập với Bài tập)">🎯 Ôn thuộc từ (10×)</button>
             </div>
             <div class="fc-cmd-right">
               <select id="fc-status-select" class="select-field fc-select-v94" aria-label="Lọc trạng thái thuộc">
@@ -1043,7 +1045,7 @@ export function createExercisesUi(ctx) {
           <div class="fc-cmd-row fc-cmd-bottom">
             <div class="fc-cmd-left">
               <span class="fc-voice-pill">🇺🇸 Giọng Anh–Mỹ · <strong>${ctx.state.speechRate || ctx.ENGLISH_SPEECH_RATE}x</strong></span>
-              ${ctx.ui.fcView !== 'table' ? '<button type="button" id="fc-shuffle-btn" class="btn-3d btn-white btn-sm fc-act-subtle"><i data-lucide="shuffle" width="14" height="14"></i> Trộn thẻ</button>' : ''}
+              ${ctx.ui.fcView === 'cards' ? '<button type="button" id="fc-shuffle-btn" class="btn-3d btn-white btn-sm fc-act-subtle"><i data-lucide="shuffle" width="14" height="14"></i> Trộn thẻ</button>' : ''}
 
             </div>
             <div class="fc-cmd-right">
@@ -1052,7 +1054,7 @@ export function createExercisesUi(ctx) {
             </div>
           </div>
         </section>
-        ${ctx.ui.fcView === 'table' ? ctx.renderVocabTable(filtered) : ctx.renderFlashcardStage(current, deck.length, pct)}
+        ${ctx.ui.fcView === 'drill' ? ctx.renderVocabDrillStage(allVocab) : (ctx.ui.fcView === 'table' ? ctx.renderVocabTable(filtered) : ctx.renderFlashcardStage(current, deck.length, pct))}
       </div>
     `;
   }

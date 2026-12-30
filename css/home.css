@@ -5359,17 +5359,20 @@ section.card:has(#scenario-title) {
 [data-season-theme="birthday"] .home-hero {
   background: transparent;
 }
+#bright-hero-stage .home-hero-art #owl-mascot-btn {
+  overflow: visible;
+}
 #bright-hero-stage .home-hero-art #owl-mascot-btn .capy-birthday-thought {
   position: absolute;
-  top: -4px;
-  right: 4px;
+  top: -20px;
+  right: -34px;
   left: auto;
-  width: 66px;
-  height: 66px;
-  min-width: 66px;
-  min-height: 66px;
-  max-width: 66px;
-  max-height: 66px;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  max-width: 56px;
+  max-height: 56px;
   aspect-ratio: 1 / 1;
   padding: 3px;
   border-radius: 50%;
@@ -5379,6 +5382,18 @@ section.card:has(#scenario-title) {
   z-index: 6;
   overflow: visible;
   box-sizing: border-box;
+}
+#bright-hero-stage .home-hero-art #owl-mascot-btn .capy-birthday-thought::before {
+  width: 10px;
+  height: 10px;
+  bottom: 2px;
+  left: -9px;
+}
+#bright-hero-stage .home-hero-art #owl-mascot-btn .capy-birthday-thought::after {
+  width: 6px;
+  height: 6px;
+  bottom: -6px;
+  left: -17px;
 }
 #bright-hero-stage .home-hero-art #owl-mascot-btn .capy-birthday-thought img,
 .capy-birthday-thought > img {

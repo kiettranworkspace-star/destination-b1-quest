@@ -61,7 +61,7 @@ export function createHomeBookUi(ctx) {
                     <span class="vault-medal-emblem" aria-hidden="true">
                       <span class="vault-medal-ribbon"></span>
                       <span class="vault-medal-coin">
-                        <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-224'}" alt="${ctx.escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                        <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-225'}" alt="${ctx.escapeHtml(st.name)}" loading="lazy" decoding="async" />
                       </span>
                       <span class="vault-medal-state">${statusIcon}</span>
                     </span>
@@ -92,7 +92,7 @@ export function createHomeBookUi(ctx) {
                   const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                   return `
                     <div class="vault-row ${rowCls}">
-                      <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-224'}" alt="" loading="lazy" decoding="async" /></span>
+                      <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-225'}" alt="" loading="lazy" decoding="async" /></span>
                       <div class="vault-row-body">
                         <div class="vault-row-top">
                           <strong>#${idx + 1} ${ctx.escapeHtml(st.name)}</strong>
@@ -112,7 +112,7 @@ export function createHomeBookUi(ctx) {
           <div class="compact-daily-block">
             <button type="button" id="claim-daily-chest-btn" class="home-chest-mini ${canClaim ? 'is-ready' : ''} ${claimedToday ? 'is-claimed' : ''}" ${!canClaim ? 'disabled' : ''}>
               <span class="chest-mini-left">
-                <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-224" alt="Rương Kho Báu 3D" /></span>
+                <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-225" alt="Rương Kho Báu 3D" /></span>
                 <span>
                   <strong>Rương kho báu</strong>
                   <small>+50 XP &amp; 1 huy hiệu mới</small>
@@ -326,7 +326,7 @@ export function createHomeBookUi(ctx) {
           <div class="ex-vip-foot">
             <span class="ex-cta">Làm bài tập ngay <i data-lucide="arrow-right" width="15" height="15" aria-hidden="true"></i></span>
           </div>
-          <img class="ex-capy-corner" src="assets/capy-study-nobg.png" alt="" aria-hidden="true" />
+          <img class="ex-capy-corner" src="assets/capy-study-nobg.webp" alt="" aria-hidden="true" />
         </button>
 
         <div class="skill-hero-wrap is-vip-card">
@@ -553,7 +553,7 @@ export function createHomeBookUi(ctx) {
                     </div>
                   </div>
                   <div class="hino-wm-stage" id="hino-world-map-stage">
-                    <img src="assets/big-update/world-map-4realms.webp?v=fix-224" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
+                    <img src="assets/big-update/world-map-4realms.webp?v=fix-225" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
                     <svg class="hino-wm-color-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                       <defs>
                         <radialGradient id="hinoFogBrush">
@@ -567,7 +567,7 @@ export function createHomeBookUi(ctx) {
                           <g id="hino-wm-fog-circles"></g>
                         </mask>
                       </defs>
-                      <image href="assets/big-update/world-map-4realms.webp?v=fix-224" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
+                      <image href="assets/big-update/world-map-4realms.webp?v=fix-225" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
                     </svg>
                     <svg class="hino-wm-trail-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                       <defs>
@@ -613,7 +613,7 @@ export function createHomeBookUi(ctx) {
               <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
               <div class="honor-head">
                 <span class="honor-title">
-                  <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-224" alt="" aria-hidden="true" />
+                  <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-225" alt="" aria-hidden="true" />
                   BẢNG VÀNG DANH HIỆU
                 </span>
                 <div class="honor-head-right">

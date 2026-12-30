@@ -242,6 +242,7 @@ export async function syncRealtimeTtsModels(apiKey = null, { force = false } = {
       if (timer) clearTimeout(timer);
       if (!res.ok) return liveTtsModels.length ? liveTtsModels : [...GEMINI_TTS_MODELS];
       const data = await res.json();
+      try { const tk = Number(data?.usageMetadata?.totalTokenCount) || 180; globalThis.__hinoTrackAiQuota?.('tts', { tokens: tk, req: 1, model: ttsModel || 'gemini-tts' }); } catch (_) {}
       const usable = (data?.models || [])
         .filter(m => {
           const methods = Array.isArray(m?.supportedGenerationMethods) ? m.supportedGenerationMethods : [];

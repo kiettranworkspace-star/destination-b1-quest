@@ -1292,14 +1292,85 @@ export function createVocabUi(ctx) {
     }
     const key = String(wordId);
     const raw = ctx.state.vocabMasteryStats[key];
+    const isMasteredStatus = ctx.state.vocabStatus?.[key] === 'mastered';
     return {
       correctStreak: Math.max(0, Number(raw?.correctStreak) || 0),
       totalCorrect: Math.max(0, Number(raw?.totalCorrect) || 0),
+      totalWrong: Math.max(0, Number(raw?.totalWrong) || 0),
       lastCorrectAt: String(raw?.lastCorrectAt || ''),
       masteredAt: String(raw?.masteredAt || ''),
       masteredReviewWrongs: Math.max(0, Number(raw?.masteredReviewWrongs) || 0),
+      exerciseMastered: typeof raw?.exerciseMastered === 'boolean'
+        ? raw.exerciseMastered
+        : (isMasteredStatus && !raw?.drillMastered),
+      drillStreak: Math.max(0, Number(raw?.drillStreak) || 0),
+      drillMastered: Boolean(raw?.drillMastered),
+      drillMasteredAt: String(raw?.drillMasteredAt || ''),
+      lastDrillAt: String(raw?.lastDrillAt || ''),
       updatedAt: String(raw?.updatedAt || '')
     };
+  }
+
+  function dedupeMasteredVocab() {
+    if (!ctx.state.vocabStatus || typeof ctx.state.vocabStatus !== 'object') return 0;
+    const all = ctx.getAllVocab();
+    const seen = new Map();
+    let mergedCount = 0;
+    for (const item of all) {
+      const pid = String(item.parentId ?? item.id ?? '');
+      if (!pid || ctx.state.vocabStatus[pid] !== 'mastered') continue;
+      const normWord = ctx.normalizeExText(item.word || '');
+      const normPos = ctx.normalizeExText(item.pos || '');
+      const sig = normWord ? (normWord + '|' + normPos) : pid;
+      if (!seen.has(sig)) {
+        seen.set(sig, pid);
+        continue;
+      }
+      const primaryPid = seen.get(sig);
+      if (primaryPid === pid) continue;
+      // Merge duplicate mastered records into one to optimize memory
+      const pStat = getVocabMasteryStat(primaryPid);
+      const dStat = getVocabMasteryStat(pid);
+      setVocabMasteryStat(primaryPid, {
+        correctStreak: Math.max(pStat.correctStreak, dStat.correctStreak),
+        totalCorrect: Math.max(pStat.totalCorrect, dStat.totalCorrect),
+        totalWrong: Math.max(pStat.totalWrong, dStat.totalWrong),
+        exerciseMastered: Boolean(pStat.exerciseMastered || dStat.exerciseMastered),
+        drillStreak: Math.max(pStat.drillStreak, dStat.drillStreak),
+        drillMastered: Boolean(pStat.drillMastered || dStat.drillMastered),
+        masteredAt: pStat.masteredAt || dStat.masteredAt,
+        drillMasteredAt: pStat.drillMasteredAt || dStat.drillMasteredAt
+      });
+      delete ctx.state.vocabStatus[pid];
+      if (ctx.state.vocabMasteryStats) delete ctx.state.vocabMasteryStats[pid];
+      mergedCount++;
+    }
+    return mergedCount;
+  }
+
+  function resetWordBothSidesOnWrong(wordId, wordLabel = '') {
+    const key = String(wordId);
+    const stat = getVocabMasteryStat(key);
+    const wasMasteredOrProgressed = ctx.state.vocabStatus?.[key] === 'mastered'
+      || stat.drillStreak > 0
+      || stat.correctStreak > 0
+      || stat.drillMastered
+      || stat.exerciseMastered;
+    ctx.state.vocabStatus[key] = 'new';
+    setVocabMasteryStat(key, {
+      correctStreak: 0,
+      exerciseMastered: false,
+      drillStreak: 0,
+      drillMastered: false,
+      drillMasteredAt: '',
+      masteredAt: '',
+      masteredReviewWrongs: 0,
+      totalWrong: (Number(stat.totalWrong) || 0) + 1
+    });
+    if (wasMasteredOrProgressed && wordLabel) {
+      ctx.showToast(`🔁 "${wordLabel}" trả lời sai → Đưa về lại cả 2 bên (Bài tập 0/5 & Ôn thuộc từ 0/10) để bắt đầu lại từ đầu!`);
+    }
+    ctx.saveState();
   }
 
   function setVocabMasteryStat(wordId, patch) {
@@ -2018,6 +2089,8 @@ export function createVocabUi(ctx) {
     getVocabMasteryStat,
     setVocabMasteryStat,
     markWordManuallyMastered,
+    dedupeMasteredVocab,
+    resetWordBothSidesOnWrong,
     getAdaptiveVocabWeight,
     pickWeightedUniqueVocab,
     renderFlashcardInnerHtml,

@@ -1,3 +1,4 @@
+import { inferAiFeatureFromPrompt } from './modules/ai-quota-hud.js?v=fix-225';
 // Destination B1 Quest — Real Multi-Turn Google Gemini API Voice Conversation Coach
 // API key is stored strictly in the user's local browser (never hardcoded in public repo)
 
@@ -342,6 +343,9 @@ async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 14000, ma
   }
 
   if (!res.ok) {
+    if (res.status === 429) {
+      try { globalThis.__hinoTrackAiQuota?.(inferAiFeatureFromPrompt(promptText), { rateLimited: true, model }); } catch (_) {}
+    }
     let errDetail = `HTTP ${res.status}`;
     try {
       const errJson = await res.json();
@@ -355,6 +359,14 @@ async function callGeminiJson(promptText, apiKey, model, { timeoutMs = 14000, ma
   const parts = data?.candidates?.[0]?.content?.parts || [];
   const raw = parts.map(p => p.text || '').join('').trim();
   if (!raw) throw new Error('Gemini không trả về nội dung phản hồi.');
+  try {
+    const isPing = promptText.length < 40 && promptText.includes('{"ok":true}');
+    if (!isPing) {
+      const metaTok = Number(data?.usageMetadata?.totalTokenCount) || 0;
+      const estTok = metaTok > 0 ? metaTok : Math.ceil((promptText.length + raw.length) / 3.8);
+      globalThis.__hinoTrackAiQuota?.(inferAiFeatureFromPrompt(promptText), { tokens: estTok, req: 1, model });
+    }
+  } catch (_) {}
   return extractJsonFromText(raw);
 }
 

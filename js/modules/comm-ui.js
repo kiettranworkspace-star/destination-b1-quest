@@ -342,12 +342,12 @@ export function createCommUi(ctx) {
     const needsRetryTurn = !sess.finished && !ctx.scenarioRuntime.loading && lastMsg?.role === 'user' && !!ctx.scenarioRuntime.errorMsg;
 
     const capyImg = ctx.scenarioRuntime.listening
-      ? 'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-224'
+      ? 'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-225'
       : (ctx.scenarioRuntime.loading || ctx.scenarioRuntime.evaluating)
-        ? 'assets/capy-idle/08-hoc-bai.webp?v=fix-224'
+        ? 'assets/capy-idle/08-hoc-bai.webp?v=fix-225'
         : sess.finished
-          ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-224'
-          : 'assets/capy-idle/09-laptop-va-ly.webp?v=fix-224';
+          ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-225'
+          : 'assets/capy-idle/09-laptop-va-ly.webp?v=fix-225';
 
     const capyStatusText = ctx.scenarioRuntime.listening
       ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'
@@ -415,7 +415,7 @@ export function createCommUi(ctx) {
 
             <div class="capy-v84-hero-wrap">
               <div class="capy-v84-halo" aria-hidden="true"></div>
-              <img src="${capyImg}" alt="Capy Coach đối thoại" class="capy-v84-hero-img" onerror="this.src='assets/capy-laptop-nobg.png'">
+              <img src="${capyImg}" alt="Capy Coach đối thoại" class="capy-v84-hero-img" onerror="this.src='assets/capy-laptop-nobg.webp'">
               <div class="capy-v84-pedestal" aria-hidden="true"></div>
             </div>
 
