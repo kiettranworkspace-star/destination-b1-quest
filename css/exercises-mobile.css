@@ -1648,3 +1648,25 @@ h3.has-ui-vi-sub .ui-i18n-stack,
 .fc-ex-quick-pill.is-collapse-toggle:hover {
   background: #dbeafe !important;
 }
+
+/* V200: Dark Mode Polish for Exercises Big Update Panel */
+html[data-theme="dark"] .bu-panel {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border-color: rgba(71, 85, 105, 0.7) !important;
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .bu-textarea {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] .bu-history-list {
+  background: rgba(30, 41, 59, 0.85) !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .fc-ex-quick-pill.is-collapse-toggle {
+  background: rgba(30, 58, 138, 0.55) !important;
+  border-color: rgba(96, 165, 250, 0.55) !important;
+  color: #bfdbfe !important;
+}
