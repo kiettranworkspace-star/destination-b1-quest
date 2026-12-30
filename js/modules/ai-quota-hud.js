@@ -1,6 +1,6 @@
-// HiNo English — Floating Bottom-Left AI Quota & Token Progress HUD (v225)
-// Tracks real Gemini API requests & tokens per feature, counts down from 100% to 0%,
-// and estimates how long today's study session can run stably.
+// HiNo English — Compact Capybara Robot Icon HUD for Smart Study Progress (v226)
+// Shows a cute Capybara-with-robot-helmet icon at bottom-left with a radial 100%->0% ring,
+// a small speech bubble every 10s, and an expandable per-feature breakdown panel.
 
 const QUOTA_STORAGE_KEY = 'hino_ai_quota_hud_v1';
 
@@ -88,7 +88,6 @@ function formatDurationEstimate(rec, remPct) {
 
   const now = Date.now();
   const elapsedMin = Math.max(4, (now - (rec.firstAt || now)) / 60000);
-  // Blend live usage pace with a gentle baseline (0.6 req/min, 320 tok/min) so early bursts stay smooth
   const liveReqPerMin = rec.totalReq / elapsedMin;
   const liveTokPerMin = rec.totalTokens / elapsedMin;
   const smoothReqPerMin = (liveReqPerMin * 0.65) + (0.6 * 0.35);
@@ -110,21 +109,52 @@ function formatDurationEstimate(rec, remPct) {
   return `Còn ~${estMin} phút`;
 }
 
-function formatTokensCompact(n) {
-  const v = Math.max(0, Math.round(Number(n) || 0));
-  if (v >= 1000) return `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k`;
-  return String(v);
-}
-
 function pctToneClass(pct) {
   if (pct >= 50) return 'is-ok';
   if (pct >= 20) return 'is-warn';
   return 'is-low';
 }
 
+function capyRobotHeadSvg(tone) {
+  const glowColor = tone === 'is-ok' ? '#34d399' : (tone === 'is-warn' ? '#fbbf24' : '#f87171');
+  return `
+    <svg class="hq-capy-svg" viewBox="0 0 64 64" width="38" height="38" aria-hidden="true">
+      <!-- Robot antenna -->
+      <line x1="32" y1="12" x2="32" y2="5" stroke="#64748b" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="32" cy="4.5" r="3" fill="${glowColor}" stroke="#0f172a" stroke-width="1.2"/>
+      <!-- Capybara ears poking out of helmet -->
+      <circle cx="15" cy="23" r="5" fill="#b77b4b" stroke="#3b2314" stroke-width="1.8"/>
+      <circle cx="49" cy="23" r="5" fill="#b77b4b" stroke="#3b2314" stroke-width="1.8"/>
+      <!-- Capybara head -->
+      <ellipse cx="32" cy="40" rx="19" ry="16" fill="#d49a6a" stroke="#3b2314" stroke-width="2"/>
+      <!-- Robot helmet dome -->
+      <path d="M13 31 C13 17, 21 11, 32 11 C43 11, 51 17, 51 31 L48 33 C42 29, 22 29, 16 33 Z" fill="#e2e8f0" stroke="#334155" stroke-width="2" stroke-linejoin="round"/>
+      <!-- Helmet visor stripe -->
+      <path d="M18 24 C23 20.5, 41 20.5, 46 24 C45 27.5, 39 29, 32 29 C25 29, 19 27.5, 18 24 Z" fill="#0ea5e9" fill-opacity="0.88" stroke="#0369a1" stroke-width="1.3"/>
+      <path d="M22 23.2 C26 21.8, 31 21.8, 35 22.6" fill="none" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round"/>
+      <!-- Helmet side bolts -->
+      <circle cx="15.5" cy="29.5" r="2.2" fill="#94a3b8" stroke="#334155" stroke-width="1.2"/>
+      <circle cx="48.5" cy="29.5" r="2.2" fill="#94a3b8" stroke="#334155" stroke-width="1.2"/>
+      <!-- Capybara cute eyes & cheeks -->
+      <circle cx="24" cy="39" r="2.1" fill="#2d1a0f"/>
+      <circle cx="40" cy="39" r="2.1" fill="#2d1a0f"/>
+      <ellipse cx="19.5" cy="43" rx="2.6" ry="1.5" fill="#f472b6" fill-opacity="0.5"/>
+      <ellipse cx="44.5" cy="43" rx="2.6" ry="1.5" fill="#f472b6" fill-opacity="0.5"/>
+      <!-- Capybara snout & nose -->
+      <ellipse cx="32" cy="45.5" rx="7.5" ry="5.2" fill="#b77b4b" stroke="#3b2314" stroke-width="1.4"/>
+      <ellipse cx="32" cy="43.5" rx="2.6" ry="1.7" fill="#3b2314"/>
+      <path d="M29.5 47.2 Q32 49.4 34.5 47.2" fill="none" stroke="#3b2314" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+  `;
+}
+
 export function initAiQuotaHud() {
   let expanded = false;
   let host = null;
+  let bubbleVisible = false;
+  let bubbleHideTimer = null;
+  let bubbleLoopTimer = null;
+  let bubbleCycleIdx = 0;
 
   function ensureHost() {
     if (typeof document === 'undefined') return null;
@@ -140,6 +170,44 @@ export function initAiQuotaHud() {
     return host;
   }
 
+  function updateBubbleDom() {
+    if (!host) return;
+    const bubbleEl = host.querySelector('.hq-chat-bubble');
+    if (!bubbleEl) return;
+    const rec = loadQuotaRecord();
+    const totalPct = calcRemainingPct(rec.totalReq, TOTAL_BUDGET.req, rec.totalTokens, TOTAL_BUDGET.tokens, rec.hits429);
+    const estText = formatDurationEstimate(rec, totalPct);
+    const msg = bubbleCycleIdx % 2 === 0
+      ? `Tiến độ học thông minh · ${totalPct}%`
+      : `${estText} · Bấm xem chi tiết`;
+    bubbleEl.textContent = msg;
+    bubbleEl.classList.toggle('is-show', bubbleVisible && !expanded);
+  }
+
+  function flashChatBubble() {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (expanded) return;
+    bubbleCycleIdx++;
+    bubbleVisible = true;
+    updateBubbleDom();
+    if (bubbleHideTimer) clearTimeout(bubbleHideTimer);
+    bubbleHideTimer = setTimeout(() => {
+      bubbleHideTimer = null;
+      bubbleVisible = false;
+      updateBubbleDom();
+    }, 3400);
+  }
+
+  function startBubbleLoop() {
+    if (typeof window === 'undefined' || bubbleLoopTimer) return;
+    // Initial brief greet after 1.8s, then repeat every 10 seconds
+    setTimeout(() => flashChatBubble(), 1800);
+    bubbleLoopTimer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (!expanded) flashChatBubble();
+    }, 10000);
+  }
+
   function renderHud() {
     const el = ensureHost();
     if (!el) return;
@@ -147,6 +215,8 @@ export function initAiQuotaHud() {
     const totalPct = calcRemainingPct(rec.totalReq, TOTAL_BUDGET.req, rec.totalTokens, TOTAL_BUDGET.tokens, rec.hits429);
     const tone = pctToneClass(totalPct);
     const estText = formatDurationEstimate(rec, totalPct);
+    const circ = 2 * Math.PI * 22;
+    const dashOffset = circ * (1 - totalPct / 100);
 
     const panelHtml = expanded ? `
       <div class="hq-panel" role="region" aria-label="Chi tiết tiến độ học thông minh từng chức năng">
@@ -194,15 +264,23 @@ export function initAiQuotaHud() {
       </div>
     ` : '';
 
+    const bubbleMsg = bubbleCycleIdx % 2 === 0
+      ? `Tiến độ học thông minh · ${totalPct}%`
+      : `${estText} · Bấm xem chi tiết`;
+
     el.innerHTML = `
       ${panelHtml}
-      <button type="button" class="hq-pill ${tone} ${expanded ? 'is-open' : ''}" data-hq-toggle="1" aria-expanded="${expanded ? 'true' : 'false'}" title="Bấm để mở rộng chi tiết Tiến độ học thông minh từng chức năng">
-        <span class="hq-dot ${tone}" aria-hidden="true"></span>
-        <span class="hq-pill-pct">Tiến độ học thông minh · ${totalPct}%</span>
-        <span class="hq-pill-sep" aria-hidden="true">·</span>
-        <span class="hq-pill-est">${estText}</span>
-        <span class="hq-pill-caret" aria-hidden="true">${expanded ? '▾' : '▴'}</span>
-      </button>
+      <div class="hq-fab-wrap">
+        <div class="hq-chat-bubble ${bubbleVisible && !expanded ? 'is-show' : ''}" role="status" aria-live="polite">${bubbleMsg}</div>
+        <button type="button" class="hq-icon-fab ${tone} ${expanded ? 'is-open' : ''}" data-hq-toggle="1" aria-expanded="${expanded ? 'true' : 'false'}" title="Tiến độ học thông minh (${totalPct}% · ${estText})">
+          <svg class="hq-ring-svg" viewBox="0 0 50 50" width="50" height="50" aria-hidden="true">
+            <circle class="hq-ring-bg" cx="25" cy="25" r="22" fill="none" stroke-width="3.2" />
+            <circle class="hq-ring-fg ${tone}" cx="25" cy="25" r="22" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}" transform="rotate(-90 25 25)" />
+          </svg>
+          ${capyRobotHeadSvg(tone)}
+          <span class="hq-fab-badge ${tone}">${totalPct}%</span>
+        </button>
+      </div>
     `;
   }
 
@@ -230,17 +308,18 @@ export function initAiQuotaHud() {
     renderHud();
   }
 
-  // Global hook for ai-coach.js and sound-fx.js without circular imports
   globalThis.__hinoTrackAiQuota = trackUsage;
 
   if (typeof document !== 'undefined') {
     ensureHost();
     renderHud();
+    startBubbleLoop();
     if (host && !host.dataset.hqBound) {
       host.dataset.hqBound = '1';
       host.addEventListener('click', (e) => {
         if (e.target.closest('[data-hq-toggle]')) {
           expanded = !expanded;
+          if (expanded) bubbleVisible = false;
           renderHud();
         }
       });

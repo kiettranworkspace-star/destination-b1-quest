@@ -1,4 +1,4 @@
-import { inferAiFeatureFromPrompt } from './modules/ai-quota-hud.js?v=fix-225';
+import { inferAiFeatureFromPrompt } from './modules/ai-quota-hud.js?v=fix-226';
 // Destination B1 Quest — Real Multi-Turn Google Gemini API Voice Conversation Coach
 // API key is stored strictly in the user's local browser (never hardcoded in public repo)
 
