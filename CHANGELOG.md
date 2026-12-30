@@ -1,5 +1,13 @@
 # HiNo English — Lịch sử phiên bản (CHANGELOG)
 
+## v228 (2026-12-30)
+- **Ôn thuộc từ (10×) gọn & mượt hơn (`js/modules/vocab-drill-ui.js`, `css/styles.css`)**:
+  - Bỏ khối banner đầu `.fc-drill-head` (nhãn quy tắc + 4 nút chọn chế độ thừa), giữ gọn tổng tiến độ `Đã đạt 10×` trên dòng thanh tiến độ.
+  - Bổ sung `.fc-drill-stage` (`padding-bottom: 42vh` trên desktop, `120px` trên mobile) để trang kéo lên mượt giống hệt tab Bài tập và Từ vựng.
+- **Sửa lỗi phím Enter khi đang gõ từ (`js/app.js`)**:
+  - Đưa bộ bắt phím `Enter` của `#fc-drill-input` lên trước nhánh `if (isTyping) return;` để bấm Enter gửi đáp án ngay khi đang gõ và bấm Enter tiếp để qua câu sau; hỗ trợ phím `1–4` cho câu chọn nghĩa.
+- **Tắt khung thoại tự động của Capy tiến độ học thông minh (`js/modules/ai-quota-hud.js`, `css/styles.css`)**:
+  - Bỏ hoàn toàn bong bóng thoại và bộ đếm 10 giây; giữ nguyên icon tròn Capy đội mũ robot + vòng % + bấm mở chi tiết từng mục.
 
 ## v224 — Vá dứt điểm 10 biến `var` trong `settings-ui.js` & gộp đủ bản vá v223 (30/12/2026)
 - **Vá triệt để 10 biến khai báo `var`** (`compactHeaderRaf`, `compactHeaderActive`, `compactHeaderLockUntil`, `lastCloudFocusPullAt`, `cloudPullTimerId`, `LAST_BACKUP_KEY`, `SEVEN_DAYS_MS`, `deferredPwaPrompt`, `cachedGeminiModelCatalog`, `GEMINI_TIER_ORDER`): đưa đủ cả 10 biến vào cầu nối `__hinoAppCtx` và sửa 21 dòng trong `js/modules/settings-ui.js`, dứt điểm 100% lỗi `compactHeaderRaf is not defined` và `lastCloudFocusPullAt is not defined` trên Console.

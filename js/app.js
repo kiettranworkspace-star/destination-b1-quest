@@ -4401,6 +4401,24 @@ document.addEventListener('keydown', e => {
     }
   }
 
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !e.defaultPrevented && ui.tab === 'flashcards' && ui.fcView === 'drill') {
+    const isDrillInput = document.activeElement?.id === 'fc-drill-input';
+    if (!isTyping || isDrillInput) {
+      const round = ui.fcDrillRound;
+      const curQ = round?.questions?.[round.index];
+      if (round && !round.finished && curQ) {
+        e.preventDefault();
+        if (!curQ.answered && (curQ.type === 'drill_vi2en' || curQ.type === 'drill_listen')) {
+          const inp = document.getElementById('fc-drill-input');
+          submitDrillTyping(round, inp ? inp.value : '', false);
+        } else if (curQ.answered) {
+          advanceDrillQuestion(round);
+        }
+        return;
+      }
+    }
+  }
+
   if (isTyping) return;
 
   if (ui.tab === 'exercises' && ui.fcExerciseRound && !ui.fcExerciseRound.finished) {
@@ -4427,19 +4445,14 @@ document.addEventListener('keydown', e => {
     }
   }
 
-  if (ui.tab === 'flashcards' && ui.fcView === 'drill' && e.key === 'Enter') {
+  if (ui.tab === 'flashcards' && ui.fcView === 'drill') {
     const round = ui.fcDrillRound;
     const curQ = round?.questions?.[round.index];
-    if (round && !round.finished && curQ) {
+    if (round && !round.finished && curQ && !curQ.answered && curQ.type === 'drill_en2vi' && ['1', '2', '3', '4'].includes(e.key)) {
       e.preventDefault();
-      if (!curQ.answered && (curQ.type === 'drill_vi2en' || curQ.type === 'drill_listen')) {
-        const inp = document.getElementById('fc-drill-input');
-        submitDrillTyping(round, inp ? inp.value : '', false);
-      } else if (curQ.answered) {
-        advanceDrillQuestion(round);
-      }
+      submitDrillOption(round, Number(e.key) - 1);
+      return;
     }
-    return;
   }
   if (ui.tab === 'flashcards' && ui.fcView === 'cards') {
     const list = getFlashcardDeck();

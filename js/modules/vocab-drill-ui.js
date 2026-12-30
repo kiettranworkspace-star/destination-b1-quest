@@ -262,40 +262,19 @@ export function createVocabDrillUi(ctx) {
     const vocabList = allVocab || ctx.getAllVocab();
     const totalWords = vocabList.length;
     const drillMasteredCount = vocabList.filter(v => ctx.getVocabMasteryStat(v.id).drillMastered).length;
-    const drillRemainingCount = Math.max(0, totalWords - drillMasteredCount);
-    const activeSub = ctx.ui.fcDrillSubMode || 'auto';
+    const activeSub = 'auto';
 
     if (!ctx.ui.fcDrillRound) {
       ctx.ui.fcDrillRound = createVocabDrillRound(vocabList, activeSub);
     }
     const round = ctx.ui.fcDrillRound;
 
-    const subModeChips = [
-      { id: 'auto', label: '⚡ Thông minh (ưu tiên gõ)' },
-      { id: 'vi2en', label: '⌨️ Việt → Gõ Anh' },
-      { id: 'listen', label: '🎧 Nghe → Gõ Anh' },
-      { id: 'en2vi', label: '🔤 Anh → Chọn nghĩa' }
-    ];
 
-    const headerBar = `
-      <div class="fc-drill-head">
-        <div class="fc-drill-head-left">
-          <div class="fc-drill-title-row">
-            <span class="fc-drill-badge-core">🎯 ÔN THUỘC HẲN · KHÔNG GỢI Ý</span>
-            <span class="fc-drill-stat-pill">Đã đạt 10×: <strong>${drillMasteredCount}/${totalWords}</strong> · Còn lại: <strong>${drillRemainingCount}</strong></span>
-          </div>
-          <p class="fc-drill-rule-note">Độc lập hoàn toàn với tab Bài tập · Đúng giảm dần tần suất, đủ <strong>10/10</strong> chuyển sang Đã thuộc · Trả lời sai trả về cả 2 bên (<strong>0/10</strong> &amp; <strong>0/5</strong>).</p>
-        </div>
-        <div class="fc-drill-submodes" role="group" aria-label="Chọn dạng ôn từ vựng">
-          ${subModeChips.map(c => `<button type="button" class="fc-drill-sub-btn ${activeSub === c.id ? 'active' : ''}" data-drill-submode="${c.id}">${c.label}</button>`).join('')}
-        </div>
-      </div>
-    `;
 
     if (!round || !round.questions || !round.questions.length) {
       return `
+        <div class="fc-drill-stage">
         <section class="card fc-drill-shell">
-          ${headerBar}
           <div class="fc-drill-empty">
             <div class="fc-drill-empty-icon">🏆</div>
             <h3>Xuất sắc! Sếp đã đạt chuẩn 10/10 toàn bộ ${totalWords} từ vựng!</h3>
@@ -303,6 +282,7 @@ export function createVocabDrillUi(ctx) {
             <button type="button" class="btn-3d btn-indigo btn-sm" data-fc-view="cards">← Quay lại Lật thẻ SRS</button>
           </div>
         </section>
+        </div>
       `;
     }
 
@@ -316,8 +296,8 @@ export function createVocabDrillUi(ctx) {
         if (!seenMissed.has(k)) { seenMissed.add(k); uniqueMissed.push(c); }
       }
       return `
+        <div class="fc-drill-stage">
         <section class="card fc-drill-shell">
-          ${headerBar}
           <div class="fc-drill-summary">
             <div class="fc-drill-score-ring">${round.score}<span>/${total}</span></div>
             <h3>${pct >= 90 ? '🔥 Thuộc chắc như đinh đóng cột!' : pct >= 65 ? '👍 Tiến bộ rõ rệt, giữ nhịp không gợi ý!' : '💪 Các từ vừa sai đã được đưa về 0/10 & 0/5 để luyện lại!'}</h3>
@@ -337,6 +317,7 @@ export function createVocabDrillUi(ctx) {
             </div>
           </div>
         </section>
+        </div>
       `;
     }
 
@@ -449,12 +430,13 @@ export function createVocabDrillUi(ctx) {
     ` : '';
 
     return `
+      <div class="fc-drill-stage">
       <section class="card fc-drill-shell">
-        ${headerBar}
         <div class="fc-drill-progress-wrap">
           <div class="fc-drill-progress-meta">
             <span>Câu <strong>${round.index + 1}/${round.questions.length}</strong> · ${typeLabel}</span>
             <div class="fc-drill-word-meters">
+              <span class="fc-drill-meter is-ex" title="Tổng số từ đã đạt chuẩn 10/10">Đã đạt 10×: <strong>${drillMasteredCount}/${totalWords}</strong></span>
               <span class="fc-drill-meter is-drill" title="Tiến độ riêng của mục Ôn thuộc hẳn (cần 10 lần đúng liên tiếp)">Thuộc hẳn: <strong>${Math.min(VOCAB_DRILL_STREAK_TARGET, curDrillStreak)}/${VOCAB_DRILL_STREAK_TARGET}</strong></span>
               <span class="fc-drill-meter is-ex" title="Tiến độ độc lập bên tab Bài tập (cần 5 lần)">Bài tập: <strong>${st.exerciseMastered ? '5/5 ✓' : `${curExStreak}/5`}</strong></span>
               ${round.streak >= 2 ? `<span class="badge badge-amber">🔥 x${round.streak}</span>` : ''}
@@ -467,6 +449,7 @@ export function createVocabDrillUi(ctx) {
         ${interactionHtml}
         ${feedbackHtml}
       </section>
+      </div>
     `;
   }
 

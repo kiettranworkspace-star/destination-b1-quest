@@ -4973,7 +4973,8 @@ html, body, button, input, select, textarea, h1, h2, h3, h4, th, td, label, opti
   .fc-srs-btn small { font-size: 10px; }
 }
 .flashcard-stage.is-v189-stage,
-.game-arena {
+.game-arena,
+.fc-drill-stage {
   padding-bottom: 42vh;
 }
 .flashcard-front,
@@ -5004,6 +5005,9 @@ html, body, button, input, select, textarea, h1, h2, h3, h4, th, td, label, opti
   .flashcard-stage.is-v189-stage {
     padding-bottom: 84px;
     gap: 10px;
+  }
+  .fc-drill-stage {
+    padding-bottom: 120px;
   }
   .fc-stacked-deck .flashcard-inner {
     min-height: 290px;
@@ -6148,39 +6152,6 @@ html[data-theme="dark"] .hino-ai-fallback-inline {
   .hq-fab-badge.is-warn { background: #d97706; }
   .hq-fab-badge.is-low { background: #dc2626; }
 
-  .hq-chat-bubble {
-    position: absolute;
-    left: 2px;
-    bottom: 58px;
-    padding: 6px 11px;
-    border-radius: 12px 12px 12px 4px;
-    background: rgba(15, 23, 42, 0.92);
-    color: #ffffff;
-    font-size: 11.5px;
-    font-weight: 700;
-    line-height: 1.3;
-    white-space: nowrap;
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
-    pointer-events: none;
-    opacity: 0;
-    transform: translateY(6px) scale(0.95);
-    transition: opacity 0.28s ease, transform 0.28s ease;
-  }
-  .hq-chat-bubble::after {
-    content: '';
-    position: absolute;
-    left: 14px;
-    bottom: -5px;
-    width: 10px;
-    height: 10px;
-    background: rgba(15, 23, 42, 0.92);
-    transform: rotate(45deg);
-    border-radius: 1px;
-  }
-  .hq-chat-bubble.is-show {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 @layer dark {
@@ -6190,12 +6161,5 @@ html[data-theme="dark"] .hino-ai-fallback-inline {
   }
   [data-theme="dark"] .hq-fab-badge {
     border-color: #0f172a;
-  }
-  [data-theme="dark"] .hq-chat-bubble {
-    background: rgba(248, 250, 252, 0.95);
-    color: #0f172a;
-  }
-  [data-theme="dark"] .hq-chat-bubble::after {
-    background: rgba(248, 250, 252, 0.95);
   }
 }

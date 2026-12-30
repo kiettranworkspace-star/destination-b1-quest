@@ -1,6 +1,6 @@
-// HiNo English — Compact Capybara Robot Icon HUD for Smart Study Progress (v226)
-// Shows a cute Capybara-with-robot-helmet icon at bottom-left with a radial 100%->0% ring,
-// a small speech bubble every 10s, and an expandable per-feature breakdown panel.
+// HiNo English — Compact Capybara Robot Icon HUD for Smart Study Progress (v228)
+// Shows a cute Capybara-with-robot-helmet icon at bottom-left with a radial 100%->0% ring
+// and an expandable per-feature breakdown panel (no auto speech bubble).
 
 const QUOTA_STORAGE_KEY = 'hino_ai_quota_hud_v1';
 
@@ -151,10 +151,6 @@ function capyRobotHeadSvg(tone) {
 export function initAiQuotaHud() {
   let expanded = false;
   let host = null;
-  let bubbleVisible = false;
-  let bubbleHideTimer = null;
-  let bubbleLoopTimer = null;
-  let bubbleCycleIdx = 0;
 
   function ensureHost() {
     if (typeof document === 'undefined') return null;
@@ -168,44 +164,6 @@ export function initAiQuotaHud() {
       document.body.appendChild(host);
     }
     return host;
-  }
-
-  function updateBubbleDom() {
-    if (!host) return;
-    const bubbleEl = host.querySelector('.hq-chat-bubble');
-    if (!bubbleEl) return;
-    const rec = loadQuotaRecord();
-    const totalPct = calcRemainingPct(rec.totalReq, TOTAL_BUDGET.req, rec.totalTokens, TOTAL_BUDGET.tokens, rec.hits429);
-    const estText = formatDurationEstimate(rec, totalPct);
-    const msg = bubbleCycleIdx % 2 === 0
-      ? `Tiến độ học thông minh · ${totalPct}%`
-      : `${estText} · Bấm xem chi tiết`;
-    bubbleEl.textContent = msg;
-    bubbleEl.classList.toggle('is-show', bubbleVisible && !expanded);
-  }
-
-  function flashChatBubble() {
-    if (typeof document !== 'undefined' && document.hidden) return;
-    if (expanded) return;
-    bubbleCycleIdx++;
-    bubbleVisible = true;
-    updateBubbleDom();
-    if (bubbleHideTimer) clearTimeout(bubbleHideTimer);
-    bubbleHideTimer = setTimeout(() => {
-      bubbleHideTimer = null;
-      bubbleVisible = false;
-      updateBubbleDom();
-    }, 3400);
-  }
-
-  function startBubbleLoop() {
-    if (typeof window === 'undefined' || bubbleLoopTimer) return;
-    // Initial brief greet after 1.8s, then repeat every 10 seconds
-    setTimeout(() => flashChatBubble(), 1800);
-    bubbleLoopTimer = setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      if (!expanded) flashChatBubble();
-    }, 10000);
   }
 
   function renderHud() {
@@ -264,14 +222,9 @@ export function initAiQuotaHud() {
       </div>
     ` : '';
 
-    const bubbleMsg = bubbleCycleIdx % 2 === 0
-      ? `Tiến độ học thông minh · ${totalPct}%`
-      : `${estText} · Bấm xem chi tiết`;
-
     el.innerHTML = `
       ${panelHtml}
       <div class="hq-fab-wrap">
-        <div class="hq-chat-bubble ${bubbleVisible && !expanded ? 'is-show' : ''}" role="status" aria-live="polite">${bubbleMsg}</div>
         <button type="button" class="hq-icon-fab ${tone} ${expanded ? 'is-open' : ''}" data-hq-toggle="1" aria-expanded="${expanded ? 'true' : 'false'}" title="Tiến độ học thông minh (${totalPct}% · ${estText})">
           <svg class="hq-ring-svg" viewBox="0 0 50 50" width="50" height="50" aria-hidden="true">
             <circle class="hq-ring-bg" cx="25" cy="25" r="22" fill="none" stroke-width="3.2" />
@@ -313,13 +266,12 @@ export function initAiQuotaHud() {
   if (typeof document !== 'undefined') {
     ensureHost();
     renderHud();
-    startBubbleLoop();
     if (host && !host.dataset.hqBound) {
       host.dataset.hqBound = '1';
       host.addEventListener('click', (e) => {
         if (e.target.closest('[data-hq-toggle]')) {
           expanded = !expanded;
-          if (expanded) bubbleVisible = false;
+          if (expanded)
           renderHud();
         }
       });
