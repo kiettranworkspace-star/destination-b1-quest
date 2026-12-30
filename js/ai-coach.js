@@ -1095,6 +1095,137 @@ Trả về ONLY valid JSON (không markdown):
   };
 }
 
+async function translateViToEnFree(text) {
+  const clean = String(text || '').trim();
+  if (!clean) return '';
+  try {
+    const res = await fetchWithTimeout(
+      `https://translate.googleapis.com/translate_a/single?client=gtx&sl=vi&tl=en&dt=t&q=${encodeURIComponent(clean)}`,
+      {},
+      4500
+    );
+    if (!res.ok) return '';
+    const data = await res.json();
+    const translated = Array.isArray(data?.[0]) ? data[0].map(p => p?.[0] || '').join('').trim() : '';
+    return translated.replace(/[.。]+$/, '').trim();
+  } catch (_) {
+    return '';
+  }
+}
+
+export async function suggestEnglishFromVietnamese(viMeaning = '') {
+  const cleanVi = String(viMeaning || '').trim();
+  if (cleanVi.length < 2) {
+    return { words: [], source: 'none' };
+  }
+
+  const normVi = cleanVi.normalize('NFC').toLowerCase().replace(/\s+/g, ' ');
+  const cacheKey = `vi2en::${normVi}`;
+  const cachedAi = getCachedVocabAi(cacheKey);
+  if (cachedAi && Array.isArray(cachedAi.words) && cachedAi.words.length) {
+    return { words: cachedAi.words, source: 'gemini' };
+  }
+
+  const apiKey = getSavedGeminiKey();
+  if (!apiKey) {
+    const enWord = await translateViToEnFree(cleanVi);
+    if (enWord && enWord.toLowerCase() !== normVi) {
+      const dictSenses = await fetchFreeDictionarySenses(enWord);
+      const first = dictSenses[0] || {};
+      return {
+        words: [{
+          word: enWord,
+          pos: first.pos || (enWord.includes(' ') ? 'phr' : 'n'),
+          ipa: first.ipa || '',
+          meaning: cleanVi,
+          example: first.example || '',
+          exampleVi: first.exampleVi || '',
+          tip: first.tip || ''
+        }],
+        source: 'dict',
+        error: 'Chưa nhập Gemini API Key'
+      };
+    }
+    return { words: [], source: 'error', error: 'Chưa nhập Gemini API Key trong ⚙️ Cài đặt.' };
+  }
+
+  const prompt = `Người học tiếng Anh (trình độ A2–B2) nhập nghĩa tiếng Việt: "${cleanVi}".
+Hãy đề xuất từ/cụm từ tiếng Anh tương đương TỰ NHIÊN và THÔNG DỤNG NHẤT cho nghĩa tiếng Việt này.
+Quy tắc QUAN TRỌNG:
+- Nếu chỉ có 1 từ/cụm tiếng Anh phổ biến nhất, trả về 1 phần tử trong "words".
+- Nếu nghĩa tiếng Việt này có 2 hoặc 3 từ/cụm tiếng Anh ĐỒNG NGHĨA phổ biến, hay dùng song song (ví dụ: "hàng chục" -> "dozens of" và "tens of"; "tuy nhiên" -> "however" và "nevertheless"; "bắt đầu" -> "start" và "begin"; "hủy bỏ" -> "cancel" và "call off"), hãy trả về 2–3 phần tử (tối đa 3) trong mảng "words", sắp xếp theo độ thông dụng giảm dần.
+- Mỗi phần tử trong "words" PHẢI có đủ 7 trường:
+  1. "word": Từ hoặc cụm từ tiếng Anh viết thường chuẩn (VD: "dozens of", "tens of", "regret", "call off").
+  2. "pos": CHỈ dùng 1 mã trong: "n", "v", "adj", "adv", "phr v", "phr", "prep", "conj", "idiom".
+  3. "ipa": Phiên âm chuẩn Anh-Mỹ (en-US) đặt trong /.../ (VD: "/ˈdʌz.ənz əv/").
+  4. "meaning": Nghĩa tiếng Việt ngắn gọn khớp với "${cleanVi}" (1–6 từ, ghi sắc thái phân biệt ngắn nếu cần, không viết thành câu).
+  5. "example": 1 câu ví dụ tiếng Anh-Mỹ tự nhiên, trình độ B1 sử dụng đúng "word" đó (luôn viết HOA đại từ "I").
+  6. "exampleVi": Bản dịch tiếng Việt tự nhiên, sát nghĩa của chính câu "example" đó.
+  7. "tip": Mẹo phân biệt sắc thái giữa các từ đồng nghĩa hoặc giới từ đi kèm (ngắn gọn 6–18 từ tiếng Việt; để trống "" nếu không cần).
+
+Trả về ONLY valid JSON (không markdown):
+{"words":[{"word":"dozens of","pos":"phr","ipa":"/ˈdʌz.ənz əv/","meaning":"hàng chục","example":"Dozens of people waited outside the theater.","exampleVi":"Hàng chục người đã đợi bên ngoài rạp hát.","tip":"Dùng trước danh từ đếm được số nhiều (dozens of + N số nhiều)."}]}`;
+
+  let aiError = '';
+  try {
+    const res = await callGeminiWithAutoFallback(prompt, apiKey, {
+      fastLane: true,
+      timeoutMs: 9500,
+      maxOutputTokens: 1300,
+      thinkingBudget: 0
+    });
+    const rawWords = Array.isArray(res?.words) ? res.words : [];
+    const seenWord = new Set();
+    const words = rawWords
+      .map(w => ({
+        word: String(w?.word || '').trim(),
+        pos: normalizePosCode(w?.pos),
+        ipa: String(w?.ipa || '').trim(),
+        meaning: String(w?.meaning || cleanVi).trim().replace(/[.。]+$/, ''),
+        example: String(w?.example || '').trim(),
+        exampleVi: String(w?.exampleVi || '').trim(),
+        tip: (/ghép vào 1 câu|bằng cách đặt câu/i.test(String(w?.tip || '')) ? '' : String(w?.tip || '').trim())
+      }))
+      .filter(w => {
+        if (!w.word || w.word.length < 2) return false;
+        const k = w.word.toLowerCase();
+        if (seenWord.has(k)) return false;
+        seenWord.add(k);
+        return true;
+      })
+      .slice(0, 3);
+
+    if (words.length) {
+      setCachedVocabAi(cacheKey, { words, ts: Date.now() });
+      return { words, source: 'gemini' };
+    }
+    aiError = 'AI trả về rỗng';
+  } catch (err) {
+    aiError = String(err?.message || 'Lỗi kết nối Gemini').slice(0, 120);
+  }
+
+  const enWord = await translateViToEnFree(cleanVi);
+  if (enWord && enWord.toLowerCase() !== normVi) {
+    const dictSenses = await fetchFreeDictionarySenses(enWord);
+    const first = dictSenses[0] || {};
+    return {
+      words: [{
+        word: enWord,
+        pos: first.pos || (enWord.includes(' ') ? 'phr' : 'n'),
+        ipa: first.ipa || '',
+        meaning: cleanVi,
+        example: first.example || '',
+        exampleVi: first.exampleVi || '',
+        tip: first.tip || ''
+      }],
+      source: 'dict',
+      error: aiError
+    };
+  }
+
+  return { words: [], source: 'error', error: aiError || 'Không thể kết nối AI hoặc từ điển.' };
+}
+
 async function translateEnToViFree(text) {
   const clean = String(text || '').trim();
   if (!clean) return '';

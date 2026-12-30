@@ -13,12 +13,12 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel, DEFAULT_GEMINI_MODEL, PRESET_GEMINI_MODELS, fetchRealtimeGeminiModels,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
-  suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation, resetAiModelHealth
-} from './ai-coach.js?v=fix-214';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel, resetAiTtsCooldown, reactivateAiTts, muteAiTtsFallbackNotice } from './sound-fx.js?v=fix-214';
+  suggestVocabMemoryTip, suggestEnglishFromVietnamese, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation, resetAiModelHealth
+} from './ai-coach.js?v=fix-215';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel, resetAiTtsCooldown, reactivateAiTts, muteAiTtsFallbackNotice } from './sound-fx.js?v=fix-215';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories, renderSeasonVectorIcon } from './living-world.js?v=fix-214';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-214';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories, renderSeasonVectorIcon } from './living-world.js?v=fix-215';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-215';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-214';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-214';
+} from './cloud-auth.js?v=fix-215';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-215';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,8 +38,8 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-214';
-import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-214';
+} from './big-update-kit.js?v=fix-215';
+import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-215';
 import {
   REVIEW_STAGES,
   compareSpeechOrDictation,
@@ -47,8 +47,8 @@ import {
   buildMiniB1Exam,
   gradeMiniB1Exam,
   computePaceForecast
-} from './big-update-modes.js?v=fix-214';
-import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-214';
+} from './big-update-modes.js?v=fix-215';
+import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-215';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -191,7 +191,7 @@ const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
   birthdayQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.webp?v=fix-214',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.webp?v=fix-215',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -1056,7 +1056,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-214';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-215';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -1076,7 +1076,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-214',
+        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-215',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -1111,7 +1111,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.webp?v=fix-214`,
+        src: `assets/streaks/${t.id}.webp?v=fix-215`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -1136,7 +1136,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-214'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-215'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -1151,7 +1151,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-214'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-215'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -1751,13 +1751,19 @@ const NW_POS_OPTIONS = [
 
 function syncNwPrimaryBadge() {
   const posVal = document.getElementById('nw-pos')?.value || 'v';
+  const wordVal = (document.getElementById('nw-word')?.value || '').trim();
   const badge = document.getElementById('nw-primary-badge');
   const chk = document.getElementById('nw-primary-checked');
   const card = document.getElementById('nw-primary-sense-card');
   const total = 1 + nwExtraSenses.length;
+  const isSynMode = nwExtraSenses.some(s => String(s?.word || '').trim());
   if (badge) {
     const vi = POS_LABEL_VI[posVal] || posVal;
-    badge.textContent = `${total > 1 ? 'Nghĩa 1' : 'Nghĩa chính'} · ${vi}`;
+    if (isSynMode && total > 1) {
+      badge.textContent = `Từ 1${wordVal ? ` · ${wordVal}` : ''} · ${vi}`;
+    } else {
+      badge.textContent = `${total > 1 ? 'Nghĩa 1' : 'Nghĩa chính'} · ${vi}`;
+    }
   }
   if (chk) chk.style.display = total > 1 ? '' : 'none';
   if (card && chk) card.classList.toggle('is-unchecked', total > 1 && !chk.checked);
@@ -1786,19 +1792,29 @@ function renderNwExtraSensePanels() {
     card.dataset.nwExtraIdx = String(idx);
     const pos = s.pos || 'n';
     const vi = POS_LABEL_VI[pos] || pos;
+    const synWord = String(s.word || '').trim();
+    const isSynCard = !!synWord;
     card.innerHTML = `
       <div class="nw-sense-card-head">
         <label class="nw-sense-check">
           <input type="checkbox" data-nw-extra-check="${idx}" ${s.checked === false ? '' : 'checked'}>
-          <span class="badge badge-green">Nghĩa ${idx + 2} · ${escapeHtml(vi)}</span>
+          <span class="badge badge-green">${isSynCard ? `Từ ${idx + 2} · ${escapeHtml(synWord)} · ${escapeHtml(vi)}` : `Nghĩa ${idx + 2} · ${escapeHtml(vi)}`}</span>
         </label>
         <div style="display:flex;align-items:center;gap:5px;">
           <select class="select-field" style="padding:5px 8px;font-size:12px;min-width:124px;" data-nw-extra-field="pos" data-nw-extra-idx="${idx}">
             ${NW_POS_OPTIONS.map(([val, lbl]) => `<option value="${val}" ${pos === val ? 'selected' : ''}>${lbl}</option>`).join('')}
           </select>
-          <button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--rose);" data-nw-remove-extra="${idx}" title="Bỏ nghĩa này">✕</button>
+          <button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--rose);" data-nw-remove-extra="${idx}" title="${isSynCard ? 'Bỏ từ đồng nghĩa này' : 'Bỏ nghĩa này'}">✕</button>
         </div>
       </div>
+      ${isSynCard ? `
+      <div>
+        <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Từ / Cụm tiếng Anh đồng nghĩa *</label>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input class="input-field en-text" style="flex:1;min-width:0;font-weight:800;" data-nw-extra-field="word" data-nw-extra-idx="${idx}" value="${escapeHtml(synWord)}" placeholder="Nhập từ tiếng Anh...">
+          <button type="button" class="icon-btn" style="width:34px;height:34px;flex-shrink:0;" data-speak="${escapeHtml(synWord)}" title="Nghe phát âm"><i data-lucide="volume-2" width="16" height="16"></i></button>
+        </div>
+      </div>` : ''}
       <div>
         <label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Phiên âm IPA Anh-Mỹ</label>
         <input class="input-field" style="width:100%;" data-nw-extra-field="ipa" data-nw-extra-idx="${idx}" value="${escapeHtml(s.ipa || '')}" placeholder="VD: /rɪˈɡrɛt/">
@@ -1819,6 +1835,9 @@ function renderNwExtraSensePanels() {
     `;
     grid.appendChild(card);
   });
+  if (window.lucide && typeof window.lucide.createIcons === 'function' && grid.querySelector('i[data-lucide]')) {
+    window.lucide.createIcons();
+  }
 }
 
 function renderPosChips(kind, posList, selectedPos) {
@@ -1995,6 +2014,116 @@ async function runAiTipSuggestion(kind, force = false, targetPos = '') {
   } finally {
     if (reqSeq === st.seq) setTipSubmitBusy(kind, false);
   }
+}
+
+async function runReverseViToEnSuggestion(kind = 'nw', force = false) {
+  const st = aiTipState[kind];
+  const { wordEl, posEl, ipaEl, meaningEl, exampleEl, exampleViEl, tipEl, statusEl } = getTipDom(kind);
+  if (!wordEl || !meaningEl || !tipEl) return;
+  const viMeaning = meaningEl.value.trim();
+  if (viMeaning.length < 2) {
+    if (statusEl) statusEl.textContent = '';
+    setTipSubmitBusy(kind, false);
+    return;
+  }
+  const normVi = viMeaning.normalize('NFC').toLowerCase();
+  if (!force && normVi === (st.lastViMeaning || '').toLowerCase() && wordEl.value.trim()) {
+    setTipSubmitBusy(kind, false);
+    return;
+  }
+
+  const reqSeq = ++st.seq;
+  st.reverseMode = true;
+  st.lastViMeaning = viMeaning;
+  if (kind === 'nw' && nwExtraSenses.length) {
+    nwExtraSenses = [];
+    renderNwExtraSensePanels();
+  }
+  if (statusEl) {
+    statusEl.textContent = '✨ AI đang tìm từ tiếng Anh, đồng nghĩa, IPA & ví dụ...';
+    statusEl.style.color = 'var(--indigo-text)';
+  }
+  setTipSubmitBusy(kind, true);
+
+  try {
+    const res = await suggestEnglishFromVietnamese(viMeaning);
+    if (reqSeq !== st.seq) return;
+    const words = Array.isArray(res?.words) ? res.words : [];
+    if (words.length) {
+      const first = words[0];
+      wordEl.value = first.word || '';
+      st.lastWord = first.word || '';
+      flashFilledField(wordEl);
+      if (kind === 'nw') renderNwDupSidePanel(first.word || '');
+      if (posEl && first.pos) {
+        if (![...posEl.options].some(o => o.value === first.pos)) {
+          const opt = document.createElement('option');
+          opt.value = first.pos;
+          opt.textContent = first.pos;
+          posEl.appendChild(opt);
+        }
+        posEl.value = first.pos;
+        flashFilledField(posEl);
+      }
+      if (ipaEl) { ipaEl.value = first.ipa || ''; if (first.ipa) flashFilledField(ipaEl); }
+      if (exampleEl) { exampleEl.value = first.example || ''; if (first.example) flashFilledField(exampleEl); }
+      if (exampleViEl) { exampleViEl.value = first.exampleVi || ''; if (first.exampleVi) flashFilledField(exampleViEl); }
+      if (tipEl) { tipEl.value = first.tip || ''; if (first.tip) flashFilledField(tipEl); }
+
+      if (kind === 'nw') {
+        if (words.length > 1) {
+          nwExtraSenses = words.slice(1).map(w => ({
+            checked: true,
+            word: w.word || '',
+            pos: w.pos || 'phr',
+            ipa: w.ipa || '',
+            meaning: w.meaning || viMeaning,
+            example: w.example || '',
+            exampleVi: w.exampleVi || '',
+            tip: w.tip || ''
+          }));
+        } else {
+          nwExtraSenses = [];
+        }
+        renderNwExtraSensePanels();
+      }
+    }
+
+    if (statusEl) {
+      if (res?.source === 'error' || !words.length) {
+        statusEl.innerHTML = `<span class="hino-ai-fallback-inline">⚠️ Chưa tìm được từ tiếng Anh (${escapeHtml(res?.error || 'chưa gọi được Gemini')}) <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-vi2en="${escapeHtml(kind)}">🧠 Gọi lại não AI</button></span>`;
+        statusEl.style.color = '#dc2626';
+      } else if (res?.source === 'dict') {
+        statusEl.innerHTML = `<span class="hino-ai-fallback-inline">⚠️ Đang dùng dịch dự phòng ("${escapeHtml(words[0].word)}") <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-vi2en="${escapeHtml(kind)}">🧠 Gọi lại não AI</button></span>`;
+        statusEl.style.color = '#b45309';
+      } else {
+        const names = words.map(w => `"${w.word}"`).join(', ');
+        statusEl.textContent = words.length > 1
+          ? `✨ AI gợi ý ${words.length} từ tiếng Anh đồng nghĩa (${names}). Bỏ chọn từ bạn không muốn lưu.`
+          : `✨ AI gợi ý từ tiếng Anh: "${words[0].word}" (${POS_LABEL_VI[words[0].pos] || words[0].pos}).`;
+        statusEl.style.color = 'var(--green-text)';
+      }
+    }
+  } finally {
+    if (reqSeq === st.seq) setTipSubmitBusy(kind, false);
+  }
+}
+
+function scheduleReverseViToEnSuggestion(kind = 'nw', force = false) {
+  const st = aiTipState[kind];
+  if (st.timer) clearTimeout(st.timer);
+  const { meaningEl, statusEl } = getTipDom(kind);
+  const viMeaning = (meaningEl?.value || '').trim();
+  if (viMeaning.length < 2) {
+    st.seq++;
+    if (statusEl) statusEl.textContent = '';
+    setTipSubmitBusy(kind, false);
+    return;
+  }
+  st.timer = setTimeout(() => {
+    st.timer = null;
+    runReverseViToEnSuggestion(kind, force);
+  }, force ? 60 : 650);
 }
 
 async function runRegenerateTipOnly(kind) {
@@ -2580,16 +2709,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.webp?v=fix-214',
-  'assets/capy-idle/02-an-ga.webp?v=fix-214',
-  'assets/capy-idle/03-nang-ly.webp?v=fix-214',
-  'assets/capy-idle/04-lap-lanh.webp?v=fix-214',
-  'assets/capy-idle/05-ve.webp?v=fix-214',
-  'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-214',
-  'assets/capy-idle/07-lam-banh.webp?v=fix-214',
-  'assets/capy-idle/08-hoc-bai.webp?v=fix-214',
-  'assets/capy-idle/09-laptop-va-ly.webp?v=fix-214',
-  'assets/capy-idle/10-chup-anh.webp?v=fix-214'
+  'assets/capy-idle/01-uong-nuoc.webp?v=fix-215',
+  'assets/capy-idle/02-an-ga.webp?v=fix-215',
+  'assets/capy-idle/03-nang-ly.webp?v=fix-215',
+  'assets/capy-idle/04-lap-lanh.webp?v=fix-215',
+  'assets/capy-idle/05-ve.webp?v=fix-215',
+  'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-215',
+  'assets/capy-idle/07-lam-banh.webp?v=fix-215',
+  'assets/capy-idle/08-hoc-bai.webp?v=fix-215',
+  'assets/capy-idle/09-laptop-va-ly.webp?v=fix-215',
+  'assets/capy-idle/10-chup-anh.webp?v=fix-215'
 ];
 
 let heroCapyTimerId = null;
@@ -2944,7 +3073,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-214'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-215'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2975,7 +3104,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-214'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-215'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2995,7 +3124,7 @@ function renderDailyQuestsCard() {
         <div class="compact-daily-block">
           <button type="button" id="claim-daily-chest-btn" class="home-chest-mini ${canClaim ? 'is-ready' : ''} ${claimedToday ? 'is-claimed' : ''}" ${!canClaim ? 'disabled' : ''}>
             <span class="chest-mini-left">
-              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-214" alt="Rương Kho Báu 3D" /></span>
+              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-215" alt="Rương Kho Báu 3D" /></span>
               <span>
                 <strong>Rương kho báu</strong>
                 <small>+50 XP &amp; 1 huy hiệu mới</small>
@@ -3129,20 +3258,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.webp?v=fix-214',
-  2: 'assets/ranks/rank-shield.webp?v=fix-214',
-  3: 'assets/ranks/rank-target.webp?v=fix-214',
-  4: 'assets/ranks/rank-flame.webp?v=fix-214',
-  5: 'assets/ranks/rank-bolt.webp?v=fix-214',
-  6: 'assets/ranks/rank-crown.webp?v=fix-214',
-  7: 'assets/ranks/ach-laurel.webp?v=fix-214',
-  8: 'assets/ranks/ach-grad.webp?v=fix-214',
-  9: 'assets/ranks/ach-gem.webp?v=fix-214',
-  10: 'assets/ranks/ach-rocket.webp?v=fix-214',
-  11: 'assets/ranks/rank-trophy.webp?v=fix-214',
-  12: 'assets/ranks/ach-star.webp?v=fix-214',
-  13: 'assets/ranks/ach-dragon.webp?v=fix-214',
-  14: 'assets/ranks/ach-capyking.webp?v=fix-214'
+  1: 'assets/ranks/ach-capy.webp?v=fix-215',
+  2: 'assets/ranks/rank-shield.webp?v=fix-215',
+  3: 'assets/ranks/rank-target.webp?v=fix-215',
+  4: 'assets/ranks/rank-flame.webp?v=fix-215',
+  5: 'assets/ranks/rank-bolt.webp?v=fix-215',
+  6: 'assets/ranks/rank-crown.webp?v=fix-215',
+  7: 'assets/ranks/ach-laurel.webp?v=fix-215',
+  8: 'assets/ranks/ach-grad.webp?v=fix-215',
+  9: 'assets/ranks/ach-gem.webp?v=fix-215',
+  10: 'assets/ranks/ach-rocket.webp?v=fix-215',
+  11: 'assets/ranks/rank-trophy.webp?v=fix-215',
+  12: 'assets/ranks/ach-star.webp?v=fix-215',
+  13: 'assets/ranks/ach-dragon.webp?v=fix-215',
+  14: 'assets/ranks/ach-capyking.webp?v=fix-215'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3727,12 +3856,12 @@ function renderSituations() {
   const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
 
   const capyImg = scenarioRuntime.listening
-    ? 'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-214'
+    ? 'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-215'
     : (scenarioRuntime.loading || scenarioRuntime.evaluating)
-      ? 'assets/capy-idle/08-hoc-bai.webp?v=fix-214'
+      ? 'assets/capy-idle/08-hoc-bai.webp?v=fix-215'
       : sess.finished
-        ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-214'
-        : 'assets/capy-idle/09-laptop-va-ly.webp?v=fix-214';
+        ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-215'
+        : 'assets/capy-idle/09-laptop-va-ly.webp?v=fix-215';
 
   const capyStatusText = scenarioRuntime.listening
     ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'
@@ -4055,7 +4184,7 @@ function renderDailyPath() {
                   </div>
                 </div>
                 <div class="hino-wm-stage" id="hino-world-map-stage">
-                  <img src="assets/big-update/world-map-4realms.webp?v=fix-214" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
+                  <img src="assets/big-update/world-map-4realms.webp?v=fix-215" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
                   <svg class="hino-wm-color-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                     <defs>
                       <radialGradient id="hinoFogBrush">
@@ -4069,7 +4198,7 @@ function renderDailyPath() {
                         <g id="hino-wm-fog-circles"></g>
                       </mask>
                     </defs>
-                    <image href="assets/big-update/world-map-4realms.webp?v=fix-214" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
+                    <image href="assets/big-update/world-map-4realms.webp?v=fix-215" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
                   </svg>
                   <svg class="hino-wm-trail-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                     <defs>
@@ -4115,7 +4244,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-214" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-215" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -9484,6 +9613,19 @@ document.addEventListener('click', async e => {
     return;
   }
 
+  const retryVi2EnBtn = target.closest('[data-ai-retry-vi2en]');
+  if (retryVi2EnBtn) {
+    const kind = retryVi2EnBtn.dataset.aiRetryVi2en || 'nw';
+    if (!getSavedGeminiKey()) {
+      showToast('⚠️ Sếp cần nhập Gemini API Key trong Cài đặt (⚙️) để kích hoạt não AI nhé!');
+      document.getElementById('hino-settings-btn')?.click();
+      return;
+    }
+    resetAiModelHealth();
+    scheduleReverseViToEnSuggestion(kind, true);
+    return;
+  }
+
   const retryTipBtn = target.closest('[data-ai-retry-tip]');
   if (retryTipBtn) {
     const kind = retryTipBtn.dataset.aiRetryTip || 'nw';
@@ -9492,6 +9634,7 @@ document.addEventListener('click', async e => {
       document.getElementById('hino-settings-btn')?.click();
       return;
     }
+    resetAiModelHealth();
     scheduleAiTipSuggestion(kind, true);
     return;
   }
@@ -9671,7 +9814,16 @@ document.addEventListener('click', async e => {
     playSound('click', state.soundEnabled);
     return;
   }
-  if (target.closest('#nw-tip-regen-btn')) { scheduleAiTipSuggestion('nw', true); return; }
+  if (target.closest('#nw-tip-regen-btn')) {
+    const wVal = (document.getElementById('nw-word')?.value || '').trim();
+    const mVal = (document.getElementById('nw-meaning')?.value || '').trim();
+    if ((!wVal || aiTipState.nw.reverseMode) && mVal.length >= 2) {
+      scheduleReverseViToEnSuggestion('nw', true);
+    } else {
+      scheduleAiTipSuggestion('nw', true);
+    }
+    return;
+  }
   if (target.closest('#cap-tip-regen-btn')) { runRegenerateTipOnly('cap'); return; }
   if (target.closest('#nw-next-ghost-btn')) {
     const ghost = pickNextGhostSuggestion();
@@ -9844,7 +9996,8 @@ document.addEventListener('change', async e => {
       nwExtraSenses[idx].pos = t.value;
       const badge = t.closest('.nw-sense-card')?.querySelector('.badge');
       const vi = POS_LABEL_VI[t.value] || t.value;
-      if (badge) badge.textContent = `Nghĩa ${idx + 2} · ${vi}`;
+      const synW = String(nwExtraSenses[idx].word || '').trim();
+      if (badge) badge.textContent = synW ? `Từ ${idx + 2} · ${synW} · ${vi}` : `Nghĩa ${idx + 2} · ${vi}`;
     }
     return;
   }
@@ -9906,7 +10059,18 @@ document.addEventListener('input', e => {
   }
   if (t.dataset.nwExtraField && t.dataset.nwExtraField !== 'pos') {
     const idx = Number(t.dataset.nwExtraIdx);
-    if (nwExtraSenses[idx]) nwExtraSenses[idx][t.dataset.nwExtraField] = t.value;
+    if (nwExtraSenses[idx]) {
+      nwExtraSenses[idx][t.dataset.nwExtraField] = t.value;
+      if (t.dataset.nwExtraField === 'word') {
+        const cardEl = t.closest('.nw-sense-card');
+        const badge = cardEl?.querySelector('.badge');
+        const vi = POS_LABEL_VI[nwExtraSenses[idx].pos || 'phr'] || (nwExtraSenses[idx].pos || 'phr');
+        const synW = String(t.value || '').trim();
+        if (badge) badge.textContent = synW ? `Từ ${idx + 2} · ${synW} · ${vi}` : `Nghĩa ${idx + 2} · ${vi}`;
+        const spk = cardEl?.querySelector('[data-speak]');
+        if (spk) spk.dataset.speak = synW;
+      }
+    }
     return;
   }
   if (t.id === 'dash-name-input') { state.userName = t.value; saveState(); return; }
@@ -9946,17 +10110,33 @@ document.addEventListener('input', e => {
     return;
   }
   if (t.id === 'nw-word') {
+    aiTipState.nw.reverseMode = false;
+    aiTipState.nw.lastViMeaning = '';
     aiTipState.nw.manualMeaning = false;
     aiTipState.nw.manualTip = false;
     aiTipState.nw.manualIpa = false;
     aiTipState.nw.manualExample = false;
     aiTipState.nw.manualExampleVi = false;
     aiTipState.nw.tipHistory = [];
+    syncNwPrimaryBadge();
     renderNwDupSidePanel(t.value);
     scheduleAiTipSuggestion('nw', false);
     return;
   }
-  if (t.id === 'nw-meaning') { aiTipState.nw.manualMeaning = true; return; }
+  if (t.id === 'nw-meaning') {
+    aiTipState.nw.manualMeaning = true;
+    const isEditing = !!(document.getElementById('nw-edit-id')?.value || '').trim();
+    const curWord = (document.getElementById('nw-word')?.value || '').trim();
+    if (!isEditing && (!curWord || aiTipState.nw.reverseMode)) {
+      aiTipState.nw.reverseMode = true;
+      aiTipState.nw.manualTip = false;
+      aiTipState.nw.manualIpa = false;
+      aiTipState.nw.manualExample = false;
+      aiTipState.nw.manualExampleVi = false;
+      scheduleReverseViToEnSuggestion('nw', false);
+    }
+    return;
+  }
   if (t.id === 'nw-ipa') { aiTipState.nw.manualIpa = true; return; }
   if (t.id === 'nw-example') {
     aiTipState.nw.manualExample = true;
@@ -10099,15 +10279,22 @@ document.addEventListener('submit', e => {
   if (form.id === 'add-word-form') {
     e.preventDefault();
     const editIdRaw = document.getElementById('nw-edit-id')?.value?.trim();
-    const word = document.getElementById('nw-word').value.trim();
-    if (!word) return;
+    const primaryWord = document.getElementById('nw-word').value.trim();
 
     const primaryChecked = (1 + nwExtraSenses.length === 1) || !!document.getElementById('nw-primary-checked')?.checked;
-    const collectedSenses = [];
-    if (primaryChecked) {
+    const groupedByWord = new Map();
+    const pushToGroup = (wStr, senseObj) => {
+      const cleanW = String(wStr || '').trim();
+      if (!cleanW || !senseObj.meaning) return;
+      const key = cleanW.toLowerCase();
+      if (!groupedByWord.has(key)) groupedByWord.set(key, { word: cleanW, senses: [] });
+      groupedByWord.get(key).senses.push(senseObj);
+    };
+
+    if (primaryChecked && primaryWord) {
       const m1 = (document.getElementById('nw-meaning')?.value || '').trim();
       if (m1) {
-        collectedSenses.push({
+        pushToGroup(primaryWord, {
           pos: document.getElementById('nw-pos')?.value || 'phr',
           ipa: (document.getElementById('nw-ipa')?.value || '').trim(),
           meaning: m1,
@@ -10119,7 +10306,8 @@ document.addEventListener('submit', e => {
     }
     nwExtraSenses.forEach(s => {
       if (s.checked !== false && String(s.meaning || '').trim()) {
-        collectedSenses.push({
+        const targetWord = String(s.word || '').trim() || primaryWord;
+        pushToGroup(targetWord, {
           pos: s.pos || 'n',
           ipa: (s.ipa || '').trim(),
           meaning: String(s.meaning || '').trim(),
@@ -10130,18 +10318,22 @@ document.addEventListener('submit', e => {
       }
     });
 
-    if (!collectedSenses.length) {
-      showToast('⚠️ Vui lòng nhập nghĩa tiếng Việt và chọn ít nhất 1 bảng để lưu!');
+    const wordGroups = Array.from(groupedByWord.values());
+    if (!wordGroups.length) {
+      showToast('⚠️ Vui lòng nhập từ tiếng Anh, nghĩa tiếng Việt và chọn ít nhất 1 bảng để lưu!');
       return;
     }
 
     const sourceUnit = (document.getElementById('nw-source-unit')?.value || '').trim() || 'Tự thêm';
-    const result = upsertVocabWordWithSenses({
-      word,
-      senses: collectedSenses,
+    const results = wordGroups.map((grp, idx) => upsertVocabWordWithSenses({
+      word: grp.word,
+      senses: grp.senses,
       sourceUnit,
-      editId: editIdRaw || null
-    });
+      editId: idx === 0 ? (editIdRaw || null) : null
+    }));
+    const result = results[0];
+    aiTipState.nw.reverseMode = false;
+    aiTipState.nw.lastViMeaning = '';
     nwExtraSenses = [];
     renderNwExtraSensePanels();
     ui.fcIndex = 0;
@@ -10151,17 +10343,23 @@ document.addEventListener('submit', e => {
     ui.matchRound = null;
     form.reset();
     document.getElementById('add-word-modal')?.classList.add('hidden');
-  document.getElementById('nw-dup-side-panel')?.classList.add('hidden');
-    if (result?.edited) {
+    document.getElementById('nw-dup-side-panel')?.classList.add('hidden');
+    if (wordGroups.length > 1) {
+      const xpGain = wordGroups.length * 10;
+      awardXp(xpGain);
+      saveState();
+      const savedNames = wordGroups.map(g => `"${g.word}"`).join(', ');
+      showToast(`✨ Đã lưu ${wordGroups.length} từ đồng nghĩa (${savedNames}) vào Lật thẻ! (+${xpGain} XP)`);
+    } else if (result?.edited) {
       saveState();
       playSound('correct', state.soundEnabled);
-      showToast(`✏️ Đã cập nhật "${word}" (${result.senseCount} nghĩa)!`);
+      showToast(`✏️ Đã cập nhật "${wordGroups[0].word}" (${result.senseCount} nghĩa)!`);
     } else {
       awardXp(10);
       saveState();
       showToast(result?.merged
         ? `➕ Đã bổ sung nghĩa vào từ "${result.item.word}" (tổng ${result.senseCount} nghĩa · 1 STT)!`
-        : `✨ Đã thêm "${word}" (${result?.senseCount || 1} nghĩa) vào Lật thẻ!`);
+        : `✨ Đã thêm "${wordGroups[0].word}" (${result?.senseCount || 1} nghĩa) vào Lật thẻ!`);
     }
     if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
     render();
@@ -11096,7 +11294,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-214" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-215" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
