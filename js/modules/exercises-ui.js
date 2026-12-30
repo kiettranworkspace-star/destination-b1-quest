@@ -1002,6 +1002,8 @@ export function createExercisesUi(ctx) {
     const allVocab = ctx.getAllVocab();
     const filtered = ctx.getFilteredVocab();
     const deck = ctx.expandVocabToSenseItems(filtered);
+    const allSenseCount = filtered.length === allVocab.length ? deck.length : ctx.expandVocabToSenseItems(allVocab).length;
+    const weakCount = allVocab.filter(v => { const m = ctx.getVocabMasteryStat(v.id); return (Number(m.totalWrong) || 0) > 0 || (Number(m.masteredReviewWrongs) || 0) > 0; }).length;
     if (ctx.ui.fcIndex >= deck.length) ctx.ui.fcIndex = Math.max(0, deck.length - 1);
     const current = deck[ctx.ui.fcIndex] || null;
     const pct = deck.length ? Math.round(((ctx.ui.fcIndex + 1) / deck.length) * 100) : 0;
@@ -1012,7 +1014,7 @@ export function createExercisesUi(ctx) {
           character: 'flashy',
           theme: 'amber',
           eyebrow: '⭐ FLASHY · THẺ LẬT DỌC ÊM MẮT KHÔNG GIẬT',
-          title: `Kho Từ Vựng Trọng Tâm (${allVocab.length} từ · ${ctx.expandVocabToSenseItems(allVocab).length} nghĩa)`,
+          title: `Kho Từ Vựng Trọng Tâm (${allVocab.length} từ · ${allSenseCount} nghĩa)`,
           desc: 'Từ có nhiều nghĩa/từ loại được giữ gọn 1 STT trong danh sách, nhưng tách thành các thẻ & câu hỏi độc lập kèm gợi ý loại từ khi lật thẻ!'
         })}
         <section class="card card-compact fc-command-bar-v94">
@@ -1029,7 +1031,7 @@ export function createExercisesUi(ctx) {
                 <option value="new" ${ctx.ui.fcStatus === 'new' ? 'selected' : ''}>Chưa thuộc</option>
                 <option value="learning" ${ctx.ui.fcStatus === 'learning' ? 'selected' : ''}>Đang nhớ</option>
                 <option value="mastered" ${ctx.ui.fcStatus === 'mastered' ? 'selected' : ''}>Đã thuộc</option>
-                <option value="weak" ${ctx.ui.fcStatus === 'weak' ? 'selected' : ''}>⚠️ Từ hay sai (${ctx.getAllVocab().filter(v => { const m = ctx.getVocabMasteryStat(v.id); return (Number(m.totalWrong) || 0) > 0 || (Number(m.masteredReviewWrongs) || 0) > 0; }).length})</option>
+                <option value="weak" ${ctx.ui.fcStatus === 'weak' ? 'selected' : ''}>⚠️ Từ hay sai (${weakCount})</option>
               </select>
               <select id="fc-sort-select" class="select-field fc-select-v94" title="Sắp xếp thứ tự từ vựng">
                 <option value="newest" ${ctx.ui.fcSort === 'newest' ? 'selected' : ''}>🆕 Mới nhất → Cũ nhất</option>

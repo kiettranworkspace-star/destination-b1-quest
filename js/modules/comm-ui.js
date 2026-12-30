@@ -342,12 +342,12 @@ export function createCommUi(ctx) {
     const needsRetryTurn = !sess.finished && !ctx.scenarioRuntime.loading && lastMsg?.role === 'user' && !!ctx.scenarioRuntime.errorMsg;
 
     const capyImg = ctx.scenarioRuntime.listening
-      ? 'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-222'
+      ? 'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-223'
       : (ctx.scenarioRuntime.loading || ctx.scenarioRuntime.evaluating)
-        ? 'assets/capy-idle/08-hoc-bai.webp?v=fix-222'
+        ? 'assets/capy-idle/08-hoc-bai.webp?v=fix-223'
         : sess.finished
-          ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-222'
-          : 'assets/capy-idle/09-laptop-va-ly.webp?v=fix-222';
+          ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-223'
+          : 'assets/capy-idle/09-laptop-va-ly.webp?v=fix-223';
 
     const capyStatusText = ctx.scenarioRuntime.listening
       ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'

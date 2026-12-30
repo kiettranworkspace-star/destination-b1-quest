@@ -25,7 +25,7 @@ export function createVocabUi(ctx) {
       const customIdx = (ctx.state.customVocab || []).findIndex(v => v.id === numId);
       if (customIdx >= 0) {
         ctx.state.customVocab[customIdx] = {
-          ...state.customVocab[customIdx],
+          ...ctx.state.customVocab[customIdx],
           word: cleanWord,
           pos: primary.pos,
           ipa: primary.ipa,
@@ -48,7 +48,7 @@ export function createVocabUi(ctx) {
         tip: primary.tip,
         extraSenses: extras
       };
-      return { merged: false, edited: true, item: { id: numId, word: cleanWord, ...state.vocabOverrides[numId] }, senseCount: cleanSenses.length };
+      return { merged: false, edited: true, item: { id: numId, word: cleanWord, ...ctx.state.vocabOverrides[numId] }, senseCount: cleanSenses.length };
     }
 
     const existing = getAllVocab().find(v => v.word.toLowerCase() === cleanWord.toLowerCase());
@@ -78,7 +78,7 @@ export function createVocabUi(ctx) {
       };
       const customIdx = (ctx.state.customVocab || []).findIndex(v => v.id === existing.id);
       if (customIdx >= 0) {
-        ctx.state.customVocab[customIdx] = { ...state.customVocab[customIdx], ...updatedItem };
+        ctx.state.customVocab[customIdx] = { ...ctx.state.customVocab[customIdx], ...updatedItem };
       } else {
         if (!ctx.state.vocabOverrides) ctx.state.vocabOverrides = {};
         ctx.state.vocabOverrides[existing.id] = {
@@ -95,7 +95,7 @@ export function createVocabUi(ctx) {
       return { merged: true, edited: false, item: updatedItem, senseCount: allExisting.length };
     }
 
-    const maxId = [...INITIAL_VOCAB, ...(ctx.state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65);
+    const maxId = [...ctx.INITIAL_VOCAB, ...(ctx.state.customVocab || [])].reduce((m, v) => Math.max(m, v.id), 65);
     const newId = maxId + 1;
     const newItem = {
       id: newId,
@@ -112,7 +112,7 @@ export function createVocabUi(ctx) {
       isCustom: true
     };
     ctx.state.customVocab.unshift(newItem);
-    if (ctx.ui.fcOrderIds && ctx.ui.fcOrderIds.length) ctx.ui.fcOrderIds = [newId, ...ui.fcOrderIds];
+    if (ctx.ui.fcOrderIds && ctx.ui.fcOrderIds.length) ctx.ui.fcOrderIds = [newId, ...ctx.ui.fcOrderIds];
     return { merged: false, edited: false, item: newItem, senseCount: cleanSenses.length };
   }
 
@@ -131,7 +131,7 @@ export function createVocabUi(ctx) {
     const nextExtra = item.extraSenses.filter((_, i) => i !== senseIdx);
     const customIdx = (ctx.state.customVocab || []).findIndex(v => v.id === wordId);
     if (customIdx >= 0) {
-      ctx.state.customVocab[customIdx] = { ...state.customVocab[customIdx], extraSenses: nextExtra };
+      ctx.state.customVocab[customIdx] = { ...ctx.state.customVocab[customIdx], extraSenses: nextExtra };
     } else {
       if (!ctx.state.vocabOverrides) ctx.state.vocabOverrides = {};
       ctx.state.vocabOverrides[wordId] = {
@@ -153,7 +153,7 @@ export function createVocabUi(ctx) {
   function getAllVocab() {
     const deleted = new Set(ctx.state.deletedVocabIds || []);
     const overrides = ctx.state.vocabOverrides || {};
-    const active = [...(ctx.state.customVocab || []), ...INITIAL_VOCAB]
+    const active = [...(ctx.state.customVocab || []), ...ctx.INITIAL_VOCAB]
       .filter(item => !deleted.has(item.id))
       .map(item => (overrides[item.id] ? { ...item, ...overrides[item.id] } : { ...item }));
     // Assign continuous displayNo (1..N) from oldest -> newest so deleting words never leaves STT gaps

@@ -1,6 +1,11 @@
 # HiNo English — Lịch sử phiên bản (CHANGELOG)
 
 
+## v223 — Vá nóng lỗi kẹt chuyển tab Từ vựng & tối ưu phản hồi tức thì (30/12/2026)
+- **Vá triệt để 9 lỗi toán tử spread (`...`) thiếu `ctx.`**: Sửa 7 vị trí trong `js/modules/vocab-ui.js` (`...ctx.INITIAL_VOCAB`, `...ctx.state.customVocab`, `...ctx.state.vocabOverrides`, `...ctx.ui.fcOrderIds`) và 2 vị trí trong `js/modules/home-book-ui.js` (`...ctx.COLLECTIBLE_STICKERS`) — nguyên nhân trực tiếp gây lỗi `ReferenceError` khi bấm sang tab **Từ vựng** làm nội dung kẹt ở tab cũ và 2 nút icon header bị trắng.
+- **Tối ưu chuyển tab mượt tức thì & hết nháy trống icon**: `renderNav()`, `applyTheme()` và `updateSoundBtn()` trong `js/app.js` chỉ cập nhật class `.active` tại chỗ, không phá hủy/tạo lại DOM thanh điều hướng và nút loa/giao diện trên mỗi lần bấm; `renderFlashcards()` bỏ 2 lượt quét trùng `getAllVocab()` / `expandVocabToSenseItems()`.
+
+
 ## v222 — Tách 5 Module UI, CSS @layer Dọn 99,5% !important & Khớp firestore.rules `hino_users` (30/12/2026)
 - **Tách 5 màn hình UI lớn khỏi `js/app.js`**: Rút 155 hàm UI (~6.927 dòng, giảm 52,1% kích thước `js/app.js` từ 13.298 xuống 6.371 dòng) sang 5 module ES độc lập với cầu nối context sống (`__hinoAppCtx`), giữ 100% nguyên vẹn giao diện & trải nghiệm học:
   - `js/modules/comm-ui.js` (20 hàm — Giao tiếp, Tình huống, AI Coach, Luxury Icons)
