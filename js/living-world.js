@@ -481,7 +481,7 @@ export function applyActiveVietnamThemeToDom() {
   if (eyebrowText) {
     const isPreview = Boolean(getSeasonOverrideId());
     eyebrowText.textContent = season.shortLabel;
-    eyebrowText.previousElementSibling.textContent = season.icon;
+    eyebrowText.previousElementSibling.innerHTML = renderSeasonVectorIcon(season.id, 18);
     eyebrowText.parentElement.setAttribute('aria-label', `Đổi giao diện theo mùa. ${season.shortLabel}${isPreview ? ' (xem thử)' : ''}`);
   }
 

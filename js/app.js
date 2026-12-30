@@ -13,12 +13,12 @@ import {
   getSavedGeminiKey, saveGeminiKey, getSavedGeminiModel, saveGeminiModel, DEFAULT_GEMINI_MODEL, PRESET_GEMINI_MODELS, fetchRealtimeGeminiModels,
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
-  suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-208';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel, resetAiTtsCooldown } from './sound-fx.js?v=fix-208';
+  suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation, resetAiModelHealth
+} from './ai-coach.js?v=fix-210';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel, resetAiTtsCooldown } from './sound-fx.js?v=fix-210';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-208';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-208';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories, renderSeasonVectorIcon } from './living-world.js?v=fix-210';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-210';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-208';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-208';
+} from './cloud-auth.js?v=fix-210';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-210';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,8 +38,8 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-208';
-import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-208';
+} from './big-update-kit.js?v=fix-210';
+import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-210';
 import {
   REVIEW_STAGES,
   compareSpeechOrDictation,
@@ -47,8 +47,8 @@ import {
   buildMiniB1Exam,
   gradeMiniB1Exam,
   computePaceForecast
-} from './big-update-modes.js?v=fix-208';
-import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-208';
+} from './big-update-modes.js?v=fix-210';
+import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-210';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -191,7 +191,7 @@ const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
   birthdayQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.webp?v=fix-208',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.webp?v=fix-210',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -1056,7 +1056,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-208';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-210';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -1076,7 +1076,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-208',
+        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-210',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -1111,7 +1111,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.webp?v=fix-208`,
+        src: `assets/streaks/${t.id}.webp?v=fix-210`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -1136,7 +1136,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-208'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-210'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -1151,7 +1151,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-208'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-210'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -1895,7 +1895,16 @@ async function runAiTipSuggestion(kind, force = false, targetPos = '') {
   }
 
   const reqSeq = ++st.seq;
+  const wordChanged = (st.lastWord || '').trim().toLowerCase() !== word.toLowerCase();
   st.lastWord = word;
+  if (wordChanged) {
+    // v209: Clear stale fields from previous word immediately so old Vietnamese translations NEVER bleed into the new word!
+    if (ipaEl && !st.manualIpa) ipaEl.value = '';
+    if (meaningEl && !st.manualMeaning) meaningEl.value = '';
+    if (exampleEl && !st.manualExample) exampleEl.value = '';
+    if (exampleViEl && !st.manualExampleVi) exampleViEl.value = '';
+    if (tipEl && !st.manualTip) tipEl.value = '';
+  }
   if (kind === 'nw' && nwExtraSenses.length) { nwExtraSenses = []; renderNwExtraSensePanels(); } // bỏ thẻ nghĩa của từ cũ
   if (statusEl) {
     statusEl.textContent = targetPos
@@ -1934,9 +1943,13 @@ async function runAiTipSuggestion(kind, force = false, targetPos = '') {
       exampleEl.value = res.example;
       flashFilledField(exampleEl);
     }
-    if (exampleViEl && res?.exampleVi && (force || !st.manualExampleVi)) {
-      exampleViEl.value = res.exampleVi;
-      flashFilledField(exampleViEl);
+    if (exampleViEl && (force || !st.manualExampleVi)) {
+      if (res?.exampleVi) {
+        exampleViEl.value = res.exampleVi;
+        flashFilledField(exampleViEl);
+      } else if (wordChanged || force) {
+        exampleViEl.value = '';
+      }
     }
     if (res?.tip && (force || !st.manualTip)) {
       tipEl.value = res.tip;
@@ -2002,6 +2015,7 @@ async function runRegenerateTipOnly(kind) {
     st.manualIpa = false;
     st.manualExample = false;
     st.tipHistory = [];
+    resetAiModelHealth();
     scheduleAiTipSuggestion(kind, true);
     return;
   }
@@ -2566,16 +2580,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.webp?v=fix-208',
-  'assets/capy-idle/02-an-ga.webp?v=fix-208',
-  'assets/capy-idle/03-nang-ly.webp?v=fix-208',
-  'assets/capy-idle/04-lap-lanh.webp?v=fix-208',
-  'assets/capy-idle/05-ve.webp?v=fix-208',
-  'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-208',
-  'assets/capy-idle/07-lam-banh.webp?v=fix-208',
-  'assets/capy-idle/08-hoc-bai.webp?v=fix-208',
-  'assets/capy-idle/09-laptop-va-ly.webp?v=fix-208',
-  'assets/capy-idle/10-chup-anh.webp?v=fix-208'
+  'assets/capy-idle/01-uong-nuoc.webp?v=fix-210',
+  'assets/capy-idle/02-an-ga.webp?v=fix-210',
+  'assets/capy-idle/03-nang-ly.webp?v=fix-210',
+  'assets/capy-idle/04-lap-lanh.webp?v=fix-210',
+  'assets/capy-idle/05-ve.webp?v=fix-210',
+  'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-210',
+  'assets/capy-idle/07-lam-banh.webp?v=fix-210',
+  'assets/capy-idle/08-hoc-bai.webp?v=fix-210',
+  'assets/capy-idle/09-laptop-va-ly.webp?v=fix-210',
+  'assets/capy-idle/10-chup-anh.webp?v=fix-210'
 ];
 
 let heroCapyTimerId = null;
@@ -2787,7 +2801,7 @@ function renderNav() {
   const eyebrowText = document.querySelector('.hino-eyebrow span:last-child');
   if (eyebrowText) {
     eyebrowText.textContent = season.shortLabel;
-    eyebrowText.previousElementSibling.textContent = season.icon;
+    eyebrowText.previousElementSibling.innerHTML = renderSeasonVectorIcon(season.id, 18);
   }
   // Sync header logo with main CAPY_GALLERY over time while staying completely static (no motion)
   syncHeaderLogoCapy(ui.heroCapySrc);
@@ -2928,7 +2942,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-208'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-210'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2959,7 +2973,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-208'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-210'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2979,7 +2993,7 @@ function renderDailyQuestsCard() {
         <div class="compact-daily-block">
           <button type="button" id="claim-daily-chest-btn" class="home-chest-mini ${canClaim ? 'is-ready' : ''} ${claimedToday ? 'is-claimed' : ''}" ${!canClaim ? 'disabled' : ''}>
             <span class="chest-mini-left">
-              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-208" alt="Rương Kho Báu 3D" /></span>
+              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-210" alt="Rương Kho Báu 3D" /></span>
               <span>
                 <strong>Rương kho báu</strong>
                 <small>+50 XP &amp; 1 huy hiệu mới</small>
@@ -3113,20 +3127,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.webp?v=fix-208',
-  2: 'assets/ranks/rank-shield.webp?v=fix-208',
-  3: 'assets/ranks/rank-target.webp?v=fix-208',
-  4: 'assets/ranks/rank-flame.webp?v=fix-208',
-  5: 'assets/ranks/rank-bolt.webp?v=fix-208',
-  6: 'assets/ranks/rank-crown.webp?v=fix-208',
-  7: 'assets/ranks/ach-laurel.webp?v=fix-208',
-  8: 'assets/ranks/ach-grad.webp?v=fix-208',
-  9: 'assets/ranks/ach-gem.webp?v=fix-208',
-  10: 'assets/ranks/ach-rocket.webp?v=fix-208',
-  11: 'assets/ranks/rank-trophy.webp?v=fix-208',
-  12: 'assets/ranks/ach-star.webp?v=fix-208',
-  13: 'assets/ranks/ach-dragon.webp?v=fix-208',
-  14: 'assets/ranks/ach-capyking.webp?v=fix-208'
+  1: 'assets/ranks/ach-capy.webp?v=fix-210',
+  2: 'assets/ranks/rank-shield.webp?v=fix-210',
+  3: 'assets/ranks/rank-target.webp?v=fix-210',
+  4: 'assets/ranks/rank-flame.webp?v=fix-210',
+  5: 'assets/ranks/rank-bolt.webp?v=fix-210',
+  6: 'assets/ranks/rank-crown.webp?v=fix-210',
+  7: 'assets/ranks/ach-laurel.webp?v=fix-210',
+  8: 'assets/ranks/ach-grad.webp?v=fix-210',
+  9: 'assets/ranks/ach-gem.webp?v=fix-210',
+  10: 'assets/ranks/ach-rocket.webp?v=fix-210',
+  11: 'assets/ranks/rank-trophy.webp?v=fix-210',
+  12: 'assets/ranks/ach-star.webp?v=fix-210',
+  13: 'assets/ranks/ach-dragon.webp?v=fix-210',
+  14: 'assets/ranks/ach-capyking.webp?v=fix-210'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3711,12 +3725,12 @@ function renderSituations() {
   const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
 
   const capyImg = scenarioRuntime.listening
-    ? 'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-208'
+    ? 'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-210'
     : (scenarioRuntime.loading || scenarioRuntime.evaluating)
-      ? 'assets/capy-idle/08-hoc-bai.webp?v=fix-208'
+      ? 'assets/capy-idle/08-hoc-bai.webp?v=fix-210'
       : sess.finished
-        ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-208'
-        : 'assets/capy-idle/09-laptop-va-ly.webp?v=fix-208';
+        ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-210'
+        : 'assets/capy-idle/09-laptop-va-ly.webp?v=fix-210';
 
   const capyStatusText = scenarioRuntime.listening
     ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'
@@ -4039,7 +4053,7 @@ function renderDailyPath() {
                   </div>
                 </div>
                 <div class="hino-wm-stage" id="hino-world-map-stage">
-                  <img src="assets/big-update/world-map-4realms.webp?v=fix-208" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
+                  <img src="assets/big-update/world-map-4realms.webp?v=fix-210" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
                   <svg class="hino-wm-color-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                     <defs>
                       <radialGradient id="hinoFogBrush">
@@ -4053,7 +4067,7 @@ function renderDailyPath() {
                         <g id="hino-wm-fog-circles"></g>
                       </mask>
                     </defs>
-                    <image href="assets/big-update/world-map-4realms.webp?v=fix-208" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
+                    <image href="assets/big-update/world-map-4realms.webp?v=fix-210" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
                   </svg>
                   <svg class="hino-wm-trail-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                     <defs>
@@ -4099,7 +4113,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-208" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-210" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -9503,6 +9517,7 @@ document.addEventListener('click', async e => {
   }
 
   if (target.closest('#fc-essay-regrade-ai-btn') && ui.tab === 'exercises') {
+    resetAiModelHealth();
     regradeVocabExerciseEssayWithAi();
     return;
   }
@@ -9527,6 +9542,7 @@ document.addEventListener('click', async e => {
       document.getElementById('hino-settings-btn')?.click();
       return;
     }
+    resetAiModelHealth();
     runRegenerateTipOnly(kind);
     return;
   }
@@ -9538,6 +9554,7 @@ document.addEventListener('click', async e => {
       return;
     }
     const sess = ensureSituationSession();
+    resetAiModelHealth();
     sess.offlineUsed = false;
     scenarioRuntime.errorMsg = '';
     playSound('click', state.soundEnabled);
@@ -9555,6 +9572,7 @@ document.addEventListener('click', async e => {
       document.getElementById('hino-settings-btn')?.click();
       return;
     }
+    resetAiModelHealth();
     const sess = getAiSession(cid);
     sess.errorMsg = '';
     if (!sess.started) {
@@ -9569,6 +9587,7 @@ document.addEventListener('click', async e => {
   }
 
   if (target.closest('#ai-exam-retry-btn')) {
+    resetAiModelHealth();
     document.getElementById('ai-exam-start-btn')?.click();
     return;
   }
@@ -11106,7 +11125,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-208" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-210" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
@@ -11225,18 +11244,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeStreakEvolutionPopover();
 });
 
-// Zero-latency TTS Hover Prefetch: hover any [data-speak] button -> audio preloads immediately!
-document.addEventListener('pointerenter', (e) => {
-  const btn = e.target?.closest?.('[data-speak]');
-  if (!btn) return;
-  const txt = btn.dataset.speak;
-  if (txt) {
-    prefetchEnglishSpeech(txt, {
-      ipa: btn.dataset.speakIpa || '',
-      pos: btn.dataset.speakPos || ''
-    });
-  }
-}, true);
+// v209: Disabled aggressive pointerenter hover TTS prefetch to preserve Gemini API quota for 1-2h study sessions.
 
 // Auto-prefetch active Flashcard / Quiz word whenever DOM updates so clicking 🔊 is 0ms instant!
 (function initAutoTtsPrefetchObserver() {
@@ -12369,13 +12377,7 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// v152: Zero-wait AI TTS hover prefetch — starts warming Gemini 3.1 Flash TTS as soon as pointer enters any speaker button
-document.addEventListener('pointerenter', (e) => {
-  const btn = e.target?.closest?.('[data-speak], [data-shadow]');
-  if (!btn) return;
-  const txt = (btn.dataset.speak || btn.dataset.shadow || '').trim();
-  if (txt && txt.length <= 240) prefetchEnglishSpeech(txt);
-}, true);
+// v209: Removed duplicate hover TTS prefetch to stop background Gemini API quota drain.
 
 // ============================================================================
 // v153: AUTO-TRANSLATE EXAMPLE SENTENCE TO VIETNAMESE WHEN EDITING VOCAB MODAL

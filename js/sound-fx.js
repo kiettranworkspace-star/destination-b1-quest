@@ -30,8 +30,27 @@ export function setAppVolume(vol) {
   return setVoiceVolume(vol);
 }
 
+let idleSuspendTimer = null;
+function clearIdleSuspendTimer() {
+  if (idleSuspendTimer) {
+    clearTimeout(idleSuspendTimer);
+    idleSuspendTimer = null;
+  }
+}
+function scheduleAudioCtxIdleSuspend(delayMs = 2500) {
+  clearIdleSuspendTimer();
+  idleSuspendTimer = setTimeout(() => {
+    idleSuspendTimer = null;
+    if (activeAudioSource) return;
+    if (audioCtx && audioCtx.state === 'running') {
+      audioCtx.suspend().catch(() => {});
+    }
+  }, delayMs);
+}
+
 function getCtx() {
   if (typeof window === 'undefined') return null;
+  clearIdleSuspendTimer();
   if (!audioCtx) {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (AudioContextClass) audioCtx = new AudioContextClass();
@@ -84,6 +103,10 @@ function playTone(ctx, freq, startTime, duration, wave, gainVal) {
 
   osc.connect(gain);
   gain.connect(ctx.destination);
+  osc.onended = () => {
+    try { osc.disconnect(); gain.disconnect(); } catch (__e) {}
+    scheduleAudioCtxIdleSuspend(2200);
+  };
   osc.start(startTime);
   osc.stop(startTime + duration + 0.02);
 }
@@ -901,6 +924,8 @@ function playDecodedAiBuffer(audioBuffer, rate, mySeq, onEnded) {
       if (settled) return;
       settled = true;
       if (activeAudioSource === src) activeAudioSource = null;
+      try { src.disconnect(); gainNode.disconnect(); } catch (__e) {}
+      scheduleAudioCtxIdleSuspend(2500);
       if (mySeq !== speechSeq) return;
       onEnded?.();
     };
