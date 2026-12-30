@@ -589,7 +589,7 @@ export async function getFastestGraderModelCandidates(apiKey) {
     }).catch(() => {});
   }
   const saved = getSavedGeminiModel() || DEFAULT_GEMINI_MODEL;
-  return [...new Set([...liveFastGraderModels, saved, 'gemini-2.5-flash-lite', 'gemini-2.5-flash'])].filter(Boolean).slice(0, 3);
+  return [...new Set([saved, ...liveFastGraderModels, 'gemini-2.5-flash-lite', 'gemini-2.5-flash'])].filter(Boolean).slice(0, 4);
 }
 
 async function callGeminiWithAutoFallback(promptText, apiKey, opts = {}) {
@@ -1304,13 +1304,13 @@ Return ONLY valid JSON (no markdown fences, no commentary):
 
   try {
     const fastCandidates = await getFastestGraderModelCandidates(apiKey);
-    const racePool = fastCandidates.slice(0, 2);
-    const callOpts = { fastLane: true, timeoutMs: 5500, maxOutputTokens: 200, thinkingBudget: 0 };
+    const racePool = fastCandidates.slice(0, 3);
+    const callOpts = { fastLane: true, timeoutMs: 8000, maxOutputTokens: 240, thinkingBudget: 0 };
     const raw = racePool.length > 1
       ? await Promise.any(racePool.map(m => callGeminiJson(prompt, apiKey, m, callOpts)))
       : await callGeminiJson(prompt, apiKey, racePool[0] || DEFAULT_GEMINI_MODEL, callOpts);
     if (!raw || typeof raw.correct !== 'boolean') {
-      return { skipped: true, reason: 'bad_format' };
+      return { skipped: true, reason: 'AI trả về sai định dạng' };
     }
     return {
       skipped: false,
@@ -1320,6 +1320,10 @@ Return ONLY valid JSON (no markdown fences, no commentary):
       betterVersion: String(raw.betterVersion || '').trim()
     };
   } catch (err) {
-    return { skipped: true, reason: String(err?.message || 'error') };
+    const firstErr = (err && Array.isArray(err.errors) && err.errors.length)
+      ? err.errors[0]
+      : err;
+    const rawMsg = String(firstErr?.message || err?.message || 'Lỗi kết nối AI');
+    return { skipped: true, reason: rawMsg.slice(0, 120) };
   }
 }

@@ -1814,3 +1814,44 @@ html[data-theme="dark"] .fc-ex-pill.active {
   border: 1.5px solid rgba(255, 255, 255, 0.75) !important;
   box-shadow: 0 4px 12px rgba(2, 6, 23, 0.45) !important;
 }
+
+/* v207: Compact AI Regrade button inside Essay feedback when local text matching was used */
+.fc-essay-regrade-row {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fc-essay-regrade-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #6366f1;
+  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+  color: #3730a3;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.18);
+}
+.fc-essay-regrade-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+  box-shadow: 0 4px 10px rgba(99, 102, 241, 0.28);
+}
+.fc-essay-regrade-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+html[data-theme="dark"] .fc-essay-regrade-btn {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.28), rgba(79, 70, 229, 0.36));
+  border-color: rgba(129, 140, 248, 0.75);
+  color: #e0e7ff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.45);
+}
+html[data-theme="dark"] .fc-essay-regrade-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.42), rgba(79, 70, 229, 0.5));
+}
