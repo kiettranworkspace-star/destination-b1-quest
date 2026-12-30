@@ -14326,3 +14326,197 @@ html[data-theme="dark"] #bright-hero-stage.home-hero.hero-flagship.hero-bright-v
   background-size: 200% 100% !important;
   animation: hinoRgbFlow 4.2s linear infinite !important;
 }
+
+/* ============================================================================
+   V198 FIX: HERO MASCOT/AVATAR + STREAK CONTAINMENT & HEADER ZERO-OVERLAP
+   ============================================================================ */
+/* 1) Hero 2-col balance & right showcase card auto-height (override legacy max-height:158px) */
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .hero-bento-stage {
+  grid-template-columns: minmax(0, 1.32fr) minmax(332px, 0.92fr) !important;
+  align-items: stretch !important;
+  gap: 20px !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 12px 12px 12px !important;
+  border-radius: 22px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+/* 2) Streak strip: single-line "2 ngày" + compact 26px T2-CN circles so ZERO wrap & ZERO overflow */
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .streak-strip.is-v192-top {
+  width: auto !important;
+  max-width: 100% !important;
+  margin: 0 auto !important;
+  padding: 5px 8px !important;
+  gap: 6px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-wrap: nowrap !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .streak-strip.is-v192-top .streak-fire {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  padding: 4px 9px !important;
+  gap: 4px !important;
+  line-height: 1.1 !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .streak-strip.is-v192-top .streak-fire svg {
+  width: 16px !important;
+  height: 16px !important;
+  flex-shrink: 0 !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .streak-strip.is-v192-top .streak-days {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex-shrink: 0 !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .streak-strip.is-v192-top .streak-days .sday {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  max-width: 26px !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  flex-shrink: 0 !important;
+}
+
+/* 3) Lock BOTH Capybara AND User Custom Avatar to exact 148x148px inside showcase (beat 3-ID legacy 224px rule!) */
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn,
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell,
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell.is-showing-user-avatar {
+  position: relative !important;
+  width: 148px !important;
+  height: 148px !important;
+  min-width: 148px !important;
+  min-height: 148px !important;
+  max-width: 148px !important;
+  max-height: 148px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  animation: none !important;
+  transform: none !important;
+  z-index: 2 !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img#hero-capy-parallax.hero-mascot-img,
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img#hero-capy-parallax.hero-mascot-img.is-user-avatar-mode,
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .mascot-capy-photo,
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .mascot-capy-photo.is-user-avatar-mode {
+  position: relative !important;
+  z-index: 2 !important;
+  width: 148px !important;
+  height: 148px !important;
+  min-width: 148px !important;
+  min-height: 148px !important;
+  max-width: 148px !important;
+  max-height: 148px !important;
+  margin: 0 !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+  transform: none !important;
+  animation: none !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img#hero-capy-parallax.hero-mascot-img.is-user-avatar-mode,
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .mascot-capy-photo.is-user-avatar-mode {
+  object-fit: cover !important;
+  border-radius: 50% !important;
+  border: 3.5px solid rgba(255, 255, 255, 0.96) !important;
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.3) !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell.is-showing-user-avatar::before {
+  inset: -4px !important;
+  background: conic-gradient(from 0deg, rgba(255,255,255,0.06) 0deg, rgba(255,255,255,0.82) 45deg, rgba(186,230,253,0.48) 90deg, rgba(255,255,255,0.06) 150deg, rgba(255,255,255,0.06) 360deg) !important;
+  filter: blur(1.5px) !important;
+  box-shadow: 0 0 16px rgba(186, 230, 253, 0.34) !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell.is-showing-user-avatar::after {
+  content: none !important;
+  display: none !important;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .capy-xp-pill {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  padding: 4px 12px !important;
+  z-index: 3 !important;
+}
+
+/* 4) Header ZERO-OVERLAP across all desktop/laptop widths (1100px–1920px) */
+#hino-unified-header .hino-header-inner {
+  justify-content: space-between !important;
+  gap: clamp(6px, 0.9vw, 14px) !important;
+  padding: 8px 14px !important;
+  max-width: 1520px !important;
+}
+#hino-unified-header nav.hino-desktop-nav.is-v191-inline {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: max-content !important;
+}
+#hino-unified-header nav.hino-desktop-nav.is-v191-inline .nav-tab {
+  padding: 7px 11px !important;
+  font-size: 13.4px !important;
+  gap: 5px !important;
+}
+@media (max-width: 1460px) {
+  #hino-unified-header .hino-header-inner { gap: 8px !important; padding: 7px 10px !important; }
+  #hino-unified-header nav.hino-desktop-nav.is-v191-inline .nav-tab { padding: 7px 9px !important; font-size: 13px !important; gap: 5px !important; }
+  #hino-unified-header #header-streak-pill,
+  #hino-unified-header #header-xp-pill { padding: 5px 10px !important; font-size: 12.2px !important; }
+  #hino-unified-header #speed-toggle-btn { padding: 5px 9px !important; height: 34px !important; font-size: 12px !important; }
+  #hino-unified-header .hino-icon-btn { width: 34px !important; height: 34px !important; min-width: 34px !important; }
+  #hino-unified-header .hino-eyebrow.hino-glass-btn { width: 32px !important; height: 34px !important; min-width: 32px !important; }
+  #hino-unified-header #header-account-btn.btn-account { width: 36px !important; height: 36px !important; min-width: 36px !important; }
+}
+@media (max-width: 1340px) {
+  #hino-unified-header .hino-header-inner { gap: 6px !important; padding: 7px 8px !important; }
+  #hino-unified-header .hino-chibi-logo { width: 34px !important; height: 34px !important; min-width: 34px !important; }
+  #hino-unified-header .hino-brand-title,
+  #hino-unified-header .hino-brand-title .hino-accent-word { font-size: 14.5px !important; }
+  #hino-unified-header nav.hino-desktop-nav.is-v191-inline .desktop-nav-inner { padding: 3px 5px !important; gap: 1px !important; }
+  #hino-unified-header nav.hino-desktop-nav.is-v191-inline .nav-tab { padding: 6px 8px !important; font-size: 12.2px !important; gap: 4px !important; }
+  #hino-unified-header nav.hino-desktop-nav.is-v191-inline .nav-tab svg { width: 14px !important; height: 14px !important; }
+  #hino-unified-header .hino-header-stats { gap: 4px !important; }
+  #hino-unified-header #header-streak-pill,
+  #hino-unified-header #header-xp-pill { padding: 4px 8px !important; font-size: 11.5px !important; }
+  #hino-unified-header #speed-toggle-btn { padding: 4px 7px !important; height: 31px !important; font-size: 11px !important; }
+  #hino-unified-header .hino-icon-btn { width: 31px !important; height: 31px !important; min-width: 31px !important; }
+  #hino-unified-header .hino-eyebrow.hino-glass-btn { width: 30px !important; height: 31px !important; min-width: 30px !important; }
+  #hino-unified-header #header-account-btn.btn-account { width: 33px !important; height: 33px !important; min-width: 33px !important; }
+}
+@media (max-width: 1180px) {
+  #hino-unified-header .hino-brand-copy { display: none !important; }
+  #hino-unified-header nav.hino-desktop-nav.is-v191-inline .nav-tab { padding: 6px 7px !important; font-size: 11.8px !important; }
+}
+@media (max-width: 960px) {
+  #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .hero-bento-stage {
+    grid-template-columns: 1fr !important;
+  }
+}
