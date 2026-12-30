@@ -1,0 +1,100 @@
+# HiNo English — Lịch sử phiên bản (CHANGELOG)
+
+Tệp tổng hợp toàn bộ lịch sử cập nhật từ các bản vá trước đây (đã dọn gọn hơn 150 tệp `HUONG_DAN_V*.txt` rời).
+
+## v219 (30/12/2026) — Tái cấu trúc AI 3 giờ, Bảo mật Cloud Key, CI/CD & Dọn nợ kỹ thuật
+
+- **AI Priority Router 4 tầng (ổn định >= 3 giờ học liên tục)**: Tách `light` (`flash-lite -> 2.0-flash -> 2.5-flash`), `balanced` (`flash-lite -> 2.5-flash -> 2.0-flash`), `deep` (`2.5-flash -> 2.5-pro -> 2.0-flash -> flash-lite`), `audio_tts` (RAM/IndexedDB 0ms -> `2.5-flash-preview-tts`); thêm chống gọi trùng in-flight, bộ điều tiết RPM 850ms và cache 500 từ.
+
+- **Bảo mật Cloud Key**: Ngừng lưu `geminiApiKey` dạng văn bản thuần lên Firestore (tự dọn key cũ khỏi Cloud khi đồng bộ), kèm tệp `firestore.rules` khóa quyền đọc/ghi.
+
+- **Offline PWA & Pin Mobile**: Bổ sung 5 module JS tĩnh + 6 module mới vào `APP_SHELL` trong `sw.js`; tạm dừng các `setInterval` nền khi `document.hidden === true`.
+
+- **Kiến trúc & Sự kiện**: Gộp 15 `document.addEventListener('click')` thành 1 bộ định tuyến duy nhất (`js/modules/event-router.js`); tách 6 module dưới `js/modules/`; thêm telemetry bắt lỗi iOS/Android (`js/modules/telemetry.js`).
+
+- **CI/CD & Proxy mở rộng**: Thêm `.github/workflows/deploy.yml`, `scripts/verify-and-build.mjs`, `package.json` (`esbuild` tự nén + tự gắn hash cache) và Cloudflare Worker proxy (`workers/gemini-proxy.js`).
+
+- **Dọn rác & CSS**: Xóa 10 ảnh PNG trùng WebP (giảm 5,66 MB), thêm Design Tokens chuẩn hóa tại `css/styles.css` và khử các khối CSS trùng lặp.
+
+- **HUONG_DAN_V218**: HINO ENGLISH — BAN VA V218 (FIX TRIET DE GOI GEMINI AI KHONG LEN) — 1. Da sua 6 nguyen nhan goc re khien goi Gemini AI (goi y tu vung, cham bai, hoi thoai, de thi) bi loi / treo:
+
+- **HUONG_DAN_V216**: HINO ENGLISH — BAN VA V216 (CHI GOI AI KHI BAM NUT GOI Y — TIET KIEM QUOTA TOI DA) — 1. Tat tu dong goi AI khi dang go chu trong "Them tu vung moi" & "Bat tu PDF" (js/app.js):
+
+- **HUONG_DAN_V215**: HINO ENGLISH — BAN VA V215 (NHAP NGHIA TIENG VIET -> TU NHAY TU TIENG ANH & CHIA COT DONG NGHIA) — 1. Tra nguoc Nghia tieng Viet -> Tu tieng Anh trong "Them tu vung moi" (js/ai-coa
+
+- **HUONG_DAN_V214**: HINO ENGLISH — BAN VA V214 (TIET KIEM TOI DA QUOTA GIONG AI + GOP DU V212-V213) — 1. Khong tu dong doc cau tra loi & tat prefetch ngam (js/app.js):
+
+- **HUONG_DAN_V213**: HINO ENGLISH — BAN VA V213 (GOP DAY DU V212 + TAT TU CHUYEN CAU BAI TAP) — 1. Tat hoan toan tu dong chuyen cau trong Bai tap (js/app.js):
+
+- **HUONG_DAN_V212**: HINO ENGLISH — BAN VA V212 (GOP CHUNG DAY DU 4 LOI TRIET DE) — 1. Sua triet de tieng re re khi trang web o trang thai tinh (js/sound-fx.js):
+
+- **HUONG_DAN_V211**: HINO ENGLISH - BAN VA UI v211 (14 FILES) — ==================================================
+
+- **HUONG_DAN_V210**: HINO ENGLISH - BAN VA UI v210 (14 FILES) — ==================================================
+
+- **HUONG_DAN_V209**: HINO ENGLISH - BAN VA UI v209 (14 FILES) — ==================================================
+
+- **HUONG_DAN_V208**: HINO ENGLISH - BAN VA UI v208 (14 FILES) — ==================================================
+
+- **HUONG_DAN_V207**: HINO ENGLISH - BAN VA UI v207 (14 FILES) — ==================================================
+
+- **HUONG_DAN_V206**: HINO ENGLISH - BAN VA UI v206 (14 FILES) — ==================================================
+
+- **HUONG_DAN_V205**: HINO ENGLISH - BAN VA UI v205 (13 FILES) — ==================================================
+
+- **HUONG_DAN_V204**: HINO ENGLISH - BAN VA UI v204 (13 FILES) — ==================================================
+
+- **HUONG_DAN_V203**: HUONG DAN CAP NHAT HINO ENGLISH V203 (CHI 13 FILE THAY DOI) — 1. Giai nen file fix-ui-v203-only.zip.
+
+- **HUONG_DAN_V202**: HUONG DAN CAP NHAT HINO ENGLISH V202 (CHI 13 FILE THAY DOI) — 1. Giai nen file fix-ui-v202-only.zip.
+
+- **HUONG_DAN_V201**: HUONG DAN CAP NHAT HINO ENGLISH V201 (CHI 12 FILE THAY DOI) — 1. Giai nen file fix-ui-v201-only.zip.
+
+- **HUONG_DAN_V200**: HUONG DAN CAP NHAT HINO ENGLISH V200 (CHI 12 FILE THAY DOI) — 1. Giai nen file fix-ui-v200-only.zip.
+
+- **HUONG_DAN_V199**: HUONG DAN CAP NHAT HINO ENGLISH V199 (CHI 12 FILE THAY DOI) — 1. Giai nen file fix-ui-v199-only.zip.
+
+- **HUONG_DAN_V198**: HUONG DAN CAP NHAT HINO ENGLISH V198 (CHI 12 FILE THAY DOI) — 1. Giai nen file fix-ui-v198-only.zip.
+
+- **HUONG_DAN_V197**: HINO ENGLISH — BAN VA V197 (12 FILE GON NHE) — 1. Dao chieu hieu ung RGB chay tu trai sang phai va khep vong mau 0%->100% (background-size: 200% 100%) de het han vet cat noi mau tr
+
+- **HUONG_DAN_V196**: HINO ENGLISH — BAN VA V196 (12 FILE GON NHE) — 1. Sua dut diem goc vuong thua loi ra o goc bo tron Banner Hero (overflow: hidden + border-radius: inherit).
+
+- **HUONG_DAN_V195**: HINO ENGLISH — BAN VA V195 (12 FILE GON NHE) — 1. Can lai tham my Banner Hero: padding 20px-26px thoang 4 phia (het dinh mep tren), chu "Hoc tieng Anh" dam sac net (#0f172a), xoa s
+
+- **HUONG_DAN_V194**: HINO ENGLISH — BAN VA V194 (12 FILE GON NHE) — 1. Sua dut diem loi thanh nav pill de len chu HiNo English tren Header 1 hang (khoa min-width: max-content cho #brand-home-btn & widt
+
+- **HUONG_DAN_V193**: HINO ENGLISH — BAN VA V193 (12 FILE GON NHE) — 1. Ban do 360 mac dinh zoom can canh 1.55x can giua vao chang dang hoc (giong dung goc nhin mau), keo 360 muot va van thu nho toan ca
+
+- **HUONG_DAN_V192**: HINO ENGLISH — BAN VA V192 (12 FILE GON NHE) — 1. Phong to Capybara/Avatar linh vat len 164x164 px sac net, co dinh khong giat, khong cat dau.
+
+- **HUONG_DAN_V191**: HINO ENGLISH — BAN VA V191 (12 FILE GON NHE) — 1. Header 1 hang kinh mo dong nhat 100% theo mau (Logo Capybara + HiNo English + BIG UPDATE | Thanh 7 tab vien trang bo tron co chu t
+
+- **HUONG_DAN_V190**: HINO ENGLISH — BAN VA V190 (ONLY 12 CHANGED FILES) — 1. H1: Sua keo tha Ban do 360 bang Pointer Events, khung chuan 16:9, zoom theo tam, khong cat mep C6.
+
+- **HUONG_DAN_V189**: HINO ENGLISH — BAN VA V189 (SUA TRIET DE H1 -> H5 + BAN DO 4 VUNG DAT MOI + CHONG GIAT AVATAR) — ===================================================================================
+
+- **HUONG_DAN_V188**: HINO ENGLISH — BIG UPDATE V188 (TRANG CHU 3D + TU VUNG + BAI TAP 4 MUC CAN DOI) — ================================================================================
+
+- **HUONG_DAN_V187**: HINO ENGLISH — BAN VA V187 (CHON LOC: TRANG CHU + TU VUNG + BAI TAP) — =====================================================================
+
+- **HUONG_DAN_V186**: HINO ENGLISH — BIG UPDATE V186 (HOAN CHINH: 3 CUM + PHAN LOAI BAI TAP + ANH/VIET + DONG BO CLOUD DA THIET BI) — ====================================================================
+
+- **HUONG_DAN_V185**: HINO ENGLISH — BIG UPDATE V185 (TRON BO 3 CUM + PHAN LOAI BAI TAP 3 NHOM + ANH/VIET + TINH GON UI) — ===============================================================================
+
+- **HUONG_DAN_V184**: HINO ENGLISH — BIG UPDATE V184 (3 CUM NANG CAP + DOI NGON NGU ANH-VIET + TINH GON UI CAI DAT & HO SO) — ============================================================================
+
+- **HUONG_DAN_V183**: HINO ENGLISH — BAN VA V183 (NEN TANG BIG UPDATE: NEN 100% ANH SANG WEBP + CHUAN HOA Z-INDEX) — =====================================================================================
+
+- **HUONG_DAN_V182**: HINO ENGLISH — BAN VA V182 (DAU NOI LOG CHUAN DOAN + CHUAN HOA LINK /hinoenglish/) — ===================================================================================
+
+- **HUONG_DAN_V181**: HUONG DAN CAP NHAT HINO ENGLISH — BAN VA V181 (?v=fix-181 / hino-english-pwa-v181) — ====================================================================================
+
+- **HUONG_DAN_V180**: HUONG DAN CAP NHAT HINO ENGLISH — BAN VA V180 (?v=fix-180 / hino-english-pwa-v180) — ====================================================================================
+
+- **HUONG_DAN_V179**: HUONG DAN CAP NHAT HINO ENGLISH — BAN VA V179 (?v=fix-179 / hino-english-pwa-v179) — ====================================================================================
+
+- **HUONG_DAN_V178**: HUONG DAN CAP NHAT HINO ENGLISH — BAN VA V178 (?v=fix-178 / hino-english-pwa-v178) — ====================================================================================
+
+
+*(Còn 110 bản vá cũ hơn đã được lưu trữ gọn.)*

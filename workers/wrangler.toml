@@ -1,0 +1,3 @@
+name = "hino-english-gemini-proxy"
+main = "gemini-proxy.js"
+compatibility_date = "2026-12-01"

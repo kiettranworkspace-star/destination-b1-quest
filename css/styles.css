@@ -1,3 +1,24 @@
+/* HiNo English — Design Tokens Foundation (v219) */
+:root {
+  --hino-token-surface: #ffffff;
+  --hino-token-surface-muted: #f8fafc;
+  --hino-token-text: #0f172a;
+  --hino-token-text-muted: #475569;
+  --hino-token-border: #e2e8f0;
+  --hino-token-accent: #2563eb;
+  --hino-token-success: #16a34a;
+  --hino-token-warn: #d97706;
+  --hino-token-danger: #dc2626;
+}
+[data-theme="dark"], body.dark-mode, html.dark {
+  --hino-token-surface: #0f172a;
+  --hino-token-surface-muted: #1e293b;
+  --hino-token-text: #f1f5f9;
+  --hino-token-text-muted: #94a3b8;
+  --hino-token-border: #334155;
+  --hino-token-accent: #60a5fa;
+}
+
 /* ============================================================================
    Destination B1 Quest — Gamified Duolingo-Inspired Design System
    Vibrant colors · Tactile 3D buttons · Crisp Vietnamese typography · Dark Mode

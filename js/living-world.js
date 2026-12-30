@@ -1,7 +1,7 @@
 // Destination B1 Quest — Living World Companion, Vietnamese Seasonal/Festival Liquid Glass Engine,
 // Non-Destructive Capybara Festive Accessories, Silent 2-Min Backup & 5-Min Motivation
 
-import { playSound, speakEnglish, prefetchEnglishSpeech, launchConfetti } from './sound-fx.js?v=fix-218';
+import { playSound, speakEnglish, prefetchEnglishSpeech, launchConfetti } from './sound-fx.js?v=fix-221';
 import { renderSeasonalIcons } from './capy-icons.js?v=vocab-capy-9';
 
 // Lunar calendar windows (2025–2030) for major Vietnamese Lunar festivals
@@ -664,7 +664,7 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
       if (getActiveVietnamTheme().id !== document.documentElement.dataset.seasonTheme) applyActiveVietnamThemeToDom();
     };
     document.addEventListener('visibilitychange', refreshSeasonOnDateChange);
-    setInterval(refreshSeasonOnDateChange, 60_000);
+    var seasonDateTimerId = setInterval(() => { if (!document.hidden) refreshSeasonOnDateChange(); }, 60_000);
   }
 
   // 1b. Subtle clickable Season/Festival Preview Picker on the header eyebrow badge (defaults to Auto Vietnam Calendar)
@@ -867,6 +867,7 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
 
       stopSignClock();
       signClockTimer = setInterval(() => {
+        if (document.hidden) return;
         if (!signBtn || signBtn.classList.contains('hidden')) {
           stopSignClock();
           return;
@@ -906,7 +907,7 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
     const startFiveMinuteCheerLoop = () => {
       if (cheerRemindTimer) clearInterval(cheerRemindTimer);
       cheerRemindTimer = setInterval(() => {
-        if (isBinoTucked || isSignSaving) return;
+        if (document.hidden || isBinoTucked || isSignSaving) return;
         const signVisible = signBtn && !signBtn.classList.contains('hidden');
         if (signVisible) return;
         const activeSeason = getActiveVietnamTheme();

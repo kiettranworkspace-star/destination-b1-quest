@@ -1,0 +1,13 @@
+{
+  "name": "hino-english",
+  "version": "2.21.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node scripts/verify-and-build.mjs --verify-only",
+    "build": "node scripts/verify-and-build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

@@ -66,7 +66,7 @@ async function decodeWavWithoutHardware(arrayBuf) {
     try {
       const offCtx = new OfflineCls(1, 1, 24000);
       return await offCtx.decodeAudioData(arrayBuf);
-    } catch (_) {}
+    } catch (_) { globalThis.__hinoDiag?.('sound-fx', _); }
   }
   const ctx = getCtx({ autoResume: false });
   if (!ctx) return null;
@@ -147,7 +147,7 @@ function playTone(ctx, freq, startTime, duration, wave, gainVal) {
   activeSfxCount++;
   osc.onended = () => {
     activeSfxCount = Math.max(0, activeSfxCount - 1);
-    try { osc.disconnect(); gain.disconnect(); } catch (__e) {}
+    try { osc.disconnect(); gain.disconnect(); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
     if (activeSfxCount === 0 && !activeAudioSource) {
       scheduleAudioCtxIdleSuspend(700, 2600);
     }
@@ -164,8 +164,9 @@ const GEMINI_TTS_MODEL_CACHE_KEY = 'dest_b1_gemini_tts_model_v2';
 const GEMINI_TTS_LIVE_CACHE_KEY = 'dest_b1_gemini_tts_live_models_v1';
 const GEMINI_TTS_LIVE_TTL_MS = 6 * 60 * 60 * 1000; // Refresh live model list every 6h or immediately on 404
 export const GEMINI_TTS_MODELS = [
-  'gemini-2.5-flash-preview-tts',
-  'gemini-2.5-pro-preview-tts'
+  'gemini-3.8-flash-lite-tts',
+  'gemini-3.8-flash-tts',
+  'gemini-2.5-flash-preview-tts'
 ];
 const PRIMARY_TTS_MODEL = GEMINI_TTS_MODELS[0];
 let liveTtsModels = [];
@@ -175,7 +176,7 @@ let liveTtsSyncPromise = null;
 export function scoreTtsModelId(modelId = '') {
   const id = String(modelId || '').trim().toLowerCase();
   if (!id || !/tts/.test(id)) return -1;
-  if (/deprecated|legacy|gemini-3\.[58]/.test(id)) return -1;
+  if (/deprecated|legacy/.test(id)) return -1;
   const verMatch = id.match(/gemini-(\d+)(?:\.(\d+))?/);
   const major = verMatch ? Number(verMatch[1]) || 0 : 0;
   const minor = verMatch && verMatch[2] ? Number(verMatch[2]) || 0 : 0;
@@ -183,8 +184,8 @@ export function scoreTtsModelId(modelId = '') {
   // Prefer stable GA over preview/exp
   if (!/preview|exp/.test(id)) score += 40;
   // v212: Prefer Flash TTS over Pro TTS (fast latency + much higher free-tier quota)
-  if (/-flash(?:-|$)/.test(id) && !/-flash-lite(?:-|$)/.test(id)) score += 28;
-  else if (/-flash-lite(?:-|$)/.test(id)) score += 22;
+  if (/-flash-lite(?:-|$)/.test(id)) score += 32;
+  else if (/-flash(?:-|$)/.test(id)) score += 26;
   else if (/-pro(?:-|$)/.test(id)) score += 12;
   return score;
 }
@@ -546,7 +547,7 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500, forceFresh 
   const liveList = await syncRealtimeTtsModels(apiKey, { force: forceFresh });
   const now = Date.now();
   const orderedModels = [...new Set([...(liveList || []), ...GEMINI_TTS_MODELS])]
-    .filter(m => !/gemini-3\.[58]/i.test(m));
+    ;
   const candidates = forceFresh
     ? orderedModels
     : orderedModels.filter(m => (modelCooldownUntil.get(m) || 0) <= now);
@@ -592,12 +593,16 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500, forceFresh 
         try {
           const errJson = await res.json();
           apiMsg = String(errJson?.error?.message || '').trim();
-        } catch (_) {}
+        } catch (_) { globalThis.__hinoDiag?.('sound-fx', _); }
         const errInfo = formatTtsApiError(res.status, apiMsg);
         lastAiTtsError = { ...errInfo, modelId, at: Date.now() };
         if (res.status === 404) {
-          // Model retired/unavailable on this key -> skip 24h & refresh live model list
+          // Model retired/unavailable on this key -> evict from live cache, skip 24h & refresh live model list
           modelCooldownUntil.set(modelId, Date.now() + 24 * 60 * 60 * 1000);
+          liveTtsModels = liveTtsModels.filter(m => m !== modelId);
+          try {
+            if (localStorage.getItem(GEMINI_TTS_MODEL_CACHE_KEY) === modelId) localStorage.removeItem(GEMINI_TTS_MODEL_CACHE_KEY);
+          } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
           syncRealtimeTtsModels(apiKey, { force: true }).catch(() => {});
         } else if (res.status === 429) {
           const streak = (modelFailStreak.get(modelId) || 0) + 1;
@@ -903,7 +908,7 @@ export async function reactivateAiTts(rawText = '', rate = ENGLISH_SPEECH_RATE) 
   try {
     const ctx = getCtx();
     if (ctx && ctx.state === 'suspended') await ctx.resume().catch(() => {});
-  } catch (_) {}
+  } catch (_) { globalThis.__hinoDiag?.('sound-fx', _); }
   const fetched = await fetchGeminiAiTtsWav(prepared, { timeoutMs: 9000, forceFresh: true });
   if (!fetched?.wavBuf) {
     // Mute the floating pill for 10 minutes so it NEVER loops endlessly!
@@ -926,7 +931,7 @@ export async function reactivateAiTts(rawText = '', rate = ENGLISH_SPEECH_RATE) 
       const mySeq = speechSeq;
       playDecodedAiBuffer(decoded, rate, mySeq, null);
     }
-  } catch (_) {}
+  } catch (_) { globalThis.__hinoDiag?.('sound-fx', _); }
   return { ok: true, modelId: fetched.modelId };
 }
 
@@ -1079,7 +1084,7 @@ function playDecodedAiBuffer(audioBuffer, rate, mySeq, onEnded) {
       if (settled) return;
       settled = true;
       if (activeAudioSource === src) activeAudioSource = null;
-      try { src.disconnect(); gainNode.disconnect(); } catch (__e) {}
+      try { src.disconnect(); gainNode.disconnect(); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
       scheduleAudioCtxIdleSuspend(700, 2600);
       if (mySeq !== speechSeq) return;
       onEnded?.();
