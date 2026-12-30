@@ -1,5 +1,10 @@
 # HiNo English — Lịch sử phiên bản (CHANGELOG)
 
+## v229 (2026-12-30)
+- **Sửa lỗi không tắt được bảng Tiến độ học thông minh (`js/modules/ai-quota-hud.js`)**:
+  - Xóa dòng `if (expanded)` thừa trước `renderHud()` khiến bấm nút `✕` hoặc icon Capy chỉ mở mà không đóng lại được.
+  - Bổ sung đóng nhanh khi bấm ra vùng ngoài bảng hoặc nhấn phím `Esc`; nâng cache-busting `ai-quota-hud.js?v=fix-229`.
+
 ## v228 (2026-12-30)
 - **Ôn thuộc từ (10×) gọn & mượt hơn (`js/modules/vocab-drill-ui.js`, `css/styles.css`)**:
   - Bỏ khối banner đầu `.fc-drill-head` (nhãn quy tắc + 4 nút chọn chế độ thừa), giữ gọn tổng tiến độ `Đã đạt 10×` trên dòng thanh tiến độ.

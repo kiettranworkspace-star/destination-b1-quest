@@ -59,7 +59,7 @@ import { createExercisesUi } from './modules/exercises-ui.js?v=fix-226';
 import { createSettingsUi } from './modules/settings-ui.js?v=fix-226';
 import { createHomeBookUi } from './modules/home-book-ui.js?v=fix-226';
 import { createVocabDrillUi, VOCAB_DRILL_STREAK_TARGET } from './modules/vocab-drill-ui.js?v=fix-226';
-import { initAiQuotaHud } from './modules/ai-quota-hud.js?v=fix-226';
+import { initAiQuotaHud } from './modules/ai-quota-hud.js?v=fix-229';
 initTelemetry();
 
 const STORAGE_KEY = 'destination_b1_quest_v3';

@@ -270,8 +270,20 @@ export function initAiQuotaHud() {
       host.dataset.hqBound = '1';
       host.addEventListener('click', (e) => {
         if (e.target.closest('[data-hq-toggle]')) {
+          e.stopPropagation();
           expanded = !expanded;
-          if (expanded)
+          renderHud();
+        }
+      });
+      document.addEventListener('click', (e) => {
+        if (expanded && host && !host.contains(e.target)) {
+          expanded = false;
+          renderHud();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (expanded && e.key === 'Escape') {
+          expanded = false;
           renderHud();
         }
       });
