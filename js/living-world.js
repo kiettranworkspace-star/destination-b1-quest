@@ -1,7 +1,7 @@
 // Destination B1 Quest — Living World Companion, Vietnamese Seasonal/Festival Liquid Glass Engine,
 // Non-Destructive Capybara Festive Accessories, Silent 2-Min Backup & 5-Min Motivation
 
-import { playSound, speakEnglish, prefetchEnglishSpeech, launchConfetti } from './sound-fx.js?v=fix-136';
+import { playSound, speakEnglish, prefetchEnglishSpeech, launchConfetti } from './sound-fx.js?v=fix-217';
 import { renderSeasonalIcons } from './capy-icons.js?v=vocab-capy-9';
 
 // Lunar calendar windows (2025–2030) for major Vietnamese Lunar festivals
@@ -1062,7 +1062,7 @@ export function cheerBino(customText = '') {
 }
 
 export function celebrateChestUnlock(sticker, isSoundEnabled) {
-  playSound('levelup', isSoundEnabled);
+  playSound('levelup', typeof isSoundEnabled === 'function' ? isSoundEnabled() : !!isSoundEnabled);
   launchConfetti();
   cheerBino(`🎁 Mở rương thành công! Nhận huy hiệu ${sticker.icon} ${sticker.name} (+50 XP)!`);
 }
@@ -1243,6 +1243,6 @@ export function refreshMarginVocabCards(pickNew = true) {
     `;
     leftRail.dataset.rendered = '1';
     // v120: Pre-warm all 5 visible side vocab words into RAM cache for 0ms click response
-    words.forEach(v => { if (v?.word) prefetchEnglishSpeech(v.word); });
+    // v217: Removed passive margin-rail TTS prefetch so AI TTS quota & AudioContext stay 100% idle until clicked
   }
 }

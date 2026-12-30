@@ -6238,3 +6238,8 @@ html[data-theme="dark"] .hino-ai-reactivate-btn {
 html[data-theme="dark"] .hino-ai-reactivate-btn:hover:not(:disabled) {
   background: linear-gradient(135deg, rgba(99, 102, 241, 0.45), rgba(79, 70, 229, 0.56));
 }
+
+/* v217: Crisp Dark Mode contrast for inline AI fallback notices in Add/Edit Word modal */
+html[data-theme="dark"] .hino-ai-fallback-inline {
+  color: #fde68a !important;
+}
