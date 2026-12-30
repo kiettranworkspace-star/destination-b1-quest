@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-201';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-201';
+} from './ai-coach.js?v=fix-202';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-202';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-201';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-201';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-202';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-202';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-201';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-201';
+} from './cloud-auth.js?v=fix-202';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-202';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,8 +38,8 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-201';
-import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-201';
+} from './big-update-kit.js?v=fix-202';
+import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-202';
 import {
   REVIEW_STAGES,
   compareSpeechOrDictation,
@@ -47,8 +47,8 @@ import {
   buildMiniB1Exam,
   gradeMiniB1Exam,
   computePaceForecast
-} from './big-update-modes.js?v=fix-201';
-import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-201';
+} from './big-update-modes.js?v=fix-202';
+import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-202';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -191,7 +191,7 @@ const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
   birthdayQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.webp?v=fix-201',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.webp?v=fix-202',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -1056,7 +1056,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-201';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-202';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -1076,7 +1076,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-201',
+        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-202',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -1111,7 +1111,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.webp?v=fix-201`,
+        src: `assets/streaks/${t.id}.webp?v=fix-202`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -1136,7 +1136,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-201'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-202'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -1151,7 +1151,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-201'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-202'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -1213,13 +1213,25 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       </div>
 
       <div class="auth-stats-grid is-kpi-pro">
-        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">LỘ TRÌNH</span><strong class="auth-kpi-val">${(state.completedDays || []).length}/${DAILY_PLAN.length} ngày</strong></div>
-        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">KINH NGHIỆM</span><strong class="auth-kpi-val">${(state.xp || 0).toLocaleString('vi-VN')} XP</strong></div>
-        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">STREAK</span><strong class="auth-kpi-val">${state.streak || 1} ngày</strong></div>
-        <div class="auth-kpi-tile"><span class="auth-kpi-lbl">ĐÃ THUỘC</span><strong class="auth-kpi-val">${vocabMastered} từ</strong></div>
+        <div class="auth-kpi-tile is-kpi-route">
+          <span class="auth-kpi-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="1.9"/><circle cx="17.5" cy="6.5" r="2.5" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="1.9"/><path d="M9 17.5h3.5a3.5 3.5 0 0 0 0-7H11a3.5 3.5 0 0 1 0-7h4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span>
+          <div class="auth-kpi-meta"><span class="auth-kpi-lbl">LỘ TRÌNH</span><strong class="auth-kpi-val">${(state.completedDays || []).length}/${DAILY_PLAN.length} ngày</strong></div>
+        </div>
+        <div class="auth-kpi-tile is-kpi-xp">
+          <span class="auth-kpi-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.4 5.2 5.6.7-4.1 3.9 1 5.7L12 15.8l-4.9 2.7 1-5.7-4.1-3.9 5.6-.7z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+          <div class="auth-kpi-meta"><span class="auth-kpi-lbl">KINH NGHIỆM</span><strong class="auth-kpi-val">${(state.xp || 0).toLocaleString('vi-VN')} XP</strong></div>
+        </div>
+        <div class="auth-kpi-tile is-kpi-streak">
+          <span class="auth-kpi-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12.5 3.2c.6 2.8-.6 4.7-2 6.2-1.2 1.2-2.5 2.5-2.5 4.8a5.5 5.5 0 0 0 11 0c0-3.2-2-5.4-3.3-6.8-.3 1.5-1.1 2.3-2 2.6.5-2.2.3-4.8-1.2-6.8z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+          <div class="auth-kpi-meta"><span class="auth-kpi-lbl">STREAK</span><strong class="auth-kpi-val">${state.streak || 1} ngày</strong></div>
+        </div>
+        <div class="auth-kpi-tile is-kpi-vocab">
+          <span class="auth-kpi-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h11.5v15H7a2.5 2.5 0 0 0-2.5 2.5z" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 11.2l1.8 1.8 3.6-3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div class="auth-kpi-meta"><span class="auth-kpi-lbl">ĐÃ THUỘC</span><strong class="auth-kpi-val">${vocabMastered} từ</strong></div>
+        </div>
       </div>
 
-      <div class="auth-pro-sync-note">☁️ Tự động lưu &amp; đồng bộ cho <strong>@${escapeHtml(activeAccount.username)}</strong></div>
+      <div class="auth-pro-sync-note"><span class="auth-sync-vico" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7.5 18h9.8a4.2 4.2 0 0 0 .7-8.3A5.8 5.8 0 0 0 6.8 8.2 4.5 4.5 0 0 0 7.5 18z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.8 13.2l1.6 1.6 3.2-3.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Tự động lưu &amp; đồng bộ cho <strong>@${escapeHtml(activeAccount.username)}</strong></div>
 
       ${errorHtml}
 
@@ -2549,16 +2561,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.webp?v=fix-201',
-  'assets/capy-idle/02-an-ga.webp?v=fix-201',
-  'assets/capy-idle/03-nang-ly.webp?v=fix-201',
-  'assets/capy-idle/04-lap-lanh.webp?v=fix-201',
-  'assets/capy-idle/05-ve.webp?v=fix-201',
-  'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-201',
-  'assets/capy-idle/07-lam-banh.webp?v=fix-201',
-  'assets/capy-idle/08-hoc-bai.webp?v=fix-201',
-  'assets/capy-idle/09-laptop-va-ly.webp?v=fix-201',
-  'assets/capy-idle/10-chup-anh.webp?v=fix-201'
+  'assets/capy-idle/01-uong-nuoc.webp?v=fix-202',
+  'assets/capy-idle/02-an-ga.webp?v=fix-202',
+  'assets/capy-idle/03-nang-ly.webp?v=fix-202',
+  'assets/capy-idle/04-lap-lanh.webp?v=fix-202',
+  'assets/capy-idle/05-ve.webp?v=fix-202',
+  'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-202',
+  'assets/capy-idle/07-lam-banh.webp?v=fix-202',
+  'assets/capy-idle/08-hoc-bai.webp?v=fix-202',
+  'assets/capy-idle/09-laptop-va-ly.webp?v=fix-202',
+  'assets/capy-idle/10-chup-anh.webp?v=fix-202'
 ];
 
 let heroCapyTimerId = null;
@@ -2911,7 +2923,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-201'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-202'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2942,7 +2954,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-201'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-202'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2962,7 +2974,7 @@ function renderDailyQuestsCard() {
         <div class="compact-daily-block">
           <button type="button" id="claim-daily-chest-btn" class="home-chest-mini ${canClaim ? 'is-ready' : ''} ${claimedToday ? 'is-claimed' : ''}" ${!canClaim ? 'disabled' : ''}>
             <span class="chest-mini-left">
-              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-201" alt="Rương Kho Báu 3D" /></span>
+              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-202" alt="Rương Kho Báu 3D" /></span>
               <span>
                 <strong>Rương kho báu</strong>
                 <small>+50 XP &amp; 1 huy hiệu mới</small>
@@ -3096,20 +3108,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.webp?v=fix-201',
-  2: 'assets/ranks/rank-shield.webp?v=fix-201',
-  3: 'assets/ranks/rank-target.webp?v=fix-201',
-  4: 'assets/ranks/rank-flame.webp?v=fix-201',
-  5: 'assets/ranks/rank-bolt.webp?v=fix-201',
-  6: 'assets/ranks/rank-crown.webp?v=fix-201',
-  7: 'assets/ranks/ach-laurel.webp?v=fix-201',
-  8: 'assets/ranks/ach-grad.webp?v=fix-201',
-  9: 'assets/ranks/ach-gem.webp?v=fix-201',
-  10: 'assets/ranks/ach-rocket.webp?v=fix-201',
-  11: 'assets/ranks/rank-trophy.webp?v=fix-201',
-  12: 'assets/ranks/ach-star.webp?v=fix-201',
-  13: 'assets/ranks/ach-dragon.webp?v=fix-201',
-  14: 'assets/ranks/ach-capyking.webp?v=fix-201'
+  1: 'assets/ranks/ach-capy.webp?v=fix-202',
+  2: 'assets/ranks/rank-shield.webp?v=fix-202',
+  3: 'assets/ranks/rank-target.webp?v=fix-202',
+  4: 'assets/ranks/rank-flame.webp?v=fix-202',
+  5: 'assets/ranks/rank-bolt.webp?v=fix-202',
+  6: 'assets/ranks/rank-crown.webp?v=fix-202',
+  7: 'assets/ranks/ach-laurel.webp?v=fix-202',
+  8: 'assets/ranks/ach-grad.webp?v=fix-202',
+  9: 'assets/ranks/ach-gem.webp?v=fix-202',
+  10: 'assets/ranks/ach-rocket.webp?v=fix-202',
+  11: 'assets/ranks/rank-trophy.webp?v=fix-202',
+  12: 'assets/ranks/ach-star.webp?v=fix-202',
+  13: 'assets/ranks/ach-dragon.webp?v=fix-202',
+  14: 'assets/ranks/ach-capyking.webp?v=fix-202'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3694,12 +3706,12 @@ function renderSituations() {
   const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
 
   const capyImg = scenarioRuntime.listening
-    ? 'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-201'
+    ? 'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-202'
     : (scenarioRuntime.loading || scenarioRuntime.evaluating)
-      ? 'assets/capy-idle/08-hoc-bai.webp?v=fix-201'
+      ? 'assets/capy-idle/08-hoc-bai.webp?v=fix-202'
       : sess.finished
-        ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-201'
-        : 'assets/capy-idle/09-laptop-va-ly.webp?v=fix-201';
+        ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-202'
+        : 'assets/capy-idle/09-laptop-va-ly.webp?v=fix-202';
 
   const capyStatusText = scenarioRuntime.listening
     ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'
@@ -4015,7 +4027,7 @@ function renderDailyPath() {
                   </div>
                 </div>
                 <div class="hino-wm-stage" id="hino-world-map-stage">
-                  <img src="assets/big-update/world-map-4realms.webp?v=fix-201" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
+                  <img src="assets/big-update/world-map-4realms.webp?v=fix-202" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
                   <svg class="hino-wm-color-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                     <defs>
                       <radialGradient id="hinoFogBrush">
@@ -4029,11 +4041,21 @@ function renderDailyPath() {
                         <g id="hino-wm-fog-circles"></g>
                       </mask>
                     </defs>
-                    <image href="assets/big-update/world-map-4realms.webp?v=fix-201" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
+                    <image href="assets/big-update/world-map-4realms.webp?v=fix-202" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
                   </svg>
                   <svg class="hino-wm-trail-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
-                    <path id="hino-wm-trail-locked" fill="none" stroke="rgba(148,163,184,0.68)" stroke-width="8" stroke-dasharray="14 12" stroke-linecap="round" stroke-linejoin="round" />
-                    <path id="hino-wm-trail-unlocked" fill="none" stroke="#facc15" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 10px rgba(250,204,21,0.9));" />
+                    <defs>
+                      <linearGradient id="hinoTrailGoldGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#34d399"/>
+                        <stop offset="48%" stop-color="#fde047"/>
+                        <stop offset="100%" stop-color="#f97316"/>
+                      </linearGradient>
+                    </defs>
+                    <path id="hino-wm-trail-locked-bg" fill="none" stroke="rgba(15,23,42,0.34)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" />
+                    <path id="hino-wm-trail-locked" fill="none" stroke="rgba(241,245,249,0.88)" stroke-width="5.5" stroke-dasharray="10 14" stroke-linecap="round" stroke-linejoin="round" />
+                    <path id="hino-wm-trail-unlocked-glow" fill="none" stroke="rgba(250,204,21,0.44)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
+                    <path id="hino-wm-trail-unlocked" fill="none" stroke="url(#hinoTrailGoldGrad)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+                    <path id="hino-wm-trail-unlocked-spark" class="hino-wm-trail-spark" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="3.5" stroke-dasharray="8 22" stroke-linecap="round" stroke-linejoin="round" />
                   </svg>
                   <div id="hino-wm-nodes" class="hino-wm-nodes"></div>
                 </div>
@@ -4065,7 +4087,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-201" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-202" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -10901,7 +10923,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-201" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-202" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
@@ -12769,34 +12791,84 @@ function initHomeWorldMap360() {
   const nodesWrap = document.getElementById('hino-wm-nodes');
   const fogGroup = document.getElementById('hino-wm-fog-circles');
   const trailUnlocked = document.getElementById('hino-wm-trail-unlocked');
+  const trailUnlockedGlow = document.getElementById('hino-wm-trail-unlocked-glow');
+  const trailUnlockedSpark = document.getElementById('hino-wm-trail-unlocked-spark');
   const trailLocked = document.getElementById('hino-wm-trail-locked');
+  const trailLockedBg = document.getElementById('hino-wm-trail-locked-bg');
   if (!vp || !stage || !nodesWrap || !fogGroup) return;
 
   const W = 1600, H = 900;
   const unlockedCh = Math.max(1, parseInt(vp.dataset.unlockedCh || '1', 10));
   const NODES = [
-    { ch: 1,  label: 'C1',  realm: 'Vùng 1 · Thung lũng Xanh A2+',     x: 222,  y: 785, r: 235 },
-    { ch: 2,  label: 'C2',  realm: 'Vùng 1 · Thung lũng Xanh A2+',     x: 540,  y: 585, r: 235 },
-    { ch: 3,  label: 'C3',  realm: 'Vùng 1 · Thung lũng Xanh A2+',     x: 704,  y: 642, r: 235 },
-    { ch: 4,  label: 'C4',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 822,  y: 730, r: 240 },
-    { ch: 5,  label: 'C5',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1002, y: 774, r: 240 },
-    { ch: 6,  label: 'C6',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1318, y: 598, r: 240 },
-    { ch: 7,  label: 'C7',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1185, y: 496, r: 240 },
-    { ch: 8,  label: 'C8',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1012, y: 500, r: 240 },
-    { ch: 9,  label: 'C9',  realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 740,  y: 416, r: 245 },
-    { ch: 10, label: 'C10', realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 560,  y: 302, r: 245 },
+    { ch: 1,  label: 'C1',  realm: 'Vùng 1 · Thung lũng Xanh A2+',     x: 224,  y: 780, r: 235 },
+    { ch: 2,  label: 'C2',  realm: 'Vùng 1 · Thung lũng Xanh A2+',     x: 542,  y: 584, r: 235 },
+    { ch: 3,  label: 'C3',  realm: 'Vùng 1 · Thung lũng Xanh A2+',     x: 706,  y: 642, r: 235 },
+    { ch: 4,  label: 'C4',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 822,  y: 732, r: 240 },
+    { ch: 5,  label: 'C5',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1000, y: 776, r: 240 },
+    { ch: 6,  label: 'C6',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1374, y: 598, r: 240 },
+    { ch: 7,  label: 'C7',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1192, y: 496, r: 240 },
+    { ch: 8,  label: 'C8',  realm: 'Vùng 2 · Cao nguyên Hoa Đào B1',   x: 1016, y: 498, r: 240 },
+    { ch: 9,  label: 'C9',  realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 738,  y: 416, r: 245 },
+    { ch: 10, label: 'C10', realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 560,  y: 300, r: 245 },
     { ch: 11, label: 'C11', realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 768,  y: 198, r: 245 },
-    { ch: 12, label: 'C12', realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 920,  y: 252, r: 245 },
-    { ch: 13, label: '5.0', realm: 'Vùng 4 · Thành Trì Hoàng Kim 5.0', x: 1168, y: 364, r: 265, isGoal: true }
+    { ch: 12, label: 'C12', realm: 'Vùng 3 · Đỉnh Núi Tuyết B1+',      x: 920,  y: 254, r: 245 },
+    { ch: 13, label: '5.0', realm: 'Vùng 4 · Thành Trì Hoàng Kim 5.0', x: 1166, y: 364, r: 265, isGoal: true }
   ];
+
+  // Exact cobblestone road centerline waypoints for smooth Catmull-Rom Cubic Bezier curves
+  const ROAD_SEGMENTS = {
+    1:  [[224,780],[282,742],[322,686],[382,628],[446,596],[496,586],[542,584]],
+    2:  [[542,584],[608,592],[662,616],[706,642]],
+    3:  [[706,642],[762,688],[822,732]],
+    4:  [[822,732],[906,766],[1000,776]],
+    5:  [[1000,776],[1100,766],[1186,734],[1248,684],[1338,650],[1370,626],[1374,598]],
+    6:  [[1374,598],[1350,544],[1290,514],[1192,496]],
+    7:  [[1192,496],[1104,498],[1016,498]],
+    8:  [[1016,498],[924,486],[840,460],[738,416]],
+    9:  [[738,416],[646,380],[582,342],[560,300]],
+    10: [[560,300],[576,250],[648,214],[768,198]],
+    11: [[768,198],[858,214],[920,254]],
+    12: [[920,254],[992,306],[1076,348],[1166,364]]
+  };
+
+  const buildRoadPts = (maxCh) => {
+    const pts = [];
+    for (let ch = 1; ch < maxCh; ch++) {
+      const seg = ROAD_SEGMENTS[ch];
+      if (!seg) continue;
+      if (pts.length) pts.push(...seg.slice(1));
+      else pts.push(...seg);
+    }
+    return pts;
+  };
+  const catmullRomToSvg = (pts) => {
+    if (pts.length < 2) return '';
+    let d = `M ${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[Math.min(pts.length - 1, i + 2)];
+      const c1x = +(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1);
+      const c1y = +(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1);
+      const c2x = +(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1);
+      const c2y = +(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1);
+      d += ` C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2[0]} ${p2[1]}`;
+    }
+    return d;
+  };
 
   fogGroup.innerHTML = NODES.filter(n => n.ch <= unlockedCh).map(n =>
     `<circle cx="${n.x}" cy="${n.y}" r="${n.r}" fill="url(#hinoFogBrush)" />`
   ).join('');
 
-  const toPath = (arr) => arr.length < 2 ? '' : 'M ' + arr.map(n => `${n.x} ${n.y}`).join(' L ');
-  if (trailLocked) trailLocked.setAttribute('d', toPath(NODES));
-  if (trailUnlocked) trailUnlocked.setAttribute('d', toPath(NODES.filter(n => n.ch <= unlockedCh)));
+  const lockedD = catmullRomToSvg(buildRoadPts(13));
+  const unlockedD = catmullRomToSvg(buildRoadPts(Math.min(13, unlockedCh)));
+  if (trailLockedBg) trailLockedBg.setAttribute('d', lockedD);
+  if (trailLocked) trailLocked.setAttribute('d', lockedD);
+  if (trailUnlockedGlow) trailUnlockedGlow.setAttribute('d', unlockedD);
+  if (trailUnlocked) trailUnlocked.setAttribute('d', unlockedD);
+  if (trailUnlockedSpark) trailUnlockedSpark.setAttribute('d', unlockedD);
 
   nodesWrap.innerHTML = NODES.map(n => {
     const isDone = n.ch < unlockedCh;

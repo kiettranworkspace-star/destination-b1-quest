@@ -1670,3 +1670,30 @@ html[data-theme="dark"] .fc-ex-quick-pill.is-collapse-toggle {
   border-color: rgba(96, 165, 250, 0.55) !important;
   color: #bfdbfe !important;
 }
+
+/* V202: Smooth 48vh scroll runway on Exercises tab (identical to Flashcards scroll feel) */
+#exercise-stage-host {
+  padding-bottom: 48vh !important;
+}
+
+/* V202: Full Dark Mode for Exercises Mode Hub (.fc-ex-hub) */
+html[data-theme="dark"] .fc-ex-hub {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border: 1.5px solid rgba(71, 85, 105, 0.68) !important;
+  box-shadow: 0 16px 36px -14px rgba(2, 6, 23, 0.72) !important;
+}
+html[data-theme="dark"] .fc-ex-hub-utils {
+  border-top-color: rgba(51, 65, 85, 0.8) !important;
+}
+html[data-theme="dark"] .fc-ex-quick-pill,
+html[data-theme="dark"] .fc-ex-share-btn {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .fc-ex-quick-pill:hover,
+html[data-theme="dark"] .fc-ex-share-btn:hover {
+  background: #334155 !important;
+  border-color: #60a5fa !important;
+  color: #ffffff !important;
+}

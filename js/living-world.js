@@ -80,6 +80,41 @@ function applyCapyMotion(enabled) {
   document.documentElement.dataset.capyMotion = enabled ? 'on' : 'off';
 }
 
+
+// V202: Professional Duotone Vector SVG Icon Set (replaces childish OS emojis)
+export function renderSeasonVectorIcon(id, size = 18) {
+  const MAP = {
+    vn_head:        { bg: '#fee2e2', fg: '#dc2626', p: '<rect x="3" y="5" width="18" height="14" rx="3" fill="currentColor" opacity=".18"/><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 8.2l1.1 2.3 2.5.3-1.8 1.7.5 2.5-2.3-1.2-2.3 1.2.5-2.5-1.8-1.7 2.5-.3z" fill="#f59e0b"/>' },
+    auto:           { bg: '#dcfce7', fg: '#15803d', p: '<path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M17.5 3.5v3.5h-3.5M6.5 20.5V17H10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' },
+    birthday:       { bg: '#f3e8ff', fg: '#9333ea', p: '<rect x="4" y="11" width="16" height="9" rx="2.5" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="1.8"/><path d="M4 14.5c2 1.2 4-1.2 6 0s4-1.2 6 0 4-1.2 4 0" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M12 11V7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 3.5c1.2 1.2 1.2 2.5 0 3.3-1.2-.8-1.2-2.1 0-3.3z" fill="#f59e0b"/>' },
+    tet:            { bg: '#fee2e2', fg: '#dc2626', p: '<rect x="6" y="3.5" width="12" height="17" rx="2.5" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="1.8"/><path d="M6 8.5l6 3.5 6-3.5" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="12" cy="12" r="2.2" fill="#f59e0b"/>' },
+    christmas:      { bg: '#dcfce7', fg: '#15803d', p: '<path d="M12 3.5l5.5 6.5h-2.5l4 5.5H5l4-5.5H6.5z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 15.5V20M9.5 20h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
+    newyear:        { bg: '#e0e7ff', fg: '#4f46e5', p: '<path d="M12 3l1.6 4.8L18.5 9.5l-4.9 1.7L12 16l-1.6-4.8-4.9-1.7 4.9-1.7z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="18.5" cy="17.5" r="1.6" fill="#f59e0b"/><circle cx="5.5" cy="17" r="1.2" fill="currentColor"/>' },
+    valentine:      { bg: '#ffe4e6', fg: '#e11d48', p: '<path d="M12 20s-7.5-4.7-7.5-10.2A4.3 4.3 0 0 1 12 6.8a4.3 4.3 0 0 1 7.5 3C19.5 15.3 12 20 12 20z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' },
+    womensday:      { bg: '#fce7f3', fg: '#db2777', p: '<circle cx="12" cy="8.5" r="2.2" fill="#f59e0b"/><path d="M12 3.8a2.3 2.3 0 1 1 2.2 2.9 2.3 2.3 0 1 1-1.3 4.1 2.3 2.3 0 1 1-4.1-1.3 2.3 2.3 0 1 1 .9-4.2A2.3 2.3 0 0 1 12 3.8z" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="1.5"/><path d="M12 13v7M12 17c1.8 0 3.2-1 3.5-2.5" stroke="#16a34a" stroke-width="1.8" stroke-linecap="round" fill="none"/>' },
+    hungkings:      { bg: '#fef3c7', fg: '#b45309', p: '<path d="M4 10h16l-1.5-3.5L12 4 5.5 6.5z" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.5 10v8M12 10v8M17.5 10v8M4 18.5h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
+    national:       { bg: '#fee2e2', fg: '#dc2626', p: '<path d="M12 4l2.2 4.8 5.3.6-3.9 3.6 1 5.2L12 15.6 7.4 18.2l1-5.2-3.9-3.6 5.3-.6z" fill="#f59e0b" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>' },
+    childrensday:   { bg: '#e0f2fe', fg: '#0284c7', p: '<ellipse cx="12" cy="9.5" rx="5.5" ry="6.2" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="1.8"/><path d="M12 15.8c0 2-1.4 3.2-1 4.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="M9.8 7.5a2 2 0 0 1 1.6-1.5" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" fill="none"/>' },
+    vulan:          { bg: '#fce7f3', fg: '#be185d', p: '<path d="M12 5c2.2 2.4 3 5.2 2.2 8.2H9.8C9 10.2 9.8 7.4 12 5z" fill="currentColor" opacity=".26" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M5 13c2.2-1 4.4-.2 5.4 2.2H6.5A2.5 2.5 0 0 1 5 13zm14 0c-2.2-1-4.4-.2-5.4 2.2h3.9A2.5 2.5 0 0 0 19 13z" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="1.6"/><path d="M6 17.5h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
+    midautumn:      { bg: '#fef3c7', fg: '#d97706', p: '<path d="M18.5 14.2A6.8 6.8 0 0 1 9.8 5.5a6.8 6.8 0 1 0 8.7 8.7z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="16.5" cy="6.5" r="1.3" fill="currentColor"/>' },
+    halloween:      { bg: '#ffedd5', fg: '#ea580c', p: '<ellipse cx="12" cy="13" rx="7.5" ry="6" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="1.8"/><path d="M12 7V4.5c0-.8.8-1.2 1.6-1" stroke="#16a34a" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M9 12l1.2 1.2M15 12l-1.2 1.2M9.2 15.8c1.6 1 4 1 5.6 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>' },
+    teachersday:    { bg: '#e0e7ff', fg: '#4338ca', p: '<path d="M3.5 9.5L12 5l8.5 4.5L12 14z" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 11.6v4.4c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-4.4M20.5 10v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>' },
+    whitevalentine: { bg: '#e0f2fe', fg: '#0369a1', p: '<path d="M12 4l6.5 6.5L12 19.5 5.5 10.5z" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5.5 10.5h13M9.5 4l-1 6.5L12 19.5l3.5-9-1-6.5" stroke="currentColor" stroke-width="1.4" fill="none"/>' },
+    aprilfools:     { bg: '#f3e8ff', fg: '#7c3aed', p: '<circle cx="12" cy="12" r="8" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="1.8"/><path d="M9 10h.01M15 10h.01M8.8 14.5c1.2 1.6 5.2 1.6 6.4 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>' },
+    easter:         { bg: '#fef9c3', fg: '#a16207', p: '<path d="M12 4c3.6 0 6.5 4.6 6.5 9.2a6.5 6.5 0 0 1-13 0C5.5 8.6 8.4 4 12 4z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="1.8"/><path d="M6.2 13.5l2.8-2 3 2 3-2 2.8 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' },
+    thanksgiving:   { bg: '#ffedd5', fg: '#c2410c', p: '<path d="M12 3.5l2.2 4.5 4.3-1-2 4 3 2.5-4.5 1.2L12 18l-3-3.3-4.5-1.2 3-2.5-2-4 4.3 1z" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 17.5V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
+    blackfriday:    { bg: '#e2e8f0', fg: '#0f172a', p: '<path d="M6 8h12l-1 11.5a2 2 0 0 1-2 1.8H9a2 2 0 0 1-2-1.8z" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M10 13.5h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
+    spring:         { bg: '#fce7f3', fg: '#ec4899', p: '<circle cx="12" cy="12" r="2.2" fill="#f59e0b"/><path d="M12 5a2.6 2.6 0 1 1 2.4 3.5 2.6 2.6 0 1 1-1.2 4.8 2.6 2.6 0 1 1-4.8-1.2 2.6 2.6 0 1 1 1.2-4.8A2.6 2.6 0 0 1 12 5z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="1.5"/>' },
+    summer:         { bg: '#fef3c7', fg: '#d97706', p: '<circle cx="12" cy="12" r="4.2" fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
+    autumn:         { bg: '#ffedd5', fg: '#ea580c', p: '<path d="M18.5 5.5C12 5.5 6.5 9.2 6.5 15.8c0 1 .2 1.8.5 2.5 5.8-.2 11.5-4.4 11.5-12.8z" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M6.5 18.5L13 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
+    winter:         { bg: '#e0f2fe', fg: '#0284c7', p: '<path d="M12 3.5v17M4.6 7.8l14.8 8.4M19.4 7.8L4.6 16.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor" opacity=".28"/>' },
+    motion:         { bg: '#ede9fe', fg: '#6d28d9', p: '<path d="M13 3.5L5.5 13h5.5l-1 7.5L18.5 11H13z" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' },
+    ambient:        { bg: '#e0f2fe', fg: '#0369a1', p: '<path d="M12 3.5l1.4 4.1 4.1 1.4-4.1 1.4L12 14.5l-1.4-4.1-4.1-1.4 4.1-1.4z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor"/>' }
+  };
+  const cfg = MAP[id] || MAP.auto;
+  return `<span class="spp-vico" style="--vico-bg:${cfg.bg};--vico-fg:${cfg.fg};" aria-hidden="true"><svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">${cfg.p}</svg></span>`;
+}
+
 export const ALL_VIETNAM_THEMES = [
   {
     id: 'birthday',
@@ -651,25 +686,25 @@ export function mountLivingWorld({ isSoundEnabled, getBackupSnapshot, onQuickBac
       pop.className = 'season-preview-popover';
       pop.innerHTML = `
         <div class="spp-head">
-          <span>🇻🇳 Lễ hội & Mùa Việt Nam</span>
+          <span class="spp-lbl-row">${renderSeasonVectorIcon('vn_head', 16)}<span>Lễ hội &amp; Mùa Việt Nam</span></span>
           <button type="button" class="spp-close" aria-label="Đóng">✕</button>
         </div>
         <button type="button" class="spp-item ${!curOverride ? 'is-active' : ''}" data-season-pick="">
-          <span>🔄 Tự động theo lịch VN</span>
-          <small>${autoSeason.icon} ${autoSeason.shortLabel}</small>
+          <span class="spp-lbl-row">${renderSeasonVectorIcon('auto', 16)}<span>Tự động theo lịch VN</span></span>
+          <small class="spp-lbl-row">${renderSeasonVectorIcon(autoSeason.id, 14)}<span>${autoSeason.shortLabel}</span></small>
         </button>
         <div class="spp-grid">
           ${ALL_VIETNAM_THEMES.map(t => `
             <button type="button" class="spp-chip ${curOverride === t.id ? 'is-active' : ''}" data-season-pick="${t.id}">
-              <span>${t.icon}</span> ${t.shortLabel}
+              ${renderSeasonVectorIcon(t.id, 16)}<span class="spp-chip-txt">${t.shortLabel}</span>
             </button>
           `).join('')}
         </div>
         <button type="button" class="spp-item home-motion-btn" aria-pressed="${capyMotionEnabled()}">
-          <span>🐾 Chuyển động Capybara</span><small>${capyMotionEnabled() ? 'Đang bật' : 'Đang tắt'}</small>
+          <span class="spp-lbl-row">${renderSeasonVectorIcon('motion', 16)}<span>Chuyển động Capybara</span></span><small>${capyMotionEnabled() ? 'Đang bật' : 'Đang tắt'}</small>
         </button>
         <button type="button" class="spp-item home-ambient-fx-btn" aria-pressed="${ambientFxEnabled()}">
-          <span>❄️ Hiệu ứng tuyết &amp; nền động</span><small>${ambientFxEnabled() ? 'Đang bật' : 'Đang tắt'}</small>
+          <span class="spp-lbl-row">${renderSeasonVectorIcon('ambient', 16)}<span>Hiệu ứng tuyết &amp; nền động</span></span><small>${ambientFxEnabled() ? 'Đang bật' : 'Đang tắt'}</small>
         </button>
       `;
       document.body.appendChild(pop);

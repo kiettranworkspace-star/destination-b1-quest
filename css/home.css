@@ -14774,3 +14774,136 @@ button.btn-launch.home-cta.hino-wm-go-btn {
     width: 100% !important;
   }
 }
+
+/* ============================================================================
+   V202: ANIMATED WORLD MAP ROAD SPARK + PRO VECTOR SEASON ICONS + ACCOUNT KPI BADGES
+   ============================================================================ */
+@keyframes hinoWmTrailSpark {
+  from { stroke-dashoffset: 30; }
+  to   { stroke-dashoffset: 0; }
+}
+.hino-wm-trail-spark {
+  animation: hinoWmTrailSpark 1.35s linear infinite;
+}
+
+/* Professional Duotone Vector Badges in Season/Theme Menu & Header */
+.spp-lbl-row {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+.spp-vico {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  border-radius: 8px !important;
+  background: var(--vico-bg, #eef2ff) !important;
+  color: var(--vico-fg, #4f46e5) !important;
+  flex-shrink: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+.spp-item.is-active .spp-vico {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+.spp-item small .spp-vico {
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  border-radius: 6px !important;
+}
+.spp-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 7px 10px !important;
+}
+.spp-chip-txt {
+  line-height: 1.25 !important;
+  text-align: left !important;
+}
+header.hino-unified-header .home-season-icon .spp-vico {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Professional Account KPI Stat Tiles with Duotone Vector Medallions */
+.auth-stats-grid.is-kpi-pro .auth-kpi-tile {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 12px 14px !important;
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%) !important;
+  border: 1.5px solid #e2e8f0 !important;
+  box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.08) !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+}
+.auth-stats-grid.is-kpi-pro .auth-kpi-tile:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.14) !important;
+}
+.auth-kpi-ico {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  border-radius: 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85) !important;
+}
+.auth-kpi-tile.is-kpi-route .auth-kpi-ico  { background: linear-gradient(145deg, #e0e7ff, #c7d2fe) !important; color: #4338ca !important; }
+.auth-kpi-tile.is-kpi-xp .auth-kpi-ico     { background: linear-gradient(145deg, #fef3c7, #fde68a) !important; color: #b45309 !important; }
+.auth-kpi-tile.is-kpi-streak .auth-kpi-ico { background: linear-gradient(145deg, #ffedd5, #fed7aa) !important; color: #ea580c !important; }
+.auth-kpi-tile.is-kpi-vocab .auth-kpi-ico  { background: linear-gradient(145deg, #d1fae5, #a7f3d0) !important; color: #047857 !important; }
+.auth-kpi-meta {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+.auth-pro-sync-note {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+}
+.auth-sync-vico {
+  display: inline-flex !important;
+  align-items: center !important;
+  color: #059669 !important;
+}
+html[data-theme="dark"] .auth-stats-grid.is-kpi-pro .auth-kpi-tile {
+  background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%) !important;
+  border-color: #334155 !important;
+}
+
+/* V202: Dark Mode for Season/Theme Popover */
+html[data-theme="dark"] .season-preview-popover {
+  background: rgba(15, 23, 42, 0.96) !important;
+  border-color: rgba(71, 85, 105, 0.75) !important;
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .season-preview-popover .spp-chip,
+html[data-theme="dark"] .season-preview-popover .spp-item:not(.is-active) {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .season-preview-popover .spp-chip:hover,
+html[data-theme="dark"] .season-preview-popover .spp-item:not(.is-active):hover {
+  background: #334155 !important;
+  border-color: #60a5fa !important;
+}
