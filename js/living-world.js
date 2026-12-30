@@ -477,12 +477,14 @@ export function applyActiveVietnamThemeToDom() {
   }
 
   // Update header badge
-  const eyebrowText = document.querySelector('.hino-eyebrow span:last-child');
-  if (eyebrowText) {
+  const eyebrowBtn = document.querySelector('.hino-eyebrow');
+  if (eyebrowBtn) {
     const isPreview = Boolean(getSeasonOverrideId());
-    eyebrowText.textContent = season.shortLabel;
-    eyebrowText.previousElementSibling.innerHTML = renderSeasonVectorIcon(season.id, 18);
-    eyebrowText.parentElement.setAttribute('aria-label', `Đổi giao diện theo mùa. ${season.shortLabel}${isPreview ? ' (xem thử)' : ''}`);
+    const eyebrowIcon = eyebrowBtn.querySelector('.home-season-icon');
+    const eyebrowName = eyebrowBtn.querySelector('.home-season-name');
+    if (eyebrowIcon) eyebrowIcon.innerHTML = renderSeasonVectorIcon(season.id, 18);
+    if (eyebrowName) eyebrowName.textContent = season.shortLabel;
+    eyebrowBtn.setAttribute('aria-label', `Đổi giao diện theo mùa. ${season.shortLabel}${isPreview ? ' (xem thử)' : ''}`);
   }
 
   document.querySelectorAll('[data-capy-placement]').forEach(shell => refreshCapyAccessories(shell, season.id));
