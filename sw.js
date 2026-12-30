@@ -1,5 +1,5 @@
 // HiNo English — Offline-Capable PWA Service Worker (v124)
-const CACHE_NAME = 'hino-english-pwa-v226';
+const CACHE_NAME = 'hino-english-pwa-v227';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,7 +10,7 @@ const APP_SHELL = [
   './assets/big-update/quest-chest-3d.webp?v=fix-226',
   './vendor/lucide.min.js',
   './css/styles.css?v=fix-226',
-  './css/home.css?v=fix-226',
+  './css/home.css?v=fix-227',
   './css/exercises-mobile.css?v=fix-226',
   './js/app.js?v=fix-226',
   './js/big-update-kit.js?v=fix-226',

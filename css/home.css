@@ -12581,9 +12581,16 @@ header.hino-unified-header #header-account-btn #header-account-label {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  animation: none;
-  transform: none;
   z-index: 2;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell:not(.is-showing-user-avatar) {
+  --idle-rise: -8px;
+  animation: hino-hero-idle 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .capy-stage-shell.is-showing-user-avatar {
+  animation: hino-avt-idle-float 5.2s ease-in-out infinite;
+  will-change: transform;
 }
 #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img#hero-capy-parallax.hero-mascot-img,
 #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img#hero-capy-parallax.hero-mascot-img.is-user-avatar-mode,
@@ -12600,8 +12607,6 @@ header.hino-unified-header #header-account-btn #header-account-label {
   margin: 0;
   object-fit: contain;
   object-position: center center;
-  transform: none;
-  animation: none;
 }
 #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open #owl-mascot-btn img#hero-capy-parallax.hero-mascot-img.is-user-avatar-mode,
 #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open .mascot-capy-photo.is-user-avatar-mode {
