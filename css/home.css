@@ -14733,3 +14733,44 @@ html[data-theme="dark"] .v190-ch-pill:not(.is-done):not(.is-cur) {
   border-color: rgba(148, 163, 184, 0.35) !important;
   color: #e2e8f0 !important;
 }
+
+/* ============================================================================
+   V201 GLOBAL BUTTON & ACTIONBAR VERTICAL-ALIGNMENT LOCK (KILL LEGACY MARGIN LEAKS)
+   ============================================================================ */
+.hino-wm-actionbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 10px 14px !important;
+}
+.hino-wm-action-info {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 !important;
+}
+/* Override legacy .home-cta { margin-top: 20px / 14px } so CTA sits dead-center! */
+.hino-world-map-card .hino-wm-go-btn,
+button.btn-launch.home-cta.hino-wm-go-btn,
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .day-ticket .btn-launch.home-cta,
+#bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .day-ticket .btn-drill.hero-quick-btn,
+.hino-v190-realm-deck .v190-rd-cta,
+.hino-v190-realm-deck .hino-v58-ftab,
+.hino-v190-realm-deck .v190-ch-pill {
+  margin: 0 !important;
+  align-self: center !important;
+}
+.hino-world-map-card .hino-wm-go-btn,
+button.btn-launch.home-cta.hino-wm-go-btn {
+  min-height: 42px !important;
+  padding: 10px 22px !important;
+}
+@media (max-width: 640px) {
+  .hino-world-map-card .hino-wm-go-btn,
+  button.btn-launch.home-cta.hino-wm-go-btn,
+  .hino-v190-realm-deck .v190-rd-cta {
+    align-self: stretch !important;
+    width: 100% !important;
+  }
+}
