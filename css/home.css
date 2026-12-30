@@ -15023,17 +15023,30 @@ html[data-theme="dark"] .home-progress .vault-card {
   border-color: rgba(71, 85, 105, 0.6) !important;
 }
 
-/* 3) Mobile Giao tiếp card: prevent medallion icon from overlapping "Đã xong" / "NGÀY 03" */
-@media (max-width: 680px) {
-  .comm-card.comm-card-v2 .comm-card-head,
-  .comm-card.comm-card-v2 .comm-top-row {
-    gap: 10px !important;
-    flex-wrap: wrap !important;
+/* 3) Mobile Giao tiếp card (v212): single-row banner top + dedicated bottom clearance so medallion NEVER overlaps "Đã xong" / "NGÀY 03" */
+@media (max-width: 768px) {
+  .comm-card.comm-card-v95 .comm-v95-banner {
+    height: auto !important;
+    min-height: 82px !important;
+    padding: 12px 13px 34px !important;
+    border-radius: 0 !important;
   }
-  .comm-card.comm-card-v2 .comm-icon-badge,
-  .comm-card.comm-card-v2 .comm-medallion,
-  .comm-card.comm-card-v2 .comm-hero-ico {
-    position: static !important;
-    margin-top: 4px !important;
+  .comm-card.comm-card-v95 .comm-v95-banner-top {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+  }
+  .comm-card.comm-card-v95 .comm-v95-banner-right {
+    display: inline-flex !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+  .comm-card.comm-card-v95 .comm-v95-medallion-row {
+    margin-top: -26px !important;
+    padding: 0 14px !important;
   }
 }

@@ -832,13 +832,47 @@
     gap: 10px !important;
   }
   body[data-screen="comm"] .comm-v95-banner {
-    padding: 12px 11px !important;
-    border-radius: 14px !important;
+    height: auto !important;
+    min-height: 82px !important;
+    padding: 12px 13px 34px !important;
+    border-radius: 0 !important;
   }
   body[data-screen="comm"] .comm-v95-banner-top {
-    flex-direction: column !important;
-    align-items: flex-start !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
     gap: 6px !important;
+  }
+  body[data-screen="comm"] .comm-v95-banner-right {
+    display: inline-flex !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+  body[data-screen="comm"] .comm-v95-cat-pill,
+  body[data-screen="comm"] .comm-v95-done-pill {
+    white-space: nowrap !important;
+    font-size: 11px !important;
+    padding: 4px 9px !important;
+    flex-shrink: 0 !important;
+  }
+  body[data-screen="comm"] .comm-v114-day-num {
+    font-size: 22px !important;
+  }
+  body[data-screen="comm"] .comm-v95-medallion-row {
+    margin-top: -26px !important;
+    padding: 0 14px !important;
+  }
+  body[data-screen="comm"] .comm-card.comm-card-v95 .comm-v95-medallion {
+    width: 50px !important;
+    height: 50px !important;
+    border-radius: 15px !important;
+  }
+  body[data-screen="comm"] .comm-card.comm-card-v95 .comm-v95-body {
+    margin-top: -24px !important;
+    padding-top: 34px !important;
   }
   body[data-screen="comm"] .toolbar-row {
     flex-direction: column !important;

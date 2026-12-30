@@ -31,38 +31,79 @@ export function setAppVolume(vol) {
 }
 
 let idleSuspendTimer = null;
-function clearIdleSuspendTimer() {
-  if (idleSuspendTimer) {
-    clearTimeout(idleSuspendTimer);
-    idleSuspendTimer = null;
-  }
+let idleCloseTimer = null;
+let activeSfxCount = 0;
+
+function clearIdleAudioTimers() {
+  if (idleSuspendTimer) { clearTimeout(idleSuspendTimer); idleSuspendTimer = null; }
+  if (idleCloseTimer) { clearTimeout(idleCloseTimer); idleCloseTimer = null; }
 }
-function scheduleAudioCtxIdleSuspend(delayMs = 2500) {
-  clearIdleSuspendTimer();
+
+function scheduleAudioCtxIdleSuspend(suspendDelayMs = 700, closeDelayMs = 2800) {
+  clearIdleAudioTimers();
   idleSuspendTimer = setTimeout(() => {
     idleSuspendTimer = null;
-    if (activeAudioSource) return;
+    if (activeAudioSource || activeSfxCount > 0) return;
     if (audioCtx && audioCtx.state === 'running') {
       audioCtx.suspend().catch(() => {});
     }
-  }, delayMs);
+  }, suspendDelayMs);
+  idleCloseTimer = setTimeout(() => {
+    idleCloseTimer = null;
+    if (activeAudioSource || activeSfxCount > 0) return;
+    if (audioCtx && audioCtx.state !== 'closed') {
+      const toClose = audioCtx;
+      audioCtx = null;
+      toClose.close().catch(() => {});
+    }
+  }, closeDelayMs);
 }
 
-function getCtx() {
+// v212: Decode WAV -> AudioBuffer using OfflineAudioContext so background prefetch / cache decode NEVER opens hardware speakers!
+async function decodeWavWithoutHardware(arrayBuf) {
+  const OfflineCls = typeof window !== 'undefined' && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
+  if (OfflineCls) {
+    try {
+      const offCtx = new OfflineCls(1, 1, 24000);
+      return await offCtx.decodeAudioData(arrayBuf);
+    } catch (_) {}
+  }
+  const ctx = getCtx({ autoResume: false });
+  if (!ctx) return null;
+  const decoded = await ctx.decodeAudioData(arrayBuf);
+  scheduleAudioCtxIdleSuspend(500, 2000);
+  return decoded;
+}
+
+function getCtx({ autoResume = true } = {}) {
   if (typeof window === 'undefined') return null;
-  clearIdleSuspendTimer();
+  clearIdleAudioTimers();
+  if (audioCtx && audioCtx.state === 'closed') {
+    audioCtx = null;
+  }
   if (!audioCtx) {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (AudioContextClass) audioCtx = new AudioContextClass();
   }
-  if (audioCtx && audioCtx.state === 'suspended') {
+  if (autoResume && audioCtx && audioCtx.state === 'suspended') {
     audioCtx.resume().catch(() => {});
   }
   return audioCtx;
 }
 
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !activeAudioSource && activeSfxCount === 0 && audioCtx && audioCtx.state !== 'closed') {
+      clearIdleAudioTimers();
+      const toClose = audioCtx;
+      audioCtx = null;
+      toClose.close().catch(() => {});
+    }
+  });
+}
+
 export function playSound(type, enabled = true) {
-  if (!enabled) return;
+  if (!enabled || sfxVolume <= 0.01) return;
   const ctx = getCtx();
   if (!ctx) return;
 
@@ -103,9 +144,13 @@ function playTone(ctx, freq, startTime, duration, wave, gainVal) {
 
   osc.connect(gain);
   gain.connect(ctx.destination);
+  activeSfxCount++;
   osc.onended = () => {
+    activeSfxCount = Math.max(0, activeSfxCount - 1);
     try { osc.disconnect(); gain.disconnect(); } catch (__e) {}
-    scheduleAudioCtxIdleSuspend(2200);
+    if (activeSfxCount === 0 && !activeAudioSource) {
+      scheduleAudioCtxIdleSuspend(700, 2600);
+    }
   };
   osc.start(startTime);
   osc.stop(startTime + duration + 0.02);
@@ -119,10 +164,8 @@ const GEMINI_TTS_MODEL_CACHE_KEY = 'dest_b1_gemini_tts_model_v2';
 const GEMINI_TTS_LIVE_CACHE_KEY = 'dest_b1_gemini_tts_live_models_v1';
 const GEMINI_TTS_LIVE_TTL_MS = 6 * 60 * 60 * 1000; // Refresh live model list every 6h or immediately on 404
 export const GEMINI_TTS_MODELS = [
-  'gemini-3.8-flash-tts',
-  'gemini-3.8-flash-lite-tts',
-  'gemini-2.5-pro-preview-tts',
-  'gemini-2.5-flash-preview-tts'
+  'gemini-2.5-flash-preview-tts',
+  'gemini-2.5-pro-preview-tts'
 ];
 const PRIMARY_TTS_MODEL = GEMINI_TTS_MODELS[0];
 let liveTtsModels = [];
@@ -139,10 +182,10 @@ export function scoreTtsModelId(modelId = '') {
   let score = major * 1000 + minor * 100;
   // Prefer stable GA over preview/exp
   if (!/preview|exp/.test(id)) score += 40;
-  // Within the same generation: pro > flash > flash-lite
-  if (/-pro/.test(id)) score += 25;
-  else if (/-flash-lite/.test(id)) score += 10;
-  else if (/-flash/.test(id)) score += 20;
+  // v212: Prefer Flash TTS over Pro TTS (fast latency + much higher free-tier quota)
+  if (/-flash(?:-|$)/.test(id) && !/-flash-lite(?:-|$)/.test(id)) score += 28;
+  else if (/-flash-lite(?:-|$)/.test(id)) score += 22;
+  else if (/-pro(?:-|$)/.test(id)) score += 12;
   return score;
 }
 
@@ -235,8 +278,39 @@ const MAX_RAM_CLIPS = 120;
 const ramAudioBufferCache = new Map(); // cacheKey -> AudioBuffer (true 0ms playback)
 const inflightAiFetches = new Map();   // cacheKey -> Promise<AudioBuffer|null>
 const modelCooldownUntil = new Map();  // modelId -> timestamp ms
+const modelFailStreak = new Map();     // modelId -> consecutive 429 count
+let lastAiTtsError = { status: 0, reason: '', isQuota: false, modelId: '', at: 0 };
+let ttsFallbackMutedUntil = 0;
 let activePrefetchCount = 0;
 let aiTtsDbPromise = null;
+
+export function getLastAiTtsError() {
+  return { ...lastAiTtsError };
+}
+
+export function muteAiTtsFallbackNotice(durationMs = 10 * 60 * 1000) {
+  ttsFallbackMutedUntil = Date.now() + Math.max(15000, Number(durationMs) || 600000);
+}
+
+function formatTtsApiError(status, apiMsg = '') {
+  const cleanMsg = String(apiMsg || '').trim();
+  if (status === 429) {
+    return { status: 429, isQuota: true, reason: 'Google giới hạn lượt giọng AI (429)' };
+  }
+  if (status === 403 || status === 401) {
+    return { status, isQuota: false, reason: `API Key bị từ chối (${status}) — kiểm tra lại key trong Cài đặt` };
+  }
+  if (status === 400) {
+    return { status: 400, isQuota: false, reason: cleanMsg ? `Yêu cầu không hợp lệ (400): ${cleanMsg.slice(0, 70)}` : 'API Key hoặc yêu cầu không hợp lệ (400)' };
+  }
+  if (status === 404) {
+    return { status: 404, isQuota: false, reason: 'Model giọng AI đang bảo trì (404)' };
+  }
+  if (status >= 500) {
+    return { status, isQuota: false, reason: `Máy chủ giọng AI Google tạm bận (${status})` };
+  }
+  return { status: status || 0, isQuota: false, reason: cleanMsg || 'Mạng chậm hoặc quá thời gian kết nối giọng AI' };
+}
 
 function getSavedGeminiApiKey() {
   try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (_) { return ''; }
@@ -461,16 +535,27 @@ function parseSampleRateFromMime(mimeType) {
   return Number.isFinite(n) && n >= 8000 && n <= 96000 ? n : 24000;
 }
 
-async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500 } = {}) {
+async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500, forceFresh = false } = {}) {
   const apiKey = getSavedGeminiApiKey();
-  if (!apiKey) return null;
+  if (!apiKey) {
+    lastAiTtsError = { status: 0, isQuota: false, reason: 'Chưa nhập Gemini API Key', modelId: '', at: Date.now() };
+    return null;
+  }
 
   // Always resolve & lock the highest live TTS model in real time from Google API
-  const liveList = await syncRealtimeTtsModels(apiKey);
+  const liveList = await syncRealtimeTtsModels(apiKey, { force: forceFresh });
   const now = Date.now();
-  const orderedModels = [...new Set([...(liveList || []), ...GEMINI_TTS_MODELS])];
-  const candidates = orderedModels.filter(m => (modelCooldownUntil.get(m) || 0) <= now);
-  if (!candidates.length) return null;
+  const orderedModels = [...new Set([...(liveList || []), ...GEMINI_TTS_MODELS])]
+    .filter(m => !/gemini-3\.8/i.test(m));
+  const candidates = forceFresh
+    ? orderedModels
+    : orderedModels.filter(m => (modelCooldownUntil.get(m) || 0) <= now);
+  if (!candidates.length) {
+    if (!lastAiTtsError.reason) {
+      lastAiTtsError = { status: 429, isQuota: true, reason: 'Giọng AI đang tạm nghỉ do giới hạn lượt (429)', modelId: '', at: now };
+    }
+    return null;
+  }
 
   const body = {
     contents: [{
@@ -503,14 +588,26 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500 } = {}) {
       if (timer) clearTimeout(timer);
 
       if (!res.ok) {
+        let apiMsg = '';
+        try {
+          const errJson = await res.json();
+          apiMsg = String(errJson?.error?.message || '').trim();
+        } catch (_) {}
+        const errInfo = formatTtsApiError(res.status, apiMsg);
+        lastAiTtsError = { ...errInfo, modelId, at: Date.now() };
         if (res.status === 404) {
-          // Model retired/unavailable on this key -> cool down 10 min & refresh live model list immediately
-          modelCooldownUntil.set(modelId, Date.now() + 600000);
+          // Model retired/unavailable on this key -> skip 24h & refresh live model list
+          modelCooldownUntil.set(modelId, Date.now() + 24 * 60 * 60 * 1000);
           syncRealtimeTtsModels(apiKey, { force: true }).catch(() => {});
         } else if (res.status === 429) {
-          modelCooldownUntil.set(modelId, Date.now() + 45000);
+          const streak = (modelFailStreak.get(modelId) || 0) + 1;
+          modelFailStreak.set(modelId, streak);
+          const cdMs = streak === 1 ? 65000 : (streak === 2 ? 300000 : 900000);
+          modelCooldownUntil.set(modelId, Date.now() + cdMs);
+        } else if (res.status === 401 || res.status === 403 || res.status === 400) {
+          modelCooldownUntil.set(modelId, Date.now() + 10 * 60 * 1000);
         } else {
-          modelCooldownUntil.set(modelId, Date.now() + 15000);
+          modelCooldownUntil.set(modelId, Date.now() + 20000);
         }
         continue;
       }
@@ -519,7 +616,8 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500 } = {}) {
       const parts = data?.candidates?.[0]?.content?.parts || [];
       const audioPart = parts.find(p => p?.inlineData?.data);
       if (!audioPart?.inlineData?.data) {
-        modelCooldownUntil.set(modelId, Date.now() + 8000);
+        lastAiTtsError = { status: 200, isQuota: false, reason: 'Model AI không trả về dữ liệu âm thanh', modelId, at: Date.now() };
+        modelCooldownUntil.set(modelId, Date.now() + 12000);
         continue;
       }
 
@@ -535,11 +633,22 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500 } = {}) {
         wavBuf = pcm16ToWavArrayBuffer(rawBytes, sr, 1);
       }
 
+      modelFailStreak.delete(modelId);
+      modelCooldownUntil.delete(modelId);
+      lastAiTtsError = { status: 0, reason: '', isQuota: false, modelId, at: 0 };
       try { localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, modelId); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
       return { wavBuf, modelId };
-    } catch (_) {
+    } catch (err) {
       if (timer) clearTimeout(timer);
-      modelCooldownUntil.set(modelId, Date.now() + 10000);
+      const isAbort = err && err.name === 'AbortError';
+      lastAiTtsError = {
+        status: 0,
+        isQuota: false,
+        reason: isAbort ? 'Quá thời gian chờ giọng AI (mạng chậm)' : 'Lỗi kết nối mạng tới giọng AI',
+        modelId,
+        at: Date.now()
+      };
+      modelCooldownUntil.set(modelId, Date.now() + 15000);
     }
   }
   return null;
@@ -557,11 +666,8 @@ async function upgradeClipInBackgroundIfHigherModel(key, preparedText, existingR
       if (!shouldReplaceCachedClip(existingRec, fetched.modelId)) return;
       const saved = await idbPutClipPermanent(key, fetched.wavBuf.slice(0), fetched.modelId);
       if (saved) {
-        const ctx = getCtx();
-        if (ctx) {
-          const decoded = await ctx.decodeAudioData(fetched.wavBuf.slice(0));
-          putRamCache(key, decoded);
-        }
+        const decoded = await decodeWavWithoutHardware(fetched.wavBuf.slice(0));
+        if (decoded) putRamCache(key, decoded);
       }
     } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
   })();
@@ -575,15 +681,14 @@ async function resolveAiAudioBuffer(preparedText, { isPrefetch = false } = {}) {
   if (inflightAiFetches.has(key)) return inflightAiFetches.get(key);
 
   const p = (async () => {
-    const ctx = getCtx();
-    if (!ctx) return null;
+    if (typeof window === 'undefined') return null;
 
     // 1. ALWAYS check permanent IndexedDB storage FIRST (works forever, even without calling API or offline!)
     const cachedRec = await idbGetClip(key);
     if (cachedRec?.wav && cachedRec.wav.byteLength > 44) {
       try {
-        const decoded = await ctx.decodeAudioData(cachedRec.wav.slice(0));
-        putRamCache(key, decoded);
+        const decoded = await decodeWavWithoutHardware(cachedRec.wav.slice(0));
+        if (decoded) putRamCache(key, decoded);
         // If a strictly higher live model is now available, silently upgrade & purge old model's clip
         if (!isPrefetch && getSavedGeminiApiKey()) {
           const highestModel = getSavedTtsModel();
@@ -603,8 +708,8 @@ async function resolveAiAudioBuffer(preparedText, { isPrefetch = false } = {}) {
       const fetched = await fetchGeminiAiTtsWav(preparedText, { timeoutMs: isPrefetch ? 8000 : 6500 });
       if (!fetched?.wavBuf) return null;
       await idbPutClipPermanent(key, fetched.wavBuf.slice(0), fetched.modelId);
-      const decoded = await ctx.decodeAudioData(fetched.wavBuf.slice(0));
-      putRamCache(key, decoded);
+      const decoded = await decodeWavWithoutHardware(fetched.wavBuf.slice(0));
+      if (decoded) putRamCache(key, decoded);
       return decoded;
     } catch (_) {
       return null;
@@ -778,9 +883,51 @@ export function saveTtsModel(modelId = PRIMARY_TTS_MODEL) {
 
 export function resetAiTtsCooldown() {
   modelCooldownUntil.clear();
+  modelFailStreak.clear();
+  ttsFallbackMutedUntil = 0;
+  lastAiTtsError = { status: 0, reason: '', isQuota: false, modelId: '', at: 0 };
   if (getSavedGeminiApiKey()) {
     syncRealtimeTtsModels(null, { force: true }).catch(() => {});
   }
+}
+
+export async function reactivateAiTts(rawText = '', rate = ENGLISH_SPEECH_RATE) {
+  const apiKey = getSavedGeminiApiKey();
+  if (!apiKey) {
+    return { ok: false, status: 0, isQuota: false, reason: 'Chưa nhập Gemini API Key trong Cài đặt' };
+  }
+  modelCooldownUntil.clear();
+  modelFailStreak.clear();
+  ttsFallbackMutedUntil = 0;
+  const prepared = verifyAndPrepareEnglishSpeech(rawText || 'Hello');
+  try {
+    const ctx = getCtx();
+    if (ctx && ctx.state === 'suspended') await ctx.resume().catch(() => {});
+  } catch (_) {}
+  const fetched = await fetchGeminiAiTtsWav(prepared, { timeoutMs: 9000, forceFresh: true });
+  if (!fetched?.wavBuf) {
+    // Mute the floating pill for 10 minutes so it NEVER loops endlessly!
+    muteAiTtsFallbackNotice(10 * 60 * 1000);
+    return {
+      ok: false,
+      status: lastAiTtsError.status || 0,
+      isQuota: !!lastAiTtsError.isQuota,
+      reason: lastAiTtsError.reason || 'Không thể kết nối giọng AI lúc này'
+    };
+  }
+  const key = makeAiClipKey(prepared);
+  await idbPutClipPermanent(key, fetched.wavBuf.slice(0), fetched.modelId).catch(() => {});
+  try {
+    const ctx = getCtx();
+    if (ctx) {
+      const decoded = await ctx.decodeAudioData(fetched.wavBuf.slice(0));
+      putRamCache(key, decoded);
+      stopSpeaking();
+      const mySeq = speechSeq;
+      playDecodedAiBuffer(decoded, rate, mySeq, null);
+    }
+  } catch (_) {}
+  return { ok: true, modelId: fetched.modelId };
 }
 
 // Background warm-sync highest live TTS model + lock permanent browser storage + purge any lower-model duplicates
@@ -799,6 +946,11 @@ export function prefetchEnglishSpeech(rawText = '') {
   const prepared = verifyAndPrepareEnglishSpeech(rawText);
   if (!prepared || prepared.length > 260) return;
   if (!getSavedGeminiApiKey()) return;
+  // v212: Skip background prefetch if any TTS model is currently rate-limited / cooling down
+  const now = Date.now();
+  for (const until of modelCooldownUntil.values()) {
+    if (until > now) return;
+  }
   const key = makeAiClipKey(prepared);
   if (ramAudioBufferCache.has(key) || inflightAiFetches.has(key)) return;
   resolveAiAudioBuffer(prepared, { isPrefetch: true }).catch(() => {});
@@ -879,6 +1031,9 @@ function stopOwnAudioOnly() {
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try { window.speechSynthesis.cancel(); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
   }
+  if (!activeAudioSource && activeSfxCount === 0 && audioCtx) {
+    scheduleAudioCtxIdleSuspend(600, 2200);
+  }
 }
 
 if (typeof window !== 'undefined') {
@@ -925,7 +1080,7 @@ function playDecodedAiBuffer(audioBuffer, rate, mySeq, onEnded) {
       settled = true;
       if (activeAudioSource === src) activeAudioSource = null;
       try { src.disconnect(); gainNode.disconnect(); } catch (__e) {}
-      scheduleAudioCtxIdleSuspend(2500);
+      scheduleAudioCtxIdleSuspend(700, 2600);
       if (mySeq !== speechSeq) return;
       onEnded?.();
     };
@@ -1034,6 +1189,9 @@ function runBrowserFallbackUtterance(preparedText, rate, mySeq, useLocalSystemOn
 }
 
 function speakBrowserFallback(preparedText, rate, mySeq, onEnded) {
+  if (!activeAudioSource && activeSfxCount === 0 && audioCtx) {
+    scheduleAudioCtxIdleSuspend(300, 1200);
+  }
   if (typeof window === 'undefined' || !('speechSynthesis' in window) || voiceVolume <= 0.005) {
     onEnded?.();
     return;
@@ -1081,11 +1239,22 @@ async function speakImmediate(preparedText, rate, mySeq, onEnded) {
   // PRIORITY 2 (Online Neural Male) -> PRIORITY 3 LOWEST (Local System Male)
   if (mySeq !== speechSeq) return;
   if (typeof window !== 'undefined' && getSavedGeminiApiKey()) {
-    try {
-      window.dispatchEvent(new CustomEvent('hino:tts-fallback', {
-        detail: { text: preparedText, rate }
-      }));
-    } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
+    const now = Date.now();
+    if (now >= ttsFallbackMutedUntil) {
+      // Throttle so the fallback pill never spams every single word (2 min normal, 10 min on 429 quota)
+      ttsFallbackMutedUntil = now + (lastAiTtsError.isQuota ? 10 * 60 * 1000 : 2 * 60 * 1000);
+      try {
+        window.dispatchEvent(new CustomEvent('hino:tts-fallback', {
+          detail: {
+            text: preparedText,
+            rate,
+            status: lastAiTtsError.status || 0,
+            isQuota: !!lastAiTtsError.isQuota,
+            reason: lastAiTtsError.reason || ''
+          }
+        }));
+      } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
+    }
   }
   speakBrowserFallback(preparedText, rate, mySeq, onEnded);
 }
@@ -1094,8 +1263,14 @@ export function speakEnglish(text, rate = ENGLISH_SPEECH_RATE, opts = {}) {
   if (!text) return Promise.resolve();
   const preparedText = verifyAndPrepareEnglishSpeech(text, opts);
   if (!preparedText || voiceVolume <= 0.005) return Promise.resolve();
-  // v172: Unlock WebAudio synchronously inside user gesture (critical for iOS Safari & Zalo in-app browser)
-  try { const ctx = getCtx(); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
+  // v212: Only unlock WebAudio synchronously if API key is set (AI TTS will use WebAudio) and always schedule idle close so hardware never hisses
+  try {
+    if (getSavedGeminiApiKey()) {
+      const ctx = getCtx();
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      scheduleAudioCtxIdleSuspend(1500, 4000);
+    }
+  } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
   stopSpeaking();
   const mySeq = speechSeq;
   return new Promise(resolve => {

@@ -5935,9 +5935,11 @@ html[data-theme="dark"] .fc-v189-badge {
 html[data-theme="dark"] .fc-srs-ring {
   background: conic-gradient(from 0deg, #38bdf8 0%, #a855f7 var(--srs-pct, 20%), #334155 var(--srs-pct, 20%) 100%) !important;
 }
-html[data-theme="dark"] .fc-srs-ring::after,
-html[data-theme="dark"] .fc-srs-ring > span {
+html[data-theme="dark"] .fc-srs-ring::before {
   background: #0f172a !important;
+}
+html[data-theme="dark"] .fc-srs-ring > span {
+  background: transparent !important;
   color: #f8fafc !important;
 }
 html[data-theme="dark"] .fc-srs-ring-wrap small {
