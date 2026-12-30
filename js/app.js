@@ -14,11 +14,11 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation
-} from './ai-coach.js?v=fix-207';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel } from './sound-fx.js?v=fix-207';
+} from './ai-coach.js?v=fix-208';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel, resetAiTtsCooldown } from './sound-fx.js?v=fix-208';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-207';
-import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-207';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories } from './living-world.js?v=fix-208';
+import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-208';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
   getSavedAccountSession, normalizeUsername, validateUsername, validatePassword,
@@ -26,8 +26,8 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-207';
-import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-207';
+} from './cloud-auth.js?v=fix-208';
+import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-208';
 import {
   resolveCardUnitBucket,
   selectSmart5mPool,
@@ -38,8 +38,8 @@ import {
   buildWeakWordsQuizletTsv,
   triggerExerciseHaptic,
   shouldShowBackupReminderToast
-} from './big-update-kit.js?v=fix-207';
-import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-207';
+} from './big-update-kit.js?v=fix-208';
+import { bindPdfBoxAutoFitCore, renderCurrentPdfCanvasCore, renderPdfStudyView } from './pdf-viewer.js?v=fix-208';
 import {
   REVIEW_STAGES,
   compareSpeechOrDictation,
@@ -47,8 +47,8 @@ import {
   buildMiniB1Exam,
   gradeMiniB1Exam,
   computePaceForecast
-} from './big-update-modes.js?v=fix-207';
-import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-207';
+} from './big-update-modes.js?v=fix-208';
+import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-208';
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
 const GUEST_CLAIMED_KEY = 'destination_b1_guest_claimed_v1';
@@ -191,7 +191,7 @@ const ui = {
   tab: 'path',
   owlQuoteIdx: 0,
   birthdayQuoteIdx: 0,
-  heroCapySrc: 'assets/capy-idle/08-hoc-bai.webp?v=fix-207',
+  heroCapySrc: 'assets/capy-idle/08-hoc-bai.webp?v=fix-208',
   // Path
   pathFilter: 'all',
   pathChapterOpen: new Map(),
@@ -1056,7 +1056,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const lv = i + 1;
       const isCurrent = lv === curRankNow.level;
       const isUnlocked = curXpNum >= rk.min;
-      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-207';
+      const src = (typeof RANK_3D_ASSETS !== 'undefined' && RANK_3D_ASSETS[lv]) ? RANK_3D_ASSETS[lv] : 'assets/ranks/rank-trophy.webp?v=fix-208';
       return renderStageCard({
         src,
         alt: rk.title,
@@ -1076,7 +1076,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgeStageItems = [...unlockedBadges, ...lockedBadges].map(b => {
       const isOwn = unlockedSet.has(b.id);
       return renderStageCard({
-        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-207',
+        src: b.img || 'assets/ranks/rank-trophy.webp?v=fix-208',
         alt: b.name || '',
         kicker: b.tier || 'Thành tựu',
         title: b.name || b.title || b.id,
@@ -1111,7 +1111,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
       const isCurrent = t.id === streakTierNow.id;
       const isUnlocked = bestStreakNum >= t.min;
       return renderStageCard({
-        src: `assets/streaks/${t.id}.webp?v=fix-207`,
+        src: `assets/streaks/${t.id}.webp?v=fix-208`,
         alt: t.name,
         kicker: t.badge,
         title: t.name,
@@ -1136,7 +1136,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
     const badgesListHtml = unlockedBadges.length
       ? unlockedBadges.map(b => `
           <div class="auth-badge-item is-unlocked">
-            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-207'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+            <div class="auth-badge-ico is-real-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-208'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
             <div class="auth-badge-copy">
               <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
               <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Thành tựu học tập HiNo English')}</div>
@@ -1151,7 +1151,7 @@ function renderAccountAuthModal({ prefillUsername = '' } = {}) {
            <div class="auth-badge-list is-locked-list">
              ${lockedBadges.map(b => `
                <div class="auth-badge-item is-locked">
-                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-207'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
+                 <div class="auth-badge-ico is-real-medal is-locked-medal"><img src="${b.img || 'assets/ranks/rank-trophy.webp?v=fix-208'}" alt="${escapeHtml(b.name || '')}" loading="lazy" decoding="async" /></div>
                  <div class="auth-badge-copy">
                    <div class="auth-badge-name">${escapeHtml(b.name || b.title || b.id)}</div>
                    <div class="auth-badge-desc">${escapeHtml(b.desc || b.requirement || 'Tiếp tục học để mở khóa')}</div>
@@ -1967,11 +1967,11 @@ async function runAiTipSuggestion(kind, force = false, targetPos = '') {
       const posCount = res?.posList?.length || 0;
       const posLabel = posCount === 1 ? ` (${POS_LABEL_VI[res.posList[0].pos] || res.posList[0].pos})` : '';
       if (res?.source === 'error' || !senseCount) {
-        statusEl.textContent = `⚠️ Không gọi được Gemini (${res?.error || 'kiểm tra API Key / Model trong ⚙️ Cài đặt'}).`;
+        statusEl.innerHTML = `<span class="hino-ai-fallback-inline">⚠️ Đang dùng dự phòng (${escapeHtml(res?.error || 'chưa gọi được Gemini')}) <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-tip="${escapeHtml(kind)}">🧠 Gọi lại não AI</button></span>`;
         statusEl.style.color = '#dc2626';
-      } else if (res?.source === 'dict') {
-        statusEl.textContent = `Gợi ý ${senseCount} nghĩa · ${posCount} từ loại${posLabel}${senseCount > 1 ? '. Bỏ chọn nghĩa bạn không muốn lưu.' : '.'}`;
-        statusEl.style.color = 'var(--green-text)';
+      } else if (res?.source === 'dict' || res?.source === 'offline') {
+        statusEl.innerHTML = `<span class="hino-ai-fallback-inline">⚠️ Đang dùng từ điển dự phòng (${senseCount} nghĩa · ${posCount} từ loại${escapeHtml(posLabel)}) <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-tip="${escapeHtml(kind)}">🧠 Gọi lại não AI</button></span>`;
+        statusEl.style.color = '#b45309';
       } else {
         statusEl.textContent = kind === 'nw' && senseCount
           ? `✨ AI gợi ý ${senseCount} nghĩa · ${posCount} từ loại${posLabel}${senseCount > 1 ? '. Bỏ chọn nghĩa bạn không muốn lưu.' : '.'}`
@@ -2026,8 +2026,13 @@ async function runRegenerateTipOnly(kind) {
       if (!st.tipHistory.includes(res.tip)) st.tipHistory.push(res.tip);
       flashFilledField(tipEl);
       if (statusEl) {
-        statusEl.textContent = `✨ Đã đổi mẹo khác (#${st.tipHistory.length})!`;
-        statusEl.style.color = 'var(--green-text)';
+        if (res?.source === 'offline' || res?.source === 'error') {
+          statusEl.innerHTML = `<span class="hino-ai-fallback-inline">⚠️ Đang dùng mẹo dự phòng (chưa gọi được AI) <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-tip-only="${escapeHtml(kind)}">🧠 Gọi lại não AI</button></span>`;
+          statusEl.style.color = '#b45309';
+        } else {
+          statusEl.textContent = `✨ Đã đổi mẹo khác (#${st.tipHistory.length})!`;
+          statusEl.style.color = 'var(--green-text)';
+        }
       }
     }
   } finally {
@@ -2561,16 +2566,16 @@ const TAB_CAPY_MOOD = {
 };
 
 const CAPY_GALLERY = [
-  'assets/capy-idle/01-uong-nuoc.webp?v=fix-207',
-  'assets/capy-idle/02-an-ga.webp?v=fix-207',
-  'assets/capy-idle/03-nang-ly.webp?v=fix-207',
-  'assets/capy-idle/04-lap-lanh.webp?v=fix-207',
-  'assets/capy-idle/05-ve.webp?v=fix-207',
-  'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-207',
-  'assets/capy-idle/07-lam-banh.webp?v=fix-207',
-  'assets/capy-idle/08-hoc-bai.webp?v=fix-207',
-  'assets/capy-idle/09-laptop-va-ly.webp?v=fix-207',
-  'assets/capy-idle/10-chup-anh.webp?v=fix-207'
+  'assets/capy-idle/01-uong-nuoc.webp?v=fix-208',
+  'assets/capy-idle/02-an-ga.webp?v=fix-208',
+  'assets/capy-idle/03-nang-ly.webp?v=fix-208',
+  'assets/capy-idle/04-lap-lanh.webp?v=fix-208',
+  'assets/capy-idle/05-ve.webp?v=fix-208',
+  'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-208',
+  'assets/capy-idle/07-lam-banh.webp?v=fix-208',
+  'assets/capy-idle/08-hoc-bai.webp?v=fix-208',
+  'assets/capy-idle/09-laptop-va-ly.webp?v=fix-208',
+  'assets/capy-idle/10-chup-anh.webp?v=fix-208'
 ];
 
 let heroCapyTimerId = null;
@@ -2923,7 +2928,7 @@ function renderDailyQuestsCard() {
                   <span class="vault-medal-emblem" aria-hidden="true">
                     <span class="vault-medal-ribbon"></span>
                     <span class="vault-medal-coin">
-                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-207'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
+                      <img class="vault-medal-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-208'}" alt="${escapeHtml(st.name)}" loading="lazy" decoding="async" />
                     </span>
                     <span class="vault-medal-state">${statusIcon}</span>
                   </span>
@@ -2954,7 +2959,7 @@ function renderDailyQuestsCard() {
                 const statusTxt = isOwn ? '✅ Đã sở hữu' : isNext ? '🎁 Rương kế tiếp' : '🔒 Chưa mở';
                 return `
                   <div class="vault-row ${rowCls}">
-                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-207'}" alt="" loading="lazy" decoding="async" /></span>
+                    <span class="vault-row-ic is-3d"><img class="vault-row-3d-img" src="${st.img || 'assets/ranks/rank-trophy.webp?v=fix-208'}" alt="" loading="lazy" decoding="async" /></span>
                     <div class="vault-row-body">
                       <div class="vault-row-top">
                         <strong>#${idx + 1} ${escapeHtml(st.name)}</strong>
@@ -2974,7 +2979,7 @@ function renderDailyQuestsCard() {
         <div class="compact-daily-block">
           <button type="button" id="claim-daily-chest-btn" class="home-chest-mini ${canClaim ? 'is-ready' : ''} ${claimedToday ? 'is-claimed' : ''}" ${!canClaim ? 'disabled' : ''}>
             <span class="chest-mini-left">
-              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-207" alt="Rương Kho Báu 3D" /></span>
+              <span class="chest-mini-ic is-3d-chest" aria-hidden="true"><img src="assets/big-update/quest-chest-3d.webp?v=fix-208" alt="Rương Kho Báu 3D" /></span>
               <span>
                 <strong>Rương kho báu</strong>
                 <small>+50 XP &amp; 1 huy hiệu mới</small>
@@ -3108,20 +3113,20 @@ const SKILL_WM_SVGS = {
 };
 
 const RANK_3D_ASSETS = {
-  1: 'assets/ranks/ach-capy.webp?v=fix-207',
-  2: 'assets/ranks/rank-shield.webp?v=fix-207',
-  3: 'assets/ranks/rank-target.webp?v=fix-207',
-  4: 'assets/ranks/rank-flame.webp?v=fix-207',
-  5: 'assets/ranks/rank-bolt.webp?v=fix-207',
-  6: 'assets/ranks/rank-crown.webp?v=fix-207',
-  7: 'assets/ranks/ach-laurel.webp?v=fix-207',
-  8: 'assets/ranks/ach-grad.webp?v=fix-207',
-  9: 'assets/ranks/ach-gem.webp?v=fix-207',
-  10: 'assets/ranks/ach-rocket.webp?v=fix-207',
-  11: 'assets/ranks/rank-trophy.webp?v=fix-207',
-  12: 'assets/ranks/ach-star.webp?v=fix-207',
-  13: 'assets/ranks/ach-dragon.webp?v=fix-207',
-  14: 'assets/ranks/ach-capyking.webp?v=fix-207'
+  1: 'assets/ranks/ach-capy.webp?v=fix-208',
+  2: 'assets/ranks/rank-shield.webp?v=fix-208',
+  3: 'assets/ranks/rank-target.webp?v=fix-208',
+  4: 'assets/ranks/rank-flame.webp?v=fix-208',
+  5: 'assets/ranks/rank-bolt.webp?v=fix-208',
+  6: 'assets/ranks/rank-crown.webp?v=fix-208',
+  7: 'assets/ranks/ach-laurel.webp?v=fix-208',
+  8: 'assets/ranks/ach-grad.webp?v=fix-208',
+  9: 'assets/ranks/ach-gem.webp?v=fix-208',
+  10: 'assets/ranks/ach-rocket.webp?v=fix-208',
+  11: 'assets/ranks/rank-trophy.webp?v=fix-208',
+  12: 'assets/ranks/ach-star.webp?v=fix-208',
+  13: 'assets/ranks/ach-dragon.webp?v=fix-208',
+  14: 'assets/ranks/ach-capyking.webp?v=fix-208'
 };
 
 function renderHonorShieldSvg(level, isTarget = false) {
@@ -3706,12 +3711,12 @@ function renderSituations() {
   const needsRetryTurn = !sess.finished && !scenarioRuntime.loading && lastMsg?.role === 'user' && !!scenarioRuntime.errorMsg;
 
   const capyImg = scenarioRuntime.listening
-    ? 'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-207'
+    ? 'assets/capy-idle/06-deo-tai-nghe.webp?v=fix-208'
     : (scenarioRuntime.loading || scenarioRuntime.evaluating)
-      ? 'assets/capy-idle/08-hoc-bai.webp?v=fix-207'
+      ? 'assets/capy-idle/08-hoc-bai.webp?v=fix-208'
       : sess.finished
-        ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-207'
-        : 'assets/capy-idle/09-laptop-va-ly.webp?v=fix-207';
+        ? 'assets/capy-idle/04-lap-lanh.webp?v=fix-208'
+        : 'assets/capy-idle/09-laptop-va-ly.webp?v=fix-208';
 
   const capyStatusText = scenarioRuntime.listening
     ? '🎙️ Capy đang đeo tai nghe lắng nghe bạn...'
@@ -3850,11 +3855,18 @@ function renderSituations() {
               </div>` : ''}
           </div>
 
+          ${sess.offlineUsed && !scenarioRuntime.errorMsg ? `
+            <div class="hino-ai-fallback-bar">
+              <span>⚠️ Đang chạy kịch bản dự phòng (chưa dùng não AI).</span>
+              ${sess.finished
+                ? '<button type="button" class="hino-ai-reactivate-btn" id="scenario-retry-eval">🧠 Chấm lại bằng não AI</button>'
+                : '<button type="button" class="hino-ai-reactivate-btn" id="scenario-reactivate-ai">🧠 Kích hoạt lại não AI</button>'}
+            </div>` : ''}
           ${scenarioRuntime.errorMsg ? `
-            <div class="scenario-error-box">
+            <div class="scenario-error-box hino-ai-fallback-bar">
               <span>⚠️ ${escapeHtml(scenarioRuntime.errorMsg)}</span>
-              ${needsRetryTurn ? '<button type="button" class="btn-3d btn-amber btn-sm" id="scenario-retry-turn">Thử phản hồi lại</button>' : ''}
-              ${sess.finished && !sess.evaluation ? '<button type="button" class="btn-3d btn-amber btn-sm" id="scenario-retry-eval">Chấm điểm lại</button>' : ''}
+              ${needsRetryTurn ? '<button type="button" class="hino-ai-reactivate-btn" id="scenario-retry-turn">🧠 Gọi lại não AI</button>' : ''}
+              ${sess.finished ? '<button type="button" class="hino-ai-reactivate-btn" id="scenario-retry-eval">🧠 Chấm lại bằng não AI</button>' : ''}
             </div>` : ''}
 
           ${!sess.finished && !scenarioRuntime.loading && !needsRetryTurn ? `
@@ -4027,7 +4039,7 @@ function renderDailyPath() {
                   </div>
                 </div>
                 <div class="hino-wm-stage" id="hino-world-map-stage">
-                  <img src="assets/big-update/world-map-4realms.webp?v=fix-207" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
+                  <img src="assets/big-update/world-map-4realms.webp?v=fix-208" alt="Bản đồ vùng chưa khám phá" class="hino-wm-img is-gray" draggable="false" />
                   <svg class="hino-wm-color-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                     <defs>
                       <radialGradient id="hinoFogBrush">
@@ -4041,7 +4053,7 @@ function renderDailyPath() {
                         <g id="hino-wm-fog-circles"></g>
                       </mask>
                     </defs>
-                    <image href="assets/big-update/world-map-4realms.webp?v=fix-207" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
+                    <image href="assets/big-update/world-map-4realms.webp?v=fix-208" width="1600" height="900" mask="url(#hinoFogMask)" preserveAspectRatio="none" />
                   </svg>
                   <svg class="hino-wm-trail-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
                     <defs>
@@ -4087,7 +4099,7 @@ function renderDailyPath() {
             <i class="honor-wm" data-lucide="award" width="72" height="72" aria-hidden="true"></i>
             <div class="honor-head">
               <span class="honor-title">
-                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-207" alt="" aria-hidden="true" />
+                <img class="honor-title-3d-ico" src="assets/ranks/rank-trophy.webp?v=fix-208" alt="" aria-hidden="true" />
                 BẢNG VÀNG DANH HIỆU
               </span>
               <div class="honor-head-right">
@@ -5604,8 +5616,9 @@ function renderAiCoachSection(lesson) {
       ` : ''}
 
       ${sess.errorMsg ? `
-        <div style="padding:11px 14px;border-radius:14px;background:var(--rose-soft);border:2px solid var(--rose);color:var(--rose-text);font-size:12.5px;font-weight:800;">
-          ⚠️ Lỗi kết nối Gemini API: ${escapeHtml(sess.errorMsg)}
+        <div class="hino-ai-fallback-bar">
+          <span>⚠️ Não AI tạm gián đoạn: ${escapeHtml(sess.errorMsg)}</span>
+          <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-comm="${escapeHtml(lesson.id)}" ${sess.evaluating ? 'disabled' : ''}>🧠 Kích hoạt lại não AI</button>
         </div>
       ` : ''}
 
@@ -9494,6 +9507,72 @@ document.addEventListener('click', async e => {
     return;
   }
 
+  const retryTipBtn = target.closest('[data-ai-retry-tip]');
+  if (retryTipBtn) {
+    const kind = retryTipBtn.dataset.aiRetryTip || 'nw';
+    if (!getSavedGeminiKey()) {
+      showToast('⚠️ Sếp cần nhập Gemini API Key trong Cài đặt (⚙️) để kích hoạt não AI nhé!');
+      document.getElementById('hino-settings-btn')?.click();
+      return;
+    }
+    scheduleAiTipSuggestion(kind, true);
+    return;
+  }
+
+  const retryTipOnlyBtn = target.closest('[data-ai-retry-tip-only]');
+  if (retryTipOnlyBtn) {
+    const kind = retryTipOnlyBtn.dataset.aiRetryTipOnly || 'nw';
+    if (!getSavedGeminiKey()) {
+      showToast('⚠️ Sếp cần nhập Gemini API Key trong Cài đặt (⚙️) để kích hoạt não AI nhé!');
+      document.getElementById('hino-settings-btn')?.click();
+      return;
+    }
+    runRegenerateTipOnly(kind);
+    return;
+  }
+
+  if (target.closest('#scenario-reactivate-ai')) {
+    if (!getSavedGeminiKey()) {
+      showToast('🔑 Sếp nhập Gemini API Key trong Cài đặt (⚙️) để bật não AI cho Tình huống nhé!');
+      document.getElementById('hino-settings-btn')?.click();
+      return;
+    }
+    const sess = ensureSituationSession();
+    sess.offlineUsed = false;
+    scenarioRuntime.errorMsg = '';
+    playSound('click', state.soundEnabled);
+    showToast('🧠 Đã kích hoạt lại não AI! Lượt tiếp theo sẽ do Gemini phản hồi trực tiếp.');
+    render();
+    return;
+  }
+
+  const retryCommBtn = target.closest('[data-ai-retry-comm]');
+  if (retryCommBtn) {
+    const cid = retryCommBtn.dataset.aiRetryComm;
+    if (!cid) return;
+    if (!getSavedGeminiKey()) {
+      showToast('🔑 Sếp nhập Gemini API Key trong Cài đặt (⚙️) để kích hoạt não AI nhé!');
+      document.getElementById('hino-settings-btn')?.click();
+      return;
+    }
+    const sess = getAiSession(cid);
+    sess.errorMsg = '';
+    if (!sess.started) {
+      startRealAiSession(cid);
+    } else if (sess.draftText) {
+      handleAiUserReply(cid, sess.draftText, 0.9, false);
+    } else {
+      render();
+      showToast('🧠 Não AI đã sẵn sàng — sếp gửi lại câu trả lời nhé!');
+    }
+    return;
+  }
+
+  if (target.closest('#ai-exam-retry-btn')) {
+    document.getElementById('ai-exam-start-btn')?.click();
+    return;
+  }
+
   if (target.closest('#fc-ex-next-btn') && ui.tab === 'exercises') {
     advanceVocabExercise();
     return;
@@ -11027,7 +11106,7 @@ function getStreakTier(days) {
 
 function renderStreakFlameSvg(tier, size = 20) {
   const s = Math.max(16, Math.round(size * 1.15));
-  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-207" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="hino-streak-svg is-tier-${tier.id}" style="width:${s}px;height:${s}px;" aria-hidden="true"><img class="hino-streak-3d-img" src="assets/streaks/${tier.id}.webp?v=fix-208" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 function closeStreakEvolutionPopover() {
@@ -11319,7 +11398,7 @@ function renderLiveAiExamPanel(modeBar, deck) {
           <div class="ai-exam-intro-badge">⚡ LIVE AI SIMULATOR · KHÔNG GIỚI HẠN GIỜ</div>
           <h3 class="ai-exam-intro-title">Thi thử nhanh IELTS / TOEIC do AI tạo trực tiếp</h3>
           <p class="ai-exam-intro-desc">Không dùng bộ đề form sẵn. Mỗi lần bấm bắt đầu, Gemini AI mới nhất sẽ tự biên soạn <strong>5 câu hỏi thực chiến</strong> (TOEIC Part 2/5/6 &amp; IELTS Reading MCQ / True-False-NG) theo xu hướng đề thi mới nhất, làm bài thoải mái không áp lực thời gian và tự bấm Nộp bài khi hoàn thành.</p>
-          ${liveAiExamState.error ? `<div class="ai-exam-err">⚠️ ${escapeHtml(liveAiExamState.error)}</div>` : ''}
+          ${liveAiExamState.error ? `<div class="hino-ai-fallback-bar"><span>⚠️ ${escapeHtml(liveAiExamState.error)}</span><button type="button" class="hino-ai-reactivate-btn" id="ai-exam-retry-btn">🧠 Gọi lại não AI</button></div>` : ''}
           <div class="ai-exam-intro-actions">
             <button type="button" class="btn-3d btn-indigo" id="ai-exam-start-btn">🚀 Bắt đầu tạo đề AI</button>
             ${!hasKey ? `<button type="button" class="btn-3d btn-white btn-sm" id="ai-exam-open-key-btn">🔑 Nhập Gemini API Key</button>` : ''}
@@ -11710,6 +11789,47 @@ window.addEventListener('hino:tts-model-updated', () => {
 window.addEventListener('hino:tts-error', (ev) => {
   const msg = ev?.detail?.message;
   if (msg) showToast('⚠️ ' + msg);
+});
+
+// v208: Compact floating notice when AI TTS falls back to browser voice, with 1-click reactivate
+let hinoTtsFallbackHideTimer = null;
+let hinoLastTtsFallbackPayload = null;
+window.addEventListener('hino:tts-fallback', (ev) => {
+  const text = String(ev?.detail?.text || '').trim();
+  const rate = Number(ev?.detail?.rate) || (state.speechRate || ENGLISH_SPEECH_RATE);
+  if (!text) return;
+  hinoLastTtsFallbackPayload = { text, rate };
+  let bar = document.getElementById('hino-tts-fallback-bar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'hino-tts-fallback-bar';
+    bar.className = 'hino-tts-fallback-pill';
+    bar.innerHTML = `
+      <span class="hino-tts-fb-txt">⚠️ Đang dùng giọng dự phòng trình duyệt</span>
+      <button type="button" class="hino-ai-reactivate-btn" id="hino-tts-reactivate-btn">🧠 Bật lại giọng AI</button>
+      <button type="button" class="hino-tts-fb-close" id="hino-tts-fb-close" aria-label="Đóng">×</button>
+    `;
+    document.body.appendChild(bar);
+    bar.addEventListener('click', (clickEv) => {
+      if (clickEv.target.closest('#hino-tts-fb-close')) {
+        bar.classList.remove('is-show');
+        return;
+      }
+      if (clickEv.target.closest('#hino-tts-reactivate-btn')) {
+        resetAiTtsCooldown();
+        bar.classList.remove('is-show');
+        showToast('🧠 Đang kích hoạt lại giọng AI chuẩn...');
+        if (hinoLastTtsFallbackPayload?.text) {
+          speakEnglish(hinoLastTtsFallbackPayload.text, hinoLastTtsFallbackPayload.rate);
+        }
+      }
+    });
+  }
+  bar.classList.add('is-show');
+  if (hinoTtsFallbackHideTimer) clearTimeout(hinoTtsFallbackHideTimer);
+  hinoTtsFallbackHideTimer = setTimeout(() => {
+    bar?.classList.remove('is-show');
+  }, 9000);
 });
 
 // ============================================================================

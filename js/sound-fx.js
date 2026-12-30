@@ -753,6 +753,13 @@ export function saveTtsModel(modelId = PRIMARY_TTS_MODEL) {
   return clean;
 }
 
+export function resetAiTtsCooldown() {
+  modelCooldownUntil.clear();
+  if (getSavedGeminiApiKey()) {
+    syncRealtimeTtsModels(null, { force: true }).catch(() => {});
+  }
+}
+
 // Background warm-sync highest live TTS model + lock permanent browser storage + purge any lower-model duplicates
 if (typeof window !== 'undefined') {
   setTimeout(() => {
@@ -1048,6 +1055,13 @@ async function speakImmediate(preparedText, rate, mySeq, onEnded) {
 
   // PRIORITY 2 (Online Neural Male) -> PRIORITY 3 LOWEST (Local System Male)
   if (mySeq !== speechSeq) return;
+  if (typeof window !== 'undefined' && getSavedGeminiApiKey()) {
+    try {
+      window.dispatchEvent(new CustomEvent('hino:tts-fallback', {
+        detail: { text: preparedText, rate }
+      }));
+    } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
+  }
   speakBrowserFallback(preparedText, rate, mySeq, onEnded);
 }
 

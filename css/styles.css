@@ -6138,3 +6138,101 @@ html[data-theme="dark"] .capy-studio-v84 .scenario-key-box {
     white-space: nowrap !important;
   }
 }
+
+/* ============================================================================
+   V208: UNIFIED AI FALLBACK NOTICE & QUICK REACTIVATE BUTTON (LIGHT + DARK)
+   ============================================================================ */
+.hino-ai-fallback-bar {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 9px 13px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  border: 1.5px solid #f59e0b;
+  color: #92400e;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.hino-ai-fallback-inline {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hino-ai-reactivate-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1.5px solid #6366f1;
+  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+  color: #3730a3;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.18);
+}
+.hino-ai-reactivate-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+  box-shadow: 0 4px 10px rgba(99, 102, 241, 0.28);
+}
+.hino-ai-reactivate-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+.hino-tts-fallback-pill {
+  position: fixed;
+  left: 16px;
+  bottom: 76px;
+  z-index: 9500;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 251, 235, 0.96);
+  border: 1.5px solid #f59e0b;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.18);
+  backdrop-filter: blur(10px);
+}
+.hino-tts-fallback-pill.is-show {
+  display: flex;
+}
+.hino-tts-fb-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+  opacity: 0.7;
+}
+.hino-tts-fb-close:hover { opacity: 1; }
+
+html[data-theme="dark"] .hino-ai-fallback-bar,
+html[data-theme="dark"] .hino-tts-fallback-pill {
+  background: rgba(30, 27, 75, 0.92) !important;
+  border-color: rgba(245, 158, 11, 0.65) !important;
+  color: #fde68a !important;
+}
+html[data-theme="dark"] .hino-ai-reactivate-btn {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(79, 70, 229, 0.42));
+  border-color: rgba(129, 140, 248, 0.8);
+  color: #e0e7ff;
+}
+html[data-theme="dark"] .hino-ai-reactivate-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.45), rgba(79, 70, 229, 0.56));
+}
