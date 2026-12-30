@@ -6031,3 +6031,104 @@ html[data-theme="dark"] .capy-studio-v84 .scenario-key-box {
   border-color: rgba(71, 85, 105, 0.7) !important;
   color: #e2e8f0 !important;
 }
+
+/* ============================================================================
+   V203: FLASHCARD 3D iOS/MOBILE BACKFACE FIX + ZERO TEXT OVERFLOW
+   ============================================================================ */
+.flashcard-front,
+.flashcard-back {
+  backface-visibility: hidden !important;
+  -webkit-backface-visibility: hidden !important;
+  overflow: hidden !important;
+}
+/* Prevent iOS Safari / Zalo WebView from bleeding front "0/3" ring through flipped back face */
+.flashcard-inner.is-flipped .flashcard-front {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.12s ease, visibility 0.12s ease !important;
+}
+.flashcard-inner:not(.is-flipped) .flashcard-back {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.12s ease, visibility 0.12s ease !important;
+}
+
+@media (max-width: 680px) {
+  /* Hide bulky intro banner on mobile Flashcards so card fits immediately in 1 screen */
+  .flashcard-stage.is-v189-stage {
+    padding-bottom: 84px !important;
+    gap: 10px !important;
+  }
+  .fc-stacked-deck .flashcard-inner {
+    min-height: 290px !important;
+  }
+  .flashcard-face.is-v189-front,
+  .flashcard-face.flashcard-back.is-v189-back {
+    padding: 16px 14px 14px !important;
+    gap: 10px !important;
+    border-radius: 22px !important;
+  }
+  .fc-v189-word {
+    font-size: clamp(26px, 7.8vw, 34px) !important;
+    line-height: 1.12 !important;
+  }
+  .fc-v189-bottom-bar {
+    padding-top: 10px !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+  }
+  .fc-v189-audio-group {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  .fc-v189-audio-btn {
+    padding: 8px 12px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+    flex: 1 1 auto !important;
+  }
+  .fc-v189-slow-btn {
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  .fc-v189-flip-hint {
+    display: none !important;
+  }
+  /* Back face header compact single row */
+  .fc-v189-back-top,
+  .flashcard-back.is-v189-back .fc-v189-top {
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  .fc-v189-back-pill,
+  .fc-v189-back-audio {
+    padding: 4px 9px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+  }
+  .fc-v189-example-box {
+    padding: 9px 11px !important;
+  }
+  .fc-v189-ex-en { font-size: 13px !important; }
+  .fc-v189-ex-vi { font-size: 12px !important; }
+  .fc-srs-btn {
+    padding: 10px 6px !important;
+    border-radius: 14px !important;
+  }
+  .fc-srs-btn strong {
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+  }
+  .fc-srs-btn small {
+    font-size: 9.5px !important;
+    white-space: nowrap !important;
+  }
+}

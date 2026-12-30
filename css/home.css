@@ -14907,3 +14907,133 @@ html[data-theme="dark"] .season-preview-popover .spp-item:not(.is-active):hover 
   background: #334155 !important;
   border-color: #60a5fa !important;
 }
+
+/* ============================================================================
+   V203: STREAK FLAME SIZE LOCK + UNIFIED DEEP MIDNIGHT DARK MODE + MOBILE POLISH
+   ============================================================================ */
+/* 1) Lock Streak Flame image/SVG size so it NEVER blows up over "3 ngày" on mobile */
+#bright-hero-stage .streak-fire .hino-streak-svg,
+#bright-hero-stage .streak-fire .hino-streak-svg img,
+#bright-hero-stage .streak-fire img,
+#bright-hero-stage .streak-fire svg {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  max-width: 18px !important;
+  max-height: 18px !important;
+  object-fit: contain !important;
+  flex-shrink: 0 !important;
+  display: inline-block !important;
+}
+@media (max-width: 640px) {
+  #bright-hero-stage .streak-fire .hino-streak-svg,
+  #bright-hero-stage .streak-fire .hino-streak-svg img,
+  #bright-hero-stage .streak-fire img,
+  #bright-hero-stage .streak-fire svg {
+    width: 15px !important;
+    height: 15px !important;
+    min-width: 15px !important;
+    max-width: 15px !important;
+    max-height: 15px !important;
+  }
+}
+
+/* 2) UNIFIED DEEP MIDNIGHT DARK MODE (kills washed-out grey Hero & bright white islands!) */
+html[data-theme="dark"],
+html[data-theme="dark"][data-season-theme] {
+  --v189-hero-bg: linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(30, 27, 75, 0.92) 52%, rgba(17, 24, 39, 0.96) 100%) !important;
+  --v189-hero-border: rgba(99, 102, 241, 0.36) !important;
+}
+html[data-theme="dark"] #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 27, 75, 0.92) 55%, rgba(15, 23, 42, 0.97) 100%) !important;
+  border: 1.5px solid rgba(99, 102, 241, 0.38) !important;
+  box-shadow: 0 22px 48px -16px rgba(2, 6, 23, 0.78) !important;
+}
+html[data-theme="dark"] #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .hero-bg-art,
+html[data-theme="dark"] #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .hero-bg-scrim {
+  opacity: 0.16 !important;
+}
+html[data-theme="dark"] #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .day-ticket {
+  background: rgba(15, 23, 42, 0.74) !important;
+  border-color: rgba(99, 102, 241, 0.34) !important;
+}
+html[data-theme="dark"] #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .home-hero-art.hero-mascot-open {
+  background: rgba(15, 23, 42, 0.56) !important;
+  border: 1.5px solid rgba(99, 102, 241, 0.32) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 30px -12px rgba(2, 6, 23, 0.6) !important;
+}
+html[data-theme="dark"] #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .streak-strip.is-v192-top {
+  background: rgba(15, 23, 42, 0.88) !important;
+  border: 1.5px solid rgba(71, 85, 105, 0.72) !important;
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45) !important;
+}
+html[data-theme="dark"] #bright-hero-stage .streak-strip .sday:not(.is-done):not(.is-today) {
+  background: rgba(30, 41, 59, 0.9) !important;
+  color: #94a3b8 !important;
+}
+html[data-theme="dark"] #bright-hero-stage.home-hero.hero-flagship.hero-bright-v53 .capy-xp-pill {
+  background: rgba(6, 78, 59, 0.82) !important;
+  border: 1.5px solid rgba(52, 211, 153, 0.5) !important;
+  color: #6ee7b7 !important;
+}
+
+/* Header Dark Mode Pills (refined obsidian amber/orange instead of blinding neon pastel) */
+html[data-theme="dark"] #hino-unified-header .hino-chibi-logo {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+html[data-theme="dark"] #hino-unified-header #header-streak-pill {
+  background: linear-gradient(180deg, rgba(124, 45, 18, 0.72) 0%, rgba(154, 52, 18, 0.68) 100%) !important;
+  border-color: rgba(251, 146, 60, 0.48) !important;
+  color: #fed7aa !important;
+}
+html[data-theme="dark"] #hino-unified-header #header-xp-pill {
+  background: linear-gradient(180deg, rgba(113, 63, 18, 0.78) 0%, rgba(133, 77, 14, 0.72) 100%) !important;
+  border-color: rgba(250, 204, 21, 0.48) !important;
+  color: #fef08a !important;
+}
+html[data-theme="dark"] #hino-unified-header .hino-eyebrow.hino-glass-btn {
+  background: rgba(6, 78, 59, 0.68) !important;
+  border-color: rgba(52, 211, 153, 0.42) !important;
+}
+html[data-theme="dark"] #hino-unified-header #header-account-btn.btn-account {
+  background: #1e293b !important;
+  border-color: rgba(96, 165, 250, 0.55) !important;
+}
+
+/* World Map Overlays + Right Progress/Vault Card in Dark Mode */
+html[data-theme="dark"] .hino-wm-title-pill,
+html[data-theme="dark"] .hino-wm-ctrl-btn,
+html[data-theme="dark"] .hino-wm-legend {
+  background: rgba(15, 23, 42, 0.9) !important;
+  border-color: rgba(71, 85, 105, 0.75) !important;
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .hino-wm-title-pill strong { color: #f8fafc !important; }
+html[data-theme="dark"] .hino-wm-title-pill span { color: #93c5fd !important; }
+html[data-theme="dark"] .card.home-progress {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border-color: rgba(71, 85, 105, 0.65) !important;
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .home-progress .home-week-bars,
+html[data-theme="dark"] .home-progress .home-vault-card,
+html[data-theme="dark"] .home-progress .vault-card {
+  background: rgba(30, 41, 59, 0.76) !important;
+  border-color: rgba(71, 85, 105, 0.6) !important;
+}
+
+/* 3) Mobile Giao tiếp card: prevent medallion icon from overlapping "Đã xong" / "NGÀY 03" */
+@media (max-width: 680px) {
+  .comm-card.comm-card-v2 .comm-card-head,
+  .comm-card.comm-card-v2 .comm-top-row {
+    gap: 10px !important;
+    flex-wrap: wrap !important;
+  }
+  .comm-card.comm-card-v2 .comm-icon-badge,
+  .comm-card.comm-card-v2 .comm-medallion,
+  .comm-card.comm-card-v2 .comm-hero-ico {
+    position: static !important;
+    margin-top: 4px !important;
+  }
+}
