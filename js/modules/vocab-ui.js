@@ -1367,9 +1367,6 @@ export function createVocabUi(ctx) {
       masteredReviewWrongs: 0,
       totalWrong: (Number(stat.totalWrong) || 0) + 1
     });
-    if (wasMasteredOrProgressed && wordLabel) {
-      ctx.showToast(`🔁 "${wordLabel}" trả lời sai → Đưa về lại cả 2 bên (Bài tập 0/5 & Ôn thuộc từ 0/10) để bắt đầu lại từ đầu!`);
-    }
     ctx.saveState();
   }
 

@@ -1,5 +1,5 @@
 // HiNo English — Offline-Capable PWA Service Worker (v124)
-const CACHE_NAME = 'hino-english-pwa-v230';
+const CACHE_NAME = 'hino-english-pwa-v231';
 const APP_SHELL = [
   './',
   './index.html',
@@ -12,7 +12,7 @@ const APP_SHELL = [
   './css/styles.css?v=fix-230',
   './css/home.css?v=fix-227',
   './css/exercises-mobile.css?v=fix-226',
-  './js/app.js?v=fix-230',
+  './js/app.js?v=fix-231',
   './js/big-update-kit.js?v=fix-226',
   './js/big-update-modes.js?v=fix-226',
   './js/pdf-viewer.js?v=fix-226',
@@ -40,7 +40,7 @@ const APP_SHELL = [
   './js/modules/exercise-helpers.js?v=fix-226',
   './js/modules/book-pan-zoom.js?v=fix-226',
   './js/modules/comm-ui.js?v=fix-226',
-  './js/modules/vocab-ui.js?v=fix-226',
+  './js/modules/vocab-ui.js?v=fix-231',
   './js/modules/vocab-drill-ui.js?v=fix-230',
   './js/modules/ai-quota-hud.js?v=fix-229',
   './js/modules/exercises-ui.js?v=fix-230',

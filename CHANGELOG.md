@@ -1,5 +1,8 @@
 # HiNo English — Lịch sử phiên bản (CHANGELOG)
 
+## v231 (2026-12-30)
+- **Tắt toast thông báo nổi khi trả lời sai (`js/modules/vocab-ui.js`)**: bỏ thông báo nổi `trả lời sai → Đưa về lại cả 2 bên...` trong `resetWordBothSidesOnWrong` để không che khuất thanh công cụ phía trên (logic reset cả 2 bên vẫn giữ nguyên).
+
 ## v230 (2026-12-30)
 - **Cảnh báo màu vàng cho từ đúng/sát nghĩa nhưng chưa đúng từ cần ôn (`js/modules/vocab-drill-ui.js`, `js/modules/exercises-ui.js`, `css/styles.css`)**:
   - Áp dụng cho biến thể số ít/số nhiều, Anh–Mỹ (`crossroad` ↔ `crossroads`, `colour` ↔ `color`) và nhóm đồng nghĩa sát nghĩa chặt (`crossroad` ↔ `intersection` / `junction`, đồng nghĩa cùng nghĩa Việt trong kho từ vựng).
