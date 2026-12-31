@@ -1,5 +1,10 @@
 # HiNo English — Lịch sử phiên bản (CHANGELOG)
 
+## v234 (2026-12-31)
+- **Sửa lỗi ô nhập bị phình cao 220px và nút "Câu tiếp theo" đè lên phần đáp án khi thu nhỏ tab (`css/exercises-mobile.css`)**:
+  - Đặt `flex: 0 0 auto; height: auto;` cho `.fc-ex-fill-row .input-field` / `#fc-ex-input` khi chuyển sang bố cục dọc (`flex-direction: column`) trên màn hình hẹp.
+  - Chuyển `.fc-ex-actions` và `.fc-sc-actions` từ `position: sticky` sang `position: static` để nút `Câu tiếp theo →` nằm ngay bên dưới khung đáp án, không bao giờ che khuất câu ví dụ.
+
 ## v233 (2026-12-31)
 - **Đồng bộ bộ đếm Giọng đọc AI (TTS) & lỗi 429 với Tiến độ học thông minh (`js/sound-fx.js`, `js/modules/ai-quota-hud.js`)**:
   - Gỡ hook đặt nhầm trong `syncRealtimeTtsModels`, gắn đúng bộ đếm cho cả lượt đọc TTS thành công lẫn mã giới hạn `429` từ Google.

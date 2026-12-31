@@ -386,10 +386,13 @@
     align-items: stretch;
     gap: 6px;
   }
+  .fc-ex-fill-row .input-field,
   #fc-ex-input {
+    flex: 0 0 auto;
+    height: auto;
     font-size: 16px;
-    min-height: 42px;
-    padding: 8px 11px;
+    min-height: 44px;
+    padding: 9px 12px;
     width: 100%;
   }
   #fc-essay-input,
@@ -1617,16 +1620,14 @@ h3.has-ui-vi-sub .ui-i18n-stack,
   }
   .fc-ex-actions,
   .fc-sc-actions {
-    position: sticky;
-    bottom: 64px;
-    z-index: 35;
-    margin: 4px -4px 0;
-    padding: 8px 6px;
+    position: static;
+    margin: 8px 0 0;
+    padding: 0;
     border-radius: 14px;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 -6px 20px -8px rgba(15, 23, 42, 0.22);
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
     display: flex;
     gap: 8px;
   }
