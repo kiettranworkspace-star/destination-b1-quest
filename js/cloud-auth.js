@@ -640,21 +640,27 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
 
   const unionArr = (a, b) => [...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])])];
 
-  // Merge customVocab by normalized word (NOT just id!) so 2 devices adding words independently NEVER overwrite each other
+  // Merge customVocab by normalized word while STRICTLY honoring deletedVocabIds (v236: never resurrect deleted custom words!)
+  const mergedDeletedSet = new Set(unionArr(older.deletedVocabIds, newer.deletedVocabIds).map(Number).filter(Number.isFinite));
+  const newerCustomIdSet = new Set((Array.isArray(newer.customVocab) ? newer.customVocab : []).map(v => Number(v?.id)).filter(Number.isFinite));
   const customByWord = new Map();
   const usedIds = new Set();
   let maxCustomId = 65;
   const recordWord = (v, isNewer) => {
     if (!v) return;
+    const numId = Number(v.id);
+    // If this custom word's ID was deleted on either device and is not actively present in newer.customVocab, drop it permanently!
+    if (Number.isFinite(numId) && mergedDeletedSet.has(numId) && (!isNewer || !newerCustomIdSet.has(numId))) {
+      if (numId > maxCustomId) maxCustomId = numId;
+      return;
+    }
     const rawWord = String(v.word || '').trim().toLowerCase();
     const key = rawWord || `id:${v.id}`;
-    const numId = Number(v.id);
     if (Number.isFinite(numId) && numId > maxCustomId) maxCustomId = numId;
     if (!customByWord.has(key)) {
       customByWord.set(key, { ...v });
     } else if (isNewer) {
       const prev = customByWord.get(key);
-      // Combine extraSenses cleanly if both devices added senses to the same word
       const prevExtras = Array.isArray(prev.extraSenses) ? prev.extraSenses : [];
       const nextExtras = Array.isArray(v.extraSenses) ? v.extraSenses : [];
       const seenMeanings = new Set([String(v.meaning || '').trim().toLowerCase()]);
@@ -671,8 +677,6 @@ export function mergeProgressSnapshots(localProg, cloudProg) {
   };
   for (const v of (Array.isArray(older.customVocab) ? older.customVocab : [])) recordWord(v, false);
   for (const v of (Array.isArray(newer.customVocab) ? newer.customVocab : [])) recordWord(v, true);
-  // v144 Fix BUG A: Guarantee unique numeric IDs & NEVER collide with deletedVocabIds (so new words from another device never get hidden!)
-  const mergedDeletedSet = new Set(unionArr(older.deletedVocabIds, newer.deletedVocabIds));
   const mergedCustomVocab = [];
   for (const item of customByWord.values()) {
     let cid = Number(item.id);
@@ -946,7 +950,8 @@ export async function loadAccountProgress(session) {
               const localTs = Date.parse(localData.savedAt || 0) || 0;
               const cloudTs = Date.parse(cloudSavedAt || 0) || 0;
               const localAddedData =
-                (merged.customVocab?.length || 0) > (cloudData.customVocab?.length || 0) ||
+                (merged.deletedVocabIds?.length || 0) > (cloudData.deletedVocabIds?.length || 0) ||
+                (merged.customVocab?.length || 0) !== (cloudData.customVocab?.length || 0) ||
                 (Number(merged.xp) || 0) > (Number(cloudData.xp) || 0) ||
                 (merged.completedDays?.length || 0) > (cloudData.completedDays?.length || 0) ||
                 (merged.completedComm?.length || 0) > (cloudData.completedComm?.length || 0) ||

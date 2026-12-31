@@ -447,7 +447,8 @@ export function createVocabUi(ctx) {
           statusEl.innerHTML = `<span class="hino-ai-fallback-inline">⚠️ Đang dùng dự phòng (${ctx.escapeHtml(res?.error || 'chưa gọi được Gemini')}) <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-tip="${ctx.escapeHtml(kind)}">🧠 Gọi lại não AI</button></span>`;
           statusEl.style.color = '#dc2626';
         } else if (res?.source === 'dict' || res?.source === 'offline') {
-          statusEl.innerHTML = `<span class="hino-ai-fallback-inline">⚠️ Đang dùng từ điển dự phòng (${senseCount} nghĩa · ${posCount} từ loại${ctx.escapeHtml(posLabel)}) <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-tip="${ctx.escapeHtml(kind)}">🧠 Gọi lại não AI</button></span>`;
+          const reasonTag = res?.error ? ` · ${ctx.escapeHtml(String(res.error).slice(0, 60))}` : '';
+          statusEl.innerHTML = `<span class="hino-ai-fallback-inline">⚠️ Đang dùng từ điển dự phòng (${senseCount} nghĩa · ${posCount} từ loại${ctx.escapeHtml(posLabel)}${reasonTag}) <button type="button" class="hino-ai-reactivate-btn" data-ai-retry-tip="${ctx.escapeHtml(kind)}">🧠 Gọi lại não AI</button></span>`;
           statusEl.style.color = '#b45309';
         } else {
           statusEl.textContent = kind === 'nw' && senseCount

@@ -75,9 +75,9 @@ function saveQuotaRecord(rec) {
 export function inferAiFeatureFromPrompt(promptText = '') {
   const s = String(promptText || '').toLowerCase();
   if (/ielts|toeic|listening|reading|trắc nghiệm|live.*exam|2 phút/.test(s)) return 'exam';
-  if (/dịch|translate|viết lại|essay|grade|chấm điểm câu|user_en|reference_en/.test(s)) return 'essay';
+  if (/"senses"|nghĩa cốt lõi|nghĩa từ điển|mẹo nhớ|mnemonic|examplevi|phiên âm chuẩn|từ\/cụm tiếng anh|từ vựng|vocabulary|ipa/.test(s)) return 'vocab';
+  if (/chấm điểm câu|user_en|reference_en|viết lại|essay|grade|dịch|translate/.test(s)) return 'essay';
   if (/hội thoại|dialogue|roleplay|situation|tình huống|partner|conversation|interlocutor/.test(s)) return 'comm';
-  if (/mẹo nhớ|mnemonic|từ vựng|ipa|nghĩa tiếng việt|vocabulary|example_vi|pos/.test(s)) return 'vocab';
   return 'comm';
 }
 

@@ -1,4 +1,4 @@
-import { inferAiFeatureFromPrompt } from './modules/ai-quota-hud.js?v=fix-226';
+import { inferAiFeatureFromPrompt } from './modules/ai-quota-hud.js?v=fix-236';
 // Destination B1 Quest — Real Multi-Turn Google Gemini API Voice Conversation Coach
 // API key is stored strictly in the user's local browser (never hardcoded in public repo)
 
@@ -1308,9 +1308,9 @@ Trả về ONLY valid JSON (không markdown):
   let aiError = '';
   try {
     const res = await callGeminiWithAutoFallback(prompt, apiKey, {
-      taskTier: 'light',
-      fastLane: true,
-      timeoutMs: 9500,
+      taskTier: 'fast',
+      fastLane: false,
+      timeoutMs: 13000,
       maxOutputTokens: 1200,
       thinkingBudget: 0
     });

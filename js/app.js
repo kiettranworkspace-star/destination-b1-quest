@@ -14,7 +14,7 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestEnglishFromVietnamese, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation, resetAiModelHealth
-} from './ai-coach.js?v=fix-235';
+} from './ai-coach.js?v=fix-236';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel, resetAiTtsCooldown, reactivateAiTts, muteAiTtsFallbackNotice } from './sound-fx.js?v=fix-233';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories, renderSeasonVectorIcon } from './living-world.js?v=fix-226';
@@ -26,7 +26,7 @@ import {
   registerWebAccount, loginWebAccount, changeWebAccountPassword, signOutAccount,
   loadAccountProgress, commitAccountProgress, pullLatestCloudProgress, listKnownDeviceAccounts,
   mergeProgressSnapshots, getLastCloudLoadStatus
-} from './cloud-auth.js?v=fix-226';
+} from './cloud-auth.js?v=fix-236';
 import { expandEnglishContractions, canonicalizeEssayTokens, evaluateEssayLocally } from './essay-grader.js?v=fix-226';
 import {
   resolveCardUnitBucket,
@@ -54,12 +54,12 @@ import { registerDocClick } from './modules/event-router.js?v=fix-226';
 import { buildSafeCloudAiConfig } from './modules/state-store.js?v=fix-226';
 import { initPdfHandPanAndWheelZoom } from './modules/book-pan-zoom.js?v=fix-226';
 import { createCommUi } from './modules/comm-ui.js?v=fix-226';
-import { createVocabUi } from './modules/vocab-ui.js?v=fix-231';
+import { createVocabUi } from './modules/vocab-ui.js?v=fix-236';
 import { createExercisesUi } from './modules/exercises-ui.js?v=fix-235';
 import { createSettingsUi } from './modules/settings-ui.js?v=fix-226';
 import { createHomeBookUi } from './modules/home-book-ui.js?v=fix-226';
 import { createVocabDrillUi, VOCAB_DRILL_STREAK_TARGET } from './modules/vocab-drill-ui.js?v=fix-230';
-import { initAiQuotaHud } from './modules/ai-quota-hud.js?v=fix-233';
+import { initAiQuotaHud } from './modules/ai-quota-hud.js?v=fix-236';
 initTelemetry();
 
 const STORAGE_KEY = 'destination_b1_quest_v3';
@@ -1101,13 +1101,13 @@ function expandVocabToSenseItems(vocabList) {
   return out;
 }
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: upsertVocabWordWithSenses]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: upsertVocabWordWithSenses]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: upsertVocabWordOrSense]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: upsertVocabWordOrSense]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: removeExtraSenseFromWord]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: removeExtraSenseFromWord]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: getAllVocab]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: getAllVocab]
 
 const aiTipState = {
   nw: { timer: null, seq: 0, manualMeaning: false, manualTip: false, manualIpa: false, manualExample: false, manualExampleVi: false, lastWord: '', tipHistory: [], loading: false },
@@ -1126,7 +1126,7 @@ const POS_LABEL_VI = {
   idiom: 'Thành ngữ'
 };
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: getTipDom]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: getTipDom]
 
 let nwExtraSenses = []; // Extra independent sense cards rendered beside Primary Panel in #add-word-modal
 
@@ -1142,25 +1142,25 @@ const NW_POS_OPTIONS = [
   ['idiom', 'idiom (thành ngữ)']
 ];
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: syncNwPrimaryBadge]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: syncNwPrimaryBadge]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderNwExtraSensePanels]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: renderNwExtraSensePanels]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderPosChips]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: renderPosChips]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: setTipSubmitBusy]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: setTipSubmitBusy]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: flashFilledField]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: flashFilledField]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: runAiTipSuggestion]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: runAiTipSuggestion]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: runReverseViToEnSuggestion]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: runReverseViToEnSuggestion]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: scheduleReverseViToEnSuggestion]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: scheduleReverseViToEnSuggestion]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: runRegenerateTipOnly]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: runRegenerateTipOnly]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: scheduleAiTipSuggestion]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: scheduleAiTipSuggestion]
 
 const B1_B2_GHOST_SUGGESTIONS = [
   { word: 'figure out', pos: 'phr v', ipa: '/ˈfɪɡ.jər aʊt/', meaning: 'tìm ra, hiểu ra cách giải quyết', example: 'I finally figured out how to solve this problem.', exampleVi: 'Cuối cùng tôi đã tìm ra cách giải quyết vấn đề này.', tip: 'Cụm giao tiếp cực phổ biến: figure OUT + vấn đề/cách làm.' },
@@ -1197,21 +1197,21 @@ const B1_B2_GHOST_SUGGESTIONS = [
 
 let currentGhostSuggestion = B1_B2_GHOST_SUGGESTIONS[0];
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: pickNextGhostSuggestion]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: pickNextGhostSuggestion]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: applyGhostPlaceholders]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: applyGhostPlaceholders]
 
 
 // v167: Side-panel live duplicate & typo checker inside #add-word-modal
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: nwLevenshtein]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: nwLevenshtein]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: findDuplicateVocabMatches]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: findDuplicateVocabMatches]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderNwDupSidePanel]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: renderNwDupSidePanel]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: openCaptureConfirmModal]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: openCaptureConfirmModal]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: openWordModal]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: openWordModal]
 
 function getVocabStatus(id) {
   return state.vocabStatus[id] || 'new';
@@ -1875,11 +1875,11 @@ const scenarioRuntime = {
 /* ============================================================================
    TAB 4: FLASHCARDS (65 CORE WORDS + SRS)
    ============================================================================ */
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: getFilteredVocab]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: getFilteredVocab]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: statusBadgeHtml]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: statusBadgeHtml]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: getFlashcardDeck]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: getFlashcardDeck]
 
 
 
@@ -2032,32 +2032,32 @@ const SCRAMBLE_FALLBACK_SENTENCES = [
   {"en": "They decided to postpone the outdoor event until next week.", "vi": "Họ quyết định hoãn sự kiện ngoài trời sang tuần sau."}
 ];
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: persistAutoExampleViToCustomVocab]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: persistAutoExampleViToCustomVocab]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: hydrateScrambleQuestionVi]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: hydrateScrambleQuestionVi]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: buildScrambleQuestion]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: buildScrambleQuestion]
 
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: buildEssayQuestion]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: buildEssayQuestion]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: makeExamQuestion]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: makeExamQuestion]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: makeErrorQuestion]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: makeErrorQuestion]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: normalizeExText]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: normalizeExText]
 
 const CLOZE_BLANK_TOKEN = '__CLOZE_BLANK__';
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: buildClozeSentence]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: buildClozeSentence]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderClozeBlankSlots]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: renderClozeBlankSlots]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: formatClozeLengthMeta]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: formatClozeLengthMeta]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderClozeSentenceHtml]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: renderClozeSentenceHtml]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderExamPromptHtml]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: renderExamPromptHtml]
 
 
 // ============================================================================
@@ -2066,15 +2066,15 @@ const CLOZE_BLANK_TOKEN = '__CLOZE_BLANK__';
 const AUTO_MASTER_STREAK_TARGET = 5;
 const MASTERED_MAX_ALLOWED_WRONGS = 3; // > 3 (4th wrong) demotes back to unmastered
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: getVocabMasteryStat]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: getVocabMasteryStat]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: setVocabMasteryStat]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: setVocabMasteryStat]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: markWordManuallyMastered]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: markWordManuallyMastered]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: getAdaptiveVocabWeight]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: getAdaptiveVocabWeight]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: pickWeightedUniqueVocab]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: pickWeightedUniqueVocab]
 
 // [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: recordVocabExerciseOutcome]
 
@@ -2108,58 +2108,58 @@ let fcExAdvanceToken = 0;
 
 // [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: formatVocabPosVi]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderFlashcardInnerHtml]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: renderFlashcardInnerHtml]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: updateFlashcardInPlace]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: updateFlashcardInPlace]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderFlashcardStage]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: renderFlashcardStage]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderVocabTable]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: renderVocabTable]
 
 /* ============================================================================
    TAB 5: MINI-GAMES (LUYỆN TẬP)
    ============================================================================ */
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: shuffleArr]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: shuffleArr]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: getPracticePool]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: getPracticePool]
 
 // Fair-Coverage Random Shuffle: guarantees 100% of ALL words (including newly added ones)
 // appear at least once within at most 10 shuffles, while keeping every round genuinely random.
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: pickFairPracticeWords]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: pickFairPracticeWords]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: initQuizRound]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: initQuizRound]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: initWriteRound]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: initWriteRound]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: initMatchRound]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: initMatchRound]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderPractice]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: renderPractice]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderQuizGame]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: renderQuizGame]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderWriteGame]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: renderWriteGame]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderMatchGame]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: renderMatchGame]
 
 /* ============================================================================
    TAB 6: SỔ LỖI & SAO LƯU JSON
    ============================================================================ */
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderErrors]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: renderErrors]
 
 /* ============================================================================
    ANSWER MATCHER & GRADING ENGINE
    ============================================================================ */
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: normalizeAnswer]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: normalizeAnswer]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: expandContractions]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: expandContractions]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: expandOptionalParens]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: expandOptionalParens]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: matchBookAnswer]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: matchBookAnswer]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: hasLowercaseEnglishPronounI]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: hasLowercaseEnglishPronounI]
 
-// [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: gradeExercisePage]
+// [v222 modularized -> js/modules/vocab-ui.js?v=fix-236: gradeExercisePage]
 
 /* ============================================================================
    RENDER & EVENT DELEGATION
@@ -3646,6 +3646,7 @@ registerDocClick( async e => {
       ui.quizRound = null; ui.writeRound = null; ui.matchRound = null;
       ui.fcFlipped = false;
       saveState();
+      if (activeAccount?.mode === 'cloud') commitActiveAccountNow({ silent: true });
       playSound('click', state.soundEnabled);
       showToast(`🗑️ Đã xóa "${item.word}" khỏi danh sách ôn tập!`);
       render();

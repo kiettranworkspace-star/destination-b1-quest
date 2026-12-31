@@ -1,5 +1,13 @@
 # HiNo English — Lịch sử phiên bản (CHANGELOG)
 
+## v236 (2026-12-31)
+- **Sửa triệt để lỗi xóa từ vựng nhưng bị đồng bộ cloud hồi sinh lại (`js/cloud-auth.js`, `js/app.js`)**:
+  - `mergeProgressSnapshots` giờ tôn trọng tuyệt đối `deletedVocabIds` trước khi hợp nhất `customVocab` (không còn gán ID mới làm sống lại từ đã xóa).
+  - Đồng bộ ngay lên Firestore (`commitActiveAccountNow`) ngay lúc bấm xóa từ.
+- **Sửa lỗi AI tra từ hay rơi sang từ điển dự phòng & bộ đếm "Tra từ & Mẹo nhớ AI" luôn đứng ở 100% (`js/ai-coach.js`, `js/modules/ai-quota-hud.js`, `js/modules/vocab-ui.js`)**:
+  - Đưa nhận diện prompt tra từ (`"senses"`, `nghĩa cốt lõi`, `exampleVi`, `IPA`) lên trước nhánh `essay` (trước đó chữ `"Bản dịch tiếng Việt"` trong prompt tra từ bị tính nhầm sang mục Dịch câu).
+  - Cho phép `suggestVocabMemoryTip` tự động đảo qua các model Flash dự phòng (`fastLane: false`, `timeoutMs: 13000`) và hiển thị rõ lý do ngắn gọn nếu phải dùng từ điển dự phòng.
+
 ## v235 (2026-12-31)
 - **Sửa lỗi Thi thử B1 không tạo được đề & bổ sung màn hình chờ đồng nhất với Đề thi AI Live (`js/big-update-modes.js`, `js/modules/exercises-ui.js`, `js/app.js`, `css/styles.css`)**:
   - Sửa `buildMiniB1Exam` và `buildListeningSpeakingPool` đọc đúng trường `card.meaning` (bên cạnh `card.vi`) thay vì lọc rỗng khiến bấm `🚀 Bắt đầu thi (15:00)` bị treo.
