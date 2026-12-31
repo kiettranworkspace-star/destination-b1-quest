@@ -14,7 +14,7 @@ import {
   resolveAndTestGeminiKey, startGeminiConversation, continueGeminiConversation,
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestEnglishFromVietnamese, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation, resetAiModelHealth
-} from './ai-coach.js?v=fix-226';
+} from './ai-coach.js?v=fix-235';
 import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel, resetAiTtsCooldown, reactivateAiTts, muteAiTtsFallbackNotice } from './sound-fx.js?v=fix-233';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
 import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories, renderSeasonVectorIcon } from './living-world.js?v=fix-226';
@@ -47,7 +47,7 @@ import {
   buildMiniB1Exam,
   gradeMiniB1Exam,
   computePaceForecast
-} from './big-update-modes.js?v=fix-226';
+} from './big-update-modes.js?v=fix-235';
 import { initUiI18n, setUiLang, getUiLang } from './ui-i18n.js?v=fix-226';
 import { initTelemetry } from './modules/telemetry.js?v=fix-226';
 import { registerDocClick } from './modules/event-router.js?v=fix-226';
@@ -55,7 +55,7 @@ import { buildSafeCloudAiConfig } from './modules/state-store.js?v=fix-226';
 import { initPdfHandPanAndWheelZoom } from './modules/book-pan-zoom.js?v=fix-226';
 import { createCommUi } from './modules/comm-ui.js?v=fix-226';
 import { createVocabUi } from './modules/vocab-ui.js?v=fix-231';
-import { createExercisesUi } from './modules/exercises-ui.js?v=fix-230';
+import { createExercisesUi } from './modules/exercises-ui.js?v=fix-235';
 import { createSettingsUi } from './modules/settings-ui.js?v=fix-226';
 import { createHomeBookUi } from './modules/home-book-ui.js?v=fix-226';
 import { createVocabDrillUi, VOCAB_DRILL_STREAK_TARGET } from './modules/vocab-drill-ui.js?v=fix-230';
@@ -2076,37 +2076,37 @@ const MASTERED_MAX_ALLOWED_WRONGS = 3; // > 3 (4th wrong) demotes back to unmast
 
 // [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: pickWeightedUniqueVocab]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: recordVocabExerciseOutcome]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: recordVocabExerciseOutcome]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: createVocabExerciseRound]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: createVocabExerciseRound]
 
 let fcExAutoTimer = null;
 let fcExAdvanceToken = 0;
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: clearFcExAutoTimer]
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: scheduleFcExAdvanceAfterSpeech]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: clearFcExAutoTimer]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: scheduleFcExAdvanceAfterSpeech]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: updateExerciseInPlace]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: updateExerciseInPlace]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: answerVocabExerciseOption]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: answerVocabExerciseOption]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: submitVocabExerciseFill]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: submitVocabExerciseFill]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: submitVocabExerciseScramble]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: submitVocabExerciseScramble]
 
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: submitVocabExerciseEssay]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: submitVocabExerciseEssay]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: regradeVocabExerciseEssayWithAi]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: regradeVocabExerciseEssayWithAi]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: advanceVocabExercise]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: advanceVocabExercise]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: renderVocabExercises]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: renderVocabExercises]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: renderExercisesTab]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: renderExercisesTab]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: renderFlashcards]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: renderFlashcards]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: formatVocabPosVi]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: formatVocabPosVi]
 
 // [v222 modularized -> js/modules/vocab-ui.js?v=fix-231: renderFlashcardInnerHtml]
 
@@ -5669,7 +5669,7 @@ const liveAiExamState = {
 
 // [v222 modularized -> js/modules/settings-ui.js: startLiveAiExamTimer]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: triggerLiveAiExamGeneration]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: triggerLiveAiExamGeneration]
 
 
 // v142: IELTS / TOEIC Live AI Exam — Dashed-underline non-basic words for 1-click Word Catch
@@ -5683,9 +5683,9 @@ const AI_EXAM_BASIC_WORDS = new Set([
   'small','large','great','little','right','left','high','low','early','late','young','same','able','sure','true','false','easy','hard','free','full','best','better','worst','worse','less','least','both','each','either','neither','none','nothing','something','anything','everything','someone','anyone','everyone','nobody','myself','yourself','himself','herself','itself','ourselves','themselves','because','although','though','since','until','unless','whether','however'
 ]);
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: renderAiExamCatchableText]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: renderAiExamCatchableText]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: renderLiveAiExamPanel]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: renderLiveAiExamPanel]
 
 // Delegated interactions for Live 2-Minute AI Exam
 registerDocClick( (e) => {
@@ -5795,13 +5795,13 @@ document.addEventListener('toggle', (e) => {
 // === v68 ONBOARDING GUIDE START ===
 const ONBOARDING_DEVICE_KEY = 'hino_onboarding_seen_v1';
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: hasSeenOnboardingOnDevice]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: hasSeenOnboardingOnDevice]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: markOnboardingSeenOnDevice]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: markOnboardingSeenOnDevice]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: maybeShowFirstTimeOnboarding]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: maybeShowFirstTimeOnboarding]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: closeOnboardingGuideModal]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: closeOnboardingGuideModal]
 
 // [v222 modularized -> js/modules/settings-ui.js: openOnboardingGuideModal]
 
@@ -6289,15 +6289,15 @@ const buState = {
 
 // [v222 modularized -> js/modules/settings-ui.js: stopMiniB1Timer]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: startMiniB1Timer]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: startMiniB1Timer]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: finishMiniB1ExamNow]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: finishMiniB1ExamNow]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: ensureBuPool]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: ensureBuPool]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: renderDiffTokensHtml]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: renderDiffTokensHtml]
 
-// [v222 modularized -> js/modules/exercises-ui.js?v=fix-230: renderBigUpdateModePanel]
+// [v222 modularized -> js/modules/exercises-ui.js?v=fix-235: renderBigUpdateModePanel]
 
 registerDocClick( (e) => {
   const t = e.target;
@@ -6413,12 +6413,33 @@ registerDocClick( (e) => {
   }
 
   if (t.closest('#bu-b1-start-btn')) {
+    if (buState.miniB1.loading) return;
     const sel = document.getElementById('bu-b1-stage-select');
     if (sel) buState.miniB1.stageId = sel.value;
-    buState.miniB1.exam = buildMiniB1Exam(buState.miniB1.stageId, expandVocabToSenseItems(getAllVocab()), 15);
+    buState.miniB1.loading = true;
     buState.miniB1.report = null;
-    startMiniB1Timer();
     updateExerciseInPlace();
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        try {
+          const built = buildMiniB1Exam(buState.miniB1.stageId, expandVocabToSenseItems(getAllVocab()), 15);
+          buState.miniB1.loading = false;
+          if (!built || !built.questions || !built.questions.length) {
+            buState.miniB1.exam = null;
+            showToast('⚠️ Kho từ vựng hiện chưa đủ dữ liệu để tạo đề Thi thử B1.');
+          } else {
+            buState.miniB1.exam = built;
+            startMiniB1Timer();
+          }
+        } catch (err) {
+          buState.miniB1.loading = false;
+          buState.miniB1.exam = null;
+          globalThis.__hinoDiag?.('mini-b1', err);
+          showToast('⚠️ Không thể khởi tạo đề Thi thử B1, sếp thử lại giúp em nhé.');
+        }
+        updateExerciseInPlace();
+      }, 140);
+    });
     return;
   }
   const b1Opt = t.closest('[data-bu-b1-opt]');

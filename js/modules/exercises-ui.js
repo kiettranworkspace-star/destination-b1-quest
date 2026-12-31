@@ -1478,8 +1478,19 @@ export function createExercisesUi(ctx) {
     }
 
     const mb = ctx.buState.miniB1;
+    if (mb.loading) {
+      return `
+        <section class="card fc-ex-card stack-md">
+          ${modeBar}
+          <div class="ai-exam-loading">
+            <div class="ai-exam-spinner" aria-hidden="true"></div>
+            <div class="ai-exam-loading-title">🏆 Đang tổng hợp đề Thi thử Mini B1 (15 câu)...</div>
+            <div class="ai-exam-loading-sub">Đang bốc ngẫu nhiên Từ vựng · Ngữ cảnh Collocation · Tự luận câu B1 theo chặng sếp chọn.</div>
+          </div>
+        </section>`;
+    }
     const ex = mb.exam;
-    if (!ex) {
+    if (!ex || !Array.isArray(ex.questions) || !ex.questions.length) {
       const recent = (ctx.state.miniB1History || []).slice(0, 3);
       return `
         <section class="card fc-ex-card stack-md">

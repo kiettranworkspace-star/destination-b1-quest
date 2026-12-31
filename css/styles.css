@@ -6338,3 +6338,18 @@ html[data-theme="dark"] .hino-ai-fallback-inline {
     color: #f8fafc;
   }
 }
+
+/* v235: Dark Mode styling for .ai-exam-loading (shared by IELTS/TOEIC Live & Mini B1) */
+@layer dark {
+  [data-theme="dark"] .ai-exam-loading {
+    background: rgba(15, 23, 42, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    color: #f8fafc;
+  }
+  [data-theme="dark"] .ai-exam-loading-title {
+    color: #f8fafc;
+  }
+  [data-theme="dark"] .ai-exam-loading-sub {
+    color: #94a3b8;
+  }
+}

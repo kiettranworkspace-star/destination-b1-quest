@@ -1780,10 +1780,10 @@ Return ONLY valid JSON (no markdown fences, no commentary):
 }`;
 
   const raw = await callGeminiWithAutoFallback(prompt, apiKey, {
-    taskTier: 'deep',
-    timeoutMs: 26000,
-    maxOutputTokens: 2800,
-    thinkingBudget: 128
+    taskTier: 'fast',
+    timeoutMs: 12000,
+    maxOutputTokens: 1600,
+    thinkingBudget: 0
   });
 
   if (!raw || !Array.isArray(raw.questions) || !raw.questions.length) {

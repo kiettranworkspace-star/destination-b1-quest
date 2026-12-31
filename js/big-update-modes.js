@@ -148,7 +148,7 @@ export function buildListeningSpeakingPool(deck = [], commLessons = [], limit = 
   // Fallback to vocab terms themselves if deck has few examples
   if (candidates.length < limit) {
     for (const card of deck) {
-      if (card?.en) pushItem(card.en, card.vi || '', card.ipa || '', card.group || 'Từ vựng B1');
+      if (card?.en || card?.word) pushItem(card.en || card.word, card.vi || card.meaning || '', card.ipa || '', card.group || card.unit || 'Từ vựng B1');
     }
   }
 
@@ -166,7 +166,7 @@ function extractUnitNumberFromCard(card) {
  */
 export function buildMiniB1Exam(stageId = 'all', deck = [], limit = 15) {
   const stage = REVIEW_STAGES.find(s => s.id === stageId) || REVIEW_STAGES[0];
-  let pool = (deck || []).filter(c => c && (c.en || c.word) && c.vi);
+  let pool = (deck || []).filter(c => c && (c.en || c.word) && (c.vi || c.meaning));
 
   if (stage.units.length) {
     const unitSet = new Set(stage.units);
@@ -183,13 +183,13 @@ export function buildMiniB1Exam(stageId = 'all', deck = [], limit = 15) {
   for (let i = 0; i < targetCount; i++) {
     const card = shuffled[i];
     const en = String(card.en || card.word || '').trim();
-    const vi = String(card.vi || '').trim();
+    const vi = String(card.vi || card.meaning || '').trim();
     const example = String(card.example || '').trim();
 
     if (i < mcqCount) {
-      const distractors = shuffleCopy(pool.filter(x => x !== card && x.vi && x.vi !== vi))
+      const distractors = shuffleCopy(pool.filter(x => x !== card && (x.vi || x.meaning) && String(x.vi || x.meaning).trim() !== vi))
         .slice(0, 3)
-        .map(x => String(x.vi).trim());
+        .map(x => String(x.vi || x.meaning).trim());
       const options = shuffleCopy([vi, ...distractors]);
       questions.push({
         id: `b1-q-${i + 1}`,

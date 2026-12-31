@@ -1,5 +1,12 @@
 # HiNo English — Lịch sử phiên bản (CHANGELOG)
 
+## v235 (2026-12-31)
+- **Sửa lỗi Thi thử B1 không tạo được đề & bổ sung màn hình chờ đồng nhất với Đề thi AI Live (`js/big-update-modes.js`, `js/modules/exercises-ui.js`, `js/app.js`, `css/styles.css`)**:
+  - Sửa `buildMiniB1Exam` và `buildListeningSpeakingPool` đọc đúng trường `card.meaning` (bên cạnh `card.vi`) thay vì lọc rỗng khiến bấm `🚀 Bắt đầu thi (15:00)` bị treo.
+  - Bổ sung màn hình chờ `.ai-exam-loading` mượt không đơ UI cho Thi thử B1 và chỉnh nền tối chuẩn Dark Mode cho `.ai-exam-loading`.
+- **Tăng tốc tạo Đề thi AI (Live) IELTS/TOEIC (`js/ai-coach.js`)**:
+  - Chuyển `generateLiveIeltsToeicExam` sang `taskTier: 'fast'`, `thinkingBudget: 0`, `maxOutputTokens: 1600`, `timeoutMs: 12000` để rút thời gian sinh đề từ 20–40 giây xuống ~2–5 giây.
+
 ## v234 (2026-12-31)
 - **Sửa lỗi ô nhập bị phình cao 220px và nút "Câu tiếp theo" đè lên phần đáp án khi thu nhỏ tab (`css/exercises-mobile.css`)**:
   - Đặt `flex: 0 0 auto; height: auto;` cho `.fc-ex-fill-row .input-field` / `#fc-ex-input` khi chuyển sang bố cục dọc (`flex-direction: column`) trên màn hình hẹp.

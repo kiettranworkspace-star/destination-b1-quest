@@ -1,5 +1,5 @@
 // HiNo English — Offline-Capable PWA Service Worker (v124)
-const CACHE_NAME = 'hino-english-pwa-v234';
+const CACHE_NAME = 'hino-english-pwa-v235';
 const APP_SHELL = [
   './',
   './index.html',
@@ -9,17 +9,17 @@ const APP_SHELL = [
   './assets/big-update/world-map-4realms.webp?v=fix-226',
   './assets/big-update/quest-chest-3d.webp?v=fix-226',
   './vendor/lucide.min.js',
-  './css/styles.css?v=fix-232',
+  './css/styles.css?v=fix-235',
   './css/home.css?v=fix-227',
   './css/exercises-mobile.css?v=fix-234',
-  './js/app.js?v=fix-233',
+  './js/app.js?v=fix-235',
   './js/big-update-kit.js?v=fix-226',
-  './js/big-update-modes.js?v=fix-226',
+  './js/big-update-modes.js?v=fix-235',
   './js/pdf-viewer.js?v=fix-226',
   './js/ui-i18n.js?v=fix-226',
   './js/sound-fx.js?v=fix-233',
   './js/living-world.js?v=fix-226',
-  './js/ai-coach.js?v=fix-226',
+  './js/ai-coach.js?v=fix-235',
   './js/essay-grader.js?v=fix-226',
   './js/cloud-auth.js?v=fix-226',
   './js/pdf-store.js?v=fix-226',
@@ -43,7 +43,7 @@ const APP_SHELL = [
   './js/modules/vocab-ui.js?v=fix-231',
   './js/modules/vocab-drill-ui.js?v=fix-230',
   './js/modules/ai-quota-hud.js?v=fix-233',
-  './js/modules/exercises-ui.js?v=fix-230',
+  './js/modules/exercises-ui.js?v=fix-235',
   './js/modules/settings-ui.js?v=fix-226',
   './js/modules/home-book-ui.js?v=fix-226',
   './assets/capy-idle/01-uong-nuoc.webp',
