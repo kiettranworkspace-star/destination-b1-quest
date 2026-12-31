@@ -1,5 +1,5 @@
 // HiNo English — Offline-Capable PWA Service Worker (v124)
-const CACHE_NAME = 'hino-english-pwa-v236';
+const CACHE_NAME = 'hino-english-pwa-v238';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,14 +11,14 @@ const APP_SHELL = [
   './vendor/lucide.min.js',
   './css/styles.css?v=fix-235',
   './css/home.css?v=fix-227',
-  './css/exercises-mobile.css?v=fix-234',
-  './js/app.js?v=fix-236',
+  './css/exercises-mobile.css?v=fix-238',
+  './js/app.js?v=fix-238',
   './js/big-update-kit.js?v=fix-226',
   './js/big-update-modes.js?v=fix-235',
   './js/pdf-viewer.js?v=fix-226',
   './js/ui-i18n.js?v=fix-226',
-  './js/sound-fx.js?v=fix-233',
-  './js/living-world.js?v=fix-226',
+  './js/sound-fx.js?v=fix-237',
+  './js/living-world.js?v=fix-237',
   './js/ai-coach.js?v=fix-236',
   './js/essay-grader.js?v=fix-226',
   './js/cloud-auth.js?v=fix-236',
@@ -43,7 +43,7 @@ const APP_SHELL = [
   './js/modules/vocab-ui.js?v=fix-236',
   './js/modules/vocab-drill-ui.js?v=fix-230',
   './js/modules/ai-quota-hud.js?v=fix-236',
-  './js/modules/exercises-ui.js?v=fix-235',
+  './js/modules/exercises-ui.js?v=fix-238',
   './js/modules/settings-ui.js?v=fix-226',
   './js/modules/home-book-ui.js?v=fix-226',
   './assets/capy-idle/01-uong-nuoc.webp',

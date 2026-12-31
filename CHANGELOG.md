@@ -1,3 +1,16 @@
+## v238 (2026-12-31)
+- **Thi thử Mini B1 — Hết tràn viền, lột xác giao diện phòng thi & bật đủ phím tắt (`css/exercises-mobile.css`, `js/modules/exercises-ui.js`, `js/app.js`)**:
+  - Sửa lỗi `.bu-panel` bị tràn viền phải do `width: 100%` cộng `margin-inline` của `.fc-ex-card` → đổi sang `width: auto; max-width: 100%; box-sizing: border-box; overflow: hidden;`.
+  - Lột xác giao diện phòng thi Mini B1 (cả Sáng/Tối & Mobile): thêm thanh HUD chuyên nghiệp, thanh tiến độ gradient, **bản đồ câu hỏi 1 → 15 bấm nhảy trực tiếp**, thẻ câu hỏi có viền nhấn, đáp án thẻ **A / B / C / D** có tick chọn nổi bật, màn hình chọn chặng và bảng kết quả có thanh tiến độ từng kỹ năng.
+  - Bổ sung đầy đủ phím tắt trong Thi thử B1: **`Enter`** sang câu tiếp / nộp bài ở câu cuối, **`←` / `→`** lùi / tiến câu, và **`1–4` / `A–D`** chọn nhanh đáp án.
+
+## v237 (2026-12-31)
+- **Giọng đọc AI (TTS) lưu vĩnh viễn & ưu tiên tuyệt đối (`js/sound-fx.js`, `js/living-world.js`)**:
+  - Xóa 2 tên model ảo `gemini-3.8-flash-lite-tts` / `gemini-3.8-flash-tts` và bỏ lời gọi `saveTtsModel()` ghi đè lúc tải trang — chấm dứt lỗi tự gọi lại API ngầm đốt hạn mức 429 trên chính các từ đã lưu trong IndexedDB.
+  - Danh sách dự phòng dùng đúng model thật theo thứ tự ưu tiên cao nhất (`gemini-2.5-flash-preview-tts` → `gemini-2.5-pro-preview-tts` có hạn mức riêng), đồng thời tự động cập nhật model TTS mới hơn trực tiếp từ Google `/v1beta/models`.
+  - Lưu vĩnh viễn clip AI trong IndexedDB + chuẩn hóa key (tương thích ngược key cũ) + bổ sung dự phòng phát WAV qua `<audio>` nếu WebAudio gặp lỗi và chặn đóng `AudioContext` giữa chừng — đảm bảo từ đã đọc bằng giọng AI **vĩnh viễn không bao giờ nhảy về giọng hệ thống**.
+  - Hợp nhất `js/living-world.js` và `js/app.js` dùng chung 1 phiên bản `sound-fx.js?v=fix-237`, tăng timeout gọi AI TTS lên `12s`.
+
 # HiNo English — Lịch sử phiên bản (CHANGELOG)
 
 ## v236 (2026-12-31)

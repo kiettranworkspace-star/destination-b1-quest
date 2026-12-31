@@ -1332,6 +1332,11 @@ export function createExercisesUi(ctx) {
         const m = String(Math.floor(ex.remainingSec / 60)).padStart(2, '0');
         const s = String(ex.remainingSec % 60).padStart(2, '0');
         el.textContent = `${m}:${s}`;
+        const pill = el.closest('.bu-exam-timer');
+        if (pill) {
+          pill.classList.toggle('is-urgent', ex.remainingSec <= 60);
+          pill.classList.toggle('is-warn', ex.remainingSec > 60 && ex.remainingSec <= 180);
+        }
       }
       if (ex.remainingSec <= 0) finishMiniB1ExamNow();
     }, 1000);
@@ -1495,22 +1500,34 @@ export function createExercisesUi(ctx) {
       return `
         <section class="card fc-ex-card stack-md">
           ${modeBar}
-          <div class="bu-panel stack-sm">
-            <div class="bu-head">
-              <span class="badge badge-indigo">🏆 Thi thử Mini B1 · 15 câu · 15 phút</span>
+          <div class="bu-panel bu-b1-shell stack-sm">
+            <div class="bu-b1-hero">
+              <div class="bu-b1-hero-badge">🏆 PHÒNG THI MINI B1 · CAMBRIDGE FORMAT</div>
+              <h3 class="bu-b1-hero-title">Thi thử Tổng hợp Destination B1</h3>
+              <p class="bu-b1-hero-sub">15 câu hỏi · 15 phút bấm giờ liên tục, tổng hợp 3 kỹ năng trọng tâm theo đúng chặng Review 3 Unit.</p>
+              <div class="bu-b1-feature-pills">
+                <span class="bu-b1-fpill">📘 Từ vựng chuẩn B1</span>
+                <span class="bu-b1-fpill">🧩 Ngữ cảnh &amp; Collocation</span>
+                <span class="bu-b1-fpill">✍️ Tự luận viết câu</span>
+              </div>
             </div>
-            <p class="muted" style="margin:0;">Đề tổng hợp 3 kỹ năng (Từ vựng · Ngữ cảnh Collocation · Tự luận câu B1) theo đúng từng chặng Review 3 Unit của <em>Destination B1</em>.</p>
-            <div class="bu-stage-row">
-              <label for="bu-b1-stage-select" style="font-weight:700;font-size:13px;">Chọn chặng Review:</label>
-              <select id="bu-b1-stage-select" class="bu-select">
-                ${ctx.REVIEW_STAGES.map(s => `<option value="${s.id}" ${mb.stageId === s.id ? 'selected' : ''}>${ctx.escapeHtml(s.label)}</option>`).join('')}
-              </select>
-              <button type="button" class="btn-3d btn-green btn-sm" id="bu-b1-start-btn">🚀 Bắt đầu thi (15:00)</button>
+            <div class="bu-b1-launch-box">
+              <label for="bu-b1-stage-select" class="bu-b1-launch-label">Chọn chặng Review:</label>
+              <div class="bu-stage-row">
+                <select id="bu-b1-stage-select" class="bu-select">
+                  ${ctx.REVIEW_STAGES.map(s => `<option value="${s.id}" ${mb.stageId === s.id ? 'selected' : ''}>${ctx.escapeHtml(s.label)}</option>`).join('')}
+                </select>
+                <button type="button" class="btn-3d btn-green btn-sm bu-b1-start-cta" id="bu-b1-start-btn">🚀 Bắt đầu thi (15:00)</button>
+              </div>
             </div>
             ${recent.length ? `
               <div class="bu-history-box">
-                <div style="font-size:12px;font-weight:700;margin-bottom:6px;">📜 Kết quả gần đây:</div>
-                ${recent.map(h => `<div class="bu-history-row"><span>${ctx.escapeHtml(h.stageLabel)} (${h.date})</span><strong>${h.correct}/${h.total} · ${h.pct}% · ${ctx.escapeHtml(h.band)}</strong></div>`).join('')}
+                <div class="bu-history-title">📜 Lịch sử điểm gần đây</div>
+                ${recent.map(h => `
+                  <div class="bu-history-row">
+                    <span class="bu-history-stage">${ctx.escapeHtml(h.stageLabel)} <small>(${h.date})</small></span>
+                    <span class="bu-history-score"><strong>${h.correct}/${h.total}</strong> · ${h.pct}% · <em>${ctx.escapeHtml(h.band)}</em></span>
+                  </div>`).join('')}
               </div>` : ''}
           </div>
         </section>`;
@@ -1518,21 +1535,37 @@ export function createExercisesUi(ctx) {
 
     if (ex.finished && mb.report) {
       const rep = mb.report;
+      const bandTone = rep.band.tone === 'good' ? 'good' : rep.band.tone === 'ok' ? 'ok' : 'warn';
       return `
         <section class="card fc-ex-card stack-md">
           ${modeBar}
-          <div class="bu-panel stack-sm">
-            <div class="bu-head">
-              <span class="badge badge-indigo">${ctx.escapeHtml(ex.stageLabel)}</span>
-              <span class="badge badge-${rep.band.tone === 'good' ? 'green' : rep.band.tone === 'ok' ? 'indigo' : 'amber'}">${ctx.escapeHtml(rep.band.code)}</span>
+          <div class="bu-panel bu-b1-shell stack-sm">
+            <div class="bu-b1-result-banner is-${bandTone}">
+              <div class="bu-b1-result-meta">
+                <span class="badge badge-indigo">${ctx.escapeHtml(ex.stageLabel)}</span>
+                <span class="badge badge-${rep.band.tone === 'good' ? 'green' : rep.band.tone === 'ok' ? 'indigo' : 'amber'}">${ctx.escapeHtml(rep.band.code)}</span>
+              </div>
+              <div class="bu-b1-result-score-row">
+                <div class="bu-b1-result-pct">${rep.pct}%</div>
+                <div class="bu-b1-result-copy">
+                  <div class="bu-b1-result-big">${rep.correct} / ${rep.total} câu chính xác</div>
+                  <div class="bu-b1-result-note">${rep.pct >= 80 ? 'Phong độ rất chắc tay ở mức B1!' : rep.pct >= 60 ? 'Khá ổn — ôn lại vài câu sai dưới đây là bứt phá.' : 'Cần củng cố lại từ vựng & collocation ở chặng này.'}</div>
+                </div>
+              </div>
             </div>
-            <h3 style="margin:4px 0;">Kết quả: ${rep.correct} / ${rep.total} câu đúng (${rep.pct}%)</h3>
             <div class="bu-skill-list">
-              ${rep.skills.map(sk => `<div class="bu-skill-pill">${ctx.escapeHtml(sk.skill)}: <strong>${sk.correct}/${sk.total}</strong></div>`).join('')}
+              ${rep.skills.map(sk => {
+                const spct = sk.total ? Math.round((sk.correct / sk.total) * 100) : 0;
+                return `
+                  <div class="bu-skill-pill">
+                    <div class="bu-skill-pill-top"><span>${ctx.escapeHtml(sk.skill)}</span><strong>${sk.correct}/${sk.total}</strong></div>
+                    <div class="bu-skill-mini-bar"><span style="width:${spct}%"></span></div>
+                  </div>`;
+              }).join('')}
             </div>
             ${rep.wrongList.length ? `
               <div class="bu-wrong-review">
-                <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🔍 Câu cần ôn lại (${rep.wrongList.length}):</div>
+                <div class="bu-history-title">🔍 Câu cần ôn lại (${rep.wrongList.length})</div>
                 ${rep.wrongList.slice(0, 8).map(w => `
                   <div class="bu-wrong-item">
                     <div class="bu-wrong-q">${ctx.escapeHtml(w.prompt)}</div>
@@ -1550,29 +1583,62 @@ export function createExercisesUi(ctx) {
     const curAns = ex.answers[q.id] || '';
     const mm = String(Math.floor((ex.remainingSec || 0) / 60)).padStart(2, '0');
     const ss = String((ex.remainingSec || 0) % 60).padStart(2, '0');
+    const answeredCount = ex.questions.reduce((acc, item) => acc + (String(ex.answers[item.id] || '').trim() ? 1 : 0), 0);
+    const progressPct = Math.round((answeredCount / Math.max(1, ex.questions.length)) * 100);
+    const timerClass = (ex.remainingSec || 0) <= 60 ? ' is-urgent' : ((ex.remainingSec || 0) <= 180 ? ' is-warn' : '');
+    const optLetters = ['A', 'B', 'C', 'D'];
     return `
       <section class="card fc-ex-card stack-md">
         ${modeBar}
-        <div class="bu-panel stack-sm">
-          <div class="bu-head">
-            <span class="badge badge-indigo">Câu ${ex.idx + 1}/${ex.questions.length} · ${ctx.escapeHtml(q.skill)}</span>
-            <span class="bu-exam-timer">⏱️ <strong id="bu-exam-timer-val">${mm}:${ss}</strong></span>
+        <div class="bu-panel bu-b1-shell stack-sm">
+          <div class="bu-exam-hud">
+            <div class="bu-exam-hud-left">
+              <span class="bu-exam-qbadge">Câu ${ex.idx + 1}/${ex.questions.length}</span>
+              <span class="bu-exam-skill-tag">${ctx.escapeHtml(q.skill)}</span>
+              <span class="bu-exam-done-tag">Đã làm ${answeredCount}/${ex.questions.length}</span>
+            </div>
+            <span class="bu-exam-timer${timerClass}">⏱️ <strong id="bu-exam-timer-val">${mm}:${ss}</strong></span>
           </div>
-          <div class="bu-target-card">
+          <div class="bu-exam-progress" aria-label="Tiến độ bài thi">
+            <div class="bu-exam-progress-fill" style="width:${progressPct}%"></div>
+          </div>
+          <div class="bu-exam-qmap" role="navigation" aria-label="Bản đồ câu hỏi">
+            ${ex.questions.map((item, qi) => {
+              const isCur = qi === ex.idx;
+              const isDone = !!String(ex.answers[item.id] || '').trim();
+              return `<button type="button" class="bu-qmap-dot${isCur ? ' is-current' : ''}${isDone ? ' is-answered' : ''}" data-bu-b1-jump="${qi}" title="Câu ${qi + 1}">${qi + 1}</button>`;
+            }).join('')}
+          </div>
+          <div class="bu-target-card is-b1-stage">
+            <div class="bu-stage-eyebrow">CÂU ${String(ex.idx + 1).padStart(2, '0')} · ${ctx.escapeHtml(q.skill.toUpperCase())}</div>
             <div class="bu-target-en">${ctx.escapeHtml(q.prompt)}</div>
             ${q.sub ? `<div class="bu-target-vi">${ctx.escapeHtml(q.sub)}</div>` : ''}
           </div>
           ${q.kind === 'mcq' ? `
             <div class="bu-mcq-grid">
-              ${q.options.map((opt, oi) => `<button type="button" class="bu-mcq-opt ${curAns === opt ? 'is-selected' : ''}" data-bu-b1-opt="${oi}">${ctx.escapeHtml(opt)}</button>`).join('')}
+              ${q.options.map((opt, oi) => `
+                <button type="button" class="bu-mcq-opt${curAns === opt ? ' is-selected' : ''}" data-bu-b1-opt="${oi}">
+                  <span class="bu-mcq-key">${optLetters[oi] || (oi + 1)}</span>
+                  <span class="bu-mcq-label">${ctx.escapeHtml(opt)}</span>
+                  <span class="bu-mcq-check" aria-hidden="true">${curAns === opt ? '✓' : ''}</span>
+                </button>`).join('')}
             </div>` : `
-            <input type="text" id="bu-b1-text-input" class="bu-text-input" value="${ctx.escapeHtml(curAns)}" placeholder="${q.kind === 'fill' ? 'Nhập từ tiếng Anh...' : 'Viết câu tiếng Anh hoàn chỉnh...'}" autocomplete="off" />`}
-          <div class="bu-actions">
+            <div class="bu-input-wrap">
+              <input type="text" id="bu-b1-text-input" class="bu-text-input is-b1-input" value="${ctx.escapeHtml(curAns)}" placeholder="${q.kind === 'fill' ? 'Nhập từ tiếng Anh rồi bấm Enter...' : 'Viết câu tiếng Anh hoàn chỉnh rồi bấm Enter...'}" autocomplete="off" />
+            </div>`}
+          <div class="bu-kbd-hint">
+            <span><kbd>Enter</kbd> ${ex.idx + 1 < ex.questions.length ? 'Câu tiếp' : 'Nộp bài'}</span>
+            <span><kbd>←</kbd> <kbd>→</kbd> Chuyển câu</span>
+            ${q.kind === 'mcq' ? '<span><kbd>1–4</kbd> Chọn nhanh đáp án</span>' : ''}
+          </div>
+          <div class="bu-actions is-b1-footer">
             <button type="button" class="fc-ex-quick-pill" id="bu-b1-prev-btn" ${ex.idx === 0 ? 'disabled' : ''}>← Câu trước</button>
-            ${ex.idx + 1 < ex.questions.length
-              ? '<button type="button" class="btn-3d btn-indigo btn-sm" id="bu-b1-next-btn">Câu tiếp →</button>'
-              : '<button type="button" class="btn-3d btn-green btn-sm" id="bu-b1-submit-btn">✓ Nộp bài &amp; Chấm điểm</button>'}
-            <button type="button" class="fc-ex-quick-pill" id="bu-b1-submit-early-btn">Nộp sớm</button>
+            <div class="bu-actions-right">
+              ${ex.idx + 1 < ex.questions.length
+                ? '<button type="button" class="btn-3d btn-indigo btn-sm" id="bu-b1-next-btn">Câu tiếp →</button>'
+                : '<button type="button" class="btn-3d btn-green btn-sm" id="bu-b1-submit-btn">✓ Nộp bài &amp; Chấm điểm</button>'}
+              <button type="button" class="fc-ex-quick-pill" id="bu-b1-submit-early-btn">Nộp sớm</button>
+            </div>
           </div>
         </div>
       </section>`;

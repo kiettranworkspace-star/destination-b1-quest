@@ -15,9 +15,9 @@ import {
   continueSituationTurn, evaluateSituationConversation,
   suggestVocabMemoryTip, suggestEnglishFromVietnamese, suggestAnotherVocabTip, generateLiveIeltsToeicExam, gradeEnglishSentenceTranslation, resetAiModelHealth
 } from './ai-coach.js?v=fix-236';
-import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel, resetAiTtsCooldown, reactivateAiTts, muteAiTtsFallbackNotice } from './sound-fx.js?v=fix-233';
+import { ENGLISH_SPEECH_RATE, playSound, speakEnglish, stopSpeaking, prefetchEnglishSpeech, speakShadowing, spawnXpBubble, launchConfetti, setVoiceVolume, setSfxVolume, getSavedTtsModel, saveTtsModel, resetAiTtsCooldown, reactivateAiTts, muteAiTtsFallbackNotice } from './sound-fx.js?v=fix-237';
 import { getActiveArcadeCheckpoint, mountMeteorBlaster, mountVocabSnake, mountMemoryFlip, stopActiveArcadeGame } from './arcade-games.js?v=home-preview-4';
-import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories, renderSeasonVectorIcon } from './living-world.js?v=fix-226';
+import { mountLivingWorld, cheerBino, celebrateChestUnlock, COLLECTIBLE_STICKERS, initMarginVocabRail, refreshMarginVocabCards, getCornerCapySrc, getActiveVietnamTheme, renderCapyAccessories, refreshCapyAccessories, renderSeasonVectorIcon } from './living-world.js?v=fix-237';
 import { BUILTIN_BOOK_META, savePdfToIndexedDB, deletePdfFromIndexedDB, getPdfMeta, renderPdfPageToCanvas } from './pdf-store.js?v=fix-226';
 import {
   isCloudSyncEnabled, isCloudPasswordAuthDisabled,
@@ -55,7 +55,7 @@ import { buildSafeCloudAiConfig } from './modules/state-store.js?v=fix-226';
 import { initPdfHandPanAndWheelZoom } from './modules/book-pan-zoom.js?v=fix-226';
 import { createCommUi } from './modules/comm-ui.js?v=fix-226';
 import { createVocabUi } from './modules/vocab-ui.js?v=fix-236';
-import { createExercisesUi } from './modules/exercises-ui.js?v=fix-235';
+import { createExercisesUi } from './modules/exercises-ui.js?v=fix-238';
 import { createSettingsUi } from './modules/settings-ui.js?v=fix-226';
 import { createHomeBookUi } from './modules/home-book-ui.js?v=fix-226';
 import { createVocabDrillUi, VOCAB_DRILL_STREAK_TARGET } from './modules/vocab-drill-ui.js?v=fix-230';
@@ -4420,6 +4420,76 @@ document.addEventListener('keydown', e => {
     }
   }
 
+  // v238: Full keyboard navigation for Thi thử Mini B1 (Enter -> next/submit, ArrowLeft/ArrowRight -> prev/next, 1-4 -> pick MCQ)
+  if (ui.tab === 'exercises' && ui.fcExerciseMode === 'mini_b1' && buState.miniB1.exam && !buState.miniB1.exam.finished && !e.isComposing && !e.defaultPrevented) {
+    const ex = buState.miniB1.exam;
+    const curQ = ex.questions[ex.idx];
+    const b1Input = document.getElementById('bu-b1-text-input');
+    const isInB1Input = document.activeElement === b1Input;
+    const saveB1Input = () => {
+      if (b1Input && curQ) ex.answers[curQ.id] = b1Input.value;
+    };
+    const focusB1InputIfAny = () => {
+      setTimeout(() => {
+        const nextInp = document.getElementById('bu-b1-text-input');
+        if (nextInp) nextInp.focus();
+      }, 20);
+    };
+    if (e.key === 'Enter' && !e.shiftKey && (!isTyping || isInB1Input)) {
+      e.preventDefault();
+      saveB1Input();
+      if (ex.idx + 1 < ex.questions.length) {
+        ex.idx += 1;
+        updateExerciseInPlace();
+        focusB1InputIfAny();
+      } else {
+        finishMiniB1ExamNow();
+      }
+      return;
+    }
+    if (e.key === 'ArrowLeft') {
+      const canStepFromInput = isInB1Input && (e.altKey || (b1Input.selectionStart === 0 && b1Input.selectionEnd === 0));
+      if (!isTyping || canStepFromInput) {
+        e.preventDefault();
+        saveB1Input();
+        if (ex.idx > 0) {
+          ex.idx -= 1;
+          updateExerciseInPlace();
+          focusB1InputIfAny();
+        }
+        return;
+      }
+    }
+    if (e.key === 'ArrowRight') {
+      const len = b1Input ? b1Input.value.length : 0;
+      const canStepFromInput = isInB1Input && (e.altKey || (b1Input.selectionStart === len && b1Input.selectionEnd === len));
+      if (!isTyping || canStepFromInput) {
+        e.preventDefault();
+        saveB1Input();
+        if (ex.idx + 1 < ex.questions.length) {
+          ex.idx += 1;
+          updateExerciseInPlace();
+          focusB1InputIfAny();
+        }
+        return;
+      }
+    }
+    if (!isTyping && curQ && curQ.kind === 'mcq') {
+      const k = String(e.key || '').toLowerCase();
+      const idxMap = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 };
+      if (Object.prototype.hasOwnProperty.call(idxMap, k)) {
+        const optVal = curQ.options?.[idxMap[k]];
+        if (optVal !== undefined) {
+          e.preventDefault();
+          ex.answers[curQ.id] = optVal;
+          playSound('click', state.soundEnabled);
+          updateExerciseInPlace();
+          return;
+        }
+      }
+    }
+  }
+
   if (isTyping) return;
 
   if (ui.tab === 'exercises' && ui.fcExerciseRound && !ui.fcExerciseRound.finished) {
@@ -6441,6 +6511,19 @@ registerDocClick( (e) => {
         updateExerciseInPlace();
       }, 140);
     });
+    return;
+  }
+  const b1Jump = t.closest('[data-bu-b1-jump]');
+  if (b1Jump && buState.miniB1.exam && !buState.miniB1.exam.finished) {
+    const ex = buState.miniB1.exam;
+    const inp = document.getElementById('bu-b1-text-input');
+    if (inp && ex.questions[ex.idx]) ex.answers[ex.questions[ex.idx].id] = inp.value;
+    const targetIdx = Number(b1Jump.dataset.buB1Jump);
+    if (Number.isInteger(targetIdx) && targetIdx >= 0 && targetIdx < ex.questions.length) {
+      ex.idx = targetIdx;
+      playSound('click', state.soundEnabled);
+      updateExerciseInPlace();
+    }
     return;
   }
   const b1Opt = t.closest('[data-bu-b1-opt]');
