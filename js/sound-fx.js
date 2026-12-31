@@ -39,7 +39,7 @@ function clearIdleAudioTimers() {
   if (idleCloseTimer) { clearTimeout(idleCloseTimer); idleCloseTimer = null; }
 }
 
-function scheduleAudioCtxIdleSuspend(suspendDelayMs = 700, closeDelayMs = 2800) {
+function scheduleAudioCtxIdleSuspend(suspendDelayMs = 140, closeDelayMs = 850) {
   clearIdleAudioTimers();
   idleSuspendTimer = setTimeout(() => {
     idleSuspendTimer = null;
@@ -140,7 +140,8 @@ function playTone(ctx, freq, startTime, duration, wave, gainVal) {
 
   gain.gain.setValueAtTime(0.001, startTime);
   gain.gain.exponentialRampToValueAtTime(boostedGain, startTime + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+  gain.gain.linearRampToValueAtTime(0, startTime + duration + 0.015);
 
   osc.connect(gain);
   gain.connect(ctx.destination);
@@ -149,7 +150,7 @@ function playTone(ctx, freq, startTime, duration, wave, gainVal) {
     activeSfxCount = Math.max(0, activeSfxCount - 1);
     try { osc.disconnect(); gain.disconnect(); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
     if (activeSfxCount === 0 && !activeAudioSource) {
-      scheduleAudioCtxIdleSuspend(700, 2600);
+      scheduleAudioCtxIdleSuspend(120, 800);
     }
   };
   osc.start(startTime);
@@ -242,7 +243,6 @@ export async function syncRealtimeTtsModels(apiKey = null, { force = false } = {
       if (timer) clearTimeout(timer);
       if (!res.ok) return liveTtsModels.length ? liveTtsModels : [...GEMINI_TTS_MODELS];
       const data = await res.json();
-      try { const tk = Number(data?.usageMetadata?.totalTokenCount) || 180; globalThis.__hinoTrackAiQuota?.('tts', { tokens: tk, req: 1, model: ttsModel || 'gemini-tts' }); } catch (_) {}
       const usable = (data?.models || [])
         .filter(m => {
           const methods = Array.isArray(m?.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
@@ -610,6 +610,7 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500, forceFresh 
           modelFailStreak.set(modelId, streak);
           const cdMs = streak === 1 ? 65000 : (streak === 2 ? 300000 : 900000);
           modelCooldownUntil.set(modelId, Date.now() + cdMs);
+          try { globalThis.__hinoTrackAiQuota?.('tts', { rateLimited: true, model: modelId }); } catch (_) {}
         } else if (res.status === 401 || res.status === 403 || res.status === 400) {
           modelCooldownUntil.set(modelId, Date.now() + 10 * 60 * 1000);
         } else {
@@ -642,6 +643,10 @@ async function fetchGeminiAiTtsWav(preparedText, { timeoutMs = 6500, forceFresh 
       modelFailStreak.delete(modelId);
       modelCooldownUntil.delete(modelId);
       lastAiTtsError = { status: 0, reason: '', isQuota: false, modelId, at: 0 };
+      try {
+        const tk = Number(data?.usageMetadata?.totalTokenCount) || Math.max(120, Math.round((preparedText?.length || 20) * 6));
+        globalThis.__hinoTrackAiQuota?.('tts', { tokens: tk, req: 1, model: modelId });
+      } catch (_) {}
       try { localStorage.setItem(GEMINI_TTS_MODEL_CACHE_KEY, modelId); } catch (__e) { globalThis.__hinoDiag?.('sound-fx', __e); }
       return { wavBuf, modelId };
     } catch (err) {
@@ -822,6 +827,7 @@ export function selectBestMaleVoiceFromPool(pool) {
 }
 
 function warmVoices() {
+  bindVoicesChangedLazy();
   const pool = getAvailableVoices();
   if (!pool.length) return;
   const { onlineNeural, localSystem } = selectBestMaleVoiceFromPool(pool);
@@ -852,13 +858,17 @@ function waitForVoicesReady(maxMs = 350) {
   });
 }
 
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  warmVoices();
-  window.speechSynthesis.addEventListener('voiceschanged', () => {
-    lockedOnlineNeuralVoice = null;
-    lockedLocalSystemVoice = null;
-    warmVoices();
-  });
+// v225: Do NOT call speechSynthesis.getVoices() on page load — waking Windows Speech runtime causes idle speaker hiss.
+let voicesChangedBound = false;
+function bindVoicesChangedLazy() {
+  if (voicesChangedBound || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  voicesChangedBound = true;
+  try {
+    window.speechSynthesis.addEventListener('voiceschanged', () => {
+      lockedOnlineNeuralVoice = null;
+      lockedLocalSystemVoice = null;
+    });
+  } catch (_) {}
 }
 
 export function pickAmericanMaleVoice() {
@@ -948,7 +958,6 @@ saveTtsModel();
 
 // Proactive background prefetch so clicking a word/sentence plays AI Male voice at 0ms!
 export function prefetchEnglishSpeech(rawText = '') {
-  warmVoices();
   const prepared = verifyAndPrepareEnglishSpeech(rawText);
   if (!prepared || prepared.length > 260) return;
   if (!getSavedGeminiApiKey()) return;

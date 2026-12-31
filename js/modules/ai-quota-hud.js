@@ -14,15 +14,22 @@ const FEATURE_BUDGETS = [
   { id: 'vocab', icon: '✨', label: 'Tra từ & Mẹo nhớ AI',       req: 120, tokens: 40000 },
   { id: 'essay', icon: '✍️', label: 'Chấm viết & Dịch câu AI',   req: 80,  tokens: 45000 },
   { id: 'exam',  icon: '⏱️', label: 'Đề thi AI 2 phút',          req: 60,  tokens: 45000 },
-  { id: 'tts',   icon: '🔊', label: 'Giọng đọc AI (TTS)',        req: 60,  tokens: 30000 }
+  { id: 'tts',   icon: '🔊', label: 'Giọng đọc AI (TTS)',        req: 15,  tokens: 12000 }
 ];
 
-function localDateKey() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+function googleQuotaDateKey() {
+  try {
+    // Google Gemini API daily limits reset at 00:00 America/Los_Angeles (15:00 VN winter / 14:00 VN summer)
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Los_Angeles',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date());
+  } catch (_) {
+    const d = new Date(Date.now() - 8 * 3600 * 1000);
+    return d.toISOString().slice(0, 10);
+  }
 }
 
 function emptyDayRecord(dateKey) {
@@ -43,7 +50,7 @@ function emptyDayRecord(dateKey) {
 }
 
 function loadQuotaRecord() {
-  const today = localDateKey();
+  const today = googleQuotaDateKey();
   try {
     const raw = localStorage.getItem(QUOTA_STORAGE_KEY);
     if (raw) {
@@ -74,10 +81,13 @@ export function inferAiFeatureFromPrompt(promptText = '') {
   return 'comm';
 }
 
-function calcRemainingPct(usedReq, maxReq, usedTok, maxTok, hits429 = 0) {
+function calcRemainingPct(usedReq, maxReq, usedTok, maxTok, hits429 = 0, isFeature = false) {
   const reqRatio = maxReq > 0 ? usedReq / maxReq : 0;
   const tokRatio = maxTok > 0 ? usedTok / maxTok : 0;
-  const penalty = Math.min(0.25, (Number(hits429) || 0) * 0.04);
+  const h = Math.max(0, Number(hits429) || 0);
+  const penalty = isFeature
+    ? Math.min(1, h * 0.35)
+    : Math.min(0.45, h * 0.08);
   const usedRatio = Math.min(1, Math.max(reqRatio, tokRatio) + penalty);
   return Math.max(0, Math.min(100, Math.round((1 - usedRatio) * 100)));
 }
@@ -201,7 +211,7 @@ export function initAiQuotaHud() {
         <div class="hq-feature-list">
           ${FEATURE_BUDGETS.map(f => {
             const st = rec.features[f.id] || { req: 0, tokens: 0, hits429: 0 };
-            const fPct = calcRemainingPct(st.req, f.req, st.tokens, f.tokens, st.hits429);
+            const fPct = calcRemainingPct(st.req, f.req, st.tokens, f.tokens, st.hits429, true);
             const fTone = pctToneClass(fPct);
             return `
               <div class="hq-feat-item">
@@ -210,14 +220,14 @@ export function initAiQuotaHud() {
                   <strong class="hq-feat-pct ${fTone}">${fPct}%</strong>
                 </div>
                 <div class="hq-bar-track is-thin"><div class="hq-bar-fill ${fTone}" style="width:${fPct}%"></div></div>
-                <div class="hq-feat-meta">Còn ${fPct}% · Đã dùng ${st.req} lượt hôm nay</div>
+                <div class="hq-feat-meta">Còn ${fPct}% · Đã dùng ${st.req} lượt${st.hits429 > 0 ? ` · Tạm giới hạn (${st.hits429})` : ' hôm nay'}</div>
               </div>
             `;
           }).join('')}
         </div>
 
         <div class="hq-panel-foot">
-          <span>Tự làm mới 100% lúc 00:00 hằng ngày</span>
+          <span>Tự làm mới 100% lúc 15:00 hằng ngày (theo 00:00 giờ Google)</span>
         </div>
       </div>
     ` : '';

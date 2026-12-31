@@ -1,5 +1,10 @@
 # HiNo English — Lịch sử phiên bản (CHANGELOG)
 
+## v233 (2026-12-31)
+- **Đồng bộ bộ đếm Giọng đọc AI (TTS) & lỗi 429 với Tiến độ học thông minh (`js/sound-fx.js`, `js/modules/ai-quota-hud.js`)**:
+  - Gỡ hook đặt nhầm trong `syncRealtimeTtsModels`, gắn đúng bộ đếm cho cả lượt đọc TTS thành công lẫn mã giới hạn `429` từ Google.
+  - Đồng bộ mốc tự làm mới 100% theo `00:00 America/Los_Angeles` (**15:00 giờ Việt Nam**) khớp với máy chủ Google; hiển thị ngay mức giảm % khi TTS hoặc tính năng AI bị giới hạn tạm thời.
+
 ## v232 (2026-12-31)
 - **Sửa lỗi chữ tối bị chìm trong Dark Mode ở mục Ôn thuộc từ 10× (`css/styles.css`)**:
   - Đặt màu sáng tương phản cao (`#f8fafc` / `#cbd5e1`) cho `.fc-drill-prompt-main`, `.fc-drill-ipa`, `.fc-drill-progress-meta`, `.fc-drill-input` và các trạng thái đúng/sai trên nền tối.
