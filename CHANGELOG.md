@@ -1,5 +1,9 @@
 # HiNo English — Lịch sử phiên bản (CHANGELOG)
 
+## v232 (2026-12-31)
+- **Sửa lỗi chữ tối bị chìm trong Dark Mode ở mục Ôn thuộc từ 10× (`css/styles.css`)**:
+  - Đặt màu sáng tương phản cao (`#f8fafc` / `#cbd5e1`) cho `.fc-drill-prompt-main`, `.fc-drill-ipa`, `.fc-drill-progress-meta`, `.fc-drill-input` và các trạng thái đúng/sai trên nền tối.
+
 ## v231 (2026-12-30)
 - **Tắt toast thông báo nổi khi trả lời sai (`js/modules/vocab-ui.js`)**: bỏ thông báo nổi `trả lời sai → Đưa về lại cả 2 bên...` trong `resetWordBothSidesOnWrong` để không che khuất thanh công cụ phía trên (logic reset cả 2 bên vẫn giữ nguyên).
 

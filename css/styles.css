@@ -6021,6 +6021,36 @@ html[data-theme="dark"] .hino-ai-fallback-inline {
     background: rgba(15, 23, 42, 0.65);
     border-color: rgba(148, 163, 184, 0.2);
   }
+  [data-theme="dark"] .fc-drill-prompt-main,
+  [data-theme="dark"] .fc-drill-summary h3,
+  [data-theme="dark"] .fc-drill-empty h3 {
+    color: #f8fafc;
+  }
+  [data-theme="dark"] .fc-drill-ipa,
+  [data-theme="dark"] .fc-drill-listen-sub,
+  [data-theme="dark"] .fc-drill-progress-meta,
+  [data-theme="dark"] .fc-drill-summary p,
+  [data-theme="dark"] .fc-drill-empty p {
+    color: #cbd5e1;
+  }
+  [data-theme="dark"] .fc-drill-input {
+    background: rgba(15, 23, 42, 0.85);
+    border-color: rgba(148, 163, 184, 0.32);
+    color: #f8fafc;
+  }
+  [data-theme="dark"] .fc-drill-input::placeholder {
+    color: #94a3b8;
+  }
+  [data-theme="dark"] .fc-drill-input.is-correct {
+    border-color: #4ade80;
+    background: rgba(22, 163, 74, 0.18);
+    color: #bbf7d0;
+  }
+  [data-theme="dark"] .fc-drill-input.is-wrong {
+    border-color: #f87171;
+    background: rgba(220, 38, 38, 0.18);
+    color: #fecaca;
+  }
   [data-theme="dark"] .fc-drill-bar-track,
   [data-theme="dark"] .hq-bar-track {
     background: rgba(148, 163, 184, 0.2);
